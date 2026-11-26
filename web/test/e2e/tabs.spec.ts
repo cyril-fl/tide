@@ -179,9 +179,12 @@ test('the Ultra panels edit two notes side by side', async ({ page }) => {
 
     // On a phone the two notes stack, the one beside under the other.
     await page.setViewportSize({ width: 390, height: 844 });
-    const [top, under] = await Promise.all([mainEditor.boundingBox(), besideEditor.boundingBox()]);
-    expect(under!.y).toBeGreaterThan(top!.y);
-    expect(under!.x).toBeLessThan(top!.x + top!.width);
+    // Polled: the layout may not have followed the new viewport yet.
+    const stack = async () => {
+      const [top, under] = await Promise.all([mainEditor.boundingBox(), besideEditor.boundingBox()]);
+      return under!.y > top!.y && under!.x < top!.x + top!.width;
+    };
+    await expect.poll(stack).toBe(true);
   } finally {
     await box.api.patch('/api/me', { data: { plan: 'base' } });
   }

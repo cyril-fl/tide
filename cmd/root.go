@@ -6,6 +6,7 @@ import (
 	"os"
 
 	"charm.land/huh/v2"
+	"github.com/cyril-fl/tide/cli/services/usage"
 	"github.com/cyril-fl/tide/config"
 	"github.com/cyril-fl/tide/core/services/screen"
 	"github.com/spf13/cobra"
@@ -54,6 +55,7 @@ func groupCommands() {
 }
 
 func Execute() {
+	usage.Apply(cmdRoot)
 	groupCommands()
 	err := cmdRoot.Execute()
 	if errors.Is(err, huh.ErrUserAborted) || errors.Is(err, screen.ErrQuit) {

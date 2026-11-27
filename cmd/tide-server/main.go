@@ -9,6 +9,7 @@ import (
 
 	"charm.land/huh/v2"
 	plumcliutilsargs "github.com/cyril-fl/plum/cli/utils/args"
+	"github.com/cyril-fl/tide/cli/services/usage"
 	"github.com/cyril-fl/tide/config"
 	cmdadmin "github.com/cyril-fl/tide/core/server/cmd-admin"
 	cmdserve "github.com/cyril-fl/tide/core/server/cmd-serve"
@@ -132,6 +133,7 @@ func init() {
 }
 
 func main() {
+	usage.Apply(cmdRoot)
 	err := cmdRoot.Execute()
 	if errors.Is(err, huh.ErrUserAborted) {
 		return

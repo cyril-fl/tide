@@ -651,7 +651,7 @@ commands:
   search:
     use: "search [text]"
     short: "Find notes by their title or content, tags and folder"
-    long: "List the notes whose title or content contains the text (case-insensitive) and that match every filter given, title matches first, 50 of them unless --limit says otherwise. The text may be left out when a filter is given. Tags are named with or without #, the folder by its path or uuid. Enter opens a note. --duplicates and --same-path list the notes sharing a title or a path instead, and take no text nor filter."
+    long: "List the notes whose title or content contains the text (case-insensitive) and that match every filter given, title matches first, 50 of them unless --limit says otherwise. The text may be left out when a filter is given.\n\nTags are named with or without #, the folder by its path or uuid.\n\nThe list is interactive: Enter opens a note. --duplicates and --same-path list the notes sharing a title or a path instead, and take no text nor filter."
     example: "{name} search recette\n{name} search \"pâte brisée\"\n{name} search --tag Idée --any-tag Cuisine --any-tag Boisson --not Étapes\n{name} search --folder /Archives --updated-before 2026-01-31\n{name} search --untagged --max-length 100\n{name} search --empty-sections --tag Recette\n{name} search recette --json\n{name} search recette --limit 0\n{name} search --duplicates\n{name} search --same-path --json"
     args:
       - name: "tag"

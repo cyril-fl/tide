@@ -43,6 +43,6 @@ Two binaries. `tide-server` (`cmd/tide-server/`, `core/server/`) is the only one
 
 ## Skills
 
-Global skills (`~/.claude/skills`), with this project's part of each in `.agents/overlays/<skill>.md`, injected into the skill (edit the overlay, not the skill): `cli-command`, `schema-column` (a setting on the account, any new column), `app-screenshot`, `commit`, `release` (also finishes an issue), `issue-hunt` (audit, then the missing issues), `plum-process`, `go-documentation`, `go-tests`, `primitive-first-review`, `plum-upgrade`. Their subagents are global too (`~/.claude/agents/`): `code-auditor`, `release-checker` (Sonnet).
+Global skills, kept identical in `~/.claude/skills` and `~/.vibe/skills` (edit one, mirror the other), with this project's part of each in `.agents/overlays/<skill>.md`, read by the skill itself (edit the overlay, not the skill): `cli-command`, `schema-column` (a setting on the account, any new column), `app-screenshot`, `commit`, `release` (also finishes an issue), `issue-hunt` (audit, then the missing issues), `plum-process`, `go-documentation`, `go-tests`, `primitive-first-review`, `plum-upgrade`. Their subagents are global too, one file per CLI: `code-auditor` and `release-checker` in `~/.claude/agents/*.md` and `~/.vibe/agents/*.toml` (keep both in step).
 
-Project skill: `tide-wiki`.
+Project skill: `tide-wiki` (`.agents/skills/`, read by both CLIs).

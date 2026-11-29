@@ -544,6 +544,33 @@ test('a foldable block folds to its title, and comes from the / menu', async ({ 
   }
 });
 
+// As in Obsidian, [! at the start of a line or after its > offers the callouts, by their name or their marker.
+test('[! offers the callouts', async ({ page }) => {
+  const note = await box.note(`# Marqueur ${box.prefix}\n\nTexte\n\nAutre`);
+  const editor = page.locator('.ProseMirror');
+  try {
+    await box.api.patch('/api/me', { data: { plan: 'pro' } });
+    await page.goto(`/notes/${note.id}`);
+    await cursorAtEnd(editor, 'Texte');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('>[!warn');
+    await page.getByRole('option', { name: /Attention/ }).click();
+    await expect(editor.locator('blockquote[data-callout=warning]')).toBeVisible();
+    await page.keyboard.type('Prudence');
+    await cursorAtEnd(editor, 'Autre');
+    await page.keyboard.press('Enter');
+    // > and a space make a quote first: the pick gives it its type.
+    await page.keyboard.type('> [!');
+    await page.getByRole('option', { name: /Bloc repliable/ }).click();
+    await page.keyboard.type('Titre');
+    await expect
+      .poll(() => box.content(note.id), { timeout: 5000 })
+      .toContain('> [!warning]\n> Prudence\n\nAutre\n\n> [!details]-\n> Titre');
+  } finally {
+    await box.api.patch('/api/me', { data: { plan: 'base' } });
+  }
+});
+
 // A right click opens the / commands, the callouts in a submenu, applied to the line clicked.
 test('the Pro mode opens the / commands on a right click', async ({ page }) => {
   const note = await box.note(`# Clic droit ${box.prefix}\n\nPrudence`);

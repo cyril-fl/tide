@@ -331,12 +331,11 @@ const isOverRoot = useDropFolder(rootLink, () => null);
                 <UButton :icon="icons.add" color="neutral" variant="ghost" size="xs" :aria-label="$t('common.new')" />
               </UDropdownMenu>
             </div>
-            <SavedSearchRow
-              v-for="search in (me?.saved_searches ?? []).filter((s) => !s.parent_id)"
-              :key="search.id"
-              :search="search"
-              :all="me?.saved_searches ?? []"
-            />
+            <ul>
+              <li v-for="search in (me?.saved_searches ?? []).filter((s) => !s.parent_id)" :key="search.id">
+                <SavedSearchRow :search="search" :all="me?.saved_searches ?? []" />
+              </li>
+            </ul>
           </section>
 
           <section v-if="s.id === 'tags' && s.shown && tags.length" :class="{ 'mt-auto': s.id === bottom }">

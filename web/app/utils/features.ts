@@ -40,6 +40,7 @@ const groups = {
   backlinks: 'implied',
   themes: 'display',
   notePreviews: 'display',
+  graphLinks: 'display',
   listPreview: 'display',
   importExport: 'data',
   trash: 'data',

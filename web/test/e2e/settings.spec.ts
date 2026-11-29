@@ -670,12 +670,19 @@ test('the Ultra mode shows the start of the notes in their tiles, turned off in 
   }
 });
 
-// The lines of the graph's hovered square, in Appearance: a main switch, then one per kind, off while it is off.
+// The lines of the graph's hovered square, an Ultra setting in Appearance: a main switch, then one per kind, off while
+// it is off; hidden for the other plans.
 test('the graph lines are chosen in Appearance', async ({ page }) => {
   const before = await (await box.api.get('/api/me')).json();
   const me = async () => (await box.api.get('/api/me')).json();
   try {
-    await box.api.patch('/api/me', { data: { graph_links: true, graph_note_links: true, graph_tag_links: true } });
+    await box.api.patch('/api/me', { data: { plan: 'pro' } });
+    await page.goto('/settings/appearance');
+    await expect(page.getByText('Clair, sombre, ou celui du système.')).toBeVisible();
+    await expect(page.getByRole('switch', { name: 'Montrer les liens au survol' })).toHaveCount(0);
+    await box.api.patch('/api/me', {
+      data: { plan: 'ultra', graph_links: true, graph_note_links: true, graph_tag_links: true },
+    });
     await page.goto('/settings/appearance');
     await page.getByRole('switch', { name: 'Liens vers les tags' }).click();
     await expect.poll(async () => (await me()).graph_tag_links).toBe(false);
@@ -686,6 +693,7 @@ test('the graph lines are chosen in Appearance', async ({ page }) => {
   } finally {
     await box.api.patch('/api/me', {
       data: {
+        plan: before.plan,
         graph_links: before.graph_links,
         graph_note_links: before.graph_note_links,
         graph_tag_links: before.graph_tag_links,

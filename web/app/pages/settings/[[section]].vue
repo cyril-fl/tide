@@ -489,7 +489,7 @@ async function deleteData() {
             />
           </li>
         </ul>
-        <template v-if="has('graph')">
+        <template v-if="has('graphLinks')">
           <h3 class="mt-6 mb-2 text-xs font-medium text-muted">{{ $t('common.graph') }}</h3>
           <!-- The kinds of lines, under the main switch: a line shows when both are on. -->
           <ul class="divide-y divide-default rounded-lg border border-default">

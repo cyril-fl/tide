@@ -613,6 +613,7 @@
     "hideFolders": "Masquer les dossiers de la barre latérale",
     "snippetSort": "Trier les snippets des réglages par nom ou par date",
     "notePreviews": "Aperçu du texte des notes dans la vue en mosaïque",
+    "graphLinks": "Les liens tracés au survol d'une case du graphe, vers ses notes et ses tags, réglables dans Apparence",
     "listPreview": "L'aperçu à côté des listes de notes (dossier, tag, recherche) : un clic montre la note en lecture seule, à partir de 1024 px",
     "replaceEverywhere": "Remplacer un texte dans toutes les notes, depuis la palette Cmd K",
     "search": "La recherche et la palette Cmd K",

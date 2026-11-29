@@ -189,6 +189,7 @@ var Features = map[string]string{
 	"hideFolders":       "ultra",
 	"replaceEverywhere": "ultra",
 	"notePreviews":      "ultra",
+	"graphLinks":        "ultra",
 	"listPreview":       "pro",
 	"search":            "base",
 	"favorites":         "base",

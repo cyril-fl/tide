@@ -9,6 +9,8 @@ onUnmounted(() => (shown.value = undefined));
 // The same split as the notes side by side; the sizes kept per orientation, a double click on the line puts them back.
 const phone = usePhone();
 const wide = computed(() => !phone.value);
+const splitter = useTemplateRef('splitter');
+const min = useStackedMin(splitter);
 const orientation = computed(() => (wide.value ? 'horizontal' : 'vertical'));
 const sizes = useLocalStorage<Record<string, number[]>>('list-preview-sizes', {});
 const mounts = ref(0);
@@ -21,14 +23,14 @@ const items = computed(() => {
     slot: 'list' as const,
     order: wide.value ? 0 : 1,
     defaultSize: kept?.[wide.value ? 0 : 1] ?? 40,
-    minSize: 20,
+    minSize: wide.value ? 20 : min(160, 20),
   };
   const preview = {
     id: 'preview',
     slot: 'preview' as const,
     order: wide.value ? 1 : 0,
     defaultSize: kept?.[wide.value ? 1 : 0] ?? 60,
-    minSize: 25,
+    minSize: wide.value ? 25 : min(160, 25),
   };
   if (!wide.value && !shown.value) return [list];
   return wide.value ? [list, preview] : [preview, list];
@@ -72,7 +74,7 @@ function follow(event: MouseEvent) {
   <div v-if="!active" class="@container flex min-h-0 flex-1 flex-col">
     <slot />
   </div>
-  <div v-else class="flex min-h-0 flex-1" @dblclick="reset">
+  <div v-else ref="splitter" class="flex min-h-0 flex-1" @dblclick="reset">
     <USplitter :key="mounts" :items="items" :orientation="orientation" class="min-h-0 flex-1" @layout="keep">
       <!-- The page whole in the list's pane: its bar, its list that scrolls, its footer. -->
       <template #list>

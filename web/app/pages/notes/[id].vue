@@ -9,6 +9,8 @@ const split = useSplit();
 // On a phone the panels stack.
 const phone = usePhone();
 const wide = computed(() => !phone.value);
+const splitter = useTemplateRef<ComponentPublicInstance>('splitter');
+const min = useStackedMin(splitter);
 
 // The address opens its note in the panel showing it, else in the current one; a note not saved refuses (useTabs).
 tabs.route(route.params.id as string);
@@ -29,7 +31,7 @@ const items = computed(() =>
     id: panel.id,
     slot: 'panel' as const,
     defaultSize: sizes.value[all.length]?.[index] ?? 100 / all.length,
-    minSize: 15,
+    minSize: wide.value ? 15 : min(200, 15),
   })),
 );
 const keep = (layout: number[]) => layout.length > 1 && (sizes.value = { ...sizes.value, [layout.length]: layout });
@@ -39,7 +41,13 @@ onUnmounted(() => clearNuxtState(['related-shown', 'graph-shown']));
 </script>
 
 <template>
-  <USplitter :items="items" :orientation="wide ? 'horizontal' : 'vertical'" class="min-h-0 flex-1" @layout="keep">
+  <USplitter
+    ref="splitter"
+    :items="items"
+    :orientation="wide ? 'horizontal' : 'vertical'"
+    class="min-h-0 flex-1"
+    @layout="keep"
+  >
     <template #panel="{ item, index }">
       <NotePanel :panel="item.id" :index="index" :stacked="!wide" />
     </template>

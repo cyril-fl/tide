@@ -40,7 +40,7 @@ async function signup() {
       quiet: true,
     });
     // What was read without a session failed: the pages read it again, as after a login.
-    clearNuxtData();
+    await useNuxtApp().callHook('session:changed');
     await navigateTo('/', { replace: true });
   } catch (error) {
     const status = (error as FetchError).status;

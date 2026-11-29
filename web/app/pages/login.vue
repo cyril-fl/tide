@@ -29,7 +29,7 @@ async function login() {
   try {
     await api('/api/login', { method: 'POST', body: { name: name.value, password: password.value }, quiet: true });
     // What was read without a session failed: the pages read it again.
-    clearNuxtData();
+    await useNuxtApp().callHook('session:changed');
     await navigateTo((route.query.redirect as string | undefined) ?? '/', { replace: true });
   } catch (error) {
     const status = (error as FetchError).status;

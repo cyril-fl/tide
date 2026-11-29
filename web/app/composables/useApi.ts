@@ -44,6 +44,7 @@ export function useApi() {
   const toast = useToast();
   const { t } = useI18n();
   const route = useRoute();
+  const nuxtApp = useNuxtApp();
   const baseURL = useRuntimeConfig().public.apiBase;
   const slow = useSlowNetwork();
 
@@ -75,6 +76,7 @@ export function useApi() {
         const offline = !status && !navigator.onLine;
         if (!status && !offline) slow.value = true;
         if (status === 401 && route.path !== '/login') {
+          await nuxtApp.callHook('session:changed');
           await navigateTo({ path: '/login', query: { redirect: route.fullPath } });
         } else if (!offline && quiet !== true && !(Array.isArray(quiet) && quiet.includes(status ?? 0))) {
           toast.add({
@@ -116,6 +118,7 @@ export function useUpload() {
   const toast = useToast();
   const { t } = useI18n();
   const route = useRoute();
+  const nuxtApp = useNuxtApp();
   const baseURL = useRuntimeConfig().public.apiBase;
 
   return function upload<T>(
@@ -168,6 +171,7 @@ export function useUpload() {
         // Shaped like useApi's error: the caller reads its status.
         const error = Object.assign(new Error(String(xhr.status)), { status: xhr.status, data: xhr.response });
         if (xhr.status === 401 && route.path !== '/login') {
+          await nuxtApp.callHook('session:changed');
           await navigateTo({ path: '/login', query: { redirect: route.fullPath } });
         } else if (quiet !== true && !(Array.isArray(quiet) && quiet.includes(xhr.status))) {
           toast.add({ title: errorMessage(error, t, texts), color: 'error' });

@@ -1,11 +1,16 @@
 // Package usage sets the help layout of the CLI roots: cobra's default usage,
-// with the example lines indented under their heading instead of flush left.
+// with the example lines indented under their heading instead of flush left,
+// and the headings and command names styled in a terminal.
 package usage
 
 import (
+	"os"
 	"strings"
 
+	"charm.land/lipgloss/v2"
+	"github.com/cyril-fl/tide/core/services/style"
 	"github.com/spf13/cobra"
+	"golang.org/x/term"
 )
 
 // Apply makes root's usage template indent its examples; every subcommand inherits it.
@@ -20,37 +25,48 @@ func Apply(root *cobra.Command) {
 		}
 		return strings.Join(lines, "\n")
 	})
+	styled := term.IsTerminal(int(os.Stdout.Fd())) && os.Getenv("NO_COLOR") == ""
+	cobra.AddTemplateFunc("heading", paint(styled, style.Title().Foreground(style.ColorAccent())))
+	cobra.AddTemplateFunc("name", paint(styled, style.Title()))
 	root.SetUsageTemplate(usageTemplate)
 }
 
-// usageTemplate is cobra v1.10's defaultUsageTemplate with the examples indented;
+// paint renders with s in a terminal, and leaves the text plain for a pipe or a file.
+func paint(styled bool, s lipgloss.Style) func(string) string {
+	if !styled {
+		return func(text string) string { return text }
+	}
+	return func(text string) string { return s.Render(text) }
+}
+
+// usageTemplate is cobra v1.10's defaultUsageTemplate with the examples indented and the headings styled;
 // keep it in step when cobra's default changes (command.go).
-const usageTemplate = `Usage:{{if .Runnable}}
+const usageTemplate = `{{heading "Usage:"}}{{if .Runnable}}
   {{.UseLine}}{{end}}{{if .HasAvailableSubCommands}}
   {{.CommandPath}} [command]{{end}}{{if gt (len .Aliases) 0}}
 
-Aliases:
+{{heading "Aliases:"}}
   {{.NameAndAliases}}{{end}}{{if .HasExample}}
 
-Examples:
+{{heading "Examples:"}}
 {{.Example | indent 2}}{{end}}{{if .HasAvailableSubCommands}}{{$cmds := .Commands}}{{if eq (len .Groups) 0}}
 
-Available Commands:{{range $cmds}}{{if (or .IsAvailableCommand (eq .Name "help"))}}
-  {{rpad .Name .NamePadding }} {{.Short}}{{end}}{{end}}{{else}}{{range $group := .Groups}}
+{{heading "Available Commands:"}}{{range $cmds}}{{if (or .IsAvailableCommand (eq .Name "help"))}}
+  {{rpad .Name .NamePadding | name}} {{.Short}}{{end}}{{end}}{{else}}{{range $group := .Groups}}
 
-{{.Title}}{{range $cmds}}{{if (and (eq .GroupID $group.ID) (or .IsAvailableCommand (eq .Name "help")))}}
-  {{rpad .Name .NamePadding }} {{.Short}}{{end}}{{end}}{{end}}{{if not .AllChildCommandsHaveGroup}}
+{{heading .Title}}{{range $cmds}}{{if (and (eq .GroupID $group.ID) (or .IsAvailableCommand (eq .Name "help")))}}
+  {{rpad .Name .NamePadding | name}} {{.Short}}{{end}}{{end}}{{end}}{{if not .AllChildCommandsHaveGroup}}
 
-Additional Commands:{{range $cmds}}{{if (and (eq .GroupID "") (or .IsAvailableCommand (eq .Name "help")))}}
-  {{rpad .Name .NamePadding }} {{.Short}}{{end}}{{end}}{{end}}{{end}}{{end}}{{if .HasAvailableLocalFlags}}
+{{heading "Additional Commands:"}}{{range $cmds}}{{if (and (eq .GroupID "") (or .IsAvailableCommand (eq .Name "help")))}}
+  {{rpad .Name .NamePadding | name}} {{.Short}}{{end}}{{end}}{{end}}{{end}}{{end}}{{if .HasAvailableLocalFlags}}
 
-Flags:
+{{heading "Flags:"}}
 {{.LocalFlags.FlagUsages | trimTrailingWhitespaces}}{{end}}{{if .HasAvailableInheritedFlags}}
 
-Global Flags:
+{{heading "Global Flags:"}}
 {{.InheritedFlags.FlagUsages | trimTrailingWhitespaces}}{{end}}{{if .HasHelpSubCommands}}
 
-Additional help topics:{{range .Commands}}{{if .IsAdditionalHelpTopicCommand}}
+{{heading "Additional help topics:"}}{{range .Commands}}{{if .IsAdditionalHelpTopicCommand}}
   {{rpad .CommandPath .CommandPathPadding}} {{.Short}}{{end}}{{end}}{{end}}{{if .HasAvailableSubCommands}}
 
 Use "{{.CommandPath}} [command] --help" for more information about a command.{{end}}

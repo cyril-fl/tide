@@ -820,10 +820,18 @@
     @apply absolute -start-7 top-1.5 flex size-5 cursor-pointer items-center justify-center rounded text-muted hover:bg-elevated hover:text-default;
   }
 
-  /* A callout in a plain quote (> > [!info]+): past that quote's bar too, as a disclosure's quoted title. */
-  .ProseMirror blockquote:not([data-callout]) > blockquote:not([data-callout='details' i]) > .callout-fold,
+  /* A plain quote around a callout alone (> > [!warning]+) shows the callout alone. */
+  .ProseMirror blockquote:not([data-callout]):has(> blockquote[data-callout]:only-child) {
+    @apply border-s-0! p-0!;
+  }
+
+  /* A callout beside other blocks in a plain quote: its chevron past that quote's bar too, as a disclosure's quoted title. */
   .ProseMirror
-    blockquote:not([data-callout])
+    blockquote:not([data-callout]):not(:has(> :only-child))
+    > blockquote:not([data-callout='details' i])
+    > .callout-fold,
+  .ProseMirror
+    blockquote:not([data-callout]):not(:has(> :only-child))
     > blockquote:not([data-callout='details' i])
     > :first-child
     > .callout-fold {

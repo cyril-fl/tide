@@ -36,3 +36,26 @@ test('leaves a plain quote and a marker that is not at its start as they are', (
   assert.equal(markdown.parse('> **[!note]** gras').content![0]!.attrs?.callout, undefined);
   assert.equal(roundTrip('> citation\n> suite'), '> citation\n> suite');
 });
+
+test('keeps the fold sign, a foldable title as a block of its own', () => {
+  const doc = markdown.parse('> [!note]- Titre\n> corps');
+  assert.equal(doc.content![0]!.attrs!.fold, '-');
+  assert.deepEqual(
+    doc.content![0]!.content!.map((block) => block.content![0]!.text),
+    ['Titre', 'corps'],
+  );
+  // The disclosure's title is its first block, whatever it is.
+  const details = markdown.parse('> [!details]+\n> ##### Titre\n> corps');
+  assert.equal(details.content![0]!.attrs!.fold, '+');
+  assert.equal(details.content![0]!.content![0]!.type, 'heading');
+
+  for (const source of [
+    '> [!note]- Titre\n> corps',
+    '> [!tip]+ **Gras** suite\n> corps\n> encore',
+    '> [!warning]- Seul',
+    '> [!details]-\n> ##### Titre\n>\n> corps',
+    '> [!note] **Titre**\n> corps',
+  ]) {
+    assert.equal(roundTrip(source), source);
+  }
+});

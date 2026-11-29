@@ -277,8 +277,10 @@
       "note": "Note",
       "tip": "Astuce",
       "warning": "Attention",
-      "danger": "Danger"
+      "danger": "Danger",
+      "details": "Bloc repliable"
     },
+    "foldCallout": "Replier ou déplier",
     "words": "aucun mot | {n} mot | {n} mots",
     "notSaved": "Non enregistré",
     "emptyWillTrash": "Vide : ira à la corbeille en la quittant",

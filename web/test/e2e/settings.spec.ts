@@ -514,6 +514,36 @@ test('the Pro mode adds the callouts to the editor', async ({ page }) => {
   }
 });
 
+// A foldable block opens folded to its title, its chevron opens it without touching the note; the / menu inserts one.
+test('a foldable block folds to its title, and comes from the / menu', async ({ page }) => {
+  const source = '> [!details]-\n> ##### Ingrédients\n>\n> Farine';
+  const note = await box.note(`# Repli ${box.prefix}\n\n${source}\n\nTexte`);
+  const editor = page.locator('.ProseMirror');
+  try {
+    await box.api.patch('/api/me', { data: { plan: 'pro' } });
+    await page.goto(`/notes/${note.id}`);
+    await expect(editor.getByRole('heading', { name: 'Ingrédients' })).toBeVisible();
+    await expect(editor.getByText('Farine')).toBeHidden();
+    await editor.getByRole('button', { name: 'Replier ou déplier' }).click();
+    await expect(editor.getByText('Farine')).toBeVisible();
+
+    await cursorAtEnd(editor, 'Texte');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('/');
+    await page.getByRole('menuitem', { name: 'Encadrés' }).hover();
+    await page.getByRole('menuitem', { name: 'Bloc repliable' }).click();
+    await expect(editor).toBeFocused();
+    await page.keyboard.type('Titre');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('Corps');
+    await expect(editor.getByText('Corps')).toBeVisible();
+    await expect.poll(() => box.content(note.id), { timeout: 5000 }).toContain('> [!details]-\n> Titre\n>\n> Corps');
+    expect(await box.content(note.id)).toContain(source);
+  } finally {
+    await box.api.patch('/api/me', { data: { plan: 'base' } });
+  }
+});
+
 // A right click opens the / commands, the callouts in a submenu, applied to the line clicked.
 test('the Pro mode opens the / commands on a right click', async ({ page }) => {
   const note = await box.note(`# Clic droit ${box.prefix}\n\nPrudence`);

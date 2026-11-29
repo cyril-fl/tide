@@ -806,6 +806,46 @@
     --callout: var(--ui-error);
   }
 
+  /* A foldable callout (> [!note]- or +): a chevron on its first block, the title; folded, the rest is hidden. */
+  .ProseMirror blockquote[data-folded] {
+    @apply relative;
+  }
+
+  .ProseMirror blockquote[data-folded='true'] > :nth-child(n + 2):not(.callout-fold + *) {
+    @apply hidden;
+  }
+
+  /* In the box's corner, on the label's line. */
+  .ProseMirror .callout-fold {
+    @apply absolute end-2 top-1.5 flex size-5 cursor-pointer items-center justify-center rounded text-muted hover:bg-elevated hover:text-default;
+  }
+
+  .ProseMirror .callout-fold::before {
+    content: '';
+    @apply block size-1.5 -translate-x-px rotate-45 border-e-2 border-t-2 border-current transition-transform;
+  }
+
+  .ProseMirror blockquote[data-folded='false'] > .callout-fold::before,
+  .ProseMirror blockquote[data-folded='false'] > :first-child > .callout-fold::before {
+    @apply translate-x-0 -translate-y-px rotate-135;
+  }
+
+  /* The disclosure (> [!details]-): no box nor label, its title aligned with the text, whatever it is. */
+  .ProseMirror blockquote[data-callout='details' i] {
+    @apply border-s-0! bg-transparent p-0!;
+  }
+
+  .ProseMirror blockquote[data-callout='details' i]::before,
+  .ProseMirror blockquote[data-callout='details' i]::after {
+    @apply hidden;
+  }
+
+  /* In the margin, where the title's line is (no inset: its place in the text), as tall as that line to center on it. */
+  .ProseMirror blockquote[data-callout='details' i] > .callout-fold,
+  .ProseMirror blockquote[data-callout='details' i] > :first-child > .callout-fold {
+    @apply inset-auto -ms-6 h-[1lh];
+  }
+
   /* The highlight.js classes lowlight puts in code blocks, on the theme's colors. */
   .ProseMirror pre :is(.hljs-comment, .hljs-quote) {
     @apply text-muted italic;

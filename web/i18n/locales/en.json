@@ -277,8 +277,10 @@
       "note": "Note",
       "tip": "Tip",
       "warning": "Warning",
-      "danger": "Danger"
+      "danger": "Danger",
+      "details": "Foldable block"
     },
+    "foldCallout": "Fold or unfold",
     "words": "no words | {n} word | {n} words",
     "notSaved": "Not saved",
     "emptyWillTrash": "Empty: goes to the trash when you leave it",

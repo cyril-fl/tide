@@ -30,6 +30,8 @@
     "notInPlan": "Votre offre n’inclut pas cette fonction.",
     "tooLarge": "Envoi trop gros, l'API l'a refusé.",
     "tooManyTries": "Trop d’essais ratés : réessayez dans {wait}.",
+    "offline": "Hors ligne",
+    "slowNetwork": "Réseau lent",
     "staleSettings": "Vos réglages ont changé ailleurs entre-temps : rien n’a été enregistré, voici la version à jour."
   },
   "sidebar": {

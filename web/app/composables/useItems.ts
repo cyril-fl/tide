@@ -187,7 +187,7 @@ export function useItems() {
   }
 
   function emptyTrash() {
-    return act(() => api('/api/trash', { method: 'DELETE' }));
+    return act(() => api('/api/trash', { method: 'DELETE', timeout: API_SLOW }));
   }
 
   /** Deletes one removal for good, with what went with it. */

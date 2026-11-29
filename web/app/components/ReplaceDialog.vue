@@ -18,7 +18,11 @@ const search = refDebounced(find, 250);
 const busy = ref(false);
 
 const replaceNotes = (body: { dry_run?: boolean; notes?: string[]; occurrence?: number }) =>
-  api<ReplaceResult>('/api/replace', { method: 'POST', body: { find: search.value, replace: replace.value, ...body } });
+  api<ReplaceResult>('/api/replace', {
+    method: 'POST',
+    body: { find: search.value, replace: replace.value, ...body },
+    timeout: API_SLOW,
+  });
 
 const { data: result, refresh } = useLazyAsyncData(
   'replace-matches',

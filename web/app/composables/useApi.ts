@@ -28,32 +28,63 @@ function errorMessage(
   return Object.entries(texts).find(([part]) => message.includes(part))?.[1] ?? message;
 }
 
+/** No answer for this long: the call fails like a lost connection, and the page leaves its loading state. */
+export const API_TIMEOUT = 10_000;
+/** The timeout of the calls that work over the whole account (search, graph, replace, purge). */
+export const API_SLOW = 60_000;
+/** The tries of a GET that timed out or met a lost connection or a gateway error; a write is never sent twice. */
+const GET_TRIES = 2;
+const RETRY_DELAY = 1_000;
+
+/** Set by a call that met no answer (timeout, lost connection), cleared by the next answer: the layout tells it. */
+export const useSlowNetwork = () => useState('slow-network', () => false);
+
 /** Calls the Go API and tells the user when it fails; without a session, opens the login page. */
 export function useApi() {
   const toast = useToast();
   const { t } = useI18n();
   const route = useRoute();
   const baseURL = useRuntimeConfig().public.apiBase;
+  const slow = useSlowNetwork();
 
   return async function api<T>(
     path: string,
-    { conflict, conflictActions, invalid, tooLarge, quiet, ...options }: ApiOptions = {},
+    { conflict, conflictActions, invalid, tooLarge, quiet, timeout = API_TIMEOUT, ...options }: ApiOptions = {},
   ): Promise<T> {
-    try {
-      // include: in development the API is on another port, and its session cookie must go along.
-      return await $fetch<T>(path, { baseURL, credentials: 'include', ...options } as object);
-    } catch (error) {
-      const status = (error as FetchError).status;
-      if (status === 401 && route.path !== '/login') {
-        await navigateTo({ path: '/login', query: { redirect: route.fullPath } });
-      } else if (quiet !== true && !(Array.isArray(quiet) && quiet.includes(status ?? 0))) {
-        toast.add({
-          title: errorMessage(error as FetchError, t, { conflict, invalid, tooLarge }),
-          color: 'error',
-          ...(status === 409 && conflictActions && { actions: conflictActions, duration: 0 }),
-        });
+    const get = (options.method ?? 'GET').toUpperCase() === 'GET';
+    for (let tries = get ? GET_TRIES : 1; ; tries--) {
+      try {
+        // include: in development the API is on another port, and its session cookie must go along.
+        // retry false: ofetch's retry reuses the signal its timeout aborted, the loop here retries instead.
+        const result = await $fetch<T>(path, {
+          baseURL,
+          credentials: 'include',
+          ...options,
+          timeout,
+          retry: false,
+        } as object);
+        slow.value = false;
+        return result;
+      } catch (error) {
+        const status = (error as FetchError).status;
+        if (tries > 1 && (!status || status >= 502)) {
+          await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY));
+          continue;
+        }
+        // Offline: the layout's badge says it once, not a toast per call; online, no answer means a slow network.
+        const offline = !status && !navigator.onLine;
+        if (!status && !offline) slow.value = true;
+        if (status === 401 && route.path !== '/login') {
+          await navigateTo({ path: '/login', query: { redirect: route.fullPath } });
+        } else if (!offline && quiet !== true && !(Array.isArray(quiet) && quiet.includes(status ?? 0))) {
+          toast.add({
+            title: errorMessage(error as FetchError, t, { conflict, invalid, tooLarge }),
+            color: 'error',
+            ...(status === 409 && conflictActions && { actions: conflictActions, duration: 0 }),
+          });
+        }
+        throw error;
       }
-      throw error;
     }
   };
 }

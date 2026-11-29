@@ -16,7 +16,9 @@ const {
 } = usePages(
   () => `search:q:${q.value}`,
   (query, onResponse) =>
-    q.value.trim() ? api<Match[]>('/api/search', { query: { q: q.value, ...query }, onResponse }) : Promise.resolve([]),
+    q.value.trim()
+      ? api<Match[]>('/api/search', { query: { q: q.value, ...query }, onResponse, timeout: API_SLOW })
+      : Promise.resolve([]),
 );
 </script>
 

@@ -50,6 +50,7 @@ async function read(query: { limit: number; offset: number }, onResponse?: (cont
   return api<Match[]>('/api/search', {
     query: { tags_all: included, tags_none: await tagIds(not), ...query },
     onResponse,
+    timeout: API_SLOW,
   });
 }
 

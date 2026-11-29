@@ -314,7 +314,7 @@ async function deleteData() {
     expected: me.value?.name,
   });
   if (!confirmed) return;
-  await api('/api/me/data', { method: 'DELETE' });
+  await api('/api/me/data', { method: 'DELETE', timeout: API_SLOW });
   toast.add({ title: t('settings.dataDeleted'), color: 'success' });
   await refreshNuxtData();
 }

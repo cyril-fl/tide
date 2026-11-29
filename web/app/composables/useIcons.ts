@@ -133,6 +133,10 @@ export function useIcons() {
     calloutTip: 'i-lucide-lightbulb',
     calloutWarning: 'i-lucide-triangle-alert',
     calloutDanger: 'i-lucide-octagon-alert',
+
+    // Network
+    offline: 'i-lucide-wifi-off',
+    slowNetwork: 'i-lucide-wifi-low',
   };
 
   return { icons };

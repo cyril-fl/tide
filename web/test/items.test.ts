@@ -19,6 +19,7 @@ function fake({
   const forgotten: string[][] = [];
   let refreshes = 0;
   Object.assign(globalThis, {
+    API_SLOW: 60_000,
     useApi:
       () =>
       async (url: string, options: { method?: string; body?: unknown } = {}) => {

@@ -17,7 +17,7 @@ const {
   error,
   load,
 } = usePages(`search:${id}`, (query, onResponse) =>
-  api<SavedSearchResult[]>(`/api/searches/${id}`, { query, onResponse, quiet: true }),
+  api<SavedSearchResult[]>(`/api/searches/${id}`, { query, onResponse, quiet: true, timeout: API_SLOW }),
 );
 const search = computed(() => useNuxtData<User>('me').data.value?.saved_searches.find((s) => s.id === id));
 useHead({ title: () => search.value?.name ?? '' });

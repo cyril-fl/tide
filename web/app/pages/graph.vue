@@ -14,7 +14,7 @@ const noteId = computed(() => (typeof route.query.note === 'string' ? route.quer
 const { data: near } = useNoteGraph(noteId);
 const { data: all } = useLazyAsyncData(
   'graph',
-  () => (noteId.value ? Promise.resolve(null) : api<NotesGraph>('/api/graph/notes')),
+  () => (noteId.value ? Promise.resolve(null) : api<NotesGraph>('/api/graph/notes', { timeout: API_SLOW })),
   { watch: [noteId] },
 );
 const graph = computed(() => (noteId.value ? near.value : all.value));

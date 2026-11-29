@@ -27,14 +27,18 @@ const kindOf = (row: Row) => row.kind ?? 'note';
 const selection = useSelection();
 const preview = usePreview();
 const selectedIds = computed(() => new Set(selection.value));
-const previewed = computed(() => (preview.active.value ? preview.shown.value : undefined));
+// One thing lit at a time: while a selection is made, the note shown in the preview stays readable but not lit.
+const previewed = computed(() => (preview.active.value && !selection.value.length ? preview.shown.value : undefined));
+// Where a ⇧-click range starts: the last ⌘-click while a selection is made, else the note shown in the preview.
 let anchor = -1;
+watch(selection, (ids) => !ids.length && (anchor = -1));
 
 function select(event: MouseEvent, index: number) {
   const item = props.items[index];
   if (!props.selectable || !item || (!event.metaKey && !event.ctrlKey && !event.shiftKey)) return;
   event.preventDefault();
   event.stopPropagation(); // The link under it must not open.
+  if (anchor < 0 && preview.active.value) anchor = props.items.findIndex((row) => row?.id === preview.shown.value);
   if (event.shiftKey && anchor >= 0) {
     // Only the items read so far: the range skips the pages not read yet.
     selection.value = selectRange(

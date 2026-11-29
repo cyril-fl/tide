@@ -3,6 +3,7 @@
 // on a note shows it read only beside (#256), a double click opens it. Folders, ⌘-click, ⇧-click and the lasso stay
 // the list's. On a phone the preview sits above the list, once a note is shown: the keyboard of an edit leaves it in sight.
 const { active, shown } = usePreview();
+const selection = useSelection();
 const { icons } = useIcons();
 onUnmounted(() => (shown.value = undefined));
 
@@ -56,6 +57,7 @@ function preview(event: MouseEvent) {
   event.preventDefault();
   event.stopPropagation(); // The link must not open.
   shown.value = id;
+  selection.value = []; // A plain click replaces the selection, as in the Finder.
 }
 
 function open(event: MouseEvent) {

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { NodeSelection } from '@tiptap/pm/state';
 import { citedSrc, imageSize, imageSrc, insertFiles, openFile } from '../app/utils/noteImage.ts';
 
 const API = 'http://localhost:8080';
@@ -31,9 +32,15 @@ test('opens a file of a note in a new tab, so an error of the API does not repla
 });
 
 /** An editor writing down what it is asked to insert, destroyed as soon as the first file is sent. */
-function stubEditor(inserted: unknown[], destroy?: () => boolean) {
-  const chain = { focus: () => chain, insertContent: (c: unknown) => (inserted.push(c), chain), run: () => true };
+function stubEditor(inserted: unknown[], destroy?: () => boolean, selection: unknown = {}) {
+  const chain = {
+    focus: () => chain,
+    insertContent: (c: unknown) => (inserted.push(c), chain),
+    insertContentAt: (at: number, c: unknown) => (inserted.push({ at, c }), chain),
+    run: () => true,
+  };
   return {
+    state: { selection },
     get isDestroyed() {
       return destroy?.() ?? false;
     },
@@ -56,4 +63,12 @@ test('writes the sent files in the note, and nothing once the note is left', asy
     [file, file],
   );
   assert.deepEqual(none, []);
+});
+
+test('writes a file after a selected image, never in its place', async () => {
+  const file = new File(['x'], 'cat.png', { type: 'image/png' });
+  const selected = Object.create(NodeSelection.prototype, { to: { value: 7 } });
+  const inserted: unknown[] = [];
+  await insertFiles(stubEditor(inserted, undefined, selected), async () => FILE, [file]);
+  assert.deepEqual(inserted, [{ at: 7, c: { type: 'image', attrs: { src: FILE, alt: 'cat.png' } } }]);
 });

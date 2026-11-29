@@ -1,5 +1,5 @@
 import Image from '@tiptap/extension-image';
-import { Plugin } from '@tiptap/pm/state';
+import { NodeSelection, Plugin } from '@tiptap/pm/state';
 import type { Editor } from '@tiptap/core';
 import { mergeAttributes, type JSONContent } from '@tiptap/vue-3';
 
@@ -48,6 +48,9 @@ export async function insertFiles(
     // Left the note while it was sending: there is nothing left to write in.
     if (editor.isDestroyed) return;
     if (!src) continue;
+    // A selected image (on a phone, the one just inserted) is kept: the file goes after it, not in its place.
+    const { selection } = editor.state;
+    if (pos === undefined && selection instanceof NodeSelection) pos = selection.to;
     const content = file.type.startsWith('image/')
       ? { type: 'image', attrs: { src, alt: file.name } }
       : { type: 'text', text: file.name, marks: [{ type: 'link', attrs: { href: src } }] };

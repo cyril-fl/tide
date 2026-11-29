@@ -1,4 +1,4 @@
-// A note saved, locked or unlocked calls note:changed with its id, a change across notes without one: the lists, the sidebar and the search read again, and a view
+// A note saved calls note:changed with its id, a change across notes (a tag renamed or deleted, a replace, an import, the data deleted) without one: the lists, the sidebar and the search read again, and a view
 // holding the note in a plain ref (the preview) hooks it to read it again too.
 declare module '#app' {
   interface RuntimeNuxtHooks {

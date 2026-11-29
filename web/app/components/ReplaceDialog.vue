@@ -24,7 +24,7 @@ const replaceNotes = (body: { dry_run?: boolean; notes?: string[]; occurrence?: 
     timeout: API_SLOW,
   });
 
-const { data: result, refresh } = useLazyAsyncData(
+const { data: result } = useLazyAsyncData(
   'replace-matches',
   () => (search.value.trim() ? replaceNotes({ dry_run: true }) : Promise.resolve(undefined)),
   { watch: [search] },
@@ -42,7 +42,6 @@ async function apply(body: { notes?: string[]; occurrence?: number }) {
       toast.add({ title: t('search.replace.done', { n: done.notes }, done.notes), color: 'success' });
     // The open note, the preview and the lists show the new text.
     await useNuxtApp().callHook('note:changed');
-    await refresh();
   } finally {
     busy.value = false;
   }

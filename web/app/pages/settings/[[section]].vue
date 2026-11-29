@@ -321,7 +321,7 @@ async function deleteData() {
   if (!confirmed) return;
   await api('/api/me/data', { method: 'DELETE', timeout: API_SLOW });
   toast.add({ title: t('settings.dataDeleted'), color: 'success' });
-  await refreshNuxtData();
+  await useNuxtApp().callHook('note:changed');
 }
 </script>
 

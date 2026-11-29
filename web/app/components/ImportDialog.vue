@@ -103,7 +103,7 @@ async function submit() {
       tooLarge: t('settings.importTooLarge'),
     });
     toast.add({ title: t('settings.imported', { notes: result.notes, folders: result.folders }), color: 'success' });
-    await refreshNuxtData();
+    await useNuxtApp().callHook('note:changed');
     emit('close');
   } catch (error) {
     // The import is one transaction on the server: stopped, it leaves nothing behind.

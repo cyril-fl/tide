@@ -110,6 +110,7 @@ test('notes of a tag from two folders are moved, ⌘Z puts each one back', async
     await expect(page).toHaveURL(`/tags/${tag}`);
 
     await main.getByRole('button', { name: 'Déplacer vers' }).click();
+    await page.getByPlaceholder('Déplacer vers…').fill('Rangement');
     await page.getByRole('option', { name: `/${box.prefix}/Rangement` }).click();
     await expect.poll(() => parent(bravo.id)).toBe(into.id);
     expect(await parent(alpha.id)).toBe(into.id);

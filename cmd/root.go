@@ -34,7 +34,7 @@ var groups = []struct {
 	group    cobra.Group
 	commands []string
 }{
-	{cobra.Group{ID: "notes", Title: "Notes, folders and tags:"}, []string{"add", "show", "edit", "move", "remove"}},
+	{cobra.Group{ID: "notes", Title: "Notes, folders and tags:"}, []string{"add", "show", "edit", "move", "remove", "tag", "replace"}},
 	{cobra.Group{ID: "browse", Title: "Browse:"}, []string{"finder", "recent", "search", "graph"}},
 	{cobra.Group{ID: "trash", Title: "Trash:"}, []string{"trash", "restore"}},
 	{cobra.Group{ID: "files", Title: "Markdown files:"}, []string{"import", "export"}},

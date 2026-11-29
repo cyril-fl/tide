@@ -2,7 +2,7 @@ name: "tide"
 commands:
   create:
     use: "add"
-    short: "Add a new note, folder, tag, file, snippet, saved search, or API token"
+    short: "Create notes, folders, tags and more"
     example: "{name} add [--note | --folder | --tag] [options]"
   create-note:
     use: "note"
@@ -175,7 +175,7 @@ commands:
         type: "bool"
   read:
     use: "show"
-    short: "Show an existing note, folder, tag, file, snippet or saved search, the links, or the API tokens"
+    short: "Read notes, folders, tags and more"
   read-note:
     use: "note <uuid|path>..."
     short: "Show existing notes"
@@ -361,7 +361,7 @@ commands:
         type: "bool"
   edit:
     use: "edit"
-    short: "Edit an existing note, folder, tag, or saved search"
+    short: "Change notes, folders, tags or searches"
   edit-note:
     use: "note <uuid|path>"
     short: "Edit an existing note"
@@ -553,7 +553,7 @@ commands:
         type: "bool"
   delete:
     use: "remove"
-    short: "Delete an existing note, folder, tag, snippet, or saved search, or revoke an API token"
+    short: "Trash notes and folders, delete the rest"
   delete-note:
     use: "note"
     short: "Move notes to the trash"
@@ -602,7 +602,7 @@ commands:
     example: "{name} remove token 3f2a4b1c-0d9e-4a8b-9c7d-1e2f3a4b5c6d"
   move:
     use: "move <note|folder>..."
-    short: "Move existing notes or folders to a new location"
+    short: "Move notes or folders"
     long: "Move the given notes and folders into the destination folder given by --parent, or to the root without it. Each argument is a note or a folder to move, named by uuid or path."
     example: "{name} move /Inbox/Ideas --parent /Projects\n{name} move <note> <note> --parent /Projects\n{name} move /Old/Archive            # no --parent: to the root"
     args:
@@ -623,7 +623,7 @@ commands:
     example: "{name} finder\n{name} finder /Projects"
   show-graph:
     use: "graph [<uuid|path>]"
-    short: "Walk the notes linked by [[links]] and the tags they share"
+    short: "Walk the links between notes"
     long: "Center on a note to see its [[links]], its backlinks and the notes sharing its tags, most shared first, and move from note to note. Without a note, start from every note."
     example: "{name} graph\n{name} graph /Projects/Go/Ideas"
   trash:
@@ -670,7 +670,7 @@ commands:
         type: "bool"
   search:
     use: "search [text]"
-    short: "Find notes by their title or content, tags and folder"
+    short: "Find notes by text, tag or folder"
     long: "List the notes whose title or content contains the text (case-insensitive) and that match every filter given, title matches first, 50 of them unless --limit says otherwise, --offset skipping the first ones. The text may be left out when a filter is given.\n\nTags are named with or without #, the folder by its path or uuid.\n\nThe list is interactive: Enter opens a note. --duplicates and --same-path list the notes sharing a title or a path instead, and take no text nor filter."
     example: "{name} search recette\n{name} search \"pâte brisée\"\n{name} search --tag Idée --any-tag Cuisine --any-tag Boisson --not Étapes\n{name} search --folder /Archives --updated-before 2026-01-31\n{name} search --untagged --max-length 100\n{name} search --empty-sections --tag Recette\n{name} search recette --json\n{name} search recette --limit 0\n{name} search --duplicates\n{name} search --same-path --json"
     args:
@@ -858,7 +858,7 @@ commands:
     example: "{name} mcp"
   login:
     use: "login <url>"
-    short: "Log the CLI in to an account on a server"
+    short: "Log in to a server"
     long: "Ask the account's name and password, log in on the server at <url>: the address of the web app (the server's WEB_ORIGIN), or http://127.0.0.1:8080 on the server itself (its TIDE_LISTEN). Then keep the server and the session in ~/.config/{name}/session.json (readable by the user only). Every other command then acts for this account. With --print-token, print a new session token instead and keep nothing: an agent that cannot log in where it runs gets it through {NAME}_SESSION, and the server through {NAME}_URL, which win over the file. The token opens the whole account."
     example: "{name} login https://notes.example.ts.net\n{name} login http://127.0.0.1:8080\nexport {NAME}_SESSION=$({name} login https://notes.example.ts.net --print-token)"
     args:
@@ -869,10 +869,10 @@ commands:
         type: "bool"
   logout:
     use: "logout"
-    short: "Log the CLI out, on the server too"
+    short: "Log out, on the server too"
   whoami:
     use: "whoami"
-    short: "Show the account and the server the CLI acts for"
+    short: "Show your account and server"
     example: "{name} whoami\n{name} whoami --json"
     args:
       - name: "json"
@@ -930,9 +930,9 @@ commands:
     long: "Delete for good every note, folder, tag and image of the account logged in, the trash included, and empty its snippets and saved searches. The account and its other settings stay. Type the account's name to confirm."
     example: "{name} account purge"
   root:
-    short: "The root of the notes system"
-    long: "The root of the {name} system, used to access the main functionality. A client of the API of a {name}-server: {name} login <url> first."
+    short: "Your notes from the terminal"
+    long: "Your notes from the terminal: {name} reads and writes the notes of a {name}-server through its API. Run {name} login <url> first."
   server-root:
     use: "{name}-server"
-    short: "The server of the notes system"
+    short: "The server of {name}"
     long: "The server of the {name} system: the API and the web app, and the commands of its admin, on the base."

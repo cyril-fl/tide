@@ -106,6 +106,16 @@ jobs:
       # The Chrome of the runner, as `channel: 'chrome'` asks: no browser to download.
       - run: bun run e2e
         working-directory: web
+      # The service worker (#263) comes with the generated app the API serves, which offline.spec.ts needs (skipped above).
+      - name: The service worker, on the generated app served by the API
+        working-directory: web
+        run: |
+          NUXT_PUBLIC_API_BASE='' bun --bun run generate
+          docker run -d --name note-api-web --network tide_default --env-file ../.env.docker -e CONFIG_FILE='' \
+            -v "$PWD/.output/public:/web:ro" -p 127.0.0.1:8095:8095 tide-api \
+            serve --addr :8095 --web /web --origin=http://localhost:8095
+          curl -fs --retry 20 --retry-delay 1 --retry-all-errors -o /dev/null http://localhost:8095/
+          E2E_APP=http://localhost:8095 E2E_API=http://localhost:8095 bun run e2e test/e2e/offline.spec.ts
       - if: failure()
         run: docker compose --profile api logs api; cat /tmp/web.log
 

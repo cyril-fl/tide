@@ -19,5 +19,7 @@ export default defineConfig({
     // Without the cookie of a language, the app follows the browser's: the tests read French.
     locale: 'fr-FR',
     storageState: SESSION,
+    // The service worker of a production build would answer the requests page.route waits for: offline.spec.ts allows it.
+    serviceWorkers: 'block',
   },
 });

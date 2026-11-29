@@ -1,3 +1,5 @@
+import { writeServiceWorker } from './scripts/serviceWorker.mjs';
+
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   // The API runs on the loopback and answers the browser directly: no server side here.
@@ -20,5 +22,13 @@ export default defineNuxtConfig({
   vite: { resolve: { dedupe: ['prosemirror-model', 'prosemirror-state', 'prosemirror-view'] } },
   runtimeConfig: {
     public: { apiBase: 'http://localhost:8080' },
+  },
+  hooks: {
+    // nuxt generate, the app the server serves, gets its service worker (#263). nuxt build serves its pages from
+    // node, no 200.html to keep: no service worker.
+    'nitro:init'(nitro) {
+      if (nitro.options.static)
+        nitro.hooks.hook('compiled', () => writeServiceWorker(nitro.options.output.publicDir, nitro.options.rootDir));
+    },
   },
 });

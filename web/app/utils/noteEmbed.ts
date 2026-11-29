@@ -16,11 +16,6 @@ export function writeNoteEmbed(target: string, id: string | null, heading: strin
   return `!${writeWikiLink(target, id, heading)}`;
 }
 
-/** The text of an embedded note without the title heading it starts with: the link above it already gives it. */
-export function withoutTitle(markdown: string) {
-  return markdown.replace(/^\s*#{1,6}[ \t]+\S.*(?:\n|$)/, '').trimStart();
-}
-
 /** The section of ![[Note#Heading]]: its heading down to the next one of its level or above, code blocks left out; the whole text when the heading is gone. */
 export function sectionOf(markdown: string, heading: string) {
   const lines = markdown.split('\n');

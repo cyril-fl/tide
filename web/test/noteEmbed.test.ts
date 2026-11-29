@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readNoteEmbed, sectionOf, withoutTitle, writeNoteEmbed } from '../app/utils/noteEmbed.ts';
+import { readNoteEmbed, sectionOf, writeNoteEmbed } from '../app/utils/noteEmbed.ts';
 
 const ID = '3f2a0000-0000-0000-0000-00000000abcd';
 
@@ -26,11 +26,6 @@ test('reads an embed waiting or resolved, at the start only', () => {
 test('writes an embed as a link after a !', () => {
   assert.equal(writeNoteEmbed('Courses', null), '![[Courses]]');
   assert.equal(writeNoteEmbed('Courses', ID), `![Courses](note:${ID})`);
-});
-
-test('drops the title heading an embedded note starts with, not a later one', () => {
-  assert.equal(withoutTitle('# Courses\n\n- lait\n\n## Fin'), '- lait\n\n## Fin');
-  assert.equal(withoutTitle('texte\n\n# Plus bas'), 'texte\n\n# Plus bas');
 });
 
 test('keeps the section under a heading, down to the next one of its level or above', () => {

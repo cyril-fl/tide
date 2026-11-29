@@ -191,6 +191,11 @@ async function changeNotePreviews(next: boolean) {
   me.value = await api<User>('/api/me', { method: 'PATCH', body: { note_previews: next } });
 }
 
+// The lines of the graph's hovered square: at all, and which ones.
+async function changeGraph(body: Partial<Pick<User, 'graph_links' | 'graph_note_links' | 'graph_tag_links'>>) {
+  me.value = await api<User>('/api/me', { method: 'PATCH', body });
+}
+
 async function changeAfterMerge(next: string) {
   me.value = await api<User>('/api/me', { method: 'PATCH', body: { after_merge: next } });
 }
@@ -484,6 +489,47 @@ async function deleteData() {
             />
           </li>
         </ul>
+        <template v-if="has('graph')">
+          <h3 class="mt-6 mb-2 text-xs font-medium text-muted">{{ $t('common.graph') }}</h3>
+          <!-- The kinds of lines, under the main switch: a line shows when both are on. -->
+          <ul class="divide-y divide-default rounded-lg border border-default">
+            <li class="flex flex-wrap items-center gap-4 py-3 px-4">
+              <div class="flex-1 basis-48">
+                <p class="text-sm">{{ $t('settings.graphLinks') }}</p>
+                <p class="text-xs text-muted">{{ $t('settings.graphLinksDescription') }}</p>
+              </div>
+              <USwitch
+                :model-value="me?.graph_links"
+                :aria-label="$t('settings.graphLinks')"
+                @update:model-value="(next: boolean) => changeGraph({ graph_links: next })"
+              />
+            </li>
+            <li class="flex flex-wrap items-center gap-4 py-3 ps-8 pe-4">
+              <div class="flex-1 basis-48">
+                <p class="text-sm">{{ $t('settings.graphNoteLinks') }}</p>
+                <p class="text-xs text-muted">{{ $t('settings.graphNoteLinksDescription') }}</p>
+              </div>
+              <USwitch
+                :model-value="me?.graph_note_links"
+                :disabled="!me?.graph_links"
+                :aria-label="$t('settings.graphNoteLinks')"
+                @update:model-value="(next: boolean) => changeGraph({ graph_note_links: next })"
+              />
+            </li>
+            <li class="flex flex-wrap items-center gap-4 py-3 ps-8 pe-4">
+              <div class="flex-1 basis-48">
+                <p class="text-sm">{{ $t('settings.graphTagLinks') }}</p>
+                <p class="text-xs text-muted">{{ $t('settings.graphTagLinksDescription') }}</p>
+              </div>
+              <USwitch
+                :model-value="me?.graph_tag_links"
+                :disabled="!me?.graph_links"
+                :aria-label="$t('settings.graphTagLinks')"
+                @update:model-value="(next: boolean) => changeGraph({ graph_tag_links: next })"
+              />
+            </li>
+          </ul>
+        </template>
       </section>
 
       <section v-if="show('content')">

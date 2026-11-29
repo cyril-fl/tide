@@ -35,7 +35,16 @@ type User struct {
 	AfterMerge     string `bun:",notnull,default:'ask'" json:"after_merge"` // what a merge does with the fork, one of AfterMerges
 	// A note's tile shows the start of its text, with the notePreviews feature; its icon otherwise.
 	// An insert of false gets the default: only an update sets it.
-	NotePreviews  bool          `bun:",notnull,default:true" json:"note_previews"`
+	NotePreviews bool `bun:",notnull,default:true" json:"note_previews"`
+	// The graph draws lines on hover at all: with it, GraphNoteLinks and GraphTagLinks choose which.
+	// An insert of false gets the default: only an update sets it.
+	GraphLinks bool `bun:",notnull,default:true" json:"graph_links"`
+	// The graph draws the [[links]] of the hovered square's notes, with GraphLinks.
+	// An insert of false gets the default: only an update sets it.
+	GraphNoteLinks bool `bun:",notnull,default:true" json:"graph_note_links"`
+	// The graph draws the lines from the hovered square's notes to their #tags, with GraphLinks.
+	// An insert of false gets the default: only an update sets it.
+	GraphTagLinks bool          `bun:",notnull,default:true" json:"graph_tag_links"`
 	Avatar        string        `bun:",type:uuid,nullzero" json:"avatar,omitempty"` // the id of a File of the account, purgefiles keeps it
 	Snippets      Snippets      `bun:",type:jsonb,notnull,default:'[]'" json:"snippets"`
 	SavedSearches SavedSearches `bun:",type:jsonb,notnull,default:'[]'" json:"saved_searches"`

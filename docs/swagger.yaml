@@ -436,6 +436,21 @@ components:
             type: string
           type: array
           uniqueItems: false
+        graph_links:
+          description: |-
+            The graph draws lines on hover at all: with it, GraphNoteLinks and GraphTagLinks choose which.
+            An insert of false gets the default: only an update sets it.
+          type: boolean
+        graph_note_links:
+          description: |-
+            The graph draws the [[links]] of the hovered square's notes, with GraphLinks.
+            An insert of false gets the default: only an update sets it.
+          type: boolean
+        graph_tag_links:
+          description: |-
+            The graph draws the lines from the hovered square's notes to their #tags, with GraphLinks.
+            An insert of false gets the default: only an update sets it.
+          type: boolean
         id:
           type: string
         locale:
@@ -498,6 +513,9 @@ components:
       - color_mode
       - created_at
       - features
+      - graph_links
+      - graph_note_links
+      - graph_tag_links
       - id
       - locale
       - name
@@ -679,6 +697,12 @@ components:
           type: string
         color_mode:
           type: string
+        graph_links:
+          type: boolean
+        graph_note_links:
+          type: boolean
+        graph_tag_links:
+          type: boolean
         locale:
           type: string
         name:

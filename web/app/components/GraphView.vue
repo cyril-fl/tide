@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { NotesGraph } from '~/types/items';
+import type { NotesGraph, User } from '~/types/items';
 
 type Note = NotesGraph['notes'][number];
 
@@ -79,6 +79,12 @@ const linksOf = computed(() => {
   return ends;
 });
 
+// The hovered square's lines, as the account chose (Settings > Appearance): at all, then its [[links]], its #tags.
+const me = useNuxtData<User>('me').data;
+const lines = computed(() => me.value?.graph_links ?? true);
+const noteLines = computed(() => lines.value && (me.value?.graph_note_links ?? true));
+const tagLines = computed(() => lines.value && (me.value?.graph_tag_links ?? true));
+
 // The square under the pointer, or a tag's label: it lights up the squares it reaches.
 const hovered = ref<string | null>(null);
 const hoveredTag = ref<string | null>(null);
@@ -94,6 +100,7 @@ const lit = computed(() => {
     for (const note of props.graph.notes) if (note.tags?.includes(hoveredTag.value)) reached.set(noteKey(note), 1);
     return reached;
   }
+  if (!noteLines.value) return reached;
   for (const note of (from.value && cells.value.get(from.value)) || [])
     for (const id of linksOf.value.get(note.id) ?? []) {
       const other = byId.value.get(id);
@@ -106,6 +113,7 @@ const active = computed(() => !!hoveredTag.value || (!!from.value && cells.value
 // The #tags of the active square's notes, with how many of them carry each.
 const fromTags = computed(() => {
   const counts = new Map<string, number>();
+  if (!tagLines.value) return counts;
   for (const note of (from.value && cells.value.get(from.value)) || [])
     for (const tag of note.tags ?? []) counts.set(tag, (counts.get(tag) ?? 0) + 1);
   return counts;

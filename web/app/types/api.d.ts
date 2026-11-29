@@ -4902,6 +4902,21 @@ export interface components {
             created_at: string;
             /** @description The features of its plan, what the web app shows: not stored, filled from Plan at every read. */
             features: string[];
+            /**
+             * @description The graph draws lines on hover at all: with it, GraphNoteLinks and GraphTagLinks choose which.
+             *     An insert of false gets the default: only an update sets it.
+             */
+            graph_links: boolean;
+            /**
+             * @description The graph draws the [[links]] of the hovered square's notes, with GraphLinks.
+             *     An insert of false gets the default: only an update sets it.
+             */
+            graph_note_links: boolean;
+            /**
+             * @description The graph draws the lines from the hovered square's notes to their #tags, with GraphLinks.
+             *     An insert of false gets the default: only an update sets it.
+             */
+            graph_tag_links: boolean;
             id: string;
             /** @description the language of the web app, one of Locales */
             locale: string;
@@ -5005,6 +5020,9 @@ export interface components {
             /** @description the id of an image of the account, "" for none */
             avatar?: string;
             color_mode?: string;
+            graph_links?: boolean;
+            graph_note_links?: boolean;
+            graph_tag_links?: boolean;
             locale?: string;
             name?: string;
             /** @description one of domain.NeighborsLimits */

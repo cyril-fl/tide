@@ -344,7 +344,19 @@ type DomainUser struct {
 
 	// Features The features of its plan, what the web app shows: not stored, filled from Plan at every read.
 	Features []string `json:"features"`
-	Id       string   `json:"id"`
+
+	// GraphLinks The graph draws lines on hover at all: with it, GraphNoteLinks and GraphTagLinks choose which.
+	// An insert of false gets the default: only an update sets it.
+	GraphLinks bool `json:"graph_links"`
+
+	// GraphNoteLinks The graph draws the [[links]] of the hovered square's notes, with GraphLinks.
+	// An insert of false gets the default: only an update sets it.
+	GraphNoteLinks bool `json:"graph_note_links"`
+
+	// GraphTagLinks The graph draws the lines from the hovered square's notes to their #tags, with GraphLinks.
+	// An insert of false gets the default: only an update sets it.
+	GraphTagLinks bool   `json:"graph_tag_links"`
+	Id            string `json:"id"`
 
 	// Locale the language of the web app, one of Locales
 	Locale string `json:"locale"`
@@ -483,10 +495,13 @@ type EdituserInput struct {
 	AfterMerge *string `json:"after_merge,omitempty"`
 
 	// Avatar the id of an image of the account, "" for none
-	Avatar    *string `json:"avatar,omitempty"`
-	ColorMode *string `json:"color_mode,omitempty"`
-	Locale    *string `json:"locale,omitempty"`
-	Name      *string `json:"name,omitempty"`
+	Avatar         *string `json:"avatar,omitempty"`
+	ColorMode      *string `json:"color_mode,omitempty"`
+	GraphLinks     *bool   `json:"graph_links,omitempty"`
+	GraphNoteLinks *bool   `json:"graph_note_links,omitempty"`
+	GraphTagLinks  *bool   `json:"graph_tag_links,omitempty"`
+	Locale         *string `json:"locale,omitempty"`
+	Name           *string `json:"name,omitempty"`
 
 	// NeighborsLimit one of domain.NeighborsLimits
 	NeighborsLimit *int    `json:"neighbors_limit,omitempty"`

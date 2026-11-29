@@ -84,22 +84,22 @@ func TestEditUser(t *testing.T) {
 	defer tx.Rollback()
 	ctx, tx = testaccount.New(t, ctx, tx)
 
-	locale, view, sort, never, plan, keep, off := "en", "grid", "pinned,-updated", 0, "pro", "keep", false
+	locale, view, sort, never, plan, keep, off, on := "en", "grid", "pinned,-updated", 0, "pro", "keep", false, true
 	process := Process(ctx, tx, Input{Locale: &locale})
 	process.Run()
 	if process.HasErr() {
 		t.Fatalf("edit: %v", process.GetErr())
 	}
-	if got := process.GetResult(); got.Locale != "en" || got.ID == "" || got.Theme != "notes" || got.ColorMode != "system" || got.TrashRetentionDays != 30 || got.NeighborsLimit != 50 || got.Plan != "base" || got.AfterMerge != "ask" || got.Sort != "" || !got.NotePreviews {
+	if got := process.GetResult(); got.Locale != "en" || got.ID == "" || got.Theme != "notes" || got.ColorMode != "system" || got.TrashRetentionDays != 30 || got.NeighborsLimit != 50 || got.Plan != "base" || got.AfterMerge != "ask" || got.Sort != "" || !got.NotePreviews || !got.GraphLinks || !got.GraphNoteLinks || !got.GraphTagLinks {
 		t.Errorf("result = %+v, want locale en with ID and the default settings", got)
 	}
 
-	process = Process(ctx, tx, Input{View: &view, Sort: &sort, TrashRetentionDays: &never, NeighborsLimit: &never, Plan: &plan, AfterMerge: &keep, NotePreviews: &off})
+	process = Process(ctx, tx, Input{View: &view, Sort: &sort, TrashRetentionDays: &never, NeighborsLimit: &never, Plan: &plan, AfterMerge: &keep, NotePreviews: &off, GraphLinks: &off, GraphNoteLinks: &off, GraphTagLinks: &on})
 	process.Run()
 	if process.HasErr() {
 		t.Fatalf("edit: %v", process.GetErr())
 	}
-	if got := process.GetResult(); got.Locale != "en" || got.View != "grid" || got.Sort != "pinned,-updated" || got.TrashRetentionDays != 0 || got.NeighborsLimit != 0 || got.Plan != "pro" || got.AfterMerge != "keep" || got.NotePreviews {
+	if got := process.GetResult(); got.Locale != "en" || got.View != "grid" || got.Sort != "pinned,-updated" || got.TrashRetentionDays != 0 || got.NeighborsLimit != 0 || got.Plan != "pro" || got.AfterMerge != "keep" || got.NotePreviews || got.GraphLinks || got.GraphNoteLinks || !got.GraphTagLinks {
 		t.Errorf("result = %+v, want locale kept, view grid, sort pinned,-updated, retention 0, every neighbor, plan pro, forks kept, no previews", got)
 	}
 

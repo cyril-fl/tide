@@ -12,7 +12,7 @@ import (
 )
 
 // TestSavedSearches saves searches by tag name and folder path, runs them a page at a time, replaces and removes one,
-// then refuses all of it once the account leaves the Pro plan.
+// then refuses all of it once the account leaves the Normal plan.
 func TestSavedSearches(t *testing.T) {
 	agent := connect(t)
 	call(t, agent, "create_item", map[string]any{"title": "Work"}, nil)
@@ -106,7 +106,7 @@ func TestSavedSearches(t *testing.T) {
 		}
 	}
 
-	// Outside the Pro plan, every saved search tool says so.
+	// Outside the Normal plan, every saved search tool says so.
 	client, err := apiclient.Read().Client()
 	if err != nil {
 		t.Fatal(err)
@@ -117,8 +117,8 @@ func TestSavedSearches(t *testing.T) {
 	}
 	for _, try := range []attempt{{"saved_searches", map[string]any{}}, {"save_search", map[string]any{"name": "x"}}, {"save_search", map[string]any{"search": "Cooking", "delete": true}}} {
 		result, err := agent.CallTool(context.Background(), &mcp.CallToolParams{Name: try.name, Arguments: try.args})
-		if err != nil || !result.IsError || !strings.Contains(result.Content[0].(*mcp.TextContent).Text, "Pro plan") {
-			t.Errorf("%s %v outside Pro = %+v, %v; want the Pro plan error", try.name, try.args, result, err)
+		if err != nil || !result.IsError || !strings.Contains(result.Content[0].(*mcp.TextContent).Text, "Normal plan") {
+			t.Errorf("%s %v outside Normal = %+v, %v; want the Normal plan error", try.name, try.args, result, err)
 		}
 	}
 }

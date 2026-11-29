@@ -337,7 +337,7 @@ async function deleteData() {
       <section v-if="show('general')">
         <SettingsHeading id="general" />
         <ul class="divide-y divide-default rounded-lg border border-default">
-          <!-- The advanced mode's settings nav has its own link to the account. -->
+          <!-- The Pro plan's settings nav has its own link to the account. -->
           <li v-if="!has('settingsNav')" class="flex flex-wrap items-center gap-4 px-4 py-3">
             <UAvatar :src="avatarSrc || undefined" :alt="me?.name" />
             <p class="min-w-0 flex-1 truncate text-sm">

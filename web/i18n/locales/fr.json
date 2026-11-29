@@ -469,13 +469,13 @@
     "snippetContent": "Contenu",
     "snippetFromNote": "Depuis une note…",
     "save": "Enregistrer",
-    "pro": "Mode avancé",
+    "pro": "Usage",
     "plan": "Formule",
     "feature": "Fonctionnalité",
     "plans": {
-      "base": "Standard",
-      "pro": "Avancé",
-      "ultra": "Ultra"
+      "base": "Léger",
+      "pro": "Normal",
+      "ultra": "Avancé"
     },
     "currentPlan": "Actuel",
     "included": "Inclus",
@@ -486,10 +486,9 @@
       "navigation": "Navigation",
       "data": "Données"
     },
-    "proDescription": "Des outils en plus, pour un usage avancé :",
     "sections": {
       "general": "Général",
-      "generalDescription": "Le compte, la langue et le mode avancé.",
+      "generalDescription": "Le compte, la langue et l'usage.",
       "appearance": "Apparence",
       "appearanceDescription": "Les couleurs et le mode de l’interface.",
       "content": "Contenu",

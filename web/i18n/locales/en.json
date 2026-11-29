@@ -469,13 +469,13 @@
     "savedSearchesDescription": "Shown in the sidebar, like the favorites.",
     "savedSearchesEmpty": "No smart folder.",
     "save": "Save",
-    "pro": "Advanced mode",
+    "pro": "Usage",
     "plan": "Plan",
     "feature": "Feature",
     "plans": {
-      "base": "Standard",
-      "pro": "Advanced",
-      "ultra": "Ultra"
+      "base": "Light",
+      "pro": "Normal",
+      "ultra": "Advanced"
     },
     "currentPlan": "Current",
     "included": "Included",
@@ -486,10 +486,9 @@
       "navigation": "Navigation",
       "data": "Data"
     },
-    "proDescription": "More tools, for advanced use:",
     "sections": {
       "general": "General",
-      "generalDescription": "The account, the language and the advanced mode.",
+      "generalDescription": "The account, the language and the usage.",
       "appearance": "Appearance",
       "appearanceDescription": "The colors and the mode of the interface.",
       "content": "Content",

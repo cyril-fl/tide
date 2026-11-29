@@ -15,7 +15,7 @@ import (
 
 var (
 	// ErrNoPro is an account whose plan lacks saved searches.
-	ErrNoPro = errors.New("saved searches (smart folders) need the Pro plan, which this account does not have")
+	ErrNoPro = errors.New("saved searches (smart folders) need the Normal plan, which this account does not have")
 	// ErrNoSearch is a saved search id or name the account does not have.
 	ErrNoSearch = errors.New("no saved search of that id or name")
 )

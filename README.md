@@ -84,7 +84,7 @@ tide add snippet Recipe --content -      # snippets: show snippet, remove snippe
 tide add search Cooking --tag idea --folder /Recipes   # saved searches (Pro): show search [<name>], edit search, remove search
 tide edit tag draft wip --merge --dry-run --summary   # how many notes the merge rewrites, without their diff
 tide remove tag inbox --dry-run --keep-empty   # the notes it changes; --keep-empty trashes none, --summary lists none
-tide replace teh the --folder /Projects --dry-run   # every note's occurrences, then without --dry-run replaces them all (Ultra)
+tide replace teh the --folder /Projects --dry-run   # every note's occurrences, then without --dry-run replaces them all (Advanced plan)
 
 tide finder               # browse, open, edit in the terminal
 tide graph                # walk between notes that share tags

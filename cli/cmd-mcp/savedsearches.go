@@ -42,7 +42,7 @@ func addSavedSearchTools(server *mcp.Server, client *apiclient.ClientWithRespons
 	addTool(server, readOnly, &mcp.Tool{
 		Name:        "saved_searches",
 		Annotations: reads(),
-		Description: "List the saved searches (the app's smart folders), or run one: its notes and total; Pro plan.",
+		Description: "List the saved searches (the app's smart folders), or run one: its notes and total; Normal plan.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, args savedSearchesArgs) (*mcp.CallToolResult, searches, error) {
 		if args.Search == "" {
 			list, err := apiclient.SavedSearches(ctx, client)
@@ -58,7 +58,7 @@ func addSavedSearchTools(server *mcp.Server, client *apiclient.ClientWithRespons
 	addTool(server, readOnly, &mcp.Tool{
 		Name:        "save_search",
 		Annotations: writes(true, false),
-		Description: "Create, replace or delete a saved search (its notes match every criterion), the others kept; Pro plan.",
+		Description: "Create, replace or delete a saved search (its notes match every criterion), the others kept; Normal plan.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, args saveSearchArgs) (*mcp.CallToolResult, apiclient.SavedSearch, error) {
 		var search *apiclient.SavedSearch // nil deletes
 		if !args.Delete {

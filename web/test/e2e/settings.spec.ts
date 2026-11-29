@@ -270,7 +270,7 @@ test('the Pro mode unlocks the focus mode and the context panel', async ({ page 
     await expect(page.getByRole('navigation', { name: 'Plan' })).toHaveCount(0);
 
     await page.goto('/settings');
-    await page.getByRole('tab', { name: 'Avancé' }).click();
+    await page.getByRole('tab', { name: 'Normal' }).click();
     await expect.poll(async () => (await (await box.api.get('/api/me')).json()).plan).toBe('pro');
     // The sidebar becomes the settings nav, one page per section.
     await page.goto('/settings');
@@ -481,7 +481,7 @@ test('the Pro mode counts the words of the note', async ({ page }) => {
 });
 
 // A callout comes from the / menu and is saved as an Obsidian and GitHub callout; one already in a note keeps its title.
-test('the Pro mode adds the callouts to the editor', async ({ page }) => {
+test('a callout from the / menu is saved as an Obsidian callout', async ({ page }) => {
   const note = await box.note(`# Encadré ${box.prefix}\n\n> [!tip] Astuce\n> Lire la suite\n\nTexte`);
   const editor = page.locator('.ProseMirror');
   try {
@@ -583,7 +583,7 @@ test('the settings follow the Pro mode, one page or a page per section', async (
     await expect(page).toHaveURL(/\/settings$/);
     await expect(page.getByText('Connecté en tant que')).toBeVisible();
 
-    await page.getByRole('tab', { name: 'Avancé' }).click();
+    await page.getByRole('tab', { name: 'Normal' }).click();
     await expect(page).toHaveURL(/\/settings\/general$/);
     // The settings nav links to the account: the general section no longer does.
     await expect(page.getByText('Connecté en tant que')).toHaveCount(0);
@@ -591,7 +591,7 @@ test('the settings follow the Pro mode, one page or a page per section', async (
     await page.goto('/settings/nope');
     await expect(page).toHaveURL(/\/settings\/general$/);
 
-    await page.getByRole('tab', { name: 'Standard' }).click();
+    await page.getByRole('tab', { name: 'Léger' }).click();
     await expect(page).toHaveURL(/\/settings$/);
     await expect(page.getByRole('heading', { name: 'Réglages', level: 1 })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Apparence' })).toHaveCount(0);

@@ -70,6 +70,7 @@ test('⌘Z takes back a move and a deletion, ⌘Y does them again', async ({ pag
 
   await alpha.click({ modifiers: ['ControlOrMeta'] });
   await main.getByRole('button', { name: 'Déplacer vers' }).click();
+  await page.getByPlaceholder('Déplacer vers…').fill('Rangement');
   await page.getByRole('option', { name: `/${box.prefix}/Rangement` }).click();
   await expect(alpha).toBeHidden();
   await page.keyboard.press('ControlOrMeta+z');

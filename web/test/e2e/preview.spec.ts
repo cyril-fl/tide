@@ -7,7 +7,7 @@ test.afterEach(async () => box.dispose());
 
 // The Pro preview of the lists (#256): a click on a note shows it read only beside the folder, a [[link]] in it shows
 // its note, ⌘-click still selects, a double click opens the note in the editor; the choice survives a
-// reload, the search's list has it too, and below 1024px a click opens the note as before.
+// reload, the search's list has it too, and below 1024px it sits above the list.
 test('the Pro preview shows a note read only beside its list', async ({ page }) => {
   const other = await box.note(`# Other ${box.prefix}\n\nAilleurs`);
   const first = await box.note(`# First ${box.prefix}\n\nPremier texte [Other ${box.prefix}](note:${other.id})`);
@@ -48,11 +48,16 @@ test('the Pro preview shows a note read only beside its list', async ({ page }) 
     await page.locator(`[data-id="${other.id}"] a`).click();
     await expect(preview.getByText('Ailleurs')).toBeVisible();
 
-    // A phone: no preview, the note opens.
+    // A phone: the preview sits above the list once a note is shown, its button opens the note.
     await page.setViewportSize({ width: 800, height: 900 });
     await page.goto(`/folders/${box.folder.id}`);
-    await expect(page.getByRole('button', { name: 'Aperçu' })).toHaveCount(0);
+    await expect(preview).toHaveCount(0);
     await row('First').click();
+    await expect(preview.getByText('Premier texte')).toBeVisible();
+    await expect(page).toHaveURL(`/folders/${box.folder.id}`);
+    const above = (await preview.boundingBox())!.y < (await row('First').boundingBox())!.y;
+    expect(above).toBe(true);
+    await preview.getByRole('link', { name: 'Ouvrir la note' }).click();
     await expect(page).toHaveURL(`/notes/${first.id}`);
   } finally {
     await box.api.patch('/api/me', { data: { plan: 'base' } });
@@ -100,7 +105,7 @@ test('the Pro preview unlocks a note to edit it in place', async ({ page }) => {
 // The line between the list and the preview resizes the list; a double click puts back its default width.
 test('the list beside the preview resizes', async ({ page }) => {
   await box.note(`# Large ${box.prefix}`);
-  const handle = page.getByRole('separator', { name: 'Redimensionner la liste' });
+  const handle = page.getByRole('main').getByRole('separator');
   const width = async () => (await page.locator('[data-slot="body"]').last().boundingBox())!.width;
   try {
     await box.api.patch('/api/me', { data: { plan: 'pro' } });
@@ -119,6 +124,6 @@ test('the list beside the preview resizes', async ({ page }) => {
     await expect.poll(width).toBeCloseTo(before, 0);
   } finally {
     await box.api.patch('/api/me', { data: { plan: 'base' } });
-    await page.evaluate(() => localStorage.removeItem('list-preview-width'));
+    await page.evaluate(() => localStorage.removeItem('list-preview-sizes'));
   }
 });

@@ -38,13 +38,7 @@ onUnmounted(() => clearNuxtState(['related-shown', 'graph-shown']));
 </script>
 
 <template>
-  <USplitter
-    :items="items"
-    :orientation="wide ? 'horizontal' : 'vertical'"
-    class="min-h-0 flex-1"
-    :ui="{ handle: wide ? 'border-x border-default' : 'border-y border-default' }"
-    @layout="keep"
-  >
+  <USplitter :items="items" :orientation="wide ? 'horizontal' : 'vertical'" class="min-h-0 flex-1" @layout="keep">
     <template #panel="{ item, index }">
       <NotePanel :panel="item.id" :index="index" :stacked="!wide" />
     </template>

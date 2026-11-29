@@ -1,28 +1,35 @@
 <script setup lang="ts">
-import { useResizable } from '@nuxt/ui/runtime/composables/useResizable.js';
-
 // Around a list of notes (folder, tag, search): with the preview on, the list scrolls in its own pane and a plain click
 // on a note shows it read only beside (#256), a double click opens it. Folders, ⌘-click, ⇧-click and the lasso stay
-// the list's.
+// the list's. Below lg the preview sits above the list, once a note is shown: the keyboard of an edit leaves it in sight.
 const { active, shown } = usePreview();
 const { icons } = useIcons();
 onUnmounted(() => (shown.value = undefined));
 
-// The list's width, dragged on the line between both panes (double click: back to the default), kept in localStorage.
-const {
-  el: list,
-  size,
-  onMouseDown,
-  onTouchStart,
-  onDoubleClick,
-} = useResizable('list-preview-width', {
-  side: 'left',
-  unit: 'rem',
-  storage: 'local',
-  minSize: 16,
-  defaultSize: 24,
-  maxSize: 48,
+// The same split as the notes side by side; the sizes kept per orientation, a double click on the line puts them back.
+const wide = useMediaQuery('(min-width: 1024px)');
+const orientation = computed(() => (wide.value ? 'horizontal' : 'vertical'));
+const sizes = useLocalStorage<Record<string, number[]>>('list-preview-sizes', {});
+const mounts = ref(0);
+const items = computed(() => {
+  const kept = sizes.value[orientation.value];
+  const list = { id: 'list', slot: 'list' as const, defaultSize: kept?.[wide.value ? 0 : 1] ?? 40, minSize: 20 };
+  const preview = {
+    id: 'preview',
+    slot: 'preview' as const,
+    defaultSize: kept?.[wide.value ? 1 : 0] ?? 60,
+    minSize: 25,
+  };
+  if (!wide.value && !shown.value) return [list];
+  return wide.value ? [list, preview] : [preview, list];
 });
+const keep = (layout: number[]) => layout.length > 1 && (sizes.value = { ...sizes.value, [orientation.value]: layout });
+function reset(event: MouseEvent) {
+  if (!(event.target as HTMLElement).closest('[data-slot="handle"]')) return;
+  const { [orientation.value]: _, ...others } = sizes.value;
+  sizes.value = others;
+  mounts.value++;
+}
 
 function noteOf(event: MouseEvent) {
   const target = event.target as HTMLElement;
@@ -52,35 +59,28 @@ function follow(event: MouseEvent) {
 </script>
 
 <template>
-  <div class="flex flex-1" :class="{ 'min-h-0': active }">
-    <!-- data-slot="body": the list scrolls in its own pane, where useVirtualRows looks for its scroll. -->
-    <div
-      ref="list"
-      class="@container flex min-w-0 flex-col"
-      :class="active ? 'min-h-0 shrink-0 overflow-y-auto' : 'flex-1'"
-      :style="active ? { width: `${size}rem` } : undefined"
-      :data-slot="active ? 'body' : undefined"
-      @click.capture="preview"
-      @dblclick="open"
-    >
-      <slot />
-    </div>
-    <UDashboardResizeHandle
-      v-if="active"
-      :aria-label="$t('folder.resizePreview')"
-      class="w-px bg-(--ui-border) transition-colors hover:bg-primary"
-      @mousedown="onMouseDown"
-      @touchstart="onTouchStart"
-      @dblclick="onDoubleClick"
-    />
-    <section
-      v-if="active"
-      :aria-label="$t('folder.preview')"
-      class="flex min-h-0 min-w-0 flex-1 flex-col"
-      @click="follow"
-    >
-      <NotePreview v-if="shown" :note-id="shown" />
-      <UEmpty v-else :icon="icons.note" :title="$t('folder.previewEmpty')" class="m-auto" />
-    </section>
+  <div v-if="!active" class="@container flex flex-1 flex-col">
+    <slot />
+  </div>
+  <div v-else class="flex min-h-0 flex-1" @dblclick="reset">
+    <USplitter :key="mounts" :items="items" :orientation="orientation" class="min-h-0 flex-1" @layout="keep">
+      <!-- data-slot="body": the list scrolls in its own pane, where useVirtualRows looks for its scroll. -->
+      <template #list>
+        <div
+          class="@container flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto"
+          data-slot="body"
+          @click.capture="preview"
+          @dblclick="open"
+        >
+          <slot />
+        </div>
+      </template>
+      <template #preview>
+        <section :aria-label="$t('folder.preview')" class="flex min-h-0 min-w-0 flex-1 flex-col" @click="follow">
+          <NotePreview v-if="shown" :note-id="shown" />
+          <UEmpty v-else :icon="icons.note" :title="$t('folder.previewEmpty')" class="m-auto" />
+        </section>
+      </template>
+    </USplitter>
   </div>
 </template>

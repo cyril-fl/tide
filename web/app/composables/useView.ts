@@ -11,13 +11,12 @@ const previewState = createGlobalState(() => ({
 
 /**
  * The read-only preview beside the lists of notes (Pro, #256): on is the choice kept, shown the note in it, active
- * whether the lists show it now; never below 1024px, where a note opens as before.
+ * whether the lists show it now; below 1024px it sits above the list (ListPreview).
  */
 export function usePreview() {
   const { has } = usePro();
   const { on, shown } = previewState();
-  const wide = useMediaQuery('(min-width: 1024px)');
-  const available = computed(() => wide.value && has('listPreview'));
+  const available = computed(() => has('listPreview'));
   const active = computed(() => on.value && available.value);
   return { on, shown, available, active };
 }

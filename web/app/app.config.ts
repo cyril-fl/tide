@@ -6,6 +6,16 @@ export default defineAppConfig({
     colors: { primary: 'notes', secondary: 'slate', neutral: 'notes-gray' },
     // Empty states sit in the page, not in a bordered box, in the middle of the space left under the page's bar.
     empty: { slots: { root: 'flex-1' }, defaultVariants: { variant: 'naked' } },
+    // Every split (list and preview, notes): side by side, a narrow band between two lines; stacked, no line, a gap that
+    // shows only under the pointer or while dragged.
+    splitter: {
+      variants: {
+        orientation: {
+          horizontal: { handle: 'border-x border-default' },
+          vertical: { handle: 'transition-colors hover:bg-accented/50 data-[resize-handle-state=drag]:bg-accented/50' },
+        },
+      },
+    },
     // Modals: one block without dividers, the page dimmed and blurred behind.
     modal: {
       slots: {

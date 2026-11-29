@@ -28,7 +28,8 @@ watch(
 );
 // Locked again, the text read shows what was just written.
 watch(editing, (on) => !on && load(props.noteId));
-const content = computed(() => note.value && withoutTitle(note.value.content ?? ''));
+const content = computed(() => note.value?.content ?? '');
+const { shown } = usePreview();
 </script>
 
 <template>
@@ -40,26 +41,39 @@ const content = computed(() => note.value && withoutTitle(note.value.content ?? 
     class="m-auto"
   />
   <article v-else-if="note" class="flex min-h-0 flex-1 flex-col">
-    <header class="flex items-center gap-2 border-b border-default px-8 py-3">
-      <h2 v-if="!editing" class="truncate text-lg font-semibold">
-        {{ displayTitle(note.item.title, $t('untitled')) }}
-      </h2>
-      <UIcon
-        v-if="note.readonly"
-        :name="icons.lock"
-        :aria-label="$t('note.readonly')"
-        class="ml-auto size-4 shrink-0 text-muted"
-      />
+    <!-- The title stays in the text, as big as in the note. -->
+    <header class="flex items-center justify-end gap-0.5 border-b border-default px-4 py-1 sm:px-8">
+      <UIcon v-if="note.readonly" :name="icons.lock" :aria-label="$t('note.readonly')" class="size-4 text-muted" />
       <UTooltip v-else :text="editing ? $t('folder.previewRead') : $t('folder.previewEdit')">
         <UButton
           :icon="editing ? icons.unlock : icons.lock"
           color="neutral"
           variant="ghost"
           size="sm"
-          class="ml-auto shrink-0"
           :aria-label="editing ? $t('folder.previewRead') : $t('folder.previewEdit')"
           :aria-pressed="!editing"
           @click="editing = !editing"
+        />
+      </UTooltip>
+      <!-- A touch screen has no double click: the note opens from here too. -->
+      <UTooltip :text="$t('folder.previewOpen')">
+        <UButton
+          :icon="icons.expand"
+          color="neutral"
+          variant="ghost"
+          size="sm"
+          :aria-label="$t('folder.previewOpen')"
+          :to="`/notes/${noteId}`"
+        />
+      </UTooltip>
+      <UTooltip :text="$t('folder.previewClose')">
+        <UButton
+          :icon="icons.close"
+          color="neutral"
+          variant="ghost"
+          size="sm"
+          :aria-label="$t('folder.previewClose')"
+          @click="shown = undefined"
         />
       </UTooltip>
     </header>

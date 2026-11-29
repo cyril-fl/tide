@@ -10,7 +10,9 @@ test.afterEach(async () => box.dispose());
 // reload, the search's list has it too, and on a phone it sits above the list, the line between dragged the right way.
 test('the Pro preview shows a note read only beside its list', async ({ page }) => {
   const other = await box.note(`# Other ${box.prefix}\n\nAilleurs`);
-  const first = await box.note(`# First ${box.prefix}\n\nPremier texte [Other ${box.prefix}](note:${other.id})`);
+  const first = await box.note(
+    `# First ${box.prefix}\n\nPremier texte [Other ${box.prefix}](note:${other.id})\n\n- [x] Tâche faite`,
+  );
   const preview = page.getByRole('region', { name: 'Aperçu' });
   const row = (title: string) => page.locator('[data-id]').getByRole('link', { name: `${title} ${box.prefix}` });
   try {
@@ -22,6 +24,9 @@ test('the Pro preview shows a note read only beside its list', async ({ page }) 
     await row('First').click();
     await expect(preview.getByRole('heading', { name: `First ${box.prefix}` })).toBeVisible();
     await expect(preview.getByText('Premier texte')).toBeVisible();
+    // A task list is read too, its box checked.
+    await expect(preview.getByText('Tâche faite', { exact: true })).toBeVisible();
+    await expect(preview.getByRole('checkbox')).toBeChecked();
     await expect(page).toHaveURL(`/folders/${box.folder.id}`);
     await expect(preview.locator('[contenteditable="true"]')).toHaveCount(0);
 

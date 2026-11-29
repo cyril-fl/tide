@@ -1,13 +1,14 @@
 <script setup lang="ts">
 // Around a list of notes (folder, tag, search): with the preview on, the list scrolls in its own pane and a plain click
 // on a note shows it read only beside (#256), a double click opens it. Folders, ⌘-click, ⇧-click and the lasso stay
-// the list's. Below lg the preview sits above the list, once a note is shown: the keyboard of an edit leaves it in sight.
+// the list's. On a phone the preview sits above the list, once a note is shown: the keyboard of an edit leaves it in sight.
 const { active, shown } = usePreview();
 const { icons } = useIcons();
 onUnmounted(() => (shown.value = undefined));
 
 // The same split as the notes side by side; the sizes kept per orientation, a double click on the line puts them back.
-const wide = useMediaQuery('(min-width: 1024px)');
+const phone = usePhone();
+const wide = computed(() => !phone.value);
 const orientation = computed(() => (wide.value ? 'horizontal' : 'vertical'));
 const sizes = useLocalStorage<Record<string, number[]>>('list-preview-sizes', {});
 const mounts = ref(0);

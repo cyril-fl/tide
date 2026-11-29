@@ -6,8 +6,9 @@ const route = useRoute();
 const { t } = useI18n();
 const tabs = useTabs();
 const split = useSplit();
-// Below lg the panels stack.
-const wide = useMediaQuery('(min-width: 1024px)');
+// On a phone the panels stack.
+const phone = usePhone();
+const wide = computed(() => !phone.value);
 
 // The address opens its note in the panel showing it, else in the current one; a note not saved refuses (useTabs).
 tabs.route(route.params.id as string);

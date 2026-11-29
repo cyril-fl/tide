@@ -7,7 +7,7 @@ test.afterEach(async () => box.dispose());
 
 // The Pro preview of the lists (#256): a click on a note shows it read only beside the folder, a [[link]] in it shows
 // its note, ⌘-click still selects, a double click opens the note in the editor; the choice survives a
-// reload, the search's list has it too, and below 1024px it sits above the list, the line between dragged the right way.
+// reload, the search's list has it too, and on a phone it sits above the list, the line between dragged the right way.
 test('the Pro preview shows a note read only beside its list', async ({ page }) => {
   const other = await box.note(`# Other ${box.prefix}\n\nAilleurs`);
   const first = await box.note(`# First ${box.prefix}\n\nPremier texte [Other ${box.prefix}](note:${other.id})`);
@@ -49,7 +49,7 @@ test('the Pro preview shows a note read only beside its list', async ({ page }) 
     await expect(preview.getByText('Ailleurs')).toBeVisible();
 
     // A phone: the preview sits above the list once a note is shown, its button opens the note.
-    await page.setViewportSize({ width: 800, height: 900 });
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`/folders/${box.folder.id}`);
     await expect(preview).toHaveCount(0);
     await row('First').click();

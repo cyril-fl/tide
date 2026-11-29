@@ -228,7 +228,7 @@ async function clearNote() {
     editorRef.value?.editor?.chain().focus().clearContent(true).run();
 }
 // On a phone each group of formatting buttons (headings, marks, blocks) folds into one menu, showing the active one's icon.
-const phone = useMediaQuery('(max-width: 639px)');
+const phone = usePhone();
 const formatting = computed((): EditorToolbarItem[][] =>
   phone.value
     ? parts.value.toolbar.map((group) => {

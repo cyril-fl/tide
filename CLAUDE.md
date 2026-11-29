@@ -25,9 +25,11 @@ Two binaries. `tide-server` (`cmd/tide-server/`, `core/server/`) is the only one
 
 ## Go rules
 
+What a grep can check lives in `scripts/rules.sh` (lefthook and CI), not here: add a rule there rather than a line here.
+
 - Processes follow the `plum-process` skill: guarded steps, `HasErr()` then `GetErr()`, `bun.IDB` so tests pass a transaction.
 - Every query filters by account: `domain.UserID(ctx)`. A `bun.Tx` hands its `RunInTx` functions the ctx it began with, so begin transactions with a ctx that has the account; tests use `ctx, tx = testaccount.New(t, ctx, tx)`.
-- **No migration tool.** `createschema` creates missing tables, indexes and the columns a model gained (at every start, the server too). A rename, a type change, a changed default or data to rewrite goes into the one-time queries of `core/services/process/createschema/migrations.go` (a `migrationVx_y_z` appended to `migrations`, run once per base at the next start, never edited once shipped; a stopgap until v2). A NOT NULL column without a default on a table with rows: fill it in the same migration. `RETURNING` lists the model's columns (`?Columns`), never `*`: an old column left in a base must not break a scan.
+- **No migration tool.** `createschema` creates missing tables, indexes and the columns a model gained (at every start, the server too). A rename, a type change, a changed default or data to rewrite goes into the one-time queries of `core/services/process/createschema/migrations.go` (a `migrationVx_y_z` appended to `migrations`, run once per base at the next start, never edited once shipped; a stopgap until v2). A NOT NULL column without a default on a table with rows: fill it in the same migration. `RETURNING` lists the model's columns (`?Columns`).
 - Sentinel errors are exported and wrapped with `%w`; the API maps them to statuses in `core/api/services/respond/respond.go`.
 - Periodic cleanups go into the `cleanup` of `tide-server serve` (`core/server/cmd-serve/cmd.go`, with `purgeitems` and `purgefiles`), run at startup then every hour.
 - Images: a row in `files`, the bytes in Silo (S3, `compose.yaml`) through `services/silo.Store`, cited by notes as `/api/files/<id>`. Processes take the store as a parameter, tests pass `silo.NewMemory()`. `purgefiles` deletes what no note cites.
@@ -38,7 +40,7 @@ Two binaries. `tide-server` (`cmd/tide-server/`, `core/server/`) is the only one
 - Talk to the user in French. Code, comments, commit messages and tag messages in English (older tags in French are no model); READMEs and wiki in English.
 - One commit per change (`feat:`/`fix:`/`refactor:`/`test:`/`docs:`/`chore:`/`style:`, checked by the lefthook `commit-msg` hook: `make setup`), an annotated tag per version, the user pushes. Details and issue handling: the `release` skill.
 - The wiki is updated only when the user asks (`tide-wiki` skill, which catches up every tag since the last one it knows), never as part of a fix, a tag or an issue; it is pushed in `../notes.wiki` (the only push the agent does).
-- Work left for later goes into GitHub issues (`gh issue list -R cyril-fl/tide`), and known limits into `TODO:` comments in the code (`TODO: <the limit>, <when to fix it>`), not `shortcut:`.
+- Work left for later goes into GitHub issues (`gh issue list -R cyril-fl/tide`), and known limits into `TODO:` comments in the code (`TODO: <the limit>, <when to fix it>`).
 - Several agents share this checkout: files left uncommitted by another one are not yours (stage only your own hunks, never a shared file whole), and the branch may have been switched under you (`git branch --show-current` before committing; work goes on `develop`, `main` follows it at releases).
 - `AGENTS.md` files are links to these `CLAUDE.md`: edit the `CLAUDE.md`.
 

@@ -12,6 +12,8 @@ pre-commit:
     actionlint:
       glob: ".github/workflows/*.{yml,yaml}"
       run: actionlint {staged_files}
+    rules:
+      run: scripts/rules.sh {staged_files}
 
 commit-msg:
   commands:

@@ -7,6 +7,8 @@ import type { Changes } from '~/utils/saver';
 const { icons } = useIcons();
 const { shortcuts } = useShortcuts();
 const { has, ready } = usePro();
+// A merge's toast names the history only to the plans that show it.
+const keptIn = (key: string) => (has('noteHistory') ? key : `${key}NoHistory`);
 const focus = useState('focus', () => false);
 const { locale, t } = useI18n();
 
@@ -325,7 +327,7 @@ async function mergeIn(forkId: string, chosen?: boolean): Promise<void> {
   }
   await showSaved(note);
   const undo = { label: t('fork.undo'), onClick: () => void unmerge(forkId) };
-  toast.add({ title: t(trash ? 'fork.mergedTrashed' : 'fork.merged'), color: 'success', actions: [undo] });
+  toast.add({ title: t(keptIn(trash ? 'fork.mergedTrashed' : 'fork.merged')), color: 'success', actions: [undo] });
 }
 // Undoes the last merge into this note, like git reset --hard HEAD~1 (#177): the note gets back its text from before
 // it, kept in its history, and the fork its base and its place out of the trash, so the next merge offers again what
@@ -396,7 +398,7 @@ async function rebase(again = true): Promise<void> {
     return;
   }
   await showSaved(note);
-  toast.add({ title: t('fork.rebased'), color: 'success' });
+  toast.add({ title: t(keptIn('fork.rebased')), color: 'success' });
 }
 // A fork of the text as saved, beside the note, titled like a fork from the history: open to every plan, the history to Pro.
 async function fork() {

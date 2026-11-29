@@ -636,7 +636,9 @@
     "remember": "Ne plus demander",
     "confirm": "Fusionner",
     "merged": "Branche fusionnée dans l'original, l'ancien texte reste dans l'historique.",
+    "mergedNoHistory": "Branche fusionnée dans l'original.",
     "mergedTrashed": "Branche fusionnée dans l'original et mise à la corbeille, l'ancien texte reste dans l'historique.",
+    "mergedTrashedNoHistory": "Branche fusionnée dans l'original et mise à la corbeille.",
     "undo": "Annuler",
     "originGone": "L'original est dans la corbeille ou supprimé : rien à fusionner.",
     "originLocked": "L'original est verrouillé : déverrouille-le pour y fusionner une branche.",
@@ -647,6 +649,7 @@
     "originWritten": "L'original a été modifié depuis la fusion : l'annuler écraserait ce qui a été écrit après.",
     "rebase": "Récupérer les changements de l'original",
     "rebased": "Changements de l'original récupérés dans la branche, l'ancien texte reste dans l'historique.",
+    "rebasedNoHistory": "Changements de l'original récupérés dans la branche.",
     "rebaseGone": "L'original est dans la corbeille ou supprimé : rien à récupérer.",
     "changed": "La branche a encore changé pendant la récupération : réessaie."
   },

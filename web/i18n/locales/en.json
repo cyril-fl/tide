@@ -636,7 +636,9 @@
     "remember": "Don't ask again",
     "confirm": "Merge",
     "merged": "Copy merged into this note, its former text kept in the history.",
+    "mergedNoHistory": "Copy merged into this note.",
     "mergedTrashed": "Copy merged into this note and moved to the trash, the former text kept in the history.",
+    "mergedTrashedNoHistory": "Copy merged into this note and moved to the trash.",
     "undo": "Undo",
     "originGone": "The note is in the trash or deleted: nothing to merge into.",
     "originLocked": "The note is locked: unlock it to merge a copy into it.",
@@ -647,6 +649,7 @@
     "originWritten": "The note was edited since the merge: undoing it would overwrite what was written after.",
     "rebase": "Update from the original",
     "rebased": "Copy updated from the original note, its former text kept in the history.",
+    "rebasedNoHistory": "Copy updated from the original note.",
     "rebaseGone": "The original note is in the trash or deleted: nothing to take in.",
     "changed": "The copy changed again during the update: try again."
   },

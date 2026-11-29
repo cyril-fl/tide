@@ -6,6 +6,7 @@ const emit = defineEmits<{ close: [choice?: { trash: boolean; remember: boolean 
 
 const trash = ref(props.trash);
 const remember = ref(false);
+const { has } = usePro();
 const changes = computed(() => lineChanges(props.before, props.after));
 const changed = computed(() => changes.value.some((change) => change.kind !== 'same'));
 </script>
@@ -13,7 +14,7 @@ const changed = computed(() => changes.value.some((change) => change.kind !== 's
 <template>
   <UModal
     :title="$t('fork.dialogTitle', { fork })"
-    :description="$t('fork.dialogDescription')"
+    :description="has('noteHistory') ? $t('fork.dialogDescription') : undefined"
     :ui="{ content: 'max-w-2xl', header: 'pe-12 sm:pe-12', wrapper: 'min-w-0', title: 'truncate' }"
     @update:open="emit('close')"
   >

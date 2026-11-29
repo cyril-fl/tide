@@ -18,9 +18,9 @@ const { has } = usePro();
 // The account, loaded by the layout: its avatar opens the account menu, and an admin gets the accounts section.
 const { data: me } = useNuxtData<User>('me');
 // Pro: on the settings, the sidebar becomes their nav, like Kaneo's.
-const settingsNav = computed(
-  () => has('settingsNav') && (route.path.startsWith('/settings') || route.path === '/account'),
-);
+// The account page is reached from the settings: it counts as one of their pages.
+const inSettings = computed(() => route.path.startsWith('/settings') || route.path === '/account');
+const settingsNav = computed(() => has('settingsNav') && inSettings.value);
 const settingsLinks = computed(() => [
   { label: t('sidebar.account'), icon: icons.account, to: '/account' },
   ...settingsSections
@@ -65,7 +65,8 @@ const accountMenu = computed(() => [
   [{ label: me.value?.name, type: 'label' as const }],
   // The account is reached from the settings, which link to it: not repeated here.
   [
-    { label: t('common.settings'), icon: icons.settings, to: '/settings' },
+    ...(inSettings.value ? [{ label: t('common.notes'), icon: icons.notes, to: '/' }] : []),
+    ...(inSettings.value ? [] : [{ label: t('common.settings'), icon: icons.settings, to: '/settings' }]),
     { label: t('settings.logout'), icon: icons.logout, onSelect: logout },
   ],
 ]);

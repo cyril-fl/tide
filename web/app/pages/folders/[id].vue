@@ -16,7 +16,7 @@ useHead({ title: () => folder.value && displayTitle(folder.value.item.title, t('
 
 <template>
   <FolderView v-if="folder" :folder-id="id" :title="folder.item.title" :subtitle="folder.path" />
-  <AppPage v-else-if="error" :title="$t('folder.notFound')">
+  <AppPage v-else-if="error" title="" :crumbs="[{ label: $t('common.notes'), to: '/' }]">
     <UEmpty
       :icon="icons.folderNotFound"
       :title="$t('folder.notFound')"

@@ -5,11 +5,12 @@ const props = defineProps<{ path?: string; crumbs?: { label: string; to?: string
 const { icons } = useIcons();
 const { t } = useI18n();
 
-const destinations = useDestinations();
+// Read only for a folder path: a call that answers clears the slow network's badge, a page of crumbs needs none.
+const destinations = props.crumbs ? undefined : useDestinations();
 
 // TODO: matches folders by path, a folder name holding '/' gets no link; ask the API for the ancestors' ids if that matters.
 const breadcrumb = computed(() => {
-  if (props.crumbs) return props.crumbs;
+  if (props.crumbs || !destinations) return props.crumbs ?? [];
   const byPath = new Map(destinations.value.map((folder) => [folder.label, folder.value]));
   const names = (props.path ?? '').split('/').filter(Boolean);
   return [

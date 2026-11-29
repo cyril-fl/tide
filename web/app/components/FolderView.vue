@@ -9,21 +9,20 @@ const props = defineProps<{ folderId?: string; title: string; subtitle?: string 
 const { createFolder } = useItems();
 const view = useView();
 const grid = computed(() => view.value === 'grid');
-// The list's headers keep folders or notes only; the mosaic has no headers, so it shows both again.
+// Folders or notes only, from the footer's menu, in the list and the mosaic alike.
 const kind = ref<Item['kind']>();
-watch(grid, () => (kind.value = undefined));
 const { items, status, load } = useFolderPages(props.folderId, kind);
 
 const { t } = useI18n();
 const sort = useSort();
-const kindMenu = computed(() => [
+const kindMenu = computed(() =>
   [undefined, 'folder', 'note'].map((k) => ({
     label: t(k ? `folder.only.${k}` : 'folder.only.all'),
     type: 'checkbox' as const,
     checked: kind.value === k,
     onSelect: () => (kind.value = k as Item['kind'] | undefined),
   })),
-]);
+);
 
 const panel = useTemplateRef('panel');
 const isOver = useDropFolder(panel, () => props.folderId ?? null);
@@ -33,7 +32,6 @@ const isOver = useDropFolder(panel, () => props.folderId ?? null);
   <ListPreview>
     <AppPage :title="title" :path="subtitle?.slice(0, subtitle.lastIndexOf('/'))">
       <template #actions>
-        <SortMenu />
         <ViewToggle />
         <UTooltip :text="$t('common.newFolder')">
           <UButton
@@ -59,16 +57,11 @@ const isOver = useDropFolder(panel, () => props.folderId ?? null);
         class="flex flex-1 flex-col p-4 transition-shadow duration-150 sm:p-8"
         :class="{ 'ring-2 ring-inset ring-primary/40': isOver }"
       >
-        <div
-          v-if="!grid && (items.length || kind)"
-          class="flex h-9 items-center gap-2 border-b border-default px-2 text-xs"
-        >
+        <div v-if="!grid && items.length" class="flex h-9 items-center gap-2 border-b border-default px-2 text-xs">
           <ColumnHeader
             class="flex-1"
-            :label="kind ? $t(`folder.only.${kind}`) : $t('folder.sortTitle')"
+            :label="$t('folder.sortTitle')"
             :sorted="sortOf(sort, 'title')"
-            :active="!!kind"
-            :menu="kindMenu"
             @sort="sort = cycleSort(sort, 'title')"
           />
           <div class="date-column flex justify-end @max-lg:hidden">
@@ -108,7 +101,11 @@ const isOver = useDropFolder(panel, () => props.folderId ?? null);
         />
       </div>
       <template #footer>
-        <SelectionBar :items="items" :from="folderId ?? null" />
+        <!-- Like the editor's footer: the path on the left, the tools on the right, the selection's before the menu. -->
+        <div class="ml-auto flex shrink-0 items-center gap-2">
+          <SelectionBar :items="items" :from="folderId ?? null" />
+          <SortMenu :filters="kindMenu" :filtered="!!kind" size="xs" />
+        </div>
       </template>
     </AppPage>
   </ListPreview>

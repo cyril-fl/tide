@@ -1,16 +1,28 @@
 <script setup lang="ts">
-import type { DropdownMenuItem } from '@nuxt/ui';
+import type { ButtonProps, DropdownMenuItem } from '@nuxt/ui';
 
 const { icons } = useIcons();
 const { t } = useI18n();
 
 // The sort is a list of keys (see cycleSort), the first deciding first, "-" before one to reverse; "" is neutral (pinned first, then by name).
 // Without a v-model, the folders' sort of the account; with one, a list of its own (choices, the keys it offers).
+// filters: a group of choices above the sort (what the list shows), filtered when one is on.
 type SortKey = 'title' | 'created' | 'updated' | 'pinned';
-const props = withDefaults(defineProps<{ modelValue?: string; choices?: readonly SortKey[] }>(), {
-  modelValue: undefined,
-  choices: () => ['title', 'created', 'updated', 'pinned'],
-});
+const props = withDefaults(
+  defineProps<{
+    modelValue?: string;
+    choices?: readonly SortKey[];
+    filters?: DropdownMenuItem[];
+    filtered?: boolean;
+    size?: ButtonProps['size'];
+  }>(),
+  {
+    modelValue: undefined,
+    choices: () => ['title', 'created', 'updated', 'pinned'],
+    filters: undefined,
+    size: undefined,
+  },
+);
 const emit = defineEmits<{ 'update:modelValue': [sort: string] }>();
 const folders = useSort();
 const sort = computed({
@@ -26,6 +38,7 @@ function label(key: SortKey, reversed: boolean | undefined) {
 }
 
 const menu = computed<DropdownMenuItem[][]>(() => [
+  ...(props.filters ? [[{ type: 'label' as const, label: t('folder.show') }, ...props.filters]] : []),
   [
     { type: 'label', label: t('folder.sort') },
     ...props.choices.map((key) => {
@@ -62,8 +75,9 @@ const menu = computed<DropdownMenuItem[][]>(() => [
     <UTooltip :text="$t('folder.sort')">
       <UButton
         :icon="icons.sort"
-        :color="sort ? 'primary' : 'neutral'"
+        :color="sort || filtered ? 'primary' : 'neutral'"
         variant="ghost"
+        :size="size"
         :aria-label="$t('folder.sort')"
       />
     </UTooltip>

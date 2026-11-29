@@ -200,8 +200,8 @@ test('a folder sorts by several choices, back to neutral', async ({ page }) => {
   }
 });
 
-// The list's headers sort like the menu, and the name's keeps folders or notes only.
-test('the list headers sort and filter by kind', async ({ page }) => {
+// The list's headers sort like the menu, and the menu keeps folders or notes only.
+test('the list headers sort and the menu filters by kind', async ({ page }) => {
   await box.api.post('/api/folders', { data: { title: 'Classeur', parent_id: box.folder.id } });
   await box.note('# Alpha');
   await box.note('# Bêta');
@@ -217,10 +217,11 @@ test('the list headers sort and filter by kind', async ({ page }) => {
     await expect(titles).toHaveText([/Classeur/, /Bêta/, /Alpha/]);
     await expect.poll(async () => (await (await box.api.get('/api/me')).json()).sort).toBe('-title');
 
-    await page.getByRole('button', { name: 'Nom', exact: true }).click();
+    const menu = page.getByRole('button', { name: 'Trier par', exact: true });
+    await menu.click();
     await page.getByRole('menuitemcheckbox', { name: 'Notes' }).click();
     await expect(titles).toHaveText([/Bêta/, /Alpha/]);
-    await page.getByRole('button', { name: 'Notes', exact: true }).click();
+    await menu.click();
     await page.getByRole('menuitemcheckbox', { name: 'Dossiers' }).click();
     await expect(titles).toHaveText([/Classeur/]);
   } finally {

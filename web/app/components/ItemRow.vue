@@ -14,7 +14,7 @@ const props = defineProps<{
 
 const { itemMenu } = useItems();
 const link = useTemplateRef('link');
-const { isFolder, to, isOver, format, date } = useItemLink(link, () => props.item);
+const { isFolder, pinned, to, isOver, format, date } = useItemLink(link, () => props.item);
 </script>
 
 <template>
@@ -26,6 +26,13 @@ const { isFolder, to, isOver, format, date } = useItemLink(link, () => props.ite
         :class="isOver ? 'text-inverted' : isFolder ? 'text-primary' : 'text-muted'"
       />
       <span class="truncate">{{ displayTitle(item.title, $t('untitled')) }}</span>
+      <UIcon
+        v-if="pinned"
+        :name="icons.pin"
+        :aria-label="$t('note.pinned')"
+        class="size-3.5 shrink-0"
+        :class="isOver ? 'text-inverted' : 'text-muted'"
+      />
       <UIcon
         v-if="item.readonly"
         :name="icons.lock"

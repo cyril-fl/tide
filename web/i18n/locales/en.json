@@ -302,6 +302,7 @@
     "lock": "Lock read-only",
     "unlock": "Unlock",
     "readonly": "Locked",
+    "pinned": "Pinned",
     "locked": "Locked note: unlock it to edit it",
     "search": {
       "find": "Find",

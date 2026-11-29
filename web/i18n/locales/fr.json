@@ -302,6 +302,7 @@
     "lock": "Verrouiller en lecture seule",
     "unlock": "Déverrouiller",
     "readonly": "Verrouillée",
+    "pinned": "Épinglée",
     "locked": "Note verrouillée : déverrouillez-la pour la modifier",
     "search": {
       "find": "Chercher",

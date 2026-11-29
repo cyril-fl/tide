@@ -17,7 +17,7 @@ const me = useNuxtData<User>('me').data;
 const previews = computed(() => has('notePreviews') && !!me.value?.note_previews);
 
 const link = useTemplateRef('link');
-const { isFolder, to, isOver, date } = useItemLink(link, () => props.item);
+const { isFolder, pinned, to, isOver, date } = useItemLink(link, () => props.item);
 const given = computed(() => (previews.value ? withoutTitle(props.text ?? '') : ''));
 const preview = useNotePreview(() =>
   previews.value && !isFolder.value && !given.value
@@ -34,14 +34,18 @@ const shown = computed(() => given.value || preview.value);
         class="tile relative"
         :class="{ 'items-start justify-start': shown, 'tile-over': isOver, 'tile-selected': selected && !isOver }"
       >
-        <p v-if="shown" class="line-clamp-6 text-muted" :class="{ 'pr-5': item.readonly }">{{ shown }}</p>
+        <p
+          v-if="shown"
+          class="line-clamp-6 text-muted"
+          :class="pinned && item.readonly ? 'pr-10' : pinned || item.readonly ? 'pr-5' : ''"
+        >
+          {{ shown }}
+        </p>
         <UIcon v-else :name="isFolder ? icons.folder : icons.note" class="size-10 text-dimmed" />
-        <UIcon
-          v-if="item.readonly"
-          :name="icons.lock"
-          :aria-label="$t('note.readonly')"
-          class="absolute top-2 right-2 size-4 text-muted"
-        />
+        <div v-if="pinned || item.readonly" class="absolute top-2 right-2 flex gap-1 text-muted">
+          <UIcon v-if="pinned" :name="icons.pin" :aria-label="$t('note.pinned')" class="size-4" />
+          <UIcon v-if="item.readonly" :name="icons.lock" :aria-label="$t('note.readonly')" class="size-4" />
+        </div>
       </div>
       <div class="min-w-0 text-center text-xs">
         <p class="truncate">{{ displayTitle(item.title, $t('untitled')) }}</p>

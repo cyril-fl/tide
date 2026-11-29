@@ -22,10 +22,10 @@ down:
 	@lsof -ti tcp:$(WEB_PORT) -sTCP:LISTEN | xargs kill 2>/dev/null || true
 	@docker compose --profile api down
 
-# The stack on another branch: `make dev BRANCH=<branch>`, back with `make dev BRANCH=develop`. One stack at a time
+# The stack on another branch: `make dev BRANCH=<branch>`, back on develop with `make dev`. One stack at a time
 # (same containers, ports and base): this one goes down, the branch's worktree comes up, made in ../<branch> if none.
+BRANCH ?= develop
 dev:
-	@test -n "$(BRANCH)" || { echo "usage: make dev BRANCH=<branch>"; exit 1; }
 	@dir=$$(git worktree list --porcelain | awk -v b="refs/heads/$(BRANCH)" '/^worktree /{w=substr($$0,10)} $$0=="branch "b{print w}'); \
 	if [ -z "$$dir" ]; then dir=$(abspath ../$(BRANCH)) && git worktree add "$$dir" "$(BRANCH)" || exit 1; fi; \
 	for f in .env .env.docker; do [ -e "$$dir/$$f" ] || cp "$$f" "$$dir/"; done; \

@@ -486,8 +486,8 @@ async function deleteData() {
         </ul>
       </section>
 
-      <section v-if="show('editor')">
-        <SettingsHeading id="editor" />
+      <section v-if="show('content')">
+        <SettingsHeading id="content" />
         <ul class="divide-y divide-default rounded-lg border border-default">
           <li class="flex flex-wrap items-center gap-4 px-4 py-3">
             <div class="flex-1 basis-48">
@@ -505,11 +505,39 @@ async function deleteData() {
             />
           </li>
         </ul>
-      </section>
-
-      <section v-if="show('content')">
-        <SettingsHeading id="content" />
-        <SettingsSnippets />
+        <SettingsSnippets class="mt-3" />
+        <template v-if="has('savedSearches')">
+          <ul class="mt-3 divide-y divide-default rounded-lg border border-default">
+            <li class="flex flex-wrap items-center gap-4 px-4 py-3">
+              <div class="flex-1 basis-48">
+                <p class="text-sm">{{ $t('settings.savedSearches') }}</p>
+                <p class="text-xs text-muted">{{ $t('settings.savedSearchesDescription') }}</p>
+              </div>
+              <UButton
+                :label="$t('search.saved.add')"
+                :ui="{ label: 'max-sm:sr-only' }"
+                :icon="icons.noteAdd"
+                color="neutral"
+                variant="outline"
+                :disabled="!me"
+                @click="addSavedSearch()"
+              />
+              <UButton
+                :label="$t('search.saved.addGroup')"
+                :ui="{ label: 'max-sm:sr-only' }"
+                :icon="icons.folderAdd"
+                color="neutral"
+                variant="outline"
+                :disabled="!me"
+                @click="addSavedGroup()"
+              />
+            </li>
+            <SavedSearchSettingsRow v-for="search in me?.saved_searches" :key="search.id" :search="search" />
+            <li v-if="me && !me.saved_searches.length" class="px-4 py-3 text-xs text-muted">
+              {{ $t('settings.savedSearchesEmpty') }}
+            </li>
+          </ul>
+        </template>
         <template v-if="showLinks">
           <h3 class="mt-6 text-xs font-medium text-muted">{{ $t('settings.sections.links') }}</h3>
           <p class="mb-2 text-xs text-muted">{{ $t('settings.sections.linksDescription') }}</p>
@@ -533,40 +561,6 @@ async function deleteData() {
             </li>
           </ul>
         </template>
-      </section>
-
-      <section v-if="show('savedSearches') && has('savedSearches')">
-        <SettingsHeading id="savedSearches" />
-        <ul class="divide-y divide-default rounded-lg border border-default">
-          <li class="flex flex-wrap items-center gap-4 px-4 py-3">
-            <div class="flex-1 basis-48">
-              <p class="text-sm">{{ $t('settings.savedSearches') }}</p>
-              <p class="text-xs text-muted">{{ $t('settings.savedSearchesDescription') }}</p>
-            </div>
-            <UButton
-              :label="$t('search.saved.add')"
-              :ui="{ label: 'max-sm:sr-only' }"
-              :icon="icons.noteAdd"
-              color="neutral"
-              variant="outline"
-              :disabled="!me"
-              @click="addSavedSearch()"
-            />
-            <UButton
-              :label="$t('search.saved.addGroup')"
-              :ui="{ label: 'max-sm:sr-only' }"
-              :icon="icons.folderAdd"
-              color="neutral"
-              variant="outline"
-              :disabled="!me"
-              @click="addSavedGroup()"
-            />
-          </li>
-          <SavedSearchSettingsRow v-for="search in me?.saved_searches" :key="search.id" :search="search" />
-          <li v-if="me && !me.saved_searches.length" class="px-4 py-3 text-xs text-muted">
-            {{ $t('settings.savedSearchesEmpty') }}
-          </li>
-        </ul>
       </section>
 
       <section v-if="show('data')">

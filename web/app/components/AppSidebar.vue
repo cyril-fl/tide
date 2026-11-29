@@ -24,7 +24,6 @@ const settingsNav = computed(
 const settingsLinks = computed(() => [
   { label: t('sidebar.account'), icon: icons.account, to: '/account' },
   ...settingsSections
-    .filter((section) => !('feature' in section) || has(section.feature))
     .filter((section) => !('admin' in section) || me.value?.admin)
     .map((section) => ({
       label: t(`settings.sections.${section.id}`),

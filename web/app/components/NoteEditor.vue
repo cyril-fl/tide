@@ -222,6 +222,8 @@ const unhook = nuxtApp.hook('app:data:refresh', () => {
     (note) => {
       place(note);
       if (note.content === saved) remember(note);
+      // Changed on the API by a change across notes (a tag deleted or renamed, a replace) while nothing typed here waits: the text follows, or a later edit would write the old one back.
+      else if (saver.isIdle() && !stale) showText(note);
     },
     () => {},
   );
@@ -336,6 +338,10 @@ async function unmerge(forkId: string) {
 }
 // The note as the API saved it, shown without being sent again; the sidebar, the related notes and the history follow.
 async function showSaved(note: ItemDetail) {
+  showText(note);
+  await nuxtApp.callHook('note:changed', id.value);
+}
+function showText(note: ItemDetail) {
   remember(note);
   tags.value = note.tags ?? [];
   links = linkedNotes(saved);
@@ -343,7 +349,6 @@ async function showSaved(note: ItemDetail) {
   touched.value = false;
   if (source.value !== undefined) source.value = saved;
   else editorRef.value?.editor?.commands.setContent(saved, { contentType: 'markdown' });
-  await nuxtApp.callHook('note:changed', id.value);
 }
 // The original's changes into its fork (#180), like a git rebase: the same three-way merge the other way, the fork keeping
 // its title. The API saves it as a restore, the fork's text kept in its history, and moves the base to the original's

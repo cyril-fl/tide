@@ -23,6 +23,7 @@ function inTurn<T>(change: () => Promise<T>): Promise<T> {
 export function useItems() {
   const api = useApi();
   const route = useRoute();
+  const nuxtApp = useNuxtApp();
   const { prompt, confirm, pickFolder } = useDialogs();
   const { icons } = useIcons();
   const { t } = useI18n();
@@ -184,7 +185,7 @@ export function useItems() {
       return; // The toast already told the user.
     }
     if (route.path === tagPath(value)) await navigateTo(next, { replace: true });
-    await refreshNuxtData();
+    await nuxtApp.callHook('note:changed'); // The text of its notes changed: the preview reads it again too.
   }
 
   function tagMenu(value: string): ContextMenuItem[][] {

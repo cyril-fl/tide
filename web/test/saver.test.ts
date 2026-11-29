@@ -114,3 +114,17 @@ test('a failed send goes once when the network comes back, without a new edit', 
 
   assert.deepEqual(sent, [{ content: 'a' }]);
 });
+
+// The editor takes a text changed on the API only when nothing typed waits to go.
+test('idle only once nothing waits nor goes', async () => {
+  const saver = createSaver(async () => {}, 60_000);
+  assert.equal(saver.isIdle(), true);
+
+  saver.push({ content: 'a' });
+  assert.equal(saver.isIdle(), false);
+  const sending = saver.flush();
+  assert.equal(saver.isIdle(), false);
+  await sending;
+
+  assert.equal(saver.isIdle(), true);
+});

@@ -78,6 +78,29 @@ test('[[ offers the notes and links by id', async ({ page }) => {
   await expect(page).toHaveURL(`/notes/${target.id}`);
 });
 
+// A tag deleted from the sidebar is erased from the text of its notes: the note open beside shows it gone, and typing then
+// does not write it back.
+test('a tag deleted from the sidebar leaves the open note', async ({ page }) => {
+  const tag = `${box.prefix}-gone`;
+  const note = await box.note(`# ${box.prefix} tagged\n\nTexte #${tag}`);
+  await page.goto(`/notes/${note.id}`);
+  const editor = page.locator('.ProseMirror');
+  await expect(editor).toContainText(`#${tag}`);
+
+  await page
+    .getByRole('navigation')
+    .getByRole('link', { name: `#${tag}`, exact: true })
+    .click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Supprimer' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Supprimer' }).click();
+  await expect(editor).not.toContainText(`#${tag}`);
+
+  await cursorAtEnd(editor);
+  await page.keyboard.type(' suite');
+  await expect.poll(() => box.content(note.id), { timeout: 5000 }).toContain('suite');
+  expect(await box.content(note.id)).not.toContain(`#${tag}`);
+});
+
 test('# offers the existing tags', async ({ page }) => {
   await box.note(`# ${box.prefix} tagged\n\n#${box.prefix}-tag`);
   const source = await box.note(`# ${box.prefix} source\n\nVoir`);

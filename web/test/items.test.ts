@@ -39,6 +39,8 @@ function fake({
     useEditMe: () => async () => {},
     useNuxtData: () => ({ data: { value: pinned.map((id) => ({ id })) } }),
     refreshNuxtData: async () => void refreshes++,
+    // note:changed reads the views again, like the plugin noteChanged.
+    useNuxtApp: () => ({ callHook: async (name: string) => void (name === 'note:changed' && refreshes++) }),
     navigateTo: async (to: unknown) => void navigations.push(to),
     useTabs: () => ({ forget: (ids: string[]) => void forgotten.push(ids) }),
     useSplit: () => ({ openMenu: (id: string) => (split ? [[{ label: `beside ${id}` }]] : []) }),

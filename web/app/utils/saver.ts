@@ -48,5 +48,5 @@ export function createSaver(send: Send, delay = 1500) {
     return changes;
   }
 
-  return { push, flush, take, isBusy: () => running !== null };
+  return { push, flush, take, isBusy: () => running !== null, isIdle: () => !pending && !running };
 }

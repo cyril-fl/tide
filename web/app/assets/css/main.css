@@ -10,7 +10,7 @@
 }
 
 /* The themes of app/utils/themes.ts, an accent and its greys each, taken from the key colors of the open source schemes
-   of the same name (notes: its own, the citrusy olive #d2e3b5 of color-name.com as the dark accent (400), the Greek blue #1269c7 as the light one (600), on greys tinted with the Greek blue in light and neutral ones from #171717 in dark; dracula: the darker backgrounds of OM Theme Default Dracula Italic, mirrored in light as cool lavender whites; tokyo: Tokyo Night with its red as the accent; vue: Vue Theme, its light side drawn from the same teal), the shades used for text and buttons darkened or lightened to reach WCAG AA (4.5:1) in both modes.
+   of the same name (notes: its own, the citrusy olive #d2e3b5 of color-name.com as the dark accent (400), the Greek blue #1269c7 as the light one (600), on warm greys from the silent black #33332f, the dark background; dracula: the darker backgrounds of OM Theme Default Dracula Italic, mirrored in light as cool lavender whites; tokyo: Tokyo Night with its red as the accent; vue: Vue Theme, its light side drawn from the same teal), the shades used for text and buttons darkened or lightened to reach WCAG AA (4.5:1) in both modes.
    Static: Tailwind keeps them though no class uses them. The greys serve both modes: light reads its text from 700 on white, dark its background from 900 and its text from 200. */
 @theme static {
   --color-notes-50: #f8fbf3;
@@ -25,17 +25,17 @@
   --color-notes-900: #0b3a6d;
   --color-notes-950: #072546;
 
-  --color-notes-gray-50: #f6f8fb;
-  --color-notes-gray-100: #eef2f7;
-  --color-notes-gray-200: #dde4ee;
-  --color-notes-gray-300: #c5cfdc;
-  --color-notes-gray-400: #9aa6b6;
-  --color-notes-gray-500: #5f6b7b;
-  --color-notes-gray-600: #4b5563;
-  --color-notes-gray-700: #30343b;
-  --color-notes-gray-800: #262626;
-  --color-notes-gray-900: #171717;
-  --color-notes-gray-950: #0f0f0f;
+  --color-notes-gray-50: #f8f8f5;
+  --color-notes-gray-100: #f0f0eb;
+  --color-notes-gray-200: #e2e2da;
+  --color-notes-gray-300: #cacac0;
+  --color-notes-gray-400: #a9a99e;
+  --color-notes-gray-500: #6b6b62;
+  --color-notes-gray-600: #57574f;
+  --color-notes-gray-700: #4a4a44;
+  --color-notes-gray-800: #3e3e39;
+  --color-notes-gray-900: #33332f;
+  --color-notes-gray-950: #292925;
 
   --color-dracula-50: #f7f2ff;
   --color-dracula-100: #ede3fe;
@@ -249,7 +249,7 @@
   --color-notes-error-100: #f9dcd7;
   --color-notes-error-200: #f5c5bd;
   --color-notes-error-300: #efa79b;
-  --color-notes-error-400: #ea8a7a;
+  --color-notes-error-400: #f09c8d;
   --color-notes-error-500: #b43a2c;
   --color-notes-error-600: #9e3327;
   --color-notes-error-700: #872c21;

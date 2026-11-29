@@ -58,6 +58,8 @@ go install github.com/cyril-fl/tide/cmd/tide@latest
 tide login https://notes.example.ts.net
 ```
 
+`tide` alone shows the account, its last changed notes and the commands to start with; `tide --help` lists them all.
+
 A tour of what it does:
 
 ```sh

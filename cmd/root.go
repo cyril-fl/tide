@@ -6,10 +6,12 @@ import (
 	"os"
 
 	"charm.land/huh/v2"
+	cmdwelcome "github.com/cyril-fl/tide/cli/cmd-welcome"
 	"github.com/cyril-fl/tide/cli/services/usage"
 	"github.com/cyril-fl/tide/config"
 	"github.com/cyril-fl/tide/core/services/screen"
 	"github.com/spf13/cobra"
+	"golang.org/x/term"
 )
 
 var c = config.Current
@@ -24,8 +26,12 @@ var cmdRoot = &cobra.Command{
 	// Errors are printed by Execute so a form abort (Ctrl+C / Esc) stays silent.
 	SilenceUsage:  true,
 	SilenceErrors: true,
+	// Alone in a terminal it welcomes, in a pipe it prints the help as before.
 	RunE: func(cobra *cobra.Command, args []string) error {
-		return cobra.Help()
+		if !term.IsTerminal(int(os.Stdout.Fd())) {
+			return cobra.Help()
+		}
+		return cmdwelcome.Welcome(cobra, args)
 	},
 }
 

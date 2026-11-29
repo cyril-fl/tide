@@ -517,15 +517,19 @@ test('the Pro mode adds the callouts to the editor', async ({ page }) => {
 // A foldable block opens folded to its title, its chevron opens it without touching the note; the / menu inserts one.
 test('a foldable block folds to its title, and comes from the / menu', async ({ page }) => {
   const source = '> [!details]-\n> ##### Ingrédients\n>\n> Farine';
-  const note = await box.note(`# Repli ${box.prefix}\n\n${source}\n\nTexte`);
+  // Without a title, a callout folds to its label alone, its first line too.
+  const note = await box.note(`# Repli ${box.prefix}\n\n${source}\n\n> [!warning]-\n> Sucre\n\nTexte`);
   const editor = page.locator('.ProseMirror');
   try {
     await box.api.patch('/api/me', { data: { plan: 'pro' } });
     await page.goto(`/notes/${note.id}`);
     await expect(editor.getByRole('heading', { name: 'Ingrédients' })).toBeVisible();
     await expect(editor.getByText('Farine')).toBeHidden();
-    await editor.getByRole('button', { name: 'Replier ou déplier' }).click();
+    await expect(editor.getByText('Sucre')).toBeHidden();
+    await editor.getByRole('button', { name: 'Replier ou déplier' }).first().click();
     await expect(editor.getByText('Farine')).toBeVisible();
+    await editor.getByRole('button', { name: 'Replier ou déplier' }).last().click();
+    await expect(editor.getByText('Sucre')).toBeVisible();
 
     await cursorAtEnd(editor, 'Texte');
     await page.keyboard.press('Enter');

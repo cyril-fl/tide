@@ -84,6 +84,11 @@ function splitFirstLine(paragraph: JSONContent): JSONContent[] {
 
 const foldKey = new PluginKey<Set<number>>('calloutFold');
 
+/** Whether a foldable callout folds to its label alone: no title of its own, and not the disclosure, whose title is its first block. */
+function bare(node: Node) {
+  return !node.attrs.titled && node.attrs.callout?.toLowerCase() !== 'details';
+}
+
 /** Whether the callout at pos shows its title alone: its sign, unless the reader flipped it in this editor. */
 function folded(node: Node, pos: number, flipped: Set<number>) {
   return (node.attrs.fold === '-') !== flipped.has(pos);
@@ -93,7 +98,7 @@ function folded(node: Node, pos: number, flipped: Set<number>) {
  * Folds the callouts that have a sign (> [!note]- or +) to their first block, behind a chevron. Which ones the reader
  * flipped is kept in the editor alone, never in the note: the sign alone says how it opens.
  */
-function foldPlugin(label: string) {
+function foldPlugin(foldLabel: string) {
   return new Plugin<Set<number>>({
     key: foldKey,
     state: {
@@ -114,7 +119,7 @@ function foldPlugin(label: string) {
         for (let depth = $from.depth; depth > 0; depth--) {
           const node = $from.node(depth);
           const pos = $from.before(depth);
-          if (node.attrs.fold && $from.index(depth) > 0 && folded(node, pos, flipped)) {
+          if (node.attrs.fold && (bare(node) || $from.index(depth) > 0) && folded(node, pos, flipped)) {
             if (!flipped.delete(pos)) flipped.add(pos);
           }
         }
@@ -128,12 +133,18 @@ function foldPlugin(label: string) {
         state.doc.descendants((node, pos) => {
           if (node.type.name !== 'blockquote' || !node.attrs.fold) return;
           const shut = folded(node, pos, flipped);
-          decorations.push(Decoration.node(pos, pos + node.nodeSize, { 'data-folded': String(shut) }));
-          // Inside a title that holds text, so it sits on its first line; before the block otherwise.
-          const offset = node.firstChild?.isTextblock ? 2 : 1;
+          const label = bare(node);
           decorations.push(
-            Decoration.widget(pos + offset, (view, getPos) => chevron(view, getPos, offset, shut, label), {
-              key: `fold-${pos}-${shut}`,
+            Decoration.node(pos, pos + node.nodeSize, {
+              'data-folded': String(shut),
+              ...(label && { 'data-bare': '' }),
+            }),
+          );
+          // Inside a title that holds text, so it sits on its first line; before the block otherwise.
+          const offset = !label && node.firstChild?.isTextblock ? 2 : 1;
+          decorations.push(
+            Decoration.widget(pos + offset, (view, getPos) => chevron(view, getPos, offset, shut, foldLabel, label), {
+              key: `fold-${pos}-${shut}-${label}`,
               side: -1,
               ignoreSelection: true,
               stopEvent: () => true,
@@ -147,7 +158,14 @@ function foldPlugin(label: string) {
 }
 
 /** The button before a foldable callout's title; folding moves a cursor out of the body it hides. */
-function chevron(view: EditorView, getPos: () => number | undefined, offset: number, shut: boolean, label: string) {
+function chevron(
+  view: EditorView,
+  getPos: () => number | undefined,
+  offset: number,
+  shut: boolean,
+  label: string,
+  bareCallout: boolean,
+) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'callout-fold';
@@ -164,9 +182,10 @@ function chevron(view: EditorView, getPos: () => number | undefined, offset: num
     const node = state.doc.nodeAt(pos);
     if (!node) return;
     const tr = state.tr.setMeta(foldKey, pos).setMeta('addToHistory', false);
-    const bodyStart = pos + 1 + node.firstChild!.nodeSize;
+    // A bare callout's body is all of it: the cursor goes before the box.
+    const bodyStart = bareCallout ? pos + 1 : pos + 1 + node.firstChild!.nodeSize;
     if (!shut && state.selection.to > bodyStart && state.selection.from < pos + node.nodeSize) {
-      tr.setSelection(Selection.near(state.doc.resolve(bodyStart - 1), -1));
+      tr.setSelection(Selection.near(state.doc.resolve(bareCallout ? pos : bodyStart - 1), -1));
     }
     view.dispatch(tr);
   });

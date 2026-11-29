@@ -815,6 +815,11 @@
     @apply hidden;
   }
 
+  /* Without a title (> [!warning]-), it folds to its label alone. */
+  .ProseMirror blockquote[data-folded='true'][data-bare] > :not(.callout-fold) {
+    @apply hidden;
+  }
+
   /* In the margin on the label's line, the disclosure's column: past the quote's border too. */
   .ProseMirror .callout-fold {
     @apply absolute -start-7 top-1.5 flex size-5 cursor-pointer items-center justify-center rounded text-muted hover:bg-elevated hover:text-default;

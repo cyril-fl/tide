@@ -224,6 +224,7 @@
     "leaveAnyway": "Quitter quand même",
     "changedElsewhere": "La note a changé sur un autre appareil : ton texte n'est plus enregistré. Recharger le garde dans l'historique des versions puis relit la note.",
     "merged": "La note avait changé sur un autre appareil : les deux textes sont fusionnés.",
+    "changedLive": "La note vient de changer ailleurs. Recharger fusionne ton texte avec la nouvelle version.",
     "reload": "Recharger",
     "addLink": "Ajouter un lien",
     "linkPlaceholder": "https://… ou une adresse mail",

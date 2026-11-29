@@ -1264,6 +1264,11 @@ type ClientInterface interface {
 	// Corresponds with GET /api/add-user (the `GetApiAddUser` operationId).
 	GetApiAddUser(ctx context.Context, params *GetApiAddUserParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetApiEvents The account's changes, live (server-sent events)
+	//
+	// Corresponds with GET /api/events (the `GetApiEvents` operationId).
+	GetApiEvents(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetApiExport Export the notes as markdown files
 	//
 	// Corresponds with GET /api/export (the `GetApiExport` operationId).
@@ -1903,6 +1908,21 @@ type ClientInterface interface {
 // Corresponds with GET /api/add-user (the `GetApiAddUser` operationId).
 func (c *Client) GetApiAddUser(ctx context.Context, params *GetApiAddUserParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetApiAddUserRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetApiEvents The account's changes, live (server-sent events)
+//
+// Corresponds with GET /api/events (the `GetApiEvents` operationId).
+func (c *Client) GetApiEvents(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetApiEventsRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -3620,6 +3640,33 @@ func NewGetApiAddUserRequest(server string, params *GetApiAddUserParams) (*http.
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
 		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetApiEventsRequest constructs an http.Request for the GetApiEvents method
+func NewGetApiEventsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/events")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -6875,6 +6922,13 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /api/add-user (the `GetApiAddUser` operationId).
 	GetApiAddUserWithResponse(ctx context.Context, params *GetApiAddUserParams, reqEditors ...RequestEditorFn) (*GetApiAddUserResponse, error)
 
+	// GetApiEventsWithResponse The account's changes, live (server-sent events)
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/events (the `GetApiEvents` operationId).
+	GetApiEventsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetApiEventsResponse, error)
+
 	// GetApiExportWithResponse Export the notes as markdown files
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -7641,6 +7695,40 @@ func (r GetApiAddUserResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetApiAddUserResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetApiEventsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// GetBody returns the raw response body bytes
+func (r GetApiEventsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetApiEventsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetApiEventsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetApiEventsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -12143,6 +12231,19 @@ func (c *ClientWithResponses) GetApiAddUserWithResponse(ctx context.Context, par
 	return ParseGetApiAddUserResponse(rsp)
 }
 
+// GetApiEventsWithResponse The account's changes, live (server-sent events)
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/events (the `GetApiEvents` operationId).
+func (c *ClientWithResponses) GetApiEventsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetApiEventsResponse, error) {
+	rsp, err := c.GetApiEvents(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetApiEventsResponse(rsp)
+}
+
 // GetApiExportWithResponse Export the notes as markdown files
 //
 // Returns a wrapper object for the known response body format(s).
@@ -13512,6 +13613,22 @@ func ParseGetApiAddUserResponse(rsp *http.Response) (*GetApiAddUserResponse, err
 		}
 		response.JSON500 = &dest
 
+	}
+
+	return response, nil
+}
+
+// ParseGetApiEventsResponse parses an HTTP response from a GetApiEventsWithResponse call
+func ParseGetApiEventsResponse(rsp *http.Response) (*GetApiEventsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetApiEventsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
 	}
 
 	return response, nil

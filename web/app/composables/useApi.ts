@@ -39,6 +39,9 @@ const RETRY_DELAY = 1_000;
 /** Set by a call that met no answer (timeout, lost connection), cleared by the next answer: the layout tells it. */
 export const useSlowNetwork = () => useState('slow-network', () => false);
 
+/** Names this tab in its writes (the Tide-Client header): the API's live stream sends them back, useLiveChanges skips its own. */
+export const CLIENT_ID = Math.random().toString(36).slice(2);
+
 /** Calls the Go API and tells the user when it fails; without a session, opens the login page. */
 export function useApi() {
   const toast = useToast();
@@ -60,6 +63,7 @@ export function useApi() {
         const result = await $fetch<T>(path, {
           baseURL,
           credentials: 'include',
+          headers: { 'Tide-Client': CLIENT_ID },
           ...options,
           timeout,
           retry: false,

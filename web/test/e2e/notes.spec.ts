@@ -215,8 +215,23 @@ test('an email is a link: typed, pasted or given to the link button', async ({ p
     .toContain('[bouton@example.com](mailto:bouton@example.com "mini")');
 });
 
+// An agent or another device changes the open note while nothing typed here waits: the text follows live.
+test('a note changed elsewhere while open shows the new text live', async ({ page }) => {
+  const note = await box.note(`# ${box.prefix} direct\n\nAvant`);
+  const stream = page.waitForResponse('**/api/events');
+  await page.goto(`/notes/${note.id}`);
+  const editor = page.locator('.ProseMirror');
+  await expect(editor.getByText('Avant')).toBeVisible();
+  await stream;
+
+  await box.api.patch(`/api/notes/${note.id}`, { data: { content: `# ${box.prefix} direct\n\nAprès` } });
+  await expect(editor.getByText('Après')).toBeVisible();
+});
+
 // Changed on another device (#78): changes in different places merge on their own, both kept.
 test('after a conflict, changes in different places merge on their own', async ({ page }) => {
+  // The stream of changes cut (a phone asleep): the editor learns the change from the 409 of its save, not live.
+  await page.route('**/api/events', (route) => route.abort());
   const note = await box.note(`# ${box.prefix} fusion\n\nTexte\n\nFin`);
   await page.goto(`/notes/${note.id}`);
   const editor = page.locator('.ProseMirror');
@@ -236,6 +251,8 @@ test('after a conflict, changes in different places merge on their own', async (
 
 // The same line changed on both sides (#78): the dialog asks, the text typed here kept in the history as a conflict.
 test('after a conflict in the same place, the dialog asks which text to keep', async ({ page }) => {
+  // The stream of changes cut (a phone asleep): the editor learns the change from the 409 of its save, not live.
+  await page.route('**/api/events', (route) => route.abort());
   const note = await box.note(`# ${box.prefix} conflit\n\nTexte`);
   await page.goto(`/notes/${note.id}`);
   const editor = page.locator('.ProseMirror');

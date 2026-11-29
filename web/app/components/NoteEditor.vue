@@ -60,6 +60,8 @@ let saved = '';
 // The version saved, for the history in the context panel to read again.
 const savedAt = ref<string>();
 let stale = false;
+// The banner of a change made elsewhere while typing here: one at a time, gone once merged.
+const CHANGED_LIVE = 'note-changed-live';
 
 const saver = createSaver(send);
 const editorRef = useTemplateRef<{ editor?: Editor }>('editor');
@@ -115,6 +117,7 @@ async function patchNote(changes: Changes) {
 // Changes in different places merge on their own; in the same place the conflicts dialog asks, the text typed here kept in the history first.
 // The merged text then replaces the text as if typed. A locked note or a failure: the toast offers to reload.
 async function mergeConflict(mine: string) {
+  toast.remove(CHANGED_LIVE);
   try {
     const note = await api<ItemDetail>(`/api/notes/${id.value}`, { quiet: true });
     if (note.readonly) throw new Error('locked on another device');
@@ -223,8 +226,17 @@ const unhook = nuxtApp.hook('app:data:refresh', () => {
       place(note);
       readonly.value = !!note.readonly;
       if (note.content === saved) remember(note);
-      // Changed on the API by a change across notes (a tag deleted or renamed, a replace) while nothing typed here waits: the text follows, or a later edit would write the old one back.
+      // Changed on the API (an agent, another device, a change across notes) while nothing typed here waits: the text follows, or a later edit would write the old one back.
       else if (saver.isIdle() && !stale) showText(note);
+      // Typed meanwhile: the next save meets the 409 and merges both; the banner merges now.
+      else if (!stale)
+        toast.add({
+          id: CHANGED_LIVE,
+          title: t('note.changedLive'),
+          color: 'warning',
+          duration: 0,
+          actions: [{ label: t('note.reload'), onClick: () => void saver.flush() }],
+        });
     },
     () => {},
   );

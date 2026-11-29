@@ -27,6 +27,7 @@ const contextDrawn = useState('context-drawn', () => false);
 
 // The account's language wins over the cookie's, which only remembers this browser's last one.
 const { data: me } = useMe();
+useLiveChanges();
 watch(
   () => me.value?.locale,
   (locale) => locale && setLocale(locale as 'fr' | 'en'),

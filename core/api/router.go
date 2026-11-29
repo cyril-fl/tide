@@ -45,6 +45,7 @@ import (
 	apisearch "github.com/cyril-fl/tide/core/api/search"
 	"github.com/cyril-fl/tide/core/api/services/auth"
 	"github.com/cyril-fl/tide/core/api/services/compress"
+	"github.com/cyril-fl/tide/core/api/services/events"
 	"github.com/cyril-fl/tide/core/api/services/guard"
 	"github.com/cyril-fl/tide/core/api/services/plan"
 	apitagnotes "github.com/cyril-fl/tide/core/api/tag-notes"
@@ -114,6 +115,7 @@ func New(db bun.IDB, store silo.Store, origin, addUserMode string) http.Handler 
 	mux.Handle("PATCH /api/folders/{id}", apieditfolder.Handler(db))
 	mux.Handle("DELETE /api/folders/{id}", apideletefolder.Handler(db))
 
+	mux.Handle("GET /api/events", events.Handler())
 	mux.Handle("GET /api/items", apireadfinder.Handler(db))
 	mux.Handle("GET /api/resolve", apireadpath.Handler(db))
 	mux.Handle("POST /api/move", apimove.Handler(db))
@@ -146,5 +148,5 @@ func New(db bun.IDB, store silo.Store, origin, addUserMode string) http.Handler 
 	mux.Handle("GET /api/files", plan.Require(db, "storageUsage", apireadfiles.Handler(db)))
 	mux.Handle("GET /api/files/{id}", apireadfile.Handler(db, store))
 
-	return guard.New(origin, auth.New(db, compress.New(mux)))
+	return guard.New(origin, auth.New(db, events.New(compress.New(mux))))
 }

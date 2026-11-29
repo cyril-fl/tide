@@ -1573,6 +1573,24 @@ paths:
       summary: Whether an account can be created
       tags:
       - account
+  /api/events:
+    get:
+      responses:
+        "200":
+          content:
+            text/event-stream:
+              schema:
+                type: string
+          description: 'data: <the Tide-Client header of the change>'
+        "401":
+          content:
+            text/event-stream:
+              schema:
+                $ref: '#/components/schemas/respond.Failure'
+          description: Unauthorized
+      summary: The account's changes, live (server-sent events)
+      tags:
+      - notes
   /api/export:
     get:
       parameters:

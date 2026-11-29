@@ -224,6 +224,7 @@
     "leaveAnyway": "Leave anyway",
     "changedElsewhere": "This note changed on another device: your text is no longer saved. Reload keeps it in the version history, then reads the note again.",
     "merged": "This note had changed on another device: both texts are merged.",
+    "changedLive": "This note just changed elsewhere. Reload merges your text with the new version.",
     "reload": "Reload",
     "addLink": "Add a link",
     "linkPlaceholder": "https://… or an email address",

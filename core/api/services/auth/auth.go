@@ -70,7 +70,7 @@ func apiToken(db bun.IDB, next http.Handler, w http.ResponseWriter, r *http.Requ
 	if process.GetReadOnly() {
 		// Every answer tells it: the MCP over HTTP leaves out its writing tools.
 		w.Header().Set(ReadOnlyHeader, "true")
-		if !reads(r) {
+		if !Reads(r) {
 			respond.JSON(w, http.StatusForbidden, respond.Failure{Error: "this token is read-only: it cannot change anything"})
 			return
 		}
@@ -94,8 +94,8 @@ func account(r *http.Request) bool {
 	return false
 }
 
-// reads tells a request that changes nothing: a GET, or a POST of readRoutes.
-func reads(r *http.Request) bool {
+// Reads tells a request that changes nothing: a GET, or a POST of readRoutes.
+func Reads(r *http.Request) bool {
 	return r.Method == http.MethodGet || r.Method == http.MethodHead || (r.Method == http.MethodPost && readRoutes[r.URL.Path])
 }
 

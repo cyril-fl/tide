@@ -136,24 +136,26 @@ func TestListItems(t *testing.T) {
 		t.Errorf("err = %v, want %v", negative.GetErr(), ErrInvalidPage)
 	}
 
-	// The order is cached: reversed by hand, the next page follows it, until a write changes items_version.
+	// The order is cached: its notes reversed by hand (the folder stays first), the next page follows it, until a
+	// write changes items_version.
 	reverse := func() {
 		account, _ := orders.Load(ctx, tx, func() (*cachedOrders, error) { return nil, errors.New("not cached") })
 		ids := slices.Clone(account.ids[orderKey{id, ""}])
-		slices.Reverse(ids)
+		slices.Reverse(ids[1:])
 		account.ids[orderKey{id, ""}] = ids
 	}
-	first := func() (string, int) {
-		page := Process(ctx, tx, id, "").Page(1, 0)
+	at := func(offset int) (string, int) {
+		page := Process(ctx, tx, id, "").Page(1, offset)
 		page.Run()
 		if page.HasErr() || len(page.GetResult()) != 1 {
-			t.Fatalf("first: %v, %v", page.GetResult(), page.GetErr())
+			t.Fatalf("at %d: %v, %v", offset, page.GetResult(), page.GetErr())
 		}
 		return string(page.GetResult()[0].Title), page.GetTotal()
 	}
+	first := func() (string, int) { return at(0) }
 	reverse()
-	if title, _ := first(); title != "Twin" {
-		t.Errorf("first = %q, want Twin (the reversed order in cache)", title)
+	if title, _ := at(1); title != "Twin" {
+		t.Errorf("first note = %q, want Twin (the reversed order in cache)", title)
 	}
 	added := createnote.Process(ctx, tx, createnote.Input{Content: "# Added", ParentID: id})
 	writes := []struct {
@@ -249,7 +251,7 @@ func TestSort(t *testing.T) {
 		sort string
 		want []string
 	}{
-		{"", []string{"Z folder", "A", "B", "C"}},
+		{"", []string{"Z folder", "B", "A", "C"}},
 		{"-title", []string{"Z folder", "C", "B", "A"}},
 		{"created", []string{"Z folder", "C", "A", "B"}},
 		{"-created", []string{"Z folder", "B", "A", "C"}},

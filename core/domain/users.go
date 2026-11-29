@@ -123,7 +123,8 @@ var (
 )
 
 // SortKeys order a folder's items: a sort is a comma-separated list of them, the first deciding first, "-" before a
-// key for the reverse order ("pinned": the pinned ones first, "-pinned" last). "" is the neutral order: by title.
+// key for the reverse order ("pinned": the pinned ones first, "-pinned" last). "" is the neutral order: the pinned ones
+// first, then by title.
 var SortKeys = []string{"title", "created", "updated", "pinned"}
 
 // SortList splits a sort into its keys, false when one is unknown or repeated.

@@ -35,7 +35,7 @@ type run struct {
 	kind     domain.Kind
 	limit    int // 0: every child
 	offset   int
-	sort     string // see domain.SortKeys, "" for the title order
+	sort     string // see domain.SortKeys, "" for the pinned ones first, then the title order
 	keys     []string
 }
 
@@ -106,6 +106,9 @@ func (p *run) checkSort() {
 	keys, ok := domain.SortList(p.sort)
 	if !ok {
 		p.SetErr(fmt.Errorf("%w: %s", ErrInvalidSort, p.sort))
+	}
+	if p.sort == "" {
+		keys = []string{"pinned"} // the neutral order: folders, pinned notes, then the others, by title
 	}
 	p.keys = keys
 }

@@ -163,7 +163,7 @@ test('opening a folder reads the account once', async ({ page }) => {
   expect(reads).toEqual({ me: 1, folders: 1, recent: 1 });
 });
 
-// Neutral by name, then choices added in turn, kept on the account for the other devices.
+// Neutral: pinned first, then by name; then choices added in turn, kept on the account for the other devices.
 test('a folder sorts by several choices, back to neutral', async ({ page }) => {
   const older = await box.note('# Ancienne');
   await box.note('# Brouillon');
@@ -177,7 +177,7 @@ test('a folder sorts by several choices, back to neutral', async ({ page }) => {
   const saved = () => expect.poll(async () => (await (await box.api.get('/api/me')).json()).sort);
 
   try {
-    await expect(titles).toHaveText([/Ancienne/, /Brouillon/, /Zénith/]);
+    await expect(titles).toHaveText([/Zénith/, /Ancienne/, /Brouillon/]);
     // A choice goes ascending, then descending, then off; the menu stays open between clicks.
     await page.getByRole('button', { name: 'Trier par', exact: true }).click();
     await page.getByRole('menuitem', { name: 'Épinglés' }).click();
@@ -191,8 +191,9 @@ test('a folder sorts by several choices, back to neutral', async ({ page }) => {
     await page.getByRole('menuitem', { name: 'Épinglés en premier' }).click();
     await page.getByRole('menuitem', { name: 'Épinglés en dernier' }).click();
     await saved().toBe('-updated');
+    await expect(titles).toHaveText([/Ancienne/, /Zénith/, /Brouillon/]); // a sort without pinned leaves them in place
     await page.getByRole('menuitem', { name: 'Réinitialiser le tri' }).click();
-    await expect(titles).toHaveText([/Ancienne/, /Brouillon/, /Zénith/]);
+    await expect(titles).toHaveText([/Zénith/, /Ancienne/, /Brouillon/]);
     await saved().toBe('');
   } finally {
     await box.api.patch('/api/me', { data: { sort: '' } });

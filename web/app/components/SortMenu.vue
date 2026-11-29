@@ -4,7 +4,7 @@ import type { DropdownMenuItem } from '@nuxt/ui';
 const { icons } = useIcons();
 const { t } = useI18n();
 
-// The sort is a list of keys (see cycleSort), the first deciding first, "-" before one to reverse; "" is neutral (by name).
+// The sort is a list of keys (see cycleSort), the first deciding first, "-" before one to reverse; "" is neutral (pinned first, then by name).
 // Without a v-model, the folders' sort of the account; with one, a list of its own (choices, the keys it offers).
 type SortKey = 'title' | 'created' | 'updated' | 'pinned';
 const props = withDefaults(defineProps<{ modelValue?: string; choices?: readonly SortKey[] }>(), {

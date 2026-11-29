@@ -15,27 +15,13 @@ export function useNoteSlash(): EditorModule {
         pluginKey: 'slashMenu',
         items: [
           { kind: 'paragraph', label: t('note.paragraph'), icon: icons.paragraph },
-          {
-            kind: 'heading',
-            level: 1,
+          ...([1, 2, 3, 4, 5, 6] as const).map((level) => ({
+            kind: 'heading' as const,
+            level,
             group: t('note.headings'),
-            label: t('note.heading', { level: 1 }),
-            icon: icons.heading1,
-          },
-          {
-            kind: 'heading',
-            level: 2,
-            group: t('note.headings'),
-            label: t('note.heading', { level: 2 }),
-            icon: icons.heading2,
-          },
-          {
-            kind: 'heading',
-            level: 3,
-            group: t('note.headings'),
-            label: t('note.heading', { level: 3 }),
-            icon: icons.heading3,
-          },
+            label: t('note.heading', { level }),
+            icon: icons[`heading${level}`],
+          })),
           { kind: 'bulletList', group: t('note.lists'), label: t('note.bulletList'), icon: icons.list },
           { kind: 'orderedList', group: t('note.lists'), label: t('note.orderedList'), icon: icons.orderedList },
           { kind: 'taskList', group: t('note.lists'), label: t('note.taskList'), icon: icons.taskList },

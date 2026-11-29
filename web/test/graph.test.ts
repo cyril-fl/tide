@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { linkTargets } from '../app/utils/graph.ts';
+import { binNotes, linkTargets, shadeOf, shadeSteps } from '../app/utils/graph.ts';
 
 test('the [[ menu offers the other named notes, the closest ones first for a Pro account', () => {
   const notes = [
@@ -35,4 +35,28 @@ test('the neighbors the API left out join the [[ menu when they hold the text ty
     linkTargets(found, undefined, neighbors, 'PROJET').map((note) => note.id),
     ['y', 'x'],
   );
+});
+
+test('the graph bins the notes into cells and shades them by count, every shade used at any zoom', () => {
+  const notes = [{ x: 1, y: 1 }, { x: 2, y: 3 }, { x: 9, y: 1 }, { y: 50 }];
+  const cells = binNotes(notes, 5, 5);
+  assert.deepEqual(
+    [...cells].map(([key, list]) => [key, list.length]),
+    [
+      ['0,0', 2],
+      ['1,0', 1],
+      ['10,10', 1],
+    ],
+  );
+
+  assert.deepEqual(shadeSteps([1, 1, 1]), [1]);
+  assert.equal(shadeOf([1], 1), 3); // a single shade is the darkest
+  const steps = shadeSteps([1, 1, 2, 2, 3, 5, 8, 13, 40, 120]);
+  assert.equal(steps.length, 4);
+  assert.equal(steps.at(-1), 120);
+  assert.deepEqual(
+    [1, 120].map((count) => shadeOf(steps, count)),
+    [0, 3],
+  );
+  assert.deepEqual(shadeSteps([4, 4]), [1, 2, 4]); // halved down to 1: few notes still spread over the shades
 });

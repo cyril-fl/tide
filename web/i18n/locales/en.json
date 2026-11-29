@@ -186,9 +186,17 @@
     "noLink": "No link",
     "zoomOut": "Zoom out",
     "zoomIn": "Zoom in",
+    "zoomLevel": "Zoom level",
     "recenter": "Recenter",
     "loading": "Placing the notes…",
-    "showAll": "Whole graph"
+    "showAll": "Whole graph",
+    "notes": "{n} note | {n} notes",
+    "more": "{n} more · click to zoom in | {n} more · click to zoom in",
+    "links": "No link | {n} link to other notes | {n} links to other notes",
+    "perCell": "{range} note per square | {range} notes per square",
+    "unusedShade": "No square of this shade at this zoom",
+    "fewer": "Fewer",
+    "denser": "More"
   },
   "related": {
     "links": "Links",

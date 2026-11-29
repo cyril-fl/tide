@@ -40,8 +40,8 @@ async function apply(body: { notes?: string[]; occurrence?: number }) {
     const done = await replaceNotes(body);
     if (!body.occurrence)
       toast.add({ title: t('search.replace.done', { n: done.notes }, done.notes), color: 'success' });
-    // The open note and the lists show the new text.
-    await refreshNuxtData();
+    // The open note, the preview and the lists show the new text.
+    await useNuxtApp().callHook('note:changed');
     await refresh();
   } finally {
     busy.value = false;

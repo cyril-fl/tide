@@ -28,6 +28,8 @@ watch(
 );
 // Locked again, the text read shows what was just written.
 watch(editing, (on) => !on && load(props.noteId));
+// Locked from the editor in place, or a text replaced in several notes (no id): the preview reads its note again.
+onScopeDispose(useNuxtApp().hook('note:changed', (id) => void ((!id || id === props.noteId) && load(props.noteId))));
 const content = computed(() => note.value?.content ?? '');
 const { shown } = usePreview();
 </script>

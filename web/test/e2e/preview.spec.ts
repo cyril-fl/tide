@@ -90,6 +90,14 @@ test('the Pro preview unlocks a note to edit it in place', async ({ page }) => {
     await page.keyboard.press('End');
     await page.keyboard.type(' Après');
     await saved;
+    // Locked from the editor in place: the padlock shows in the preview's header and on the list's row, no reload;
+    // unlocked again, the preview offers to read.
+    const lock = preview.getByRole('button', { name: 'Verrouiller en lecture seule' });
+    await lock.click();
+    await expect(preview.locator('header').getByLabel('Verrouillée')).toBeVisible();
+    await expect(page.locator(`[data-id="${note.id}"]`).getByLabel('Verrouillée')).toBeVisible();
+    await lock.click();
+    await expect(page.locator(`[data-id="${note.id}"]`).getByLabel('Verrouillée')).toHaveCount(0);
     await preview.getByRole('button', { name: 'Revenir à la lecture' }).click();
     await expect(preview.locator('[contenteditable="true"]')).toHaveCount(0);
     await expect(preview.getByText('Avant Après')).toBeVisible();
@@ -97,6 +105,36 @@ test('the Pro preview unlocks a note to edit it in place', async ({ page }) => {
     await row('Locked').click();
     await expect(preview.getByText('Figé')).toBeVisible();
     await expect(preview.getByRole('button', { name: 'Modifier ici' })).toHaveCount(0);
+  } finally {
+    await box.api.patch('/api/me', { data: { plan: 'base' } });
+  }
+});
+
+// A text replaced in every note from the palette (Ultra): the note shown in the preview reads the new text.
+test('the preview follows a text replaced in every note', async ({ page }) => {
+  const word = `${box.prefix}word`;
+  await box.note(`# Shown ${box.prefix}\n\na ${word}`);
+  const preview = page.getByRole('region', { name: 'Aperçu' });
+  try {
+    await box.api.patch('/api/me', { data: { plan: 'ultra' } });
+    await page.goto(`/folders/${box.folder.id}`);
+    const toggle = page.getByRole('button', { name: 'Aperçu' });
+    if ((await toggle.getAttribute('aria-pressed')) !== 'true') await toggle.click();
+    await page
+      .locator('[data-id]')
+      .getByRole('link', { name: `Shown ${box.prefix}` })
+      .click();
+    await expect(preview.getByText(`a ${word}`)).toBeVisible();
+
+    await page.keyboard.press('ControlOrMeta+k');
+    await page.getByRole('option', { name: 'Remplacer dans toutes les notes' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('textbox', { name: 'Texte à remplacer' }).fill(word);
+    await dialog.getByRole('textbox', { name: 'Remplacer par' }).fill('done');
+    await dialog.getByRole('button', { name: 'Remplacer cette occurrence' }).first().click();
+    await expect(dialog).toContainText('Aucune note modifiable');
+    await page.keyboard.press('Escape'); // The dialog hides the page from the accessibility tree.
+    await expect(preview.getByText('a done')).toBeVisible();
   } finally {
     await box.api.patch('/api/me', { data: { plan: 'base' } });
   }

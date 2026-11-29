@@ -25,6 +25,7 @@ const props = defineProps<{
 const emit = defineEmits<{ created: [id: string] }>();
 
 const api = useApi();
+const nuxtApp = useNuxtApp();
 const { confirm, confirmMerge, prompt, resolveConflict } = useDialogs();
 const { removeItem } = useItems();
 const tabs = useTabs();
@@ -164,7 +165,7 @@ async function readTags(changes: Changes, note: ItemDetail) {
   tags.value = note.tags ?? [];
   links = linkedNotes(note.content ?? '');
   title.value = note.item.title;
-  if (changed) await refreshNuxtData();
+  if (changed) await nuxtApp.callHook('note:changed', id.value);
 }
 
 // The API points the typed [[links]] to their note: the editor shows them resolved, without touching the cursor or the undo history.
@@ -215,7 +216,7 @@ function place(note: ItemDetail) {
   parent.value = note.item.parent_id ?? undefined;
 }
 // The note moved from the Cmd K palette: its path follows when the views read again, without holding them up, and its version when its text is the one saved.
-const unhook = useNuxtApp().hook('app:data:refresh', () => {
+const unhook = nuxtApp.hook('app:data:refresh', () => {
   if (!id.value) return;
   api<ItemDetail>(`/api/notes/${id.value}`, { quiet: true }).then(
     (note) => {
@@ -244,6 +245,7 @@ async function toggleLock() {
     body: { readonly: !readonly.value },
   });
   readonly.value = !!note.readonly;
+  await nuxtApp.callHook('note:changed', id.value);
 }
 // A version from the history (#61) replaces the text as if typed: saved by the usual PATCH, undone by Cmd Z.
 // What is typed before is saved first: the restore then replaces the text as saved, which the API keeps (#94).
@@ -341,7 +343,7 @@ async function showSaved(note: ItemDetail) {
   touched.value = false;
   if (source.value !== undefined) source.value = saved;
   else editorRef.value?.editor?.commands.setContent(saved, { contentType: 'markdown' });
-  await refreshNuxtData();
+  await nuxtApp.callHook('note:changed', id.value);
 }
 // The original's changes into its fork (#180), like a git rebase: the same three-way merge the other way, the fork keeping
 // its title. The API saves it as a restore, the fork's text kept in its history, and moves the base to the original's

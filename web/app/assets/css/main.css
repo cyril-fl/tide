@@ -815,9 +815,19 @@
     @apply hidden;
   }
 
-  /* In the box's corner, on the label's line. */
+  /* In the margin on the label's line, the disclosure's column: past the quote's border too. */
   .ProseMirror .callout-fold {
-    @apply absolute end-2 top-1.5 flex size-5 cursor-pointer items-center justify-center rounded text-muted hover:bg-elevated hover:text-default;
+    @apply absolute -start-7 top-1.5 flex size-5 cursor-pointer items-center justify-center rounded text-muted hover:bg-elevated hover:text-default;
+  }
+
+  /* A callout in a plain quote (> > [!info]+): past that quote's bar too, as a disclosure's quoted title. */
+  .ProseMirror blockquote:not([data-callout]) > blockquote:not([data-callout='details' i]) > .callout-fold,
+  .ProseMirror
+    blockquote:not([data-callout])
+    > blockquote:not([data-callout='details' i])
+    > :first-child
+    > .callout-fold {
+    @apply -start-12;
   }
 
   .ProseMirror .callout-fold::before {

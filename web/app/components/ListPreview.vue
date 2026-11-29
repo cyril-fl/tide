@@ -11,12 +11,21 @@ const wide = useMediaQuery('(min-width: 1024px)');
 const orientation = computed(() => (wide.value ? 'horizontal' : 'vertical'));
 const sizes = useLocalStorage<Record<string, number[]>>('list-preview-sizes', {});
 const mounts = ref(0);
+// `order` says the panels' place on screen: reka-ui otherwise keeps their mount order, and the preview, mounted after
+// the list but shown above it, turned the drag upside down.
 const items = computed(() => {
   const kept = sizes.value[orientation.value];
-  const list = { id: 'list', slot: 'list' as const, defaultSize: kept?.[wide.value ? 0 : 1] ?? 40, minSize: 20 };
+  const list = {
+    id: 'list',
+    slot: 'list' as const,
+    order: wide.value ? 0 : 1,
+    defaultSize: kept?.[wide.value ? 0 : 1] ?? 40,
+    minSize: 20,
+  };
   const preview = {
     id: 'preview',
     slot: 'preview' as const,
+    order: wide.value ? 1 : 0,
     defaultSize: kept?.[wide.value ? 1 : 0] ?? 60,
     minSize: 25,
   };

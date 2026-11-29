@@ -7,7 +7,7 @@ test.afterEach(async () => box.dispose());
 
 // The Pro preview of the lists (#256): a click on a note shows it read only beside the folder, a [[link]] in it shows
 // its note, ⌘-click still selects, a double click opens the note in the editor; the choice survives a
-// reload, the search's list has it too, and below 1024px it sits above the list.
+// reload, the search's list has it too, and below 1024px it sits above the list, the line between dragged the right way.
 test('the Pro preview shows a note read only beside its list', async ({ page }) => {
   const other = await box.note(`# Other ${box.prefix}\n\nAilleurs`);
   const first = await box.note(`# First ${box.prefix}\n\nPremier texte [Other ${box.prefix}](note:${other.id})`);
@@ -57,6 +57,14 @@ test('the Pro preview shows a note read only beside its list', async ({ page }) 
     await expect(page).toHaveURL(`/folders/${box.folder.id}`);
     const above = (await preview.boundingBox())!.y < (await row('First').boundingBox())!.y;
     expect(above).toBe(true);
+    // Dragged up, the line shrinks the preview above it (reka-ui once took the panels in their mount order: backwards).
+    const tall = (await preview.boundingBox())!.height;
+    const line = (await page.locator('[role="separator"][aria-controls="preview"]').boundingBox())!;
+    await page.mouse.move(line.x + line.width / 2, line.y + line.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(line.x + line.width / 2, line.y - 100, { steps: 5 });
+    await page.mouse.up();
+    await expect.poll(async () => (await preview.boundingBox())!.height).toBeLessThan(tall);
     await preview.getByRole('link', { name: 'Ouvrir la note' }).click();
     await expect(page).toHaveURL(`/notes/${first.id}`);
   } finally {

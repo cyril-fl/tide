@@ -57,8 +57,20 @@ const here = computed(() => {
 const renameNote = useState<(() => Promise<void>) | undefined>('rename-note');
 const destinations = useDestinations(() => (here.value?.kind === 'folder' ? [here.value.id] : []));
 
+// A highlighted theme shows on the whole app until the palette closes; the account's comes back unless one was picked.
+const appConfig = useAppConfig();
+const peek = (theme?: string) => Object.assign(appConfig.ui.colors, themeColors(theme ?? me.value?.theme));
+let picking = false;
+watch(open, (isOpen) => isOpen || picking || peek());
+
 async function changeTheme(theme: string) {
-  me.value = await api<User>('/api/me', { method: 'PATCH', body: { theme } });
+  picking = true;
+  try {
+    me.value = await api<User>('/api/me', { method: 'PATCH', body: { theme } });
+  } finally {
+    picking = false;
+    peek();
+  }
 }
 
 // Where the note or folder shown is, for ⌘Z to put it back: the folder page has read it, a note is read here.
@@ -91,6 +103,8 @@ const proActions = computed<CommandPaletteItem[]>(() => {
   const children = themes.map((theme) => ({
     label: t(`settings.themes.${theme.id}`),
     icon: me.value?.theme === theme.id ? icons.current : icons.appearance,
+    slot: 'theme' as const,
+    theme: theme.id,
     onSelect: () => changeTheme(theme.id),
   }));
   return [
@@ -235,6 +249,10 @@ const groups = computed<CommandPaletteGroup[]>(() => {
     :placeholder="$t('search.placeholder')"
     :shortcut="key('search')"
   >
+    <!-- A theme row has nothing at its end: the place holds what shows its theme while it is highlighted. -->
+    <template #theme-trailing="{ item }">
+      <ThemePeek :current="item.theme === me?.theme" @peek="peek(item.theme)" @leave="picking || peek()" />
+    </template>
     <!-- The padlock of a locked note at the end of its row, where folders and actions show their chevron, then its menu. -->
     <template #note-trailing="{ item }">
       <UIcon

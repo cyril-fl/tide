@@ -22,3 +22,9 @@ export const themes = [
 ];
 
 export type Theme = (typeof themes)[number];
+
+// The Nuxt UI colors of a theme, the first one for an unknown id.
+export function themeColors(id?: string) {
+  const { id: _, ...colors } = themes.find((theme) => theme.id === id) ?? themes[0]!;
+  return colors;
+}

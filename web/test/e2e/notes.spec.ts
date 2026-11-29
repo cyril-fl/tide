@@ -15,6 +15,40 @@ test('the palette finds a note and opens it', async ({ page }) => {
   await expect(page).toHaveURL(`/notes/${note.id}`);
 });
 
+// The theme action is a Pro one: the account goes Pro for the test, then back.
+test('a theme highlighted in the palette shows on the app, Escape puts the account one back unsaved', async ({
+  page,
+}) => {
+  const primary = () =>
+    page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--ui-primary').trim());
+  try {
+    await box.api.patch('/api/me', { data: { plan: 'pro' } });
+    await page.goto('/');
+    await expect(page.getByRole('button', { name: /Rechercher/ })).toBeVisible();
+    const before = await primary();
+    await page.keyboard.press('ControlOrMeta+k');
+    // The notes found redraw the list: the click waits for them.
+    const searched = page.waitForResponse((response) => response.url().includes('/api/search'));
+    await page.getByPlaceholder('Chercher une note, une action…').fill('thème');
+    await searched;
+    await page.getByRole('option', { name: 'Changer de thème', exact: true }).click();
+    const options = page.getByRole('option');
+    await expect(options).toHaveCount(8);
+    // The list opens on the account's theme, the app unchanged; another one hovered shows at once.
+    const current = page.locator('[role=option][data-highlighted]');
+    await expect(current).toHaveCount(1);
+    expect(await primary()).toBe(before);
+    const other = options.filter({ hasNotText: (await current.textContent())! }).first();
+    await other.hover();
+    await expect.poll(primary).not.toBe(before);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await expect.poll(primary).toBe(before);
+  } finally {
+    await box.api.patch('/api/me', { data: { plan: 'base' } });
+  }
+});
+
 test('a note found in the palette has the menu of its right-click: its … button, a right-click or →', async ({
   page,
 }) => {

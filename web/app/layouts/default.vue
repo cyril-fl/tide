@@ -44,9 +44,7 @@ watch(
   me,
   (user) => {
     if (!user) return;
-    const theme = themes.find((theme) => theme.id === user.theme) ?? themes[0]!;
-    const { id: _, ...colors } = theme;
-    Object.assign(appConfig.ui.colors, colors);
+    Object.assign(appConfig.ui.colors, themeColors(user.theme));
     colorMode.preference = user.color_mode;
     view.value = user.view as 'list' | 'grid';
     sort.value = user.sort;

@@ -324,9 +324,11 @@ export function useDestinations(exclude: () => string[] = () => []) {
   const api = useApi();
   const { t } = useI18n();
   // defer: the views that each ask for it at once share the pending request rather than cancelling and resending it.
+  // getCachedData: a view mounted after it came back takes the list too; refreshNuxtData still fetches it again.
   const { data: folders } = useLazyAsyncData('folder-paths', () => api<FolderPath[]>('/api/folders'), {
     default: () => [] as FolderPath[],
     dedupe: 'defer',
+    getCachedData: (key, nuxtApp, ctx) => (ctx.cause === 'initial' ? nuxtApp.payload.data[key] : undefined),
   });
   return computed(() => [
     { label: t('common.root'), value: ROOT },

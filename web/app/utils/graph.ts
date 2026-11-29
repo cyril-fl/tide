@@ -51,3 +51,31 @@ export function shadeOf(steps: number[], count: number) {
   const i = steps.findIndex((step) => count <= step);
   return (i < 0 ? steps.length - 1 : i) + 4 - steps.length;
 }
+
+/**
+ * The cell holding notes nearest to (x, y), like a phone keyboard widening its keys: the empty space around a cell is
+ * its target. x, y in px from the grid's corner, a cell `cell` px wide every `step` px; only cells within `reach` px of
+ * their edge count. The current cell holds unless another is `stick` px closer: no flicker between two neighbors.
+ */
+export function cellNear(
+  x: number,
+  y: number,
+  { step, cell, reach, stick }: { step: number; cell: number; reach: number; stick: number },
+  has: (key: string) => boolean,
+  current: string | null,
+) {
+  const distance = (col: number, row: number) =>
+    Math.hypot(Math.max(col * step - x, 0, x - col * step - cell), Math.max(row * step - y, 0, y - row * step - cell));
+  let best: { key: string; d: number } | null = null;
+  for (let col = Math.floor((x - reach - cell) / step); col <= Math.floor((x + reach) / step); col++)
+    for (let row = Math.floor((y - reach - cell) / step); row <= Math.floor((y + reach) / step); row++) {
+      const key = `${col},${row}`;
+      const d = distance(col, row);
+      if (d <= reach && has(key) && (!best || d < best.d)) best = { key, d };
+    }
+  if (best && current && current !== best.key && has(current)) {
+    const [col, row] = current.split(',').map(Number) as [number, number];
+    if (distance(col, row) <= Math.min(reach, best.d + stick)) return current;
+  }
+  return best?.key ?? null;
+}

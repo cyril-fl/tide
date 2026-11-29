@@ -308,15 +308,20 @@ function lift(event: PointerEvent) {
 useEventListener(window, 'pointerup', lift);
 useEventListener(window, 'pointercancel', lift);
 
-/** The square holding notes under the pointer, if any. */
+// A finger covers more than a mouse: it reaches farther around a square.
+const coarse = useMediaQuery('(pointer: coarse)');
+
+/** The square holding notes nearest the pointer, within reach, if any. */
 function keyUnder(event: MouseEvent) {
   const rect = view.value!.getBoundingClientRect();
-  const sx = event.clientX - rect.left;
-  const sy = event.clientY - rect.top;
-  const point = toMap(sx, sy);
-  const key = keyAt(point.x, point.y);
-  const at = cellAt(key);
-  return cells.value.has(key) && sx - at.x <= CELL && sy - at.y <= CELL ? key : null;
+  const corner = cellAt('0,0');
+  return cellNear(
+    event.clientX - rect.left - corner.x,
+    event.clientY - rect.top - corner.y,
+    { step: STEP, cell: CELL, reach: coarse.value ? 28 : 20, stick: 4 },
+    (key) => cells.value.has(key),
+    hovered.value,
+  );
 }
 
 function pointerMove(event: PointerEvent) {

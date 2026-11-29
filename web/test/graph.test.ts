@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { binNotes, linkTargets, shadeOf, shadeSteps } from '../app/utils/graph.ts';
+import { binNotes, cellNear, linkTargets, shadeOf, shadeSteps } from '../app/utils/graph.ts';
 
 test('the [[ menu offers the other named notes, the closest ones first for a Pro account', () => {
   const notes = [
@@ -59,4 +59,21 @@ test('the graph bins the notes into cells and shades them by count, every shade 
     [0, 3],
   );
   assert.deepEqual(shadeSteps([4, 4]), [1, 2, 4]); // halved down to 1: few notes still spread over the shades
+});
+
+test('the pointer reaches the nearest square holding notes, the current one held against a near tie', () => {
+  const grid = { step: 14, cell: 12, reach: 20, stick: 4 };
+  const full = new Set(['0,0', '2,0']);
+  const near = (x: number, y: number, current: string | null = null) =>
+    cellNear(x, y, grid, (key) => full.has(key), current);
+  assert.equal(near(6, 6), '0,0'); // on it
+  assert.equal(near(-15, 6), '0,0'); // beside it, within reach
+  assert.equal(near(-25, 6), null); // out of reach
+  assert.equal(near(6, 40), null);
+  assert.equal(near(16, 6), '0,0'); // the empty cell between: the nearer edge wins
+  assert.equal(near(24, 6), '2,0');
+  assert.equal(near(19, 6, '0,0'), '0,0'); // 7 px against 9: held
+  assert.equal(near(26, 6, '0,0'), '2,0'); // 14 px against 2: let go
+  assert.equal(near(22, 6, '0,0'), '0,0'); // 10 px against 6: held
+  assert.equal(near(22, 6, '5,5'), '2,0'); // a current square without notes is not held
 });

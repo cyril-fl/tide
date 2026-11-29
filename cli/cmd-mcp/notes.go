@@ -12,7 +12,7 @@ import (
 )
 
 var (
-	errEditMode = errors.New("give one of content, title, old or section")
+	errEditMode = errors.New("give one of content, title, old, section or restore_version, or pin or lock alone")
 	errEditTags = errors.New("tags go with content: tag_notes adds or removes them alone")
 )
 
@@ -110,6 +110,10 @@ type editArgs struct {
 	New     string   `json:"new,omitempty" jsonschema:"replaces old or the section's body; empty deletes it"`
 	All     bool     `json:"all,omitempty" jsonschema:"replace every occurrence of old"`
 	Section string   `json:"section,omitempty" jsonschema:"a heading whose body becomes new"`
+	Pin     *bool    `json:"pin,omitempty" jsonschema:"true pins, false unpins"`
+	Lock    *bool    `json:"lock,omitempty" jsonschema:"true locks, false unlocks"`
+	// RestoreVersion is saved as a restore, like the app's and edit note --restore-version: the text replaced is kept.
+	RestoreVersion string `json:"restore_version,omitempty" jsonschema:"a version's uuid from note_history"`
 }
 
 // partEdit is a note changed, answered without its content: the agent knows what it sent. Replaced counts the
@@ -172,41 +176,63 @@ func addNoteTools(server *mcp.Server, client *apiclient.ClientWithResponses, rea
 	addTool(server, readOnly, &mcp.Tool{
 		Name:        "edit_note",
 		Annotations: writes(true, false),
-		Description: "Change a note's whole content, a passage (old or section) or its title; answers it without content.",
+		Description: "Change a note's whole content, a passage (old or section), title, pin or lock, or restore a version; answers it without content.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, args editArgs) (*mcp.CallToolResult, partEdit, error) {
-		if args.Content == "" {
-			if args.Title+args.Old+args.Section == "" {
-				return nil, partEdit{}, errEditMode
+		part := args.Title+args.Old+args.Section != ""
+		modes := len(slices.DeleteFunc([]bool{args.Content != "", part, args.RestoreVersion != ""}, func(set bool) bool { return !set }))
+		// The server refuses more than one of title, old and section.
+		if modes > 1 || modes == 0 && args.Pin == nil && args.Lock == nil {
+			return nil, partEdit{}, errEditMode
+		}
+		if args.Content == "" && len(args.Tags) > 0 {
+			return nil, partEdit{}, errEditTags
+		}
+		id, err := apiclient.Resolve(ctx, client, apiclient.NOTE, args.Note)
+		if err != nil {
+			return nil, partEdit{}, err
+		}
+		// Pin and lock go in the same PATCH as the content, which the API saves in one transaction, as edit note does.
+		input := apiclient.EditnoteBody{Pinned: args.Pin, Readonly: args.Lock}
+		if part {
+			// A passage goes after an unlock and before a lock, so a lock given with it does not refuse it.
+			if args.Lock != nil && !*args.Lock {
+				if _, err := apiclient.Decode[apiclient.ReaditemResult](client.PatchApiNotesId(ctx, id, input)); err != nil {
+					return nil, partEdit{}, err
+				}
+				input = apiclient.EditnoteBody{}
 			}
-			if len(args.Tags) > 0 {
-				return nil, partEdit{}, errEditTags
-			}
-			// The server refuses more than one of title, old and section.
 			given := func(value string) *string {
 				if value == "" {
 					return nil
 				}
 				return &value
 			}
-			input := apiclient.EditnotetextInput{Title: given(args.Title), Old: given(args.Old), Section: given(args.Section), New: given(args.New), All: &args.All}
-			edited, err := editText(ctx, client, args.Note, input)
+			edited, err := editText(ctx, client, id, apiclient.EditnotetextInput{Title: given(args.Title), Old: given(args.Old), Section: given(args.Section), New: given(args.New), All: &args.All})
+			if err != nil || input.Pinned == nil && input.Readonly == nil {
+				return nil, edited, err
+			}
+			edited.note, err = readNote(apiclient.Decode[apiclient.ReaditemResult](client.PatchApiNotesId(ctx, id, input)))
+			edited.Content = ""
 			return nil, edited, err
 		}
-		if args.Title+args.Old+args.Section != "" {
-			return nil, partEdit{}, errEditMode
-		}
-		id, err := apiclient.Resolve(ctx, client, apiclient.NOTE, args.Note)
-		if err != nil {
-			return nil, partEdit{}, err
-		}
-		input := apiclient.EditnoteBody{Content: &args.Content}
-		// PATCH makes the tags exactly those given, the content's #tags kept with them: tags add, as in create_item.
-		if len(args.Tags) > 0 {
-			tags := append(hashtag.Parse(args.Content), args.Tags...)
-			input.Tags = &tags
+		switch {
+		case args.RestoreVersion != "":
+			version, err := apiclient.Version(ctx, client, id, args.RestoreVersion)
+			if err != nil {
+				return nil, partEdit{}, err
+			}
+			content, restore := apiclient.Deref(version.Content), true
+			input.Content, input.Restore = &content, &restore
+		case args.Content != "":
+			input.Content = &args.Content
+			// PATCH makes the tags exactly those given, the content's #tags kept with them: tags add, as in create_item.
+			if len(args.Tags) > 0 {
+				tags := append(hashtag.Parse(args.Content), args.Tags...)
+				input.Tags = &tags
+			}
 		}
 		edited, err := readNote(apiclient.Decode[apiclient.ReaditemResult](client.PatchApiNotesId(ctx, id, input)))
-		edited.Content = "" // the agent has just sent it
+		edited.Content = "" // the agent has just sent it, or it asked a version it read
 		return nil, partEdit{note: edited}, err
 	})
 

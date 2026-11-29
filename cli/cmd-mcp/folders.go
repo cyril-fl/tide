@@ -13,6 +13,7 @@ import (
 
 var (
 	errCreateMode = errors.New("give one of content (a note), notes (several) or title (a folder)")
+	errCreatePin  = errors.New("pin and lock go with notes, not a folder")
 	errTrashAlone = errors.New("trash takes no folder")
 )
 
@@ -62,6 +63,8 @@ type createArgs struct {
 	Title   string   `json:"title,omitempty" jsonschema:"a folder's title, instead of content"`
 	Folder  string   `json:"folder,omitempty" jsonschema:"where; the root when empty"`
 	Tags    []string `json:"tags,omitempty" jsonschema:"tags added to content"`
+	Pin     bool     `json:"pin,omitempty"`
+	Lock    bool     `json:"lock,omitempty"`
 }
 
 type renameFolderArgs struct {
@@ -124,6 +127,9 @@ func addFolderTools(server *mcp.Server, client *apiclient.ClientWithResponses, r
 		if len(slices.DeleteFunc([]bool{args.Content != "", len(args.Notes) > 0, args.Title != ""}, func(set bool) bool { return !set })) != 1 {
 			return nil, nil, errCreateMode
 		}
+		if args.Title != "" && (args.Pin || args.Lock) {
+			return nil, nil, errCreatePin
+		}
 		if args.Content != "" {
 			args.Notes = []string{args.Content}
 		}
@@ -141,6 +147,19 @@ func addFolderTools(server *mcp.Server, client *apiclient.ClientWithResponses, r
 		read := make([]note, 0, len(args.Notes))
 		for _, content := range args.Notes {
 			created, err := apiclient.Decode[apiclient.DomainItem](client.PostApiNotes(ctx, apiclient.CreatenoteInput{Content: content, ParentId: &parentID, Tags: &args.Tags}))
+			if err == nil && (args.Pin || args.Lock) {
+				// Then pinned and locked through PATCH, as add note --pin --lock does: the API creates without them.
+				input := apiclient.EditnoteBody{}
+				if args.Pin {
+					input.Pinned = &args.Pin
+				}
+				if args.Lock {
+					input.Readonly = &args.Lock
+				}
+				if _, err = apiclient.Decode[apiclient.ReaditemResult](client.PatchApiNotesId(ctx, created.Id, input)); err != nil {
+					err = fmt.Errorf("created as %s but not pinned or locked: %w", created.Id, err)
+				}
+			}
 			if err == nil {
 				// Read back: the API answers the item alone, without the path nor the tags it parsed.
 				var got note

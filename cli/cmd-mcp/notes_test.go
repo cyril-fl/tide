@@ -347,3 +347,69 @@ func TestFactor(t *testing.T) {
 		t.Errorf("factor of one note = %+v", got)
 	}
 }
+
+// TestPinLockRestore pins, locks and restores as edit note and add note do, a passage given with an unlock or a lock
+// going through.
+func TestPinLockRestore(t *testing.T) {
+	agent := connect(t)
+	client, err := apiclient.Read().Client()
+	if err != nil {
+		t.Fatal(err)
+	}
+	pinned := func() []string {
+		t.Helper()
+		items, err := apiclient.Decode[[]apiclient.DomainItem](client.GetApiPinned(context.Background()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids := []string{}
+		for _, item := range items {
+			ids = append(ids, item.Id)
+		}
+		return ids
+	}
+
+	var created note
+	call(t, agent, "create_item", map[string]any{"content": "# Kept\none", "pin": true, "lock": true}, &created)
+	if !created.Readonly || !slices.Equal(pinned(), []string{created.ID}) {
+		t.Errorf("create_item pin lock = %+v, pinned %v", created, pinned())
+	}
+	if result, err := agent.CallTool(context.Background(), &mcp.CallToolParams{Name: "create_item", Arguments: map[string]any{"title": "F", "lock": true}}); err != nil || !result.IsError {
+		t.Errorf("create_item folder with lock = %+v, %v; want refused", result, err)
+	}
+	// Locked: a passage alone is refused, with lock false it goes through after the unlock.
+	if result, err := agent.CallTool(context.Background(), &mcp.CallToolParams{Name: "edit_note", Arguments: map[string]any{"note": created.ID, "old": "one", "new": "two"}}); err != nil || !result.IsError {
+		t.Errorf("edit_note on a locked note = %+v, %v; want refused", result, err)
+	}
+	var edited partEdit
+	call(t, agent, "edit_note", map[string]any{"note": created.ID, "old": "one", "new": "two", "lock": false, "pin": false}, &edited)
+	if edited.Replaced != 1 || edited.Readonly || len(pinned()) != 0 {
+		t.Errorf("edit_note old unlock unpin = %+v, pinned %v", edited, pinned())
+	}
+	// With lock true the passage is written first, then the note locked.
+	call(t, agent, "edit_note", map[string]any{"note": created.ID, "old": "two", "new": "three", "lock": true}, &edited)
+	if edited.Replaced != 1 || !edited.Readonly || readOne(t, agent, created.ID).Content != "# Kept\nthree" {
+		t.Errorf("edit_note old lock = %+v", edited)
+	}
+	// Alone, lock and pin leave the text and its date.
+	var alone partEdit // a fresh one: readonly false is left out of the answer
+	call(t, agent, "edit_note", map[string]any{"note": created.ID, "lock": false, "pin": true}, &alone)
+	if edited = alone; edited.Readonly || edited.UpdatedAt != readOne(t, agent, created.ID).UpdatedAt || !slices.Equal(pinned(), []string{created.ID}) {
+		t.Errorf("edit_note unlock pin = %+v", edited)
+	}
+
+	// restore_version brings back an earlier text, the one it replaces kept in the history.
+	var versions history
+	call(t, agent, "note_history", map[string]any{"note": created.ID}, &versions)
+	if len(versions.Versions) == 0 {
+		t.Fatalf("note_history = %+v, want the first text", versions)
+	}
+	first := versions.Versions[len(versions.Versions)-1].Id
+	call(t, agent, "edit_note", map[string]any{"note": created.ID, "restore_version": first}, &edited)
+	if read := readOne(t, agent, created.ID); read.Content != "# Kept\none" {
+		t.Errorf("edit_note restore_version: content = %q, want the first text", read.Content)
+	}
+	if result, err := agent.CallTool(context.Background(), &mcp.CallToolParams{Name: "edit_note", Arguments: map[string]any{"note": created.ID, "restore_version": first, "old": "one"}}); err != nil || !result.IsError {
+		t.Errorf("edit_note restore_version with old = %+v, %v; want refused", result, err)
+	}
+}

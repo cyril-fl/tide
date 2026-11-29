@@ -30,30 +30,30 @@ const isOver = useDropFolder(panel, () => props.folderId ?? null);
 </script>
 
 <template>
-  <AppPage :title="title" :path="subtitle?.slice(0, subtitle.lastIndexOf('/'))">
-    <template #actions>
-      <SortMenu />
-      <ViewToggle />
-      <UTooltip :text="$t('common.newFolder')">
-        <UButton
-          :icon="icons.folderAdd"
-          color="neutral"
-          variant="ghost"
-          :aria-label="$t('common.newFolder')"
-          @click="createFolder(folderId)"
-        />
-      </UTooltip>
-      <UTooltip :text="$t('common.newNote')">
-        <UButton
-          :icon="icons.noteAdd"
-          color="neutral"
-          variant="ghost"
-          :aria-label="$t('common.newNote')"
-          :to="newNotePath(folderId)"
-        />
-      </UTooltip>
-    </template>
-    <ListPreview>
+  <ListPreview>
+    <AppPage :title="title" :path="subtitle?.slice(0, subtitle.lastIndexOf('/'))">
+      <template #actions>
+        <SortMenu />
+        <ViewToggle />
+        <UTooltip :text="$t('common.newFolder')">
+          <UButton
+            :icon="icons.folderAdd"
+            color="neutral"
+            variant="ghost"
+            :aria-label="$t('common.newFolder')"
+            @click="createFolder(folderId)"
+          />
+        </UTooltip>
+        <UTooltip :text="$t('common.newNote')">
+          <UButton
+            :icon="icons.noteAdd"
+            color="neutral"
+            variant="ghost"
+            :aria-label="$t('common.newNote')"
+            :to="newNotePath(folderId)"
+          />
+        </UTooltip>
+      </template>
       <div
         ref="panel"
         class="flex flex-1 flex-col p-4 transition-shadow duration-150 sm:p-8"
@@ -107,9 +107,9 @@ const isOver = useDropFolder(panel, () => props.folderId ?? null);
           ]"
         />
       </div>
-    </ListPreview>
-    <template #footer>
-      <SelectionBar :items="items" :from="folderId ?? null" />
-    </template>
-  </AppPage>
+      <template #footer>
+        <SelectionBar :items="items" :from="folderId ?? null" />
+      </template>
+    </AppPage>
+  </ListPreview>
 </template>

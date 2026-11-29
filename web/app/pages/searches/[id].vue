@@ -24,33 +24,33 @@ useHead({ title: () => search.value?.name ?? '' });
 </script>
 
 <template>
-  <AppPage
-    :title="search?.name ?? ''"
-    :headline="results.length || status === 'success' ? $t('tag.count', results.length) : undefined"
-    :crumbs="[{ label: $t('common.notes'), to: '/' }, { label: $t('sidebar.savedSearches') }]"
-  >
-    <template #actions>
-      <ViewToggle />
-      <UTooltip v-if="search" :text="$t('common.edit')">
-        <UButton
-          :icon="icons.rename"
-          color="neutral"
-          variant="ghost"
-          :aria-label="$t('common.edit')"
-          @click="editSavedSearch(search)"
-        />
-      </UTooltip>
-      <UTooltip v-if="search" :text="$t('common.delete')">
-        <UButton
-          :icon="icons.delete"
-          color="neutral"
-          variant="ghost"
-          :aria-label="$t('common.delete')"
-          @click="removeSavedSearch(search)"
-        />
-      </UTooltip>
-    </template>
-    <ListPreview>
+  <ListPreview>
+    <AppPage
+      :title="search?.name ?? ''"
+      :headline="results.length || status === 'success' ? $t('tag.count', results.length) : undefined"
+      :crumbs="[{ label: $t('common.notes'), to: '/' }, { label: $t('sidebar.savedSearches') }]"
+    >
+      <template #actions>
+        <ViewToggle />
+        <UTooltip v-if="search" :text="$t('common.edit')">
+          <UButton
+            :icon="icons.rename"
+            color="neutral"
+            variant="ghost"
+            :aria-label="$t('common.edit')"
+            @click="editSavedSearch(search)"
+          />
+        </UTooltip>
+        <UTooltip v-if="search" :text="$t('common.delete')">
+          <UButton
+            :icon="icons.delete"
+            color="neutral"
+            variant="ghost"
+            :aria-label="$t('common.delete')"
+            @click="removeSavedSearch(search)"
+          />
+        </UTooltip>
+      </template>
       <div class="flex flex-1 flex-col p-4 sm:p-8">
         <ItemList v-if="results.length" :items="results" :grid="view === 'grid'" :load="load" undated selectable />
         <UEmpty
@@ -69,9 +69,9 @@ useHead({ title: () => search.value?.name ?? '' });
           :description="$t('search.saved.emptyDescription')"
         />
       </div>
-    </ListPreview>
-    <template #footer>
-      <SelectionBar :items="results" />
-    </template>
-  </AppPage>
+      <template #footer>
+        <SelectionBar :items="results" />
+      </template>
+    </AppPage>
+  </ListPreview>
 </template>

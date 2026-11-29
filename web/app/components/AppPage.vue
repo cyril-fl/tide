@@ -13,7 +13,15 @@ defineProps<{
 
 <template>
   <div class="flex min-h-0 flex-1 flex-col">
-    <UDashboardNavbar :title="title" :ui="{ root: 'px-4 sm:px-8', right: 'gap-0.5' }">
+    <!-- The look of the former page header: no line under it, the big title in the page's margins. -->
+    <UDashboardNavbar
+      :title="title"
+      :ui="{
+        root: 'h-auto border-b-0 px-4 pt-4 sm:px-8 sm:pt-8',
+        title: 'text-2xl tracking-tight',
+        right: 'gap-0.5',
+      }"
+    >
       <template v-if="headline" #trailing>
         <span class="shrink-0 text-sm font-normal text-muted">{{ headline }}</span>
       </template>

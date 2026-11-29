@@ -92,29 +92,29 @@ useHead({ title });
 </script>
 
 <template>
-  <AppPage
-    :title="title"
-    :headline="notes.length || status === 'success' ? $t('tag.count', notes.length) : undefined"
-    :crumbs="[{ label: $t('common.notes'), to: '/' }, { label: $t('common.tags') }]"
-  >
-    <template #actions>
-      <ViewToggle />
-      <UDropdownMenu :items="menu" :content="{ align: 'end' }">
-        <UTooltip :text="$t('tag.actions')">
-          <UButton :icon="icons.more" color="neutral" variant="ghost" :aria-label="$t('tag.actions')" />
+  <ListPreview>
+    <AppPage
+      :title="title"
+      :headline="notes.length || status === 'success' ? $t('tag.count', notes.length) : undefined"
+      :crumbs="[{ label: $t('common.notes'), to: '/' }, { label: $t('common.tags') }]"
+    >
+      <template #actions>
+        <ViewToggle />
+        <UDropdownMenu :items="menu" :content="{ align: 'end' }">
+          <UTooltip :text="$t('tag.actions')">
+            <UButton :icon="icons.more" color="neutral" variant="ghost" :aria-label="$t('tag.actions')" />
+          </UTooltip>
+        </UDropdownMenu>
+        <UTooltip :text="$t('tag.newNote')">
+          <UButton
+            :icon="icons.noteAdd"
+            color="neutral"
+            variant="ghost"
+            :aria-label="$t('tag.newNote')"
+            :to="newNotePath(undefined, undefined, filter.and)"
+          />
         </UTooltip>
-      </UDropdownMenu>
-      <UTooltip :text="$t('tag.newNote')">
-        <UButton
-          :icon="icons.noteAdd"
-          color="neutral"
-          variant="ghost"
-          :aria-label="$t('tag.newNote')"
-          :to="newNotePath(undefined, undefined, filter.and)"
-        />
-      </UTooltip>
-    </template>
-    <ListPreview>
+      </template>
       <div class="flex flex-1 flex-col p-4 sm:p-8">
         <ItemList v-if="notes.length" :items="notes" :grid="view === 'grid'" :load="load" selectable />
         <UEmpty
@@ -139,9 +139,9 @@ useHead({ title });
           :description="$t('tag.filterEmptyDescription')"
         />
       </div>
-    </ListPreview>
-    <template #footer>
-      <SelectionBar :items="notes" />
-    </template>
-  </AppPage>
+      <template #footer>
+        <SelectionBar :items="notes" />
+      </template>
+    </AppPage>
+  </ListPreview>
 </template>

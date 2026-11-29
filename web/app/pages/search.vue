@@ -23,11 +23,11 @@ const {
 </script>
 
 <template>
-  <AppPage :title="$t('search.title')" :headline="q">
-    <template #actions>
-      <ViewToggle />
-    </template>
-    <ListPreview>
+  <ListPreview>
+    <AppPage :title="$t('search.title')" :headline="q">
+      <template #actions>
+        <ViewToggle />
+      </template>
       <div class="flex flex-1 flex-col p-4 sm:p-8">
         <ItemList v-if="matches.length" :items="matches" :grid="view === 'grid'" :load="load" selectable />
         <UEmpty
@@ -37,9 +37,9 @@ const {
           :description="q.trim() ? $t('search.noResultDescription', { q }) : $t('search.emptyDescription')"
         />
       </div>
-    </ListPreview>
-    <template #footer>
-      <SelectionBar :items="matches" />
-    </template>
-  </AppPage>
+      <template #footer>
+        <SelectionBar :items="matches" />
+      </template>
+    </AppPage>
+  </ListPreview>
 </template>

@@ -59,19 +59,14 @@ function follow(event: MouseEvent) {
 </script>
 
 <template>
-  <div v-if="!active" class="@container flex flex-1 flex-col">
+  <div v-if="!active" class="@container flex min-h-0 flex-1 flex-col">
     <slot />
   </div>
   <div v-else class="flex min-h-0 flex-1" @dblclick="reset">
     <USplitter :key="mounts" :items="items" :orientation="orientation" class="min-h-0 flex-1" @layout="keep">
-      <!-- data-slot="body": the list scrolls in its own pane, where useVirtualRows looks for its scroll. -->
+      <!-- The page whole in the list's pane: its bar, its list that scrolls, its footer. -->
       <template #list>
-        <div
-          class="@container flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto"
-          data-slot="body"
-          @click.capture="preview"
-          @dblclick="open"
-        >
+        <div class="@container flex min-h-0 min-w-0 flex-1 flex-col" @click.capture="preview" @dblclick="open">
           <slot />
         </div>
       </template>

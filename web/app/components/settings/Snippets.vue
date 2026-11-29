@@ -185,6 +185,7 @@ async function importSnippets(files: File[]) {
           v-if="has('snippetSort') && (me?.snippets.length ?? 0) > 1"
           v-model="sort"
           :choices="['title', 'created', 'updated']"
+          :icon="icons.filter"
         />
         <UDropdownMenu :items="transferMenu" :content="{ align: 'end' }">
           <UTooltip :text="$t('settings.snippetsTransfer')">

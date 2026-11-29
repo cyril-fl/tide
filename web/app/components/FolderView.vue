@@ -13,16 +13,7 @@ const grid = computed(() => view.value === 'grid');
 const kind = ref<Item['kind']>();
 const { items, status, load } = useFolderPages(props.folderId, kind);
 
-const { t } = useI18n();
 const sort = useSort();
-const kindMenu = computed(() =>
-  [undefined, 'folder', 'note'].map((k) => ({
-    label: t(k ? `folder.only.${k}` : 'folder.only.all'),
-    type: 'checkbox' as const,
-    checked: kind.value === k,
-    onSelect: () => (kind.value = k as Item['kind'] | undefined),
-  })),
-);
 
 const panel = useTemplateRef('panel');
 const isOver = useDropFolder(panel, () => props.folderId ?? null);
@@ -104,7 +95,7 @@ const isOver = useDropFolder(panel, () => props.folderId ?? null);
         <!-- Like the editor's footer: the path on the left, the tools on the right, the selection's before the menu. -->
         <div class="ml-auto flex shrink-0 items-center gap-2">
           <SelectionBar :items="items" :from="folderId ?? null" />
-          <SortMenu :filters="kindMenu" :filtered="!!kind" size="xs" />
+          <SortMenu v-model:kind="kind" typed size="xs" />
         </div>
       </template>
     </AppPage>

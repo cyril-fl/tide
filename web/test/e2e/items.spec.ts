@@ -192,7 +192,7 @@ test('a folder sorts by several choices, back to neutral', async ({ page }) => {
     await page.getByRole('menuitem', { name: 'Épinglés en dernier' }).click();
     await saved().toBe('-updated');
     await expect(titles).toHaveText([/Ancienne/, /Zénith/, /Brouillon/]); // a sort without pinned leaves them in place
-    await page.getByRole('menuitem', { name: 'Réinitialiser le tri' }).click();
+    await page.getByRole('menuitem', { name: 'Réinitialiser' }).click();
     await expect(titles).toHaveText([/Zénith/, /Ancienne/, /Brouillon/]);
     await saved().toBe('');
   } finally {
@@ -200,7 +200,7 @@ test('a folder sorts by several choices, back to neutral', async ({ page }) => {
   }
 });
 
-// The list's headers sort like the menu, and the menu keeps folders or notes only.
+// The list's headers sort both ways, and the menu's Type keeps notes, then folders only.
 test('the list headers sort and the menu filters by kind', async ({ page }) => {
   await box.api.post('/api/folders', { data: { title: 'Classeur', parent_id: box.folder.id } });
   await box.note('# Alpha');
@@ -217,12 +217,12 @@ test('the list headers sort and the menu filters by kind', async ({ page }) => {
     await expect(titles).toHaveText([/Classeur/, /Bêta/, /Alpha/]);
     await expect.poll(async () => (await (await box.api.get('/api/me')).json()).sort).toBe('-title');
 
-    const menu = page.getByRole('button', { name: 'Trier par', exact: true });
-    await menu.click();
-    await page.getByRole('menuitemcheckbox', { name: 'Notes' }).click();
+    // The Type row goes to the next type at each click, the menu open.
+    await page.getByRole('button', { name: 'Trier par', exact: true }).click();
+    const type = page.getByRole('menuitem', { name: /^Type/ });
+    await type.click();
     await expect(titles).toHaveText([/Bêta/, /Alpha/]);
-    await menu.click();
-    await page.getByRole('menuitemcheckbox', { name: 'Dossiers' }).click();
+    await type.click();
     await expect(titles).toHaveText([/Classeur/]);
   } finally {
     await box.api.patch('/api/me', { data: { sort: '' } });

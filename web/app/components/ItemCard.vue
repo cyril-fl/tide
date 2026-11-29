@@ -7,6 +7,7 @@ const { icons } = useIcons();
 const props = defineProps<{
   item: Item;
   selected?: boolean;
+  previewed?: boolean;
   text?: string;
 }>();
 
@@ -32,7 +33,12 @@ const shown = computed(() => given.value || preview.value);
     <NuxtLink ref="link" :to="to" class="group flex min-w-0 flex-col gap-2">
       <div
         class="tile relative"
-        :class="{ 'items-start justify-start': shown, 'tile-over': isOver, 'tile-selected': selected && !isOver }"
+        :class="{
+          'items-start justify-start': shown,
+          'tile-over': isOver,
+          'tile-selected': selected && !isOver,
+          'tile-previewed': previewed && !selected && !isOver,
+        }"
       >
         <p
           v-if="shown"
@@ -41,14 +47,19 @@ const shown = computed(() => given.value || preview.value);
         >
           {{ shown }}
         </p>
-        <UIcon v-else :name="isFolder ? icons.folder : icons.note" class="size-10 text-dimmed" />
+        <UIcon
+          v-else
+          :name="isFolder ? icons.folder : icons.note"
+          class="size-10"
+          :class="selected ? 'text-primary' : 'text-dimmed'"
+        />
         <div v-if="pinned || item.readonly" class="absolute top-2 right-2 flex gap-1 text-muted">
           <UIcon v-if="pinned" :name="icons.pin" :aria-label="$t('note.pinned')" class="size-4" />
           <UIcon v-if="item.readonly" :name="icons.lock" :aria-label="$t('note.readonly')" class="size-4" />
         </div>
       </div>
       <div class="min-w-0 text-center text-xs">
-        <p class="truncate">{{ displayTitle(item.title, $t('untitled')) }}</p>
+        <p class="truncate" :class="{ 'text-primary': selected }">{{ displayTitle(item.title, $t('untitled')) }}</p>
         <p v-if="item.created_at" class="text-muted">{{ date }}</p>
       </div>
     </NuxtLink>

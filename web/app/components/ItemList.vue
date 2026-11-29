@@ -26,10 +26,8 @@ const kindOf = (row: Row) => row.kind ?? 'note';
 
 const selection = useSelection();
 const preview = usePreview();
-// The note shown in the preview looks selected too.
-const selectedIds = computed(
-  () => new Set([...selection.value, ...(preview.active.value && preview.shown.value ? [preview.shown.value] : [])]),
-);
+const selectedIds = computed(() => new Set(selection.value));
+const previewed = computed(() => (preview.active.value ? preview.shown.value : undefined));
 let anchor = -1;
 
 function select(event: MouseEvent, index: number) {
@@ -114,6 +112,7 @@ watchEffect(() => props.load?.(visible.value.start, visible.value.start + visibl
         :item="{ ...item, kind: kindOf(item), created_at: item.created_at ?? '' } as Item"
         :text="item.snippet"
         :selected="selectedIds.has(item.id)"
+        :previewed="previewed === item.id"
       />
       <ItemRow
         v-else-if="item"
@@ -121,6 +120,7 @@ watchEffect(() => props.load?.(visible.value.start, visible.value.start + visibl
         :columns="columns"
         :detail="item.snippet || item.path"
         :selected="selectedIds.has(item.id)"
+        :previewed="previewed === item.id"
       />
       <!-- A tile is a square, then gap-2 and its lines of text. -->
       <USkeleton v-else :class="grid ? `${undated ? 'mb-6' : 'mb-10'} aspect-square` : 'h-9'" />

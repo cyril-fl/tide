@@ -645,9 +645,14 @@
     @apply bg-primary/10 text-primary;
   }
 
-  /* An item of a multiple selection. */
-  .row-selected {
+  /* The note shown in the preview. */
+  .row-previewed {
     @apply bg-primary/10 hover:bg-primary/15;
+  }
+
+  /* An item of a multiple selection: tinted as the preview, its text in the accent to tell them apart. */
+  .row-selected {
+    @apply bg-primary/10 text-primary hover:bg-primary/15;
   }
 
   /* An item being dragged over. */
@@ -664,6 +669,8 @@
     @apply flex aspect-square items-center justify-center overflow-hidden rounded-md bg-muted p-3 text-xs transition-all duration-150 group-hover:bg-accented/60;
   }
 
+  /* The preview's and the selection's (whose title takes the accent, ItemCard). */
+  .tile-previewed,
   .tile-selected {
     @apply bg-primary/10 ring-2 ring-primary/60;
   }

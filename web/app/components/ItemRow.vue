@@ -8,6 +8,7 @@ const { icons } = useIcons();
 const props = defineProps<{
   item: Item;
   selected?: boolean;
+  previewed?: boolean;
   columns?: boolean;
   detail?: string;
 }>();
@@ -19,11 +20,20 @@ const { isFolder, pinned, to, isOver, format, date } = useItemLink(link, () => p
 
 <template>
   <UContextMenu :items="itemMenu(item)">
-    <NuxtLink ref="link" :to="to" class="row h-9" :class="{ 'row-over': isOver, 'row-selected': selected && !isOver }">
+    <NuxtLink
+      ref="link"
+      :to="to"
+      class="row h-9"
+      :class="{
+        'row-over': isOver,
+        'row-selected': selected && !isOver,
+        'row-previewed': previewed && !selected && !isOver,
+      }"
+    >
       <UIcon
         :name="isFolder ? icons.folder : icons.note"
         class="size-4 shrink-0"
-        :class="isOver ? 'text-inverted' : isFolder ? 'text-primary' : 'text-muted'"
+        :class="isOver ? 'text-inverted' : isFolder || selected ? 'text-primary' : 'text-muted'"
       />
       <span class="truncate">{{ displayTitle(item.title, $t('untitled')) }}</span>
       <UIcon

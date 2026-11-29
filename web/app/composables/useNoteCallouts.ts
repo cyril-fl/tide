@@ -65,12 +65,8 @@ export function useNoteCallouts(): EditorModule[] {
           // Obsidian's way: > [! offers the types, found by their name or their marker.
           char: '[!',
           pluginKey: 'calloutMenu',
-          items: items.map((item) => ({
-            ...item,
-            kind: 'calloutMark',
-            description: `[!${item.callout}]${item.fold ?? ''}`,
-          })),
-          filterFields: ['label', 'description'],
+          items: items.map((item) => ({ ...item, kind: 'calloutMark' })),
+          filterFields: ['label', 'callout'],
           suggestion: {
             allowedPrefixes: null,
             allow: ({ state, range }: { state: EditorState; range: Range }) => {

@@ -5,10 +5,10 @@ let box: Awaited<ReturnType<typeof sandbox>>;
 test.beforeEach(async () => (box = await sandbox()));
 test.afterEach(async () => box.dispose());
 
-// The Pro preview of the lists (#256): a click on a note shows it read only beside the folder, a [[link]] in it shows
+// The Ultra preview of the lists (#256): a click on a note shows it read only beside the folder, a [[link]] in it shows
 // its note, ⌘-click still selects, a double click opens the note in the editor; the choice survives a
 // reload, the search's list has it too, and on a phone it sits above the list, the line between dragged the right way.
-test('the Pro preview shows a note read only beside its list', async ({ page }) => {
+test('the Ultra preview shows a note read only beside its list', async ({ page }) => {
   const other = await box.note(`# Other ${box.prefix}\n\nAilleurs`);
   const first = await box.note(
     `# First ${box.prefix}\n\nPremier texte [Other ${box.prefix}](note:${other.id})\n\n- [x] Tâche faite`,
@@ -16,7 +16,7 @@ test('the Pro preview shows a note read only beside its list', async ({ page }) 
   const preview = page.getByRole('region', { name: 'Aperçu' });
   const row = (title: string) => page.locator('[data-id]').getByRole('link', { name: `${title} ${box.prefix}` });
   try {
-    await box.api.patch('/api/me', { data: { plan: 'pro' } });
+    await box.api.patch('/api/me', { data: { plan: 'ultra' } });
     await page.goto(`/folders/${box.folder.id}`);
     await page.getByRole('button', { name: 'Aperçu' }).click();
     await expect(preview.getByText('Cliquez sur une note pour la lire ici')).toBeVisible();
@@ -83,14 +83,14 @@ test('the Pro preview shows a note read only beside its list', async ({ page }) 
 
 // Unlocked, the preview writes in place (the grid stays offered beside it); locked again or at the next note, it
 // reads; a note locked has no padlock to open.
-test('the Pro preview unlocks a note to edit it in place', async ({ page }) => {
+test('the Ultra preview unlocks a note to edit it in place', async ({ page }) => {
   const note = await box.note(`# Quick ${box.prefix}\n\nAvant`);
   const locked = await box.note(`# Locked ${box.prefix}\n\nFigé`);
   await box.api.patch(`/api/notes/${locked.id}`, { data: { readonly: true } });
   const preview = page.getByRole('region', { name: 'Aperçu' });
   const row = (title: string) => page.locator('[data-id]').getByRole('link', { name: `${title} ${box.prefix}` });
   try {
-    await box.api.patch('/api/me', { data: { plan: 'pro' } });
+    await box.api.patch('/api/me', { data: { plan: 'ultra' } });
     await page.goto(`/folders/${box.folder.id}`);
     const toggle = page.getByRole('button', { name: 'Aperçu' });
     if ((await toggle.getAttribute('aria-pressed')) !== 'true') await toggle.click();
@@ -163,7 +163,7 @@ test('the list beside the preview resizes', async ({ page }) => {
   const handle = page.getByRole('main').getByRole('separator');
   const width = async () => (await page.locator('[data-slot="body"]').last().boundingBox())!.width;
   try {
-    await box.api.patch('/api/me', { data: { plan: 'pro' } });
+    await box.api.patch('/api/me', { data: { plan: 'ultra' } });
     await page.goto(`/folders/${box.folder.id}`);
     await page.getByRole('button', { name: 'Aperçu' }).click();
     await expect(handle).toBeVisible();

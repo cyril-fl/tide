@@ -308,56 +308,45 @@ test('the Pro mode unlocks the focus mode and the context panel', async ({ page 
   }
 });
 
-// The / menu is the Pro mode's: without it a / stays text, with it the line becomes the block picked in a submenu.
-test('the Pro mode adds the / commands to the editor', async ({ page }) => {
+// The / menu, open to every plan: the line becomes the block picked in a submenu.
+test('the / commands turn a line into a block', async ({ page }) => {
   const note = await box.note(`# Slash ${box.prefix}\n\nTexte /`);
   const editor = page.locator('.ProseMirror');
-  try {
-    await page.goto(`/notes/${note.id}`);
-    await cursorAtEnd(editor);
-    await page.keyboard.type(' /');
-    await expect(page.getByRole('menuitem', { name: 'Bloc de code' })).toHaveCount(0);
-
-    await box.api.patch('/api/me', { data: { plan: 'pro' } });
-    await page.reload();
-    await cursorAtEnd(editor, 'Texte');
-    // Only a / just typed opens the menu, not the cursor put back after one.
-    await expect(page.getByRole('menuitem', { name: 'Titres' })).toHaveCount(0);
-    await page.keyboard.press('Enter');
-    await page.keyboard.type('/');
-    // The menu has the focus: a letter is for it, not a shortcut of the page (t opens the snippets).
-    await expect(page.getByRole('menuitem', { name: 'Titres' })).toBeVisible();
-    await page.keyboard.type('t');
-    await expect(page.getByRole('dialog')).toHaveCount(0);
-    // A backspace takes back the / and closes the menu.
-    await page.keyboard.press('Backspace');
-    await expect(page.getByRole('menuitem', { name: 'Titres' })).toHaveCount(0);
-    // The note keeps its other /: only the new line is checked.
-    await expect(editor.locator('p').last()).toHaveText('');
-    // A second / is written, the menu closed.
-    await page.keyboard.type('//');
-    await expect(page.getByRole('menuitem', { name: 'Titres' })).toHaveCount(0);
-    await expect(editor).toContainText('//');
-    await page.keyboard.press('Backspace');
-    await page.keyboard.press('Backspace');
-    await page.keyboard.type('/');
-    await page.getByRole('menuitem', { name: 'Titres' }).hover();
-    await page.getByRole('menuitem', { name: 'Titre 2' }).click();
-    // Tiptap's focus() waits for the next frame: a key typed before goes to the closing menu.
-    await expect(editor).toBeFocused();
-    await page.keyboard.type('Sous-titre');
-    await expect.poll(() => box.content(note.id), { timeout: 5000 }).toContain('## Sous-titre');
-  } finally {
-    await box.api.patch('/api/me', { data: { plan: 'base' } });
-  }
+  await page.goto(`/notes/${note.id}`);
+  await cursorAtEnd(editor, 'Texte');
+  // Only a / just typed opens the menu, not the cursor put back after one.
+  await expect(page.getByRole('menuitem', { name: 'Titres' })).toHaveCount(0);
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('/');
+  // The menu has the focus: a letter is for it, not a shortcut of the page (t opens the snippets).
+  await expect(page.getByRole('menuitem', { name: 'Titres' })).toBeVisible();
+  await page.keyboard.type('t');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  // A backspace takes back the / and closes the menu.
+  await page.keyboard.press('Backspace');
+  await expect(page.getByRole('menuitem', { name: 'Titres' })).toHaveCount(0);
+  // The note keeps its other /: only the new line is checked.
+  await expect(editor.locator('p').last()).toHaveText('');
+  // A second / is written, the menu closed.
+  await page.keyboard.type('//');
+  await expect(page.getByRole('menuitem', { name: 'Titres' })).toHaveCount(0);
+  await expect(editor).toContainText('//');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.type('/');
+  await page.getByRole('menuitem', { name: 'Titres' }).hover();
+  await page.getByRole('menuitem', { name: 'Titre 2' }).click();
+  // Tiptap's focus() waits for the next frame: a key typed before goes to the closing menu.
+  await expect(editor).toBeFocused();
+  await page.keyboard.type('Sous-titre');
+  await expect.poll(() => box.content(note.id), { timeout: 5000 }).toContain('## Sous-titre');
 });
 
 // A table comes from the / menu, grows from the bar over it, and is saved as a markdown table.
-test('the Pro mode adds the tables to the editor', async ({ page }) => {
+test('a table from the / menu is saved as a markdown table', async ({ page }) => {
   const note = await box.note(`# Tableau ${box.prefix}\n\nTexte`);
   const editor = page.locator('.ProseMirror');
   try {
-    await box.api.patch('/api/me', { data: { plan: 'pro' } });
     await page.goto(`/notes/${note.id}`);
     await cursorAtEnd(editor);
     await page.keyboard.press('Enter');
@@ -576,23 +565,14 @@ test('[! offers the callouts', async ({ page }) => {
 });
 
 // A right click opens the / commands, the callouts in a submenu, applied to the line clicked.
-test('the Pro mode opens the / commands on a right click', async ({ page }) => {
+test('a right click opens the / commands', async ({ page }) => {
   const note = await box.note(`# Clic droit ${box.prefix}\n\nPrudence`);
   const line = page.locator('.ProseMirror').getByText('Prudence', { exact: true });
-  try {
-    await page.goto(`/notes/${note.id}`);
-    await line.click({ button: 'right' });
-    await expect(page.getByRole('menu')).toHaveCount(0);
-
-    await box.api.patch('/api/me', { data: { plan: 'pro' } });
-    await page.reload();
-    await line.click({ button: 'right' });
-    await page.getByRole('menuitem', { name: 'Encadrés' }).hover();
-    await page.getByRole('menuitem', { name: 'Attention' }).click();
-    await expect.poll(() => box.content(note.id), { timeout: 5000 }).toContain('> [!warning]\n> Prudence');
-  } finally {
-    await box.api.patch('/api/me', { data: { plan: 'base' } });
-  }
+  await page.goto(`/notes/${note.id}`);
+  await line.click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Encadrés' }).hover();
+  await page.getByRole('menuitem', { name: 'Attention' }).click();
+  await expect.poll(() => box.content(note.id), { timeout: 5000 }).toContain('> [!warning]\n> Prudence');
 });
 
 // A page per section is the Pro mode's: without it a section's URL shows the whole page, and the plan's choice moves between both.
@@ -625,9 +605,9 @@ test('the settings follow the Pro mode, one page or a page per section', async (
 });
 
 // Each section's page reads its data when reached from another one, not only on a reload.
-test('the Pro storage and broken links load when reached from another section', async ({ page }) => {
+test('the Ultra storage and broken links load when reached from another section', async ({ page }) => {
   try {
-    await box.api.patch('/api/me', { data: { plan: 'pro' } });
+    await box.api.patch('/api/me', { data: { plan: 'ultra' } });
     await page.goto('/settings/general');
     const files = page.waitForResponse((response) => response.url().endsWith('/api/files'));
     await page.getByRole('link', { name: 'Données' }).first().click();
@@ -706,7 +686,7 @@ test('a slow import shows its progress and stops on cancel', async ({ page }) =>
 });
 
 // A note's tile shows the start of its text with Ultra, its icon without it or once turned off in the appearance.
-test('the Ultra mode shows the start of the notes in their tiles, turned off in the settings', async ({ page }) => {
+test('the Pro mode shows the start of the notes in their tiles, turned off in the settings', async ({ page }) => {
   await box.note(`# Aperçu ${box.prefix}\n\nDébut du texte`);
   const tile = page.getByRole('main').getByRole('link', { name: new RegExp(`Aperçu ${box.prefix}`) });
   const before = await (await box.api.get('/api/me')).json();
@@ -716,7 +696,7 @@ test('the Ultra mode shows the start of the notes in their tiles, turned off in 
     await expect(tile).toBeVisible();
     await expect(tile).not.toContainText('Début du texte');
 
-    await box.api.patch('/api/me', { data: { plan: 'ultra' } });
+    await box.api.patch('/api/me', { data: { plan: 'pro' } });
     await page.reload();
     await expect(tile).toContainText('Début du texte');
 

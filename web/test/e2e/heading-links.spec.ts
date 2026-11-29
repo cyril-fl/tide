@@ -62,7 +62,7 @@ test('the Content section lists a link to a heading the note lacks, not one it h
     `# ${box.prefix} lien\n\n[[${box.prefix} visée#Là]] [[${box.prefix} visée#Ailleurs]] [[#Ici]] [[#Rien]]\n\n## Ici`,
   );
   try {
-    await box.api.patch('/api/me', { data: { plan: 'pro' } });
+    await box.api.patch('/api/me', { data: { plan: 'ultra' } });
     await page.goto('/settings/content');
     await expect(page.getByText(`${box.prefix} visée#Ailleurs`, { exact: true })).toBeVisible();
     await expect(page.getByText('#Rien', { exact: true })).toBeVisible();

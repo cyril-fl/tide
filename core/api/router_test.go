@@ -1003,7 +1003,7 @@ func TestAccountsAreApart(t *testing.T) {
 
 	bob := alice.other(t)
 	for _, account := range []*client{alice, bob} {
-		account.do("PATCH", "/api/me", `{"plan":"pro"}`, http.StatusOK, nil)
+		account.do("PATCH", "/api/me", `{"plan":"ultra"}`, http.StatusOK, nil)
 	}
 	bob.do("GET", "/api/notes/"+note.ID, "", http.StatusNotFound, nil)
 	bob.do("GET", "/api/folders/"+folder.ID, "", http.StatusNotFound, nil)

@@ -5,11 +5,11 @@ let box: Awaited<ReturnType<typeof sandbox>>;
 test.beforeEach(async () => (box = await sandbox()));
 test.afterEach(async () => box.dispose());
 
-// The Ultra tabs of the editor (#128): a note opened replaces the tab of the one shown, a tab of its own is asked for
+// The Pro tabs of the editor (#128): a note opened replaces the tab of the one shown, a tab of its own is asked for
 // from the menu of a note, one note open shows no bar; a note no longer found loses its tab, a tab closed opens its
 // neighbour, the others or all of them close from the bar, a tab dragged moves, they survive a reload and they go
-// away with the Ultra plan.
-test('the Ultra tabs keep the open notes', async ({ page }) => {
+// away with the Pro plan.
+test('the Pro tabs keep the open notes', async ({ page }) => {
   const second = await box.note(`# Second ${box.prefix}`);
   const third = await box.note(`# Third ${box.prefix}`);
   const fourth = await box.note(`# Fourth ${box.prefix}`);
@@ -23,7 +23,7 @@ test('the Ultra tabs keep the open notes', async ({ page }) => {
     await page.getByRole('menuitem', { name: 'Ouvrir dans un nouvel onglet' }).click();
   };
   try {
-    await box.api.patch('/api/me', { data: { plan: 'ultra' } });
+    await box.api.patch('/api/me', { data: { plan: 'pro' } });
 
     // One note open: no bar. Another opened from the address replaces it.
     await page.goto(`/notes/${second.id}`);
@@ -82,7 +82,7 @@ test('the Ultra tabs keep the open notes', async ({ page }) => {
     await expect(bar).toBeVisible();
 
     // A lower plan takes the bar away.
-    await box.api.patch('/api/me', { data: { plan: 'pro' } });
+    await box.api.patch('/api/me', { data: { plan: 'base' } });
     await page.reload();
     await expect(page.getByRole('textbox')).toBeVisible();
     await expect(bar).toHaveCount(0);

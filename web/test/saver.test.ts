@@ -94,3 +94,23 @@ test('take empties the queue', async () => {
 
   assert.equal(calls, 0);
 });
+
+// The editor flushes on `online` and on the page visible again (#259): both may fire together.
+test('a failed send goes once when the network comes back, without a new edit', async () => {
+  const sent: Changes[] = [];
+  let fail = true;
+  const saver = createSaver(async (changes) => {
+    if (fail) throw new Error('down');
+    sent.push(changes);
+  }, 60_000);
+
+  saver.push({ content: 'a' });
+  await saver.flush();
+  assert.deepEqual(sent, []);
+
+  fail = false;
+  await Promise.all([saver.flush(), saver.flush()]);
+  await saver.flush();
+
+  assert.deepEqual(sent, [{ content: 'a' }]);
+});

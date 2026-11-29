@@ -450,6 +450,26 @@ test('the last words that fail to go when the phone locks are sent again once it
   await expect.poll(() => box.content(note.id)).toContain('perdu');
 });
 
+test('a save that fails while offline goes once the network is back, without typing (#259)', async ({
+  page,
+  context,
+}) => {
+  const note = await box.note(`# ${box.prefix} coupure`);
+  await page.goto(`/notes/${note.id}`);
+  const text = page.locator('.ProseMirror');
+  await expect(text).toContainText('coupure');
+
+  await cursorAtEnd(text);
+  await context.setOffline(true);
+  const failed = page.waitForEvent('requestfailed', (request) => request.method() === 'PATCH');
+  await text.pressSequentially(' retrouvé');
+  await failed;
+  expect(await box.content(note.id)).not.toContain('retrouvé');
+
+  await context.setOffline(false);
+  await expect.poll(() => box.content(note.id)).toContain('retrouvé');
+});
+
 test('a note over 64 KiB still sends its last words when hidden (keepalive limit)', async ({ page }) => {
   const note = await box.note(`# ${box.prefix} longue\n\n${'mot '.repeat(20_000)}fin`);
   await page.clock.install();

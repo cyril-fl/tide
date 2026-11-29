@@ -508,6 +508,12 @@ async function saveOnHide() {
 }
 useEventListener(document, 'visibilitychange', saveOnHide);
 
+// A failed save waits in the queue: one stops typing after a cut, so the network or the page coming back sends it (#259).
+useEventListener(window, 'online', () => void saver.flush());
+useEventListener(document, 'visibilitychange', () => {
+  if (document.visibilityState === 'visible') void saver.flush();
+});
+
 // Leaving the note: what is typed goes first, a save failed asks before it is lost.
 async function leave() {
   if (isEmpty.value) {

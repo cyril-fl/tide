@@ -3,6 +3,7 @@ export const settingsSections = [
   { id: 'general', icon: 'settings' },
   { id: 'appearance', icon: 'appearance' },
   { id: 'content', icon: 'snippet' },
+  { id: 'applications', icon: 'apiToken' },
   { id: 'data', icon: 'data' },
   { id: 'accounts', icon: 'accounts', admin: true },
 ] as const;

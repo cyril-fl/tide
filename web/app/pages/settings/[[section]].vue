@@ -563,6 +563,11 @@ async function deleteData() {
         </template>
       </section>
 
+      <section v-if="show('applications')">
+        <SettingsHeading id="applications" />
+        <SettingsApiTokens />
+      </section>
+
       <section v-if="show('data')">
         <SettingsHeading id="data" />
         <ul class="divide-y divide-default rounded-lg border border-default">

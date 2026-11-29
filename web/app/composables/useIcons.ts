@@ -17,6 +17,7 @@ export function useIcons() {
     unpin: 'i-reicon-thumbtack',
     favorite: 'i-reicon-star-filled',
     savedSearch: 'i-reicon-folder-bookmark',
+    savedGroup: 'i-lucide-folders',
     unfavorite: 'i-reicon-star-off',
     rename: 'i-reicon-edit',
     move: 'i-reicon-folder-move',

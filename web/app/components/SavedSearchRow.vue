@@ -29,7 +29,7 @@ watch(isOver, (over) => (over && props.search.group ? start() : stop()));
         :aria-expanded="open"
         @click="open = !open"
       >
-        <UIcon :name="icons.folder" class="size-4 shrink-0" :class="isOver ? 'text-inverted' : 'text-primary'" />
+        <UIcon :name="icons.savedGroup" class="size-4 shrink-0" :class="isOver ? 'text-inverted' : 'text-primary'" />
         <span class="truncate">{{ search.name }}</span>
       </button>
       <NuxtLink

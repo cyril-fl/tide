@@ -215,12 +215,13 @@ function place(note: ItemDetail) {
   path.value = note.path.slice(0, note.path.lastIndexOf('/')) || '/';
   parent.value = note.item.parent_id ?? undefined;
 }
-// The note moved from the Cmd K palette: its path follows when the views read again, without holding them up, and its version when its text is the one saved.
+// The note moved from the Cmd K palette or locked from a menu: its path and lock follow when the views read again, without holding them up, and its version when its text is the one saved.
 const unhook = nuxtApp.hook('app:data:refresh', () => {
   if (!id.value) return;
   api<ItemDetail>(`/api/notes/${id.value}`, { quiet: true }).then(
     (note) => {
       place(note);
+      readonly.value = !!note.readonly;
       if (note.content === saved) remember(note);
       // Changed on the API by a change across notes (a tag deleted or renamed, a replace) while nothing typed here waits: the text follows, or a later edit would write the old one back.
       else if (saver.isIdle() && !stale) showText(note);

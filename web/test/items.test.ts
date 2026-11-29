@@ -12,6 +12,7 @@ function fake({
   answer = undefined as unknown,
   fails = false,
   split = false,
+  lock = true,
 } = {}) {
   const calls: Call[] = [];
   const prompts: unknown[] = [];
@@ -32,7 +33,7 @@ function fake({
       prompt: async (props: unknown) => (prompts.push(props), answer),
       confirm: async () => answer,
     }),
-    usePro: () => ({ has: () => true }),
+    usePro: () => ({ has: (feature: string) => feature !== 'noteLock' || lock }),
     useIcons: () => ({ icons: new Proxy({}, { get: (_, name) => name }) }),
     useI18n: () => ({ t: (key: string) => key }),
     useToast: () => ({ add: () => {} }),
@@ -132,14 +133,30 @@ test('a failed tag change stays on the page and reads nothing again', async () =
 
 const labels = (menu: { label?: string }[][]) => menu.map((group) => group.map((entry) => entry.label));
 
-test('a note offers to pin or unpin it, to move, share and export it, then to delete it', () => {
+test('a note offers to pin or unpin it, lock or unlock it, to move, share and export it, then to delete it', () => {
   const share = [['search.moveTo', 'items.share', 'settings.export'], ['common.delete']];
   fake();
-  assert.deepEqual(labels(useItems().itemMenu(note)), [['items.pin'], ...share]);
+  assert.deepEqual(labels(useItems().itemMenu(note)), [['items.pin', 'note.lock'], ...share]);
   fake({ pinned: ['n1'] });
-  assert.deepEqual(labels(useItems().itemMenu(note)), [['items.unpin'], ...share]);
+  assert.deepEqual(labels(useItems().itemMenu({ ...note, readonly: true })), [
+    ['items.unpin', 'note.unlock'],
+    ...share,
+  ]);
   fake({ split: true });
-  assert.deepEqual(labels(useItems().itemMenu(note)), [['beside n1'], ['items.pin'], ...share]);
+  assert.deepEqual(labels(useItems().itemMenu(note)), [['beside n1'], ['items.pin', 'note.lock'], ...share]);
+  fake({ lock: false });
+  assert.deepEqual(labels(useItems().itemMenu(note)), [['items.pin'], ...share]);
+});
+
+test('locking from the menu patches the note, then reads again', async () => {
+  const api = fake();
+  const menu = useItems().itemMenu({ ...note, readonly: true }) as {
+    label?: string;
+    onSelect?: () => Promise<void>;
+  }[][];
+  await menu[0]!.find((entry) => entry.label === 'note.unlock')!.onSelect!();
+  assert.deepEqual(api.calls, [{ url: '/api/notes/n1', method: 'PATCH', body: { readonly: false } }]);
+  assert.equal(api.refreshes(), 1);
 });
 
 test('a folder offers what goes in it, favorite, rename, move, export, then delete', () => {

@@ -30,6 +30,7 @@ export function useItems() {
   const toast = useToast();
   const { forget } = useTabs();
   const { openMenu } = useSplit();
+  const { has } = usePro();
 
   // On failure the toast already told the user.
   async function act<T>(request: () => Promise<T>): Promise<T | undefined> {
@@ -161,6 +162,11 @@ export function useItems() {
     return act(() => api(`/api/${resource}/${item.id}`, { method: 'PATCH', body: { pinned } }));
   }
 
+  /** Locks a note read-only, or unlocks it: an open editor follows when the views read again. */
+  function lockItem(item: Pick<Item, 'id'>, readonly: boolean) {
+    return act(() => api(`/api/notes/${item.id}`, { method: 'PATCH', body: { readonly } }));
+  }
+
   async function renameTag(value: string) {
     const next = await prompt({ title: t('items.renameTag'), value, action: t('common.rename') });
     if (!next || next === value) return;
@@ -253,9 +259,14 @@ export function useItems() {
         icon: pinned ? icons.unpin : icons.pin,
         onSelect: () => pinItem(item, !pinned),
       };
+      const lock = {
+        label: item.readonly ? t('note.unlock') : t('note.lock'),
+        icon: item.readonly ? icons.unlock : icons.lock,
+        onSelect: () => lockItem(item, !item.readonly),
+      };
       return [
         ...openMenu(item.id),
-        [pin],
+        has('noteLock') ? [pin, lock] : [pin],
         [
           move,
           { label: t('items.share'), icon: icons.share, onSelect: () => shareItem(item) },

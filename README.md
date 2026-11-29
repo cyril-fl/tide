@@ -17,6 +17,7 @@ Notes live in folders and connect through their `[[links]]` and `#tags`. A Go se
 - **Accounts**: several per server, by invitation, each with its notes encrypted in the database.
 - **Your look**: themes, light and dark mode, snippets, settings that follow you across devices.
 - **Your data**: import an Obsidian vault, export everything as markdown.
+- **Live**: what an agent, the CLI or another device changes shows at once in the open web app.
 
 The [wiki](https://github.com/cyril-fl/tide/wiki) tours the web app screen by screen.
 
@@ -42,7 +43,7 @@ docker compose -f compose.prod.yaml up -d                                       
 docker compose -f compose.prod.yaml pull && docker compose -f compose.prod.yaml up -d   # update
 ```
 
-Tide listens on `127.0.0.1:8080`: put Tailscale or an HTTPS proxy in front, and set `WEB_ORIGIN` to the address the browser types. New versions add their tables and columns at startup by themselves.
+Tide listens on `127.0.0.1:8080`: put Tailscale or an HTTPS proxy in front, and set `WEB_ORIGIN` to the address the browser types. The proxy must not buffer `/api/events`, the live changes (a stream of server-sent events): Tailscale Serve and Caddy pass it as it is. New versions add their tables and columns at startup by themselves.
 
 > ⚠️ **`TIDE_SECRET` encrypts the notes.** Keep a copy in a password manager, never in a backup: without it, the notes are unreadable.
 

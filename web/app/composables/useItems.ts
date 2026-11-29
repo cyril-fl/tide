@@ -462,21 +462,15 @@ export function useSavedSearches() {
     return editMe((me) => ({ saved_searches: change(me.saved_searches ?? []) }));
   }
 
-  /** value: criteria to start from, a tag filter's. */
-  async function addSavedSearch(value?: SavedSearch) {
-    const added = await savedSearch({ title: t('search.saved.add'), value });
+  /** value: what to start from, a tag filter's criteria or the group it goes in; the dialog's switch makes it a group. */
+  async function addSavedSearch(value?: Partial<SavedSearch>) {
+    const added = await savedSearch({ title: t('search.saved.add'), value: value as SavedSearch });
     if (!added) return;
     const id = crypto.randomUUID();
     await save((searches) => [...searches, { ...added, id }]);
   }
 
-  /** A group: a folder of smart folders, a name only. */
-  async function addSavedGroup() {
-    const added = await savedSearch({ title: t('search.saved.addGroup'), value: { id: '', name: '', group: true } });
-    if (!added) return;
-    const id = crypto.randomUUID();
-    await save((searches) => [...searches, { ...added, id }]);
-  }
+  const addSavedGroup = () => addSavedSearch({ group: true });
 
   async function editSavedSearch(search: SavedSearch) {
     const changed = await savedSearch({
@@ -510,6 +504,18 @@ export function useSavedSearches() {
 
   function savedSearchMenu(search: SavedSearch): ContextMenuItem[][] {
     return [
+      // A group fills from its own menu: the dialog has no field to pick where a new one goes.
+      ...(search.group
+        ? [
+            [
+              {
+                label: t('search.saved.addInside'),
+                icon: icons.savedSearch,
+                onSelect: () => addSavedSearch({ parent_id: search.id }),
+              },
+            ],
+          ]
+        : []),
       [
         { label: t('common.edit'), icon: icons.rename, onSelect: () => editSavedSearch(search) },
         ...(search.group

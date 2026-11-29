@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { SavedSearch, User } from '~/types/items';
+import type { SavedSearch } from '~/types/items';
 import type { TagChip } from '~/utils/savedSearches';
 
 const props = defineProps<{ title: string; value?: SavedSearch }>();
@@ -26,16 +26,10 @@ function fromDay(day: string, end: boolean) {
 }
 
 const name = ref(props.value?.name ?? '');
-// Where it sits: a group other than itself or what it holds, else the root.
-const parentId = ref(props.value?.parent_id ?? '');
-const parentOptions = computed(() => {
-  const all = useNuxtData<User>('me').data.value?.saved_searches ?? [];
-  const id = props.value?.id ?? '';
-  const groups = all
-    .filter((s) => s.group && s.id !== id && !(id && isInside(all, s.id, id)))
-    .map((s) => ({ label: s.name, value: s.id }));
-  return groups.length ? [{ label: t('search.saved.root'), value: '' }, ...groups] : [];
-});
+// Where it sits is kept as it is: a new one gets it from the group it was made from, a move is a drag.
+const parentId = props.value?.parent_id ?? '';
+// Picked when it is made only: a group holding smart folders never turns into one.
+const group = ref(!!props.value?.group);
 // One list of tags, each must have, one of or without, flipped by a click (utils/savedSearches).
 const tagChips = ref<TagChip[]>(toTagChips(props.value));
 const tagLook = {
@@ -97,21 +91,25 @@ function remove(criterion: Criterion) {
   if (criterion === 'edited') editedFrom.value = editedTo.value = '';
 }
 
-const criteria = computed<SavedSearch>(() => ({
-  id: props.value?.id ?? '',
-  name: name.value.trim(),
-  group: props.value?.group || undefined,
-  parent_id: parentId.value || undefined,
-  ...tagCriteria(tagChips.value),
-  folder_ids: folderIds.value,
-  folder_mode: folderMode.value,
-  created_from: fromDay(createdFrom.value, false),
-  created_to: fromDay(createdTo.value, true),
-  edited_from: fromDay(editedFrom.value, false),
-  edited_to: fromDay(editedTo.value, true),
-  text: text.value.trim(),
-  not_text: notText.value.trim(),
-}));
+// A group is a name only: criteria filled before the switch was turned on are dropped.
+const criteria = computed<SavedSearch>(() =>
+  group.value
+    ? { id: props.value?.id ?? '', name: name.value.trim(), group: true, parent_id: parentId || undefined }
+    : {
+        id: props.value?.id ?? '',
+        name: name.value.trim(),
+        parent_id: parentId || undefined,
+        ...tagCriteria(tagChips.value),
+        folder_ids: folderIds.value,
+        folder_mode: folderMode.value,
+        created_from: fromDay(createdFrom.value, false),
+        created_to: fromDay(createdTo.value, true),
+        edited_from: fromDay(editedFrom.value, false),
+        edited_to: fromDay(editedTo.value, true),
+        text: text.value.trim(),
+        not_text: notText.value.trim(),
+      },
+);
 
 // How many notes the criteria match as they are now, before saving them. The name is left out: typing it runs nothing.
 const previewed = refDebounced(
@@ -122,7 +120,7 @@ const total = ref(0);
 const { status } = useLazyAsyncData(
   'saved-search-preview',
   () =>
-    props.value?.group
+    group.value
       ? Promise.resolve(null)
       : api('/api/searches', {
           method: 'POST',
@@ -158,124 +156,119 @@ function submit() {
             />
           </li>
 
-          <li v-if="parentOptions.length" class="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-3 sm:px-4">
-            <p class="w-28 shrink-0 text-sm">{{ $t('search.saved.parent') }}</p>
-            <USelectMenu
-              v-model="parentId"
-              :items="parentOptions"
-              value-key="value"
-              :search-input="false"
-              class="min-w-0 flex-1 max-sm:basis-full"
-              :aria-label="$t('search.saved.parent')"
-            />
+          <li v-if="!value?.id" class="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-3 sm:px-4">
+            <p class="min-w-0 flex-1 text-sm">{{ $t('search.saved.addGroup') }}</p>
+            <USwitch v-model="group" :aria-label="$t('search.saved.addGroup')" />
           </li>
 
-          <li
-            v-for="criterion in shown"
-            :key="criterion"
-            class="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-3 sm:px-4"
-          >
-            <!-- The mode sits under the label, not beside the field: the chips of the field never push it out. -->
-            <div class="flex w-28 shrink-0 flex-col items-start">
-              <p class="text-sm">{{ labels[criterion] }}</p>
-              <USelectMenu
-                v-if="criterion === 'folders'"
-                v-model="folderMode"
-                :items="folderModeOptions"
-                value-key="value"
-                :search-input="false"
-                size="xs"
-                variant="ghost"
-                class="-ms-2 text-muted"
-                :aria-label="$t('search.saved.folderMode')"
-              />
-            </div>
-            <!-- On a phone the field goes on its own line, under the label and the remove button. -->
-            <div class="min-w-0 flex-1 max-sm:order-last max-sm:basis-full">
-              <UInput
-                v-if="criterion === 'text'"
-                v-model="text"
-                class="w-full"
-                :placeholder="$t('search.saved.textPlaceholder')"
-                :aria-label="labels.text"
-              />
-              <UInput
-                v-else-if="criterion === 'notText'"
-                v-model="notText"
-                class="w-full"
-                :placeholder="$t('search.saved.notTextPlaceholder')"
-                :aria-label="labels.notText"
-              />
-              <!-- A tag is picked once, then a click on it goes through must have, one of and without. -->
-              <div v-else-if="criterion === 'tags'" class="flex flex-col gap-2">
-                <div v-if="tagChips.length" class="flex flex-wrap gap-1.5">
-                  <UFieldGroup v-for="chip in tagChips" :key="chip.id">
-                    <UButton
-                      :icon="tagLook[chip.state].icon"
-                      :label="tagName(chip.id)"
-                      :color="tagLook[chip.state].color"
-                      variant="soft"
-                      size="xs"
-                      :aria-label="$t(`search.saved.tagState.${chip.state}`, { tag: tagName(chip.id) })"
-                      @click="chip.state = nextTagState[chip.state]"
-                    />
-                    <UButton
-                      :icon="icons.close"
-                      :color="tagLook[chip.state].color"
-                      variant="soft"
-                      size="xs"
-                      :aria-label="$t('search.saved.tagRemove', { tag: tagName(chip.id) })"
-                      @click="tagChips = tagChips.filter((c) => c.id !== chip.id)"
-                    />
-                  </UFieldGroup>
-                </div>
-                <UInputMenu
-                  :model-value="[]"
-                  multiple
-                  open-on-click
-                  :items="pickableTags"
+          <template v-if="!group">
+            <li
+              v-for="criterion in shown"
+              :key="criterion"
+              class="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-3 sm:px-4"
+            >
+              <!-- The mode sits under the label, not beside the field: the chips of the field never push it out. -->
+              <div class="flex w-28 shrink-0 flex-col items-start">
+                <p class="text-sm">{{ labels[criterion] }}</p>
+                <USelectMenu
+                  v-if="criterion === 'folders'"
+                  v-model="folderMode"
+                  :items="folderModeOptions"
                   value-key="value"
-                  class="w-full"
-                  :placeholder="$t('search.saved.pickTags')"
-                  :aria-label="labels.tags"
-                  @update:model-value="addTags"
+                  :search-input="false"
+                  size="xs"
+                  variant="ghost"
+                  class="-ms-2 text-muted"
+                  :aria-label="$t('search.saved.folderMode')"
                 />
               </div>
-              <UInputMenu
-                v-else-if="criterion === 'folders'"
-                v-model="folderIds"
-                multiple
-                open-on-click
-                :items="folderOptions"
-                value-key="value"
-                class="w-full"
-                :placeholder="$t('search.saved.pickFolders')"
-                :aria-label="labels.folders"
-                :ui="{ tagsItem: 'max-w-full' }"
+              <!-- On a phone the field goes on its own line, under the label and the remove button. -->
+              <div class="min-w-0 flex-1 max-sm:order-last max-sm:basis-full">
+                <UInput
+                  v-if="criterion === 'text'"
+                  v-model="text"
+                  class="w-full"
+                  :placeholder="$t('search.saved.textPlaceholder')"
+                  :aria-label="labels.text"
+                />
+                <UInput
+                  v-else-if="criterion === 'notText'"
+                  v-model="notText"
+                  class="w-full"
+                  :placeholder="$t('search.saved.notTextPlaceholder')"
+                  :aria-label="labels.notText"
+                />
+                <!-- A tag is picked once, then a click on it goes through must have, one of and without. -->
+                <div v-else-if="criterion === 'tags'" class="flex flex-col gap-2">
+                  <div v-if="tagChips.length" class="flex flex-wrap gap-1.5">
+                    <UFieldGroup v-for="chip in tagChips" :key="chip.id">
+                      <UButton
+                        :icon="tagLook[chip.state].icon"
+                        :label="tagName(chip.id)"
+                        :color="tagLook[chip.state].color"
+                        variant="soft"
+                        size="xs"
+                        :aria-label="$t(`search.saved.tagState.${chip.state}`, { tag: tagName(chip.id) })"
+                        @click="chip.state = nextTagState[chip.state]"
+                      />
+                      <UButton
+                        :icon="icons.close"
+                        :color="tagLook[chip.state].color"
+                        variant="soft"
+                        size="xs"
+                        :aria-label="$t('search.saved.tagRemove', { tag: tagName(chip.id) })"
+                        @click="tagChips = tagChips.filter((c) => c.id !== chip.id)"
+                      />
+                    </UFieldGroup>
+                  </div>
+                  <UInputMenu
+                    :model-value="[]"
+                    multiple
+                    open-on-click
+                    :items="pickableTags"
+                    value-key="value"
+                    class="w-full"
+                    :placeholder="$t('search.saved.pickTags')"
+                    :aria-label="labels.tags"
+                    @update:model-value="addTags"
+                  />
+                </div>
+                <UInputMenu
+                  v-else-if="criterion === 'folders'"
+                  v-model="folderIds"
+                  multiple
+                  open-on-click
+                  :items="folderOptions"
+                  value-key="value"
+                  class="w-full"
+                  :placeholder="$t('search.saved.pickFolders')"
+                  :aria-label="labels.folders"
+                  :ui="{ tagsItem: 'max-w-full' }"
+                />
+                <DateRangeInput
+                  v-else-if="criterion === 'created'"
+                  v-model:from="createdFrom"
+                  v-model:to="createdTo"
+                  :label="labels.created"
+                />
+                <DateRangeInput v-else v-model:from="editedFrom" v-model:to="editedTo" :label="labels.edited" />
+              </div>
+              <UButton
+                :icon="icons.close"
+                color="neutral"
+                variant="ghost"
+                class="-mx-2 max-sm:ms-auto"
+                :aria-label="$t('search.saved.removeCriterion', { name: labels[criterion] })"
+                @click="remove(criterion)"
               />
-              <DateRangeInput
-                v-else-if="criterion === 'created'"
-                v-model:from="createdFrom"
-                v-model:to="createdTo"
-                :label="labels.created"
-              />
-              <DateRangeInput v-else v-model:from="editedFrom" v-model:to="editedTo" :label="labels.edited" />
-            </div>
-            <UButton
-              :icon="icons.close"
-              color="neutral"
-              variant="ghost"
-              class="-mx-2 max-sm:ms-auto"
-              :aria-label="$t('search.saved.removeCriterion', { name: labels[criterion] })"
-              @click="remove(criterion)"
-            />
-          </li>
+            </li>
 
-          <li v-if="addMenu.length && !value?.group" class="px-2 py-1.5">
-            <UDropdownMenu :items="addMenu" :content="{ align: 'start' }">
-              <UButton :icon="icons.add" :label="$t('search.saved.addCriterion')" color="neutral" variant="ghost" />
-            </UDropdownMenu>
-          </li>
+            <li v-if="addMenu.length" class="px-2 py-1.5">
+              <UDropdownMenu :items="addMenu" :content="{ align: 'start' }">
+                <UButton :icon="icons.add" :label="$t('search.saved.addCriterion')" color="neutral" variant="ghost" />
+              </UDropdownMenu>
+            </li>
+          </template>
         </ul>
       </form>
     </template>
@@ -283,7 +276,7 @@ function submit() {
       <div class="flex w-full items-center gap-2">
         <!-- With a text criterion the total also counts the notes after the page that may match. -->
         <span
-          v-if="!value?.group"
+          v-if="!group"
           class="me-auto text-sm"
           :class="status === 'pending' ? 'text-dimmed' : 'text-muted'"
           aria-live="polite"

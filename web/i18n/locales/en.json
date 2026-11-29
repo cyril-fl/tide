@@ -78,8 +78,7 @@
     "saved": {
       "addGroup": "Group",
       "editGroup": "Edit the group",
-      "parent": "Place in",
-      "root": "Root",
+      "addInside": "New smart folder",
       "add": "Smart folder",
       "edit": "Edit the smart folder",
       "delete": "Delete “{name}”?",

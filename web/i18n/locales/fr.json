@@ -78,8 +78,7 @@
     "saved": {
       "addGroup": "Groupe",
       "editGroup": "Modifier le groupe",
-      "parent": "Placer dans",
-      "root": "Racine",
+      "addInside": "Nouveau dossier intelligent",
       "add": "Dossier intelligent",
       "edit": "Modifier le dossier intelligent",
       "delete": "Supprimer « {name} » ?",

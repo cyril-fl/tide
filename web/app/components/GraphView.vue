@@ -318,7 +318,7 @@ function keyUnder(event: MouseEvent) {
   return cellNear(
     event.clientX - rect.left - corner.x,
     event.clientY - rect.top - corner.y,
-    { step: STEP, cell: CELL, reach: coarse.value ? 28 : 20, stick: 4 },
+    { step: STEP, cell: CELL, reach: coarse.value ? 16 : 10, stick: 4 },
     (key) => cells.value.has(key),
     hovered.value,
   );

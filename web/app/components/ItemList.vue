@@ -80,7 +80,11 @@ if (props.selectable) {
 
 // A row is h-9, a tile has two text-xs lines under its square (its title, its date), one when undated.
 const list = useTemplateRef('list');
-const lasso = useLasso(list, () => !!props.selectable);
+const lasso = useLasso(
+  list,
+  () => !!props.selectable,
+  () => props.items.map((item) => item?.id),
+);
 const rows = useVirtualRows(
   list,
   () => (props.load ? props.items.length : 0),
@@ -109,6 +113,7 @@ watchEffect(() => props.load?.(visible.value.start, visible.value.start + visibl
       :key="item?.id ?? visible.start + index"
       class="min-w-0"
       :data-id="item?.id"
+      :data-index="visible.start + index"
       @click.capture="select($event, visible.start + index)"
     >
       <ItemCard

@@ -141,3 +141,27 @@ test('dragging a square over the empty space selects the rows it touches', async
   await expect(main.getByText('2 sélectionnés')).toBeVisible();
   await expect(page).toHaveURL(new RegExp(box.folder.id));
 });
+
+// The square starts where the content was: scrolled while dragging, it grows over the rows that come, and the rows
+// gone out of the virtual list stay selected.
+test('a square dragged while the list scrolls keeps the rows gone out of sight', async ({ page }) => {
+  await box.notes(Array.from({ length: 120 }, (_, i) => `# Row ${String(i).padStart(3, '0')}`));
+  await page.goto(`/folders/${box.folder.id}`);
+  const main = page.getByRole('main');
+  const count = async () => Number((await main.getByText(/\d+ sélectionnés/).textContent())!.match(/\d+/)![0]);
+  await main.hover();
+  await page.mouse.wheel(0, 100_000);
+  const last = main.getByRole('link', { name: /Row 119/ });
+  await expect(last).toBeVisible();
+  const box119 = (await last.boundingBox())!;
+
+  await page.mouse.move(box119.x + 20, box119.y + box119.height + 8);
+  await page.mouse.down();
+  await page.mouse.move(box119.x + 20, box119.y - 150, { steps: 5 });
+  await expect(main.getByText(/\d+ sélectionnés/)).toBeVisible();
+  const before = await count();
+  await page.mouse.wheel(0, -1500);
+  await expect.poll(count).toBeGreaterThan(before + 30);
+  await page.mouse.up();
+  await expect(page).toHaveURL(new RegExp(box.folder.id));
+});

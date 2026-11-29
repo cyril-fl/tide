@@ -2,11 +2,18 @@
  * Click and drag on the empty space around a list (mouse only) to select the rows the square touches; ⌘, Ctrl or ⇧
  * keeps the selection already made. The rows carry their id in `data-id`. Returns the square's style while dragging.
  */
-export function useLasso(list: Ref<HTMLElement | null>, enabled: () => boolean = () => true) {
+export function useLasso(
+  list: Ref<HTMLElement | null>,
+  enabled: () => boolean = () => true,
+  ids: () => (string | undefined)[] = () => [],
+) {
   const selection = useSelection();
   const square = ref<Record<string, string> | null>(null);
   let from: { x: number; y: number } | null = null;
   let base: string[] = [];
+  // The panel that scrolls: the square starts where the content was, not where the screen was, and follows a scroll.
+  const scroller = () => list.value?.closest<HTMLElement>('[data-slot="body"]') ?? null;
+  let pointer = { x: 0, y: 0 };
 
   useEventListener(
     () => list.value?.parentElement,
@@ -15,29 +22,30 @@ export function useLasso(list: Ref<HTMLElement | null>, enabled: () => boolean =
       const target = event.target as HTMLElement;
       if (!enabled() || event.pointerType !== 'mouse' || event.button !== 0) return;
       if (target.closest('li, a, button, input, textarea, [role=button]')) return;
-      from = { x: event.clientX, y: event.clientY };
+      from = { x: event.clientX, y: event.clientY + (scroller()?.scrollTop ?? 0) };
+      pointer = { x: event.clientX, y: event.clientY };
       base = event.metaKey || event.ctrlKey || event.shiftKey ? selection.value : [];
       if (!base.length) selection.value = [];
     },
   );
 
-  useEventListener(window, 'pointermove', (event: PointerEvent) => {
+  function draw() {
     if (!from || !list.value) return;
-    const left = Math.min(from.x, event.clientX);
-    const top = Math.min(from.y, event.clientY);
-    const right = Math.max(from.x, event.clientX);
-    const bottom = Math.max(from.y, event.clientY);
+    const start = from.y - (scroller()?.scrollTop ?? 0);
+    const left = Math.min(from.x, pointer.x);
+    const top = Math.min(start, pointer.y);
+    const right = Math.max(from.x, pointer.x);
+    const bottom = Math.max(start, pointer.y);
     if (!square.value && right - left < 4 && bottom - top < 4) return;
     square.value = { left: `${left}px`, top: `${top}px`, width: `${right - left}px`, height: `${bottom - top}px` };
-    // TODO: only the rows rendered are seen, the pages not in sight are not (no scroll while dragging), when a long list needs it.
-    const hit = [...list.value.querySelectorAll<HTMLElement>('li[data-id]')]
-      .filter((li) => {
-        const box = li.getBoundingClientRect();
-        return box.left < right && box.right > left && box.top < bottom && box.bottom > top;
-      })
-      .map((li) => li.dataset.id!);
-    selection.value = [...new Set([...base, ...hit])];
+    selection.value = [...new Set([...base, ...hitIds({ left, top, right, bottom })])];
+  }
+
+  useEventListener(window, 'pointermove', (event: PointerEvent) => {
+    pointer = { x: event.clientX, y: event.clientY };
+    draw();
   });
+  useEventListener(scroller, 'scroll', draw, { passive: true });
 
   const stop = () => {
     from = null;
@@ -47,6 +55,31 @@ export function useLasso(list: Ref<HTMLElement | null>, enabled: () => boolean =
   useEventListener(window, 'pointercancel', stop);
   // No text selected under the square.
   useEventListener(document, 'selectstart', (event) => from && event.preventDefault());
+
+  // A virtual list renders only the rows in sight: the others are placed from the first rendered ones (`data-index`),
+  // rows and tiles all of one size, so a row scrolled away or never rendered under the square is hit as well.
+  // TODO: an item of a page not read yet has no id and is skipped, as by the ⇧-click range, when a long list needs it.
+  function hitIds(square: { left: number; top: number; right: number; bottom: number }) {
+    const rendered = [...list.value!.querySelectorAll<HTMLElement>('li[data-index]')];
+    if (!rendered.length) return [];
+    const boxes = rendered.map((li) => li.getBoundingClientRect());
+    const first = boxes[0]!;
+    const index = Number(rendered[0]!.dataset.index);
+    const columns = boxes.filter((box) => box.top === first.top).length;
+    const rowStep = boxes.find((box) => box.top > first.top)?.top ?? first.bottom;
+    const columnStep = columns > 1 ? boxes[1]!.left - first.left : 0;
+    return ids().filter((id, i): id is string => {
+      if (!id) return false;
+      const top = first.top + (Math.floor(i / columns) - Math.floor(index / columns)) * (rowStep - first.top);
+      const left = first.left + ((i % columns) - (index % columns)) * columnStep;
+      return (
+        left < square.right &&
+        left + first.width > square.left &&
+        top < square.bottom &&
+        top + first.height > square.top
+      );
+    });
+  }
 
   return square;
 }

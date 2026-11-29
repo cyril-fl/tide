@@ -66,7 +66,7 @@ function dropAt(after: boolean) {
 <template>
   <section
     :aria-label="$t('note.panel', { n: index + 1 })"
-    class="flex h-full min-h-0 min-w-0 flex-col"
+    class="flex h-full min-h-0 min-w-0 flex-1 flex-col"
     @focusin="tabs.focus(panel)"
   >
     <NoteTabs :panel="panel" />

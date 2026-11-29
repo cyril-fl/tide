@@ -18,11 +18,11 @@ import (
 
 var (
 	errNoFilter  = errors.New("give a text or a filter")
-	errListAlone = errors.New("--duplicates and --same-path take no text, filter nor --limit")
+	errListAlone = errors.New("--duplicates and --same-path take no text, filter, --limit nor --offset")
 )
 
 // Search lists the notes containing the text in their title or content and matching the filters, --limit of them
-// (0: all), through GET /api/search; ↳ opens one, ^E edits it, --json prints them for scripts.
+// (0: all) after --offset, through GET /api/search; ↳ opens one, ^E edits it, --json prints them for scripts.
 func Search(cobra *cobra.Command, args []string) error {
 	ctx := cobra.Context()
 	filter, err := FilterOf(cobra, strings.Join(args, " "))
@@ -34,7 +34,7 @@ func Search(cobra *cobra.Command, args []string) error {
 		return err
 	}
 	if duplicates || samePath {
-		if filter.Filtered() || cobra.Flags().Changed("limit") {
+		if filter.Filtered() || cobra.Flags().Changed("limit") || cobra.Flags().Changed("offset") {
 			return errListAlone
 		}
 		return printDuplicates(ctx, samePath, asJSON)
@@ -46,18 +46,22 @@ func Search(cobra *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	if limit < 0 {
-		return fmt.Errorf("--limit is 0 or more, got %d", limit)
+	offset, err := cobra.Flags().GetInt("offset")
+	if err != nil {
+		return err
+	}
+	if limit < 0 || offset < 0 {
+		return fmt.Errorf("--limit and --offset are 0 or more, got %d and %d", limit, offset)
 	}
 
 	if asJSON {
-		matches, _, err := fetch(ctx, filter, limit)
+		matches, _, err := fetch(ctx, filter, limit, offset)
 		if err == nil {
 			screen.PrintJSON(matches)
 		}
 		return err
 	}
-	load := func(navigator.Target) (navigator.Page, error) { return searchPage(ctx, filter, limit) }
+	load := func(navigator.Target) (navigator.Page, error) { return searchPage(ctx, filter, limit, offset) }
 	return navigator.Run(load, navigator.Target{}, navigator.Options{EnterOpens: true}, func(action navigator.Action, note navigator.Target) error {
 		if action == navigator.ActionEdit {
 			return cmdeditnote.Interactive(ctx, note.Key)
@@ -85,13 +89,13 @@ func FilterOf(cobra *cobra.Command, text string) (apiclient.SearchFilter, error)
 	return filter, errors.Join(errs...)
 }
 
-// fetch gives the first page of matches and their total (X-Total-Count).
-func fetch(ctx context.Context, filter apiclient.SearchFilter, limit int) ([]apiclient.SearchnotesMatch, int, error) {
+// fetch gives a page of matches and their total (X-Total-Count).
+func fetch(ctx context.Context, filter apiclient.SearchFilter, limit, offset int) ([]apiclient.SearchnotesMatch, int, error) {
 	client, err := apiclient.Read().Client()
 	if err != nil {
 		return nil, 0, err
 	}
-	params, err := apiclient.SearchParams(ctx, client, filter, limit, 0)
+	params, err := apiclient.SearchParams(ctx, client, filter, limit, offset)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -111,8 +115,8 @@ func fetch(ctx context.Context, filter apiclient.SearchFilter, limit int) ([]api
 }
 
 // searchPage is reloaded after an edit: the note may not match anymore.
-func searchPage(ctx context.Context, filter apiclient.SearchFilter, limit int) (navigator.Page, error) {
-	matches, total, err := fetch(ctx, filter, limit)
+func searchPage(ctx context.Context, filter apiclient.SearchFilter, limit, offset int) (navigator.Page, error) {
+	matches, total, err := fetch(ctx, filter, limit, offset)
 	if err != nil {
 		return navigator.Page{}, err
 	}
@@ -122,7 +126,7 @@ func searchPage(ctx context.Context, filter apiclient.SearchFilter, limit int) (
 	}
 	// The total is about right past the limit: the notes after it are not opened.
 	if total > len(matches) {
-		info = fmt.Sprintf("%d of about %d notes (--limit)", len(matches), total)
+		info = fmt.Sprintf("%d of about %d notes (--limit, --offset)", len(matches), total)
 	}
 	page := navigator.Page{Title: "Search", Path: fmt.Sprintf("%q", filter.Text), Info: info, Empty: "No note matches"}
 	for _, match := range matches {

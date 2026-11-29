@@ -24,7 +24,7 @@ var (
 // Flags is the flags of tag notes then the filters of search, declared once in its config.
 func Flags() []plumcliconfig.Cmdflags {
 	filters := slices.DeleteFunc(slices.Clone(config.Current.Commands.Search.Flags), func(flag plumcliconfig.Cmdflags) bool {
-		return slices.Contains([]string{"limit", "json", "duplicates", "same-path"}, flag.Name)
+		return slices.Contains([]string{"limit", "offset", "json", "duplicates", "same-path"}, flag.Name)
 	})
 	return slices.Concat(config.Current.Commands.TagNotes.Flags, filters)
 }

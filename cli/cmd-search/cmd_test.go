@@ -40,9 +40,14 @@ func TestSearch(t *testing.T) {
 		t.Errorf("printed %q, err = %v; want the 2 notes as JSON", printed, err)
 	}
 
-	page, err := searchPage(ctx, apiclient.SearchFilter{Text: "recette"}, 1)
-	if err != nil || len(page.Rows) != 1 || page.Info != "1 of about 2 notes (--limit)" {
+	page, err := searchPage(ctx, apiclient.SearchFilter{Text: "recette"}, 1, 0)
+	if err != nil || len(page.Rows) != 1 || page.Info != "1 of about 2 notes (--limit, --offset)" {
 		t.Errorf("page = %+v, err = %v; want 1 of 2", page, err)
+	}
+	// --offset gives the other note, as the MCP's search_notes offset.
+	next, err := searchPage(ctx, apiclient.SearchFilter{Text: "recette"}, 1, 1)
+	if err != nil || len(next.Rows) != 1 || len(page.Rows) != 1 || next.Rows[0].Target.Key == page.Rows[0].Target.Key {
+		t.Errorf("page at offset 1 = %+v, err = %v; want the second note", next, err)
 	}
 }
 

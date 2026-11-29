@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"slices"
-	"strings"
 
 	"github.com/cyril-fl/tide/cli/services/apiclient"
 	"github.com/cyril-fl/tide/core/services/hashtag"
@@ -205,10 +204,8 @@ func addTagTools(server *mcp.Server, client *apiclient.ClientWithResponses, read
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, args tagsArgs) (*mcp.CallToolResult, tags, error) {
 		if args.Tag == "" {
 			counts, err := apiclient.Decode[[]apiclient.CounttagsTagCount](client.GetApiGraph(ctx))
-			prefix := strings.ToLower(strings.TrimPrefix(args.Prefix, "#"))
-			counts = slices.DeleteFunc(counts, func(count apiclient.CounttagsTagCount) bool {
-				return count.Notes < args.MinNotes || !strings.HasPrefix(strings.ToLower(count.Value), prefix)
-			})
+			filter := apiclient.TagFilter{Prefix: args.Prefix, MinNotes: args.MinNotes}
+			counts = slices.DeleteFunc(counts, func(count apiclient.CounttagsTagCount) bool { return !filter.Keeps(count.Value, count.Notes) })
 			if args.Similar {
 				similar := hashtag.Similar(counts, func(c apiclient.CounttagsTagCount) string { return c.Value })
 				return nil, tags{Similar: &similar}, err

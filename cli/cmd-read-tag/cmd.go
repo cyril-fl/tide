@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"charm.land/huh/v2"
@@ -18,36 +19,59 @@ import (
 	"github.com/spf13/cobra"
 )
 
+// page is the --limit and --offset of a tag's notes, 0 and 0 for all of them.
+type page struct{ limit, offset int }
+
+// tagPage is the tag and a page of its notes, with how many carry it in all.
+type tagPage struct {
+	apiclient.ReadtagResult
+	Total int `json:"total"`
+}
+
 // Read shows one tag and its notes (as JSON with --json), or lists tags with --list, one value per line, or as
-// YAML/JSON with --yaml/--json.
+// YAML/JSON with --yaml/--json; --prefix and --min-notes keep some tags of --list and --similar, as the MCP's tags.
 func Read(cobra *cobra.Command, args []string) error {
 	var asList, similar, asYAML, asJSON bool
 	if err := plumcliutilsargs.GetBoolFlags(cobra, map[string]*bool{"list": &asList, "similar": &similar, "yaml": &asYAML, "json": &asJSON}); err != nil {
 		return err
 	}
+	flags := cobra.Flags()
+	var filter apiclient.TagFilter
+	var at page
+	errs := make([]error, 4)
+	filter.Prefix, errs[0] = flags.GetString("prefix")
+	filter.MinNotes, errs[1] = flags.GetInt("min-notes")
+	at.limit, errs[2] = flags.GetInt("limit")
+	at.offset, errs[3] = flags.GetInt("offset")
+	if err := errors.Join(errs...); err != nil {
+		return err
+	}
+	if filter.MinNotes < 0 || at.limit < 0 || at.offset < 0 {
+		return errors.New("--min-notes, --limit and --offset are 0 or more")
+	}
 
 	switch {
 	case similar:
-		return listSimilar(cobra, asYAML, asJSON)
+		return listSimilar(cobra, filter, asYAML, asJSON)
 	case asList:
-		return listTags(cobra, asYAML, asJSON)
+		return listTags(cobra, filter, asYAML, asJSON)
 	case len(args) == 1 && asJSON:
-		return printTag(cobra, args[0])
+		return printTag(cobra, args[0], at)
 	case len(args) == 1:
-		return showTag(cobra, args[0])
+		return showTag(cobra, args[0], at)
 	default:
 		return cobra.Help()
 	}
 }
 
 // showTag shows the tag, then the path and uuid of each note carrying it; ctrl+e renames it.
-func showTag(cobra *cobra.Command, value string) error {
+func showTag(cobra *cobra.Command, value string, at page) error {
 	client, err := apiclient.Read().Client()
 	if err != nil {
 		return err
 	}
 	for {
-		output, err := loadTag(cobra.Context(), client, value)
+		output, err := loadTag(cobra.Context(), client, value, at)
 		if err != nil {
 			return err
 		}
@@ -63,37 +87,34 @@ func showTag(cobra *cobra.Command, value string) error {
 	}
 }
 
-// printTag prints the tag and the notes carrying it as JSON, for --json.
-func printTag(cobra *cobra.Command, value string) error {
+// printTag prints the tag, the notes carrying it and their total as JSON, for --json.
+func printTag(cobra *cobra.Command, value string, at page) error {
 	client, err := apiclient.Read().Client()
 	if err != nil {
 		return err
 	}
-	result, err := fetchTag(cobra.Context(), client, value)
+	result, err := fetchTag(cobra.Context(), client, value, at)
 	if err == nil {
 		plumdebug.Json(result)
 	}
 	return err
 }
 
-func fetchTag(ctx context.Context, client *apiclient.ClientWithResponses, value string) (*apiclient.ReadtagResult, error) {
-	response, err := client.GetApiTagsValueWithResponse(ctx, value, nil)
-	if err != nil {
-		return nil, err
-	}
-	if response.JSON200 == nil {
-		return nil, apiclient.Fail(response.HTTPResponse, response.Body)
-	}
-	return response.JSON200, nil
+func fetchTag(ctx context.Context, client *apiclient.ClientWithResponses, value string, at page) (tagPage, error) {
+	result, total, err := apiclient.Paged[apiclient.ReadtagResult](client.GetApiTagsValue(ctx, value, &apiclient.GetApiTagsValueParams{Limit: &at.limit, Offset: &at.offset}))
+	return tagPage{ReadtagResult: result, Total: total}, err
 }
 
-func loadTag(ctx context.Context, client *apiclient.ClientWithResponses, value string) (string, error) {
-	result, err := fetchTag(ctx, client, value)
+func loadTag(ctx context.Context, client *apiclient.ClientWithResponses, value string, at page) (string, error) {
+	result, err := fetchTag(ctx, client, value, at)
 	if err != nil {
 		return "", err
 	}
 
 	header := style.Title().Render(result.Tag.Value) + "\n\n"
+	if result.Total > len(result.Notes) {
+		header += fmt.Sprintf("%d of %d notes\n\n", len(result.Notes), result.Total)
+	}
 	if len(result.Notes) == 0 {
 		return header + style.Empty().Render("No note carries this tag"), nil
 	}
@@ -105,24 +126,38 @@ func loadTag(ctx context.Context, client *apiclient.ClientWithResponses, value s
 	return header + style.Table(cells, -1, 0), nil
 }
 
-func listTags(cobra *cobra.Command, asYAML bool, asJSON bool) error {
+func listTags(cobra *cobra.Command, filter apiclient.TagFilter, asYAML bool, asJSON bool) error {
+	ctx := cobra.Context()
 	client, err := apiclient.Read().Client()
 	if err != nil {
 		return err
 	}
-	response, err := client.GetApiTagsWithResponse(cobra.Context())
+	tags, err := apiclient.Tags(ctx, client)
 	if err != nil {
 		return err
 	}
-	if response.JSON200 == nil {
-		return apiclient.Fail(response.HTTPResponse, response.Body)
+	if filter != (apiclient.TagFilter{}) {
+		// The counts only for --min-notes: a tag of no note is in GET /api/tags, not in the counts.
+		counts := map[string]int{}
+		if filter.MinNotes > 0 {
+			graph, err := apiclient.Decode[[]apiclient.CounttagsTagCount](client.GetApiGraph(ctx))
+			if err != nil {
+				return err
+			}
+			for _, count := range graph {
+				counts[strings.ToLower(count.Value)] = count.Notes
+			}
+		}
+		tags = slices.DeleteFunc(tags, func(tag apiclient.DomainTag) bool {
+			return !filter.Keeps(tag.Value, counts[strings.ToLower(tag.Value)])
+		})
 	}
-	printTags(*response.JSON200, asYAML, asJSON)
+	printTags(tags, asYAML, asJSON)
 	return nil
 }
 
 // listSimilar prints the groups of close tags, one per line as "value (notes)" pairs, or as YAML/JSON.
-func listSimilar(cobra *cobra.Command, asYAML bool, asJSON bool) error {
+func listSimilar(cobra *cobra.Command, filter apiclient.TagFilter, asYAML bool, asJSON bool) error {
 	client, err := apiclient.Read().Client()
 	if err != nil {
 		return err
@@ -134,7 +169,8 @@ func listSimilar(cobra *cobra.Command, asYAML bool, asJSON bool) error {
 	if response.JSON200 == nil {
 		return apiclient.Fail(response.HTTPResponse, response.Body)
 	}
-	groups := hashtag.Similar(*response.JSON200, func(c apiclient.CounttagsTagCount) string { return c.Value })
+	counts := slices.DeleteFunc(*response.JSON200, func(count apiclient.CounttagsTagCount) bool { return !filter.Keeps(count.Value, count.Notes) })
+	groups := hashtag.Similar(counts, func(c apiclient.CounttagsTagCount) string { return c.Value })
 	switch {
 	case asJSON:
 		plumdebug.Json(groups)

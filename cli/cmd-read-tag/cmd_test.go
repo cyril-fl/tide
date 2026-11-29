@@ -2,6 +2,7 @@ package cmdreadtag
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -55,7 +56,7 @@ func TestListTags(t *testing.T) {
 			want, _ := apitest.Stdout(t, func() error { printKernel(listed, format.yaml, format.json); return nil })
 			command := &cobra.Command{}
 			command.SetContext(ctx)
-			got, err := apitest.Stdout(t, func() error { return listTags(command, format.yaml, format.json) })
+			got, err := apitest.Stdout(t, func() error { return listTags(command, apiclient.TagFilter{}, format.yaml, format.json) })
 			if err != nil || got != want {
 				t.Errorf("%v %+v: printed %q, err = %v; want %q", tags, format, got, err, want)
 			}
@@ -75,17 +76,17 @@ func TestLoadTag(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	output, err := loadTag(ctx, client, "go")
+	output, err := loadTag(ctx, client, "go", page{})
 	if err != nil || !strings.Contains(output, "/Ideas") || !strings.Contains(output, note.GetResult().ID) {
 		t.Errorf("output %q, err = %v; want the note's path and uuid", output, err)
 	}
-	if _, err := loadTag(ctx, client, "nothing"); err == nil || !strings.HasPrefix(err.Error(), readtag.ErrNotFound.Error()) {
+	if _, err := loadTag(ctx, client, "nothing", page{}); err == nil || !strings.HasPrefix(err.Error(), readtag.ErrNotFound.Error()) {
 		t.Errorf("unknown tag: err = %v, want %v", err, readtag.ErrNotFound)
 	}
 
 	command := &cobra.Command{}
 	command.SetContext(ctx)
-	printed, err := apitest.Stdout(t, func() error { return printTag(command, "go") })
+	printed, err := apitest.Stdout(t, func() error { return printTag(command, "go", page{}) })
 	if err != nil || !strings.Contains(printed, `"value": "go"`) || !strings.Contains(printed, `"id": "`+note.GetResult().ID+`"`) {
 		t.Errorf("--json: printed %s, err = %v; want the tag and its note", printed, err)
 	}
@@ -101,12 +102,57 @@ func TestListSimilar(t *testing.T) {
 	}
 	command := &cobra.Command{}
 	command.SetContext(ctx)
-	got, err := apitest.Stdout(t, func() error { return listSimilar(command, false, false) })
+	got, err := apitest.Stdout(t, func() error { return listSimilar(command, apiclient.TagFilter{}, false, false) })
 	if err != nil || got != "Emploi (1), Emploie (1)\n" {
 		t.Errorf("printed %q, err = %v", got, err)
 	}
-	got, err = apitest.Stdout(t, func() error { return listSimilar(command, false, true) })
+	got, err = apitest.Stdout(t, func() error { return listSimilar(command, apiclient.TagFilter{}, false, true) })
 	if err != nil || !strings.Contains(got, `"value": "Emploie"`) {
 		t.Errorf("JSON %q, err = %v", got, err)
+	}
+}
+
+// --prefix and --min-notes keep some tags of --list and --similar, --limit and --offset page a tag's notes with
+// their total, as the MCP's tags does.
+func TestTagFilterAndPage(t *testing.T) {
+	ctx, tx := apitest.Serve(t)
+	for _, input := range []createnote.Input{{Content: "# A", Tags: []string{"cuisine", "go"}}, {Content: "# B", Tags: []string{"cuisine", "Cuisson", "Cuissons"}}} {
+		note := createnote.Process(ctx, tx, input)
+		note.Run()
+		if note.HasErr() {
+			t.Fatal(note.GetErr())
+		}
+	}
+	command := &cobra.Command{}
+	command.SetContext(ctx)
+	for filter, want := range map[apiclient.TagFilter]string{
+		{Prefix: "#CUI"}:               "cuisine\nCuisson\nCuissons\n",
+		{MinNotes: 2}:                  "cuisine\n",
+		{Prefix: "cuiss", MinNotes: 1}: "Cuisson\nCuissons\n",
+	} {
+		got, err := apitest.Stdout(t, func() error { return listTags(command, filter, false, false) })
+		lines := strings.Split(strings.TrimSpace(got), "\n")
+		slices.Sort(lines)
+		wanted := strings.Split(strings.TrimSpace(want), "\n")
+		slices.Sort(wanted)
+		if err != nil || !slices.Equal(lines, wanted) {
+			t.Errorf("--list %+v = %q, err = %v; want %q", filter, got, err, want)
+		}
+	}
+	if got, err := apitest.Stdout(t, func() error { return listSimilar(command, apiclient.TagFilter{Prefix: "go"}, false, false) }); err != nil || got != "" {
+		t.Errorf("--similar --prefix go = %q, err = %v; want no group", got, err)
+	}
+
+	client, err := apiclient.Read().Client()
+	if err != nil {
+		t.Fatal(err)
+	}
+	output, err := loadTag(ctx, client, "cuisine", page{limit: 1, offset: 1})
+	if err != nil || !strings.Contains(output, "1 of 2 notes") || !strings.Contains(output, "/B") || strings.Contains(output, "/A") {
+		t.Errorf("--limit 1 --offset 1 = %q, err = %v; want B alone, 1 of 2", output, err)
+	}
+	printed, err := apitest.Stdout(t, func() error { return printTag(command, "cuisine", page{limit: 1}) })
+	if err != nil || !strings.Contains(printed, `"total": 2`) || !strings.Contains(printed, `"path": "/A"`) || strings.Contains(printed, `"path": "/B"`) {
+		t.Errorf("--json --limit 1 = %s, err = %v; want A and total 2", printed, err)
 	}
 }

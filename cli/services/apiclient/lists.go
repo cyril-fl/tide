@@ -2,6 +2,7 @@ package apiclient
 
 import (
 	"context"
+	"strings"
 )
 
 // Folders is every folder with its path, through GET /api/folders, in the type huhform.PickFolder takes.
@@ -14,6 +15,17 @@ func Folders(ctx context.Context, client *ClientWithResponses) ([]ListfoldersFol
 		return nil, Fail(response.HTTPResponse, response.Body)
 	}
 	return *response.JSON200, nil
+}
+
+// TagFilter is the prefix and min_notes of the MCP's tags, the --prefix and --min-notes of show tag.
+type TagFilter struct {
+	Prefix   string // any case, the # left out
+	MinNotes int
+}
+
+// Keeps says whether a tag carried by notes notes passes the filter.
+func (filter TagFilter) Keeps(value string, notes int) bool {
+	return notes >= filter.MinNotes && strings.HasPrefix(strings.ToLower(value), strings.ToLower(strings.TrimPrefix(filter.Prefix, "#")))
 }
 
 // Tags is every tag, through GET /api/tags.

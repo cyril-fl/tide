@@ -1,0 +1,52 @@
+<script setup lang="ts">
+import type { Item, User } from '~/types/items';
+
+const { icons } = useIcons();
+
+// text: what the card shows of a note (a search's snippet); the start of the note when none, or only the title line.
+const props = defineProps<{
+  item: Item;
+  selected?: boolean;
+  text?: string;
+}>();
+
+const { itemMenu } = useItems();
+const { has } = usePro();
+const me = useNuxtData<User>('me').data;
+// An Ultra feature the account may turn off: without it, every card shows its icon, a search's included.
+const previews = computed(() => has('notePreviews') && !!me.value?.note_previews);
+
+const link = useTemplateRef('link');
+const { isFolder, to, isOver, date } = useItemLink(link, () => props.item);
+const given = computed(() => (previews.value ? withoutTitle(props.text ?? '') : ''));
+const preview = useNotePreview(() =>
+  previews.value && !isFolder.value && !given.value
+    ? { id: props.item.id, version: props.item.updated_at ?? props.item.created_at }
+    : undefined,
+);
+const shown = computed(() => given.value || preview.value);
+</script>
+
+<template>
+  <UContextMenu :items="itemMenu(item)">
+    <NuxtLink ref="link" :to="to" class="group flex min-w-0 flex-col gap-2">
+      <div
+        class="tile relative"
+        :class="{ 'items-start justify-start': shown, 'tile-over': isOver, 'tile-selected': selected && !isOver }"
+      >
+        <p v-if="shown" class="line-clamp-6 text-muted" :class="{ 'pr-5': item.readonly }">{{ shown }}</p>
+        <UIcon v-else :name="isFolder ? icons.folder : icons.note" class="size-10 text-dimmed" />
+        <UIcon
+          v-if="item.readonly"
+          :name="icons.lock"
+          :aria-label="$t('note.readonly')"
+          class="absolute top-2 right-2 size-4 text-muted"
+        />
+      </div>
+      <div class="min-w-0 text-center text-xs">
+        <p class="truncate">{{ displayTitle(item.title, $t('untitled')) }}</p>
+        <p v-if="item.created_at" class="text-muted">{{ date }}</p>
+      </div>
+    </NuxtLink>
+  </UContextMenu>
+</template>

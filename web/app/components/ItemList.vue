@@ -109,12 +109,16 @@ watchEffect(() => props.load?.(visible.value.start, visible.value.start + visibl
       :data-id="item?.id"
       @click.capture="select($event, visible.start + index)"
     >
-      <ItemRow
-        v-if="item"
+      <ItemCard
+        v-if="item && grid"
         :item="{ ...item, kind: kindOf(item), created_at: item.created_at ?? '' } as Item"
-        :grid="grid"
-        :columns="columns"
         :text="item.snippet"
+        :selected="selectedIds.has(item.id)"
+      />
+      <ItemRow
+        v-else-if="item"
+        :item="{ ...item, kind: kindOf(item), created_at: item.created_at ?? '' } as Item"
+        :columns="columns"
         :detail="item.snippet || item.path"
         :selected="selectedIds.has(item.id)"
       />

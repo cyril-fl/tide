@@ -10,14 +10,14 @@
 }
 
 /* The themes of app/utils/themes.ts, an accent and its greys each, taken from the key colors of the open source schemes
-   of the same name (notes: its own, the olive green #b5b35c of color-name.com, lightened, as the dark accent (400), the Greek blue #1269c7 as the light one (600), on greys tinted with the Greek blue in light and neutral ones from #171717 in dark; dracula: the darker backgrounds of OM Theme Default Dracula Italic, mirrored in light as cool lavender whites; tokyo: Tokyo Night with its red as the accent; vue: Vue Theme, its light side drawn from the same teal), the shades used for text and buttons darkened or lightened to reach WCAG AA (4.5:1) in both modes.
+   of the same name (notes: its own, the citrusy olive #d2e3b5 of color-name.com as the dark accent (400), the Greek blue #1269c7 as the light one (600), on greys tinted with the Greek blue in light and neutral ones from #171717 in dark; dracula: the darker backgrounds of OM Theme Default Dracula Italic, mirrored in light as cool lavender whites; tokyo: Tokyo Night with its red as the accent; vue: Vue Theme, its light side drawn from the same teal), the shades used for text and buttons darkened or lightened to reach WCAG AA (4.5:1) in both modes.
    Static: Tailwind keeps them though no class uses them. The greys serve both modes: light reads its text from 700 on white, dark its background from 900 and its text from 200. */
 @theme static {
-  --color-notes-50: #f7f7ec;
-  --color-notes-100: #eeedd4;
-  --color-notes-200: #dedcab;
-  --color-notes-300: #cbc983;
-  --color-notes-400: #c5c36b;
+  --color-notes-50: #f8fbf3;
+  --color-notes-100: #f0f5e6;
+  --color-notes-200: #e5eed6;
+  --color-notes-300: #dbe8c6;
+  --color-notes-400: #d2e3b5;
   --color-notes-500: #1a78dc;
   --color-notes-600: #1269c7;
   --color-notes-700: #0f58a8;

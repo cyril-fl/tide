@@ -16,11 +16,12 @@ useHead({ title: () => folder.value && displayTitle(folder.value.item.title, t('
 
 <template>
   <FolderView v-if="folder" :folder-id="id" :title="folder.item.title" :subtitle="folder.path" />
-  <UEmpty
-    v-else-if="error"
-    :icon="icons.folderNotFound"
-    :title="$t('folder.notFound')"
-    :description="$t('folder.notFoundDescription')"
-    :actions="[{ label: $t('common.backToNotes'), icon: icons.home, color: 'neutral', variant: 'subtle', to: '/' }]"
-  />
+  <AppPage v-else-if="error" :title="$t('folder.notFound')">
+    <UEmpty
+      :icon="icons.folderNotFound"
+      :title="$t('folder.notFound')"
+      :description="$t('folder.notFoundDescription')"
+      :actions="[{ label: $t('common.backToNotes'), icon: icons.home, color: 'neutral', variant: 'subtle', to: '/' }]"
+    />
+  </AppPage>
 </template>

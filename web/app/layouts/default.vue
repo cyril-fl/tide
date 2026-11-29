@@ -109,10 +109,7 @@ defineShortcuts({
       }"
     >
       <template #body>
-        <!-- Only on a small screen, where the sidebar is a drawer. -->
-        <div v-if="!focused" class="flex px-2 pt-2 lg:hidden">
-          <UDashboardSidebarToggle color="neutral" variant="ghost" />
-        </div>
+        <!-- The sidebar's toggle, on a small screen where it is a drawer, sits in each page's bar: AppPage's, the note's toolbar. -->
         <main class="flex min-h-0 flex-1 flex-col">
           <slot />
         </main>

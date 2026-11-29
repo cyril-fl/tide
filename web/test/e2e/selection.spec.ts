@@ -86,6 +86,42 @@ test('⌘Z takes back a move and a deletion, ⌘Y does them again', async ({ pag
   await expect(alpha).toBeVisible();
 });
 
+// A tag's list selects and moves like a folder's; ⌘Z sends each note back to its own folder.
+test('notes of a tag from two folders are moved, ⌘Z puts each one back', async ({ page }) => {
+  const tag = box.prefix.replace('-', '');
+  const folder = async (title: string) =>
+    (await (await box.api.post('/api/folders', { data: { title, parent_id: box.folder.id } })).json()) as {
+      id: string;
+    };
+  const other = await folder('Autre');
+  const into = await folder('Rangement');
+  const alpha = await box.note(`# Alpha\n\n#${tag}`);
+  const bravo = (await (
+    await box.api.post('/api/notes', { data: { content: `# Bravo\n\n#${tag}`, parent_id: other.id } })
+  ).json()) as { id: string };
+  const parent = async (id: string) =>
+    ((await (await box.api.get(`/api/notes/${id}`)).json()) as { item: { parent_id?: string } }).item.parent_id;
+  try {
+    await page.goto(`/tags/${tag}`);
+    const main = page.getByRole('main');
+    await main.getByRole('link', { name: /Alpha/ }).click({ modifiers: ['ControlOrMeta'] });
+    await main.getByRole('link', { name: /Bravo/ }).click({ modifiers: ['ControlOrMeta'] });
+    await expect(main.locator('footer').getByText('2 sélectionnés')).toBeVisible();
+    await expect(page).toHaveURL(`/tags/${tag}`);
+
+    await main.getByRole('button', { name: 'Déplacer vers' }).click();
+    await page.getByRole('option', { name: `/${box.prefix}/Rangement` }).click();
+    await expect.poll(() => parent(bravo.id)).toBe(into.id);
+    expect(await parent(alpha.id)).toBe(into.id);
+
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect.poll(() => parent(bravo.id)).toBe(other.id);
+    expect(await parent(alpha.id)).toBe(box.folder.id);
+  } finally {
+    await box.api.delete(`/api/tags/${tag}`);
+  }
+});
+
 test('dragging a square over the empty space selects the rows it touches', async ({ page }) => {
   await box.notes(['# Alpha', '# Bravo', '# Charlie']);
   await page.goto(`/folders/${box.folder.id}`);

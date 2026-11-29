@@ -124,12 +124,20 @@ export function useItems() {
     );
   }
 
-  /** One id or several, all from the folder from; a null parent is the root. */
-  function moveItem(ids: string | string[], parentId: string | null, from: string | null) {
+  /** One id or several, all from the folder from, or each from its own (a tag's notes); a null parent is the root. */
+  function moveItem(
+    ids: string | string[],
+    parentId: string | null,
+    from: string | null | Record<string, string | null>,
+  ) {
     const list = [ids].flat();
-    return inTurn(async () =>
-      record(await move(list, parentId), { undo: () => move(list, from), redo: () => move(list, parentId) }),
-    );
+    const back = async () => {
+      if (typeof from === 'string' || from === null) return move(list, from);
+      const groups = Map.groupBy(list, (id) => from[id] ?? null);
+      for (const [parent, group] of groups) if (!(await move(group, parent))) return undefined;
+      return true;
+    };
+    return inTurn(async () => record(await move(list, parentId), { undo: back, redo: () => move(list, parentId) }));
   }
 
   function restore(ids: string[]) {

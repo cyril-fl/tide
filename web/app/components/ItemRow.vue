@@ -6,7 +6,15 @@ const { locale } = useI18n();
 
 // text: what a tile shows of a note (a search's snippet); the start of the note when none, or only the title line.
 // columns: a row shows its creation and its last change apart, under the headers of FolderView.
-const props = defineProps<{ item: Item; grid?: boolean; selected?: boolean; text?: string; columns?: boolean }>();
+// detail: muted after a row's title, where its note is (a tag's, a search's) or what matched.
+const props = defineProps<{
+  item: Item;
+  grid?: boolean;
+  selected?: boolean;
+  text?: string;
+  columns?: boolean;
+  detail?: string;
+}>();
 
 const { itemMenu } = useItems();
 const { has } = usePro();
@@ -77,6 +85,9 @@ const date = computed(() => format(props.item.updated_at ?? props.item.created_a
         class="size-3.5 shrink-0"
         :class="isOver ? 'text-inverted' : 'text-muted'"
       />
+      <span v-if="detail && !columns" class="min-w-0 truncate text-xs" :class="isOver ? 'text-inverted' : 'text-muted'">
+        {{ detail }}
+      </span>
       <template v-if="columns">
         <span class="date-column ml-auto @max-lg:hidden" :class="isOver ? 'text-inverted' : 'text-muted'">
           {{ format(item.created_at) }}

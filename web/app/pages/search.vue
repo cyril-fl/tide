@@ -23,20 +23,23 @@ const {
 </script>
 
 <template>
-  <ListPreview>
-    <div class="flex flex-1 flex-col p-8">
-      <UPageHeader :title="$t('search.title')" :headline="q">
-        <template #links>
-          <ViewToggle />
-        </template>
-      </UPageHeader>
-      <NoteList v-if="matches.length" :notes="matches" :grid="view === 'grid'" dated :load="load" />
-      <UEmpty
-        v-else-if="status !== 'pending'"
-        :icon="icons.searchEmpty"
-        :title="q.trim() ? $t('search.noResult') : $t('search.empty')"
-        :description="q.trim() ? $t('search.noResultDescription', { q }) : $t('search.emptyDescription')"
-      />
-    </div>
-  </ListPreview>
+  <AppPage :title="$t('search.title')" :headline="q">
+    <template #actions>
+      <ViewToggle />
+    </template>
+    <ListPreview>
+      <div class="flex flex-1 flex-col p-4 sm:p-8">
+        <ItemList v-if="matches.length" :items="matches" :grid="view === 'grid'" :load="load" selectable />
+        <UEmpty
+          v-else-if="status !== 'pending'"
+          :icon="icons.searchEmpty"
+          :title="q.trim() ? $t('search.noResult') : $t('search.empty')"
+          :description="q.trim() ? $t('search.noResultDescription', { q }) : $t('search.emptyDescription')"
+        />
+      </div>
+    </ListPreview>
+    <template #footer>
+      <SelectionBar :items="matches" />
+    </template>
+  </AppPage>
 </template>

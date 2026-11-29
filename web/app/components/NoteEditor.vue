@@ -19,6 +19,8 @@ const props = defineProps<{
   note?: ItemDetail;
   panelId?: string;
   current?: boolean;
+  /** The first panel holds the sidebar's toggle, in its toolbar row, on a small screen. */
+  toggle?: boolean;
 }>();
 const emit = defineEmits<{ created: [id: string] }>();
 
@@ -595,13 +597,15 @@ const status = computed(() => {
 </script>
 
 <template>
-  <UEmpty
-    v-if="notFound"
-    :icon="icons.noteNotFound"
-    :title="$t('note.notFound')"
-    :description="$t('note.notFoundDescription')"
-    :actions="[{ label: $t('common.backToNotes'), icon: icons.home, color: 'neutral', variant: 'subtle', to: '/' }]"
-  />
+  <div v-if="notFound" class="flex flex-1 flex-col">
+    <UDashboardSidebarToggle v-if="toggle" color="neutral" variant="ghost" size="sm" class="mx-7 mt-4 self-start" />
+    <UEmpty
+      :icon="icons.noteNotFound"
+      :title="$t('note.notFound')"
+      :description="$t('note.notFoundDescription')"
+      :actions="[{ label: $t('common.backToNotes'), icon: icons.home, color: 'neutral', variant: 'subtle', to: '/' }]"
+    />
+  </div>
 
   <!-- Only the text scrolls: a sticky toolbar inside the scroll moves with Safari's elastic bounce. -->
   <article
@@ -631,7 +635,12 @@ const status = computed(() => {
       :autofocus="!noteId"
       @update:model-value="onContent"
       @touch="touched = true"
-    />
+    >
+      <!-- TODO: the source mode has no toolbar, so no toggle on a phone: the sidebar opens again from the editor; add a row if missed. -->
+      <template v-if="toggle" #leading>
+        <UDashboardSidebarToggle color="neutral" variant="ghost" size="sm" />
+      </template>
+    </NoteWriter>
 
     <footer class="shrink-0 border-t border-default px-8">
       <RelatedNotes v-if="id && !panel" :key="id" :note-id="id" />

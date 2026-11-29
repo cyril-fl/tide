@@ -321,13 +321,18 @@ async function deleteData() {
 </script>
 
 <template>
-  <div class="p-8">
-    <UPageHeader
-      :title="current ? $t(`settings.sections.${current}`) : $t('common.settings')"
-      :headline="current ? $t('common.settings') : undefined"
-    />
-
-    <div class="space-y-10">
+  <AppPage
+    :title="current ? $t(`settings.sections.${current}`) : $t('common.settings')"
+    :crumbs="
+      current
+        ? [
+            { label: $t('common.notes'), to: '/' },
+            { label: $t('common.settings'), to: '/settings' },
+          ]
+        : undefined
+    "
+  >
+    <div class="space-y-10 p-4 sm:p-8">
       <section v-if="show('general')">
         <SettingsHeading id="general" />
         <ul class="divide-y divide-default rounded-lg border border-default">
@@ -869,5 +874,5 @@ async function deleteData() {
         </div>
       </section>
     </div>
-  </div>
+  </AppPage>
 </template>

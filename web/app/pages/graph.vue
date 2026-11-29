@@ -28,48 +28,41 @@ const selectedNotePath = computed(() => {
 </script>
 
 <template>
-  <div class="flex h-full flex-col p-8">
-    <UPageHeader
-      :title="$t('common.graph')"
-      :headline="center ? displayTitle(center.title, $t('untitled')) : undefined"
-    >
-      <template #links>
-        <UButton
-          v-if="noteId"
-          :label="$t('graph.showAll')"
-          :icon="icons.graph"
-          to="/graph"
-          color="neutral"
-          variant="ghost"
-          size="sm"
-        />
-      </template>
-    </UPageHeader>
-    <template v-if="graph">
-      <GraphView v-if="graph.notes.length" class="min-h-0 flex-1" :graph="graph" :selected="noteId" />
-      <UEmpty
-        v-else
+  <AppPage
+    :title="$t('common.graph')"
+    :headline="center ? displayTitle(center.title, $t('untitled')) : undefined"
+    :path="noteId ? selectedNotePath : undefined"
+  >
+    <template #actions>
+      <UButton
+        v-if="noteId"
+        :label="$t('graph.showAll')"
         :icon="icons.graph"
-        :title="$t('graph.empty')"
-        :description="$t('graph.emptyDescription')"
-        :actions="[{ label: $t('common.newNote'), icon: icons.noteAdd, to: newNotePath() }]"
+        to="/graph"
+        color="neutral"
+        variant="ghost"
+        size="sm"
       />
     </template>
-    <!-- The first layout of a big account takes the server a few seconds. -->
-    <div v-else class="flex flex-1 items-center justify-center" role="status">
-      <UIcon
-        :name="appConfig.ui.icons.loading"
-        class="size-5 animate-spin text-muted"
-        :aria-label="$t('graph.loading')"
-      />
-    </div>
-    <footer
-      v-if="route.query.note"
-      class="sticky bottom-0 z-10 -mx-8 -mb-8 mt-auto border-t border-default bg-default px-8"
-    >
-      <div class="flex h-9 items-center text-xs text-muted">
-        <PathNav :path="selectedNotePath" />
+    <div class="flex flex-1 flex-col p-4 sm:p-8">
+      <template v-if="graph">
+        <GraphView v-if="graph.notes.length" class="min-h-0 flex-1" :graph="graph" :selected="noteId" />
+        <UEmpty
+          v-else
+          :icon="icons.graph"
+          :title="$t('graph.empty')"
+          :description="$t('graph.emptyDescription')"
+          :actions="[{ label: $t('common.newNote'), icon: icons.noteAdd, to: newNotePath() }]"
+        />
+      </template>
+      <!-- The first layout of a big account takes the server a few seconds. -->
+      <div v-else class="flex flex-1 items-center justify-center" role="status">
+        <UIcon
+          :name="appConfig.ui.icons.loading"
+          class="size-5 animate-spin text-muted"
+          :aria-label="$t('graph.loading')"
+        />
       </div>
-    </footer>
-  </div>
+    </div>
+  </AppPage>
 </template>

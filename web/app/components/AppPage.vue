@@ -1,0 +1,34 @@
+<script setup lang="ts">
+// Every page but the note's: a bar on top that stays (the sidebar's toggle on a small screen, the title, the actions),
+// the body that scrolls under it, and the note's footer at the bottom (the path, then the page's own actions).
+defineProps<{
+  title: string;
+  /** Muted after the title: a count, the text searched. */
+  headline?: string;
+  /** The folder path of PathNav, or crumbs of its own; neither: the page's place among the notes. */
+  path?: string;
+  crumbs?: { label: string; to?: string }[];
+}>();
+</script>
+
+<template>
+  <div class="flex min-h-0 flex-1 flex-col">
+    <UDashboardNavbar :title="title" :ui="{ root: 'px-4 sm:px-8', right: 'gap-0.5' }">
+      <template v-if="headline" #trailing>
+        <span class="shrink-0 text-sm font-normal text-muted">{{ headline }}</span>
+      </template>
+      <template #right>
+        <slot name="actions" />
+      </template>
+    </UDashboardNavbar>
+    <div data-slot="body" class="flex min-h-0 flex-1 flex-col overflow-y-auto">
+      <slot />
+    </div>
+    <footer class="shrink-0 border-t border-default px-4 sm:px-8">
+      <div class="flex h-9 items-center gap-2 text-xs text-muted">
+        <PathNav :path="path" :crumbs="crumbs" />
+        <slot name="footer" />
+      </div>
+    </footer>
+  </div>
+</template>

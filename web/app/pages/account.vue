@@ -12,8 +12,6 @@ const { confirm } = useDialogs();
 const baseURL = useRuntimeConfig().public.apiBase;
 
 const { data: me } = useMe();
-// The advanced mode's settings nav leads back on its own: the plain settings page needs the footer's.
-const { has } = usePro();
 
 const avatarSrc = computed(() => me.value?.avatar && imageSrc(`/api/files/${me.value.avatar}`, baseURL));
 const uploading = ref(false);
@@ -160,196 +158,192 @@ function day(at: string) {
 </script>
 
 <template>
-  <div class="flex min-h-full flex-col p-8">
-    <UPageHeader :title="$t('account.title')" />
-
-    <section class="mb-8">
-      <h2 class="mb-1 text-sm font-semibold">{{ $t('account.profile') }}</h2>
-      <ul>
-        <li class="flex flex-wrap items-center gap-4 border-b border-muted py-3">
-          <UAvatar :src="avatarSrc || undefined" :alt="me?.name" size="3xl" />
-          <div class="flex-1 basis-48">
-            <p class="text-sm">{{ $t('account.avatar') }}</p>
-            <p class="text-xs text-muted">{{ $t('account.avatarDescription') }}</p>
-          </div>
-          <UButton
-            v-if="me?.avatar"
-            :label="$t('account.removeAvatar')"
-            :icon="icons.delete"
-            :ui="{ label: 'max-sm:sr-only' }"
-            color="neutral"
-            variant="ghost"
-            @click="removeAvatar"
-          />
-          <UFileUpload
-            v-slot="{ open }"
-            v-model="avatarFile"
-            accept="image/png,image/jpeg,image/gif,image/webp"
-            :dropzone="false"
-            @update:model-value="changeAvatar"
-          >
-            <UButton
-              :label="$t('account.chooseAvatar')"
-              :ui="{ label: 'max-sm:sr-only' }"
-              :icon="icons.avatar"
-              color="neutral"
-              variant="outline"
-              :loading="uploading"
-              @click="open()"
-            />
-          </UFileUpload>
-        </li>
-        <li class="py-3">
-          <form class="flex flex-wrap items-center gap-4" @submit.prevent="rename">
+  <AppPage
+    :title="$t('account.title')"
+    :crumbs="[
+      { label: $t('common.notes'), to: '/' },
+      { label: $t('common.settings'), to: '/settings' },
+    ]"
+  >
+    <div class="p-4 sm:p-8">
+      <section class="mb-8">
+        <h2 class="mb-1 text-sm font-semibold">{{ $t('account.profile') }}</h2>
+        <ul>
+          <li class="flex flex-wrap items-center gap-4 border-b border-muted py-3">
+            <UAvatar :src="avatarSrc || undefined" :alt="me?.name" size="3xl" />
             <div class="flex-1 basis-48">
-              <p class="text-sm">{{ $t('account.name') }}</p>
-              <p class="text-xs text-muted">{{ $t('account.nameDescription') }}</p>
+              <p class="text-sm">{{ $t('account.avatar') }}</p>
+              <p class="text-xs text-muted">{{ $t('account.avatarDescription') }}</p>
             </div>
-            <UInput v-model="name" autocomplete="username" :aria-label="$t('account.name')" class="w-56" />
             <UButton
-              type="submit"
-              :label="$t('account.save')"
-              :icon="icons.save"
+              v-if="me?.avatar"
+              :label="$t('account.removeAvatar')"
+              :icon="icons.delete"
               :ui="{ label: 'max-sm:sr-only' }"
               color="neutral"
-              variant="outline"
-              :disabled="!name.trim() || name.trim() === me?.name"
+              variant="ghost"
+              @click="removeAvatar"
             />
-          </form>
-        </li>
-      </ul>
-    </section>
-
-    <section class="mb-8">
-      <h2 class="mb-1 text-sm font-semibold">{{ $t('account.password') }}</h2>
-      <p class="mb-3 text-xs text-muted">{{ $t('account.passwordDescription') }}</p>
-      <form class="flex flex-wrap items-end gap-4" @submit.prevent="changePassword">
-        <UFormField :label="$t('account.currentPassword')">
-          <UInput v-model="current" type="password" autocomplete="current-password" class="w-56" />
-        </UFormField>
-        <UFormField :label="$t('account.newPassword')">
-          <UInput v-model="next" type="password" autocomplete="new-password" class="w-56" />
-        </UFormField>
-        <UButton
-          type="submit"
-          :label="$t('account.changePassword')"
-          color="neutral"
-          variant="outline"
-          :disabled="!current || !next"
-        />
-      </form>
-    </section>
-
-    <section class="mb-8">
-      <h2 class="mb-1 text-sm font-semibold">{{ $t('account.tokens') }}</h2>
-      <p class="mb-3 text-xs text-muted">{{ $t('account.tokensDescription') }} {{ $t('account.tokensOAuth') }}</p>
-      <form class="flex flex-wrap items-end gap-4" @submit.prevent="createToken">
-        <UFormField :label="$t('account.tokenName')">
-          <UInput v-model="tokenName" :placeholder="$t('account.tokenNamePlaceholder')" class="w-56" />
-        </UFormField>
-        <UFormField :label="$t('account.tokenExpiresIn')">
-          <USelectMenu v-model="lifetime" :items="lifetimes" value-key="value" :search-input="false" class="w-40" />
-        </UFormField>
-        <UCheckbox v-model="tokenReadOnly" :label="$t('account.tokenReadOnly')" class="mb-2" />
-        <UButton
-          type="submit"
-          :label="$t('account.createToken')"
-          :icon="icons.apiToken"
-          color="neutral"
-          variant="outline"
-          :disabled="!tokenName.trim()"
-        />
-      </form>
-
-      <div v-if="created" class="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-default px-4 py-2">
-        <span class="text-xs text-muted">{{ $t('account.newToken', { name: created.api_token.name }) }}</span>
-        <UInput
-          :model-value="created.token"
-          readonly
-          size="sm"
-          class="min-w-0 flex-1 basis-64 font-mono"
-          :aria-label="$t('account.newToken', { name: created.api_token.name })"
-        >
-          <template #trailing>
-            <UButton
-              :icon="icons.copy"
-              :aria-label="$t('account.copyToken')"
-              color="neutral"
-              variant="link"
-              size="sm"
-              @click="copyToken(created.token)"
-            />
-          </template>
-        </UInput>
-      </div>
-
-      <ul v-if="tokens?.length" class="mt-3 divide-y divide-default rounded-lg border border-default">
-        <li v-for="token in tokens" :key="token.id" class="flex flex-wrap items-center gap-3 px-4 py-2">
-          <UIcon :name="icons.apiToken" class="size-4 shrink-0 text-muted" />
-          <div class="min-w-0 flex-1 basis-48">
-            <p class="flex min-w-0 items-center gap-2 text-sm">
-              <span class="truncate">{{ token.name }}</span>
-              <UBadge v-if="token.oauth" label="OAuth" size="sm" color="neutral" variant="subtle" />
-              <UBadge
-                v-if="token.read_only"
-                :label="$t('account.tokenReadOnly')"
-                size="sm"
+            <UFileUpload
+              v-slot="{ open }"
+              v-model="avatarFile"
+              accept="image/png,image/jpeg,image/gif,image/webp"
+              :dropzone="false"
+              @update:model-value="changeAvatar"
+            >
+              <UButton
+                :label="$t('account.chooseAvatar')"
+                :ui="{ label: 'max-sm:sr-only' }"
+                :icon="icons.avatar"
                 color="neutral"
-                variant="subtle"
+                variant="outline"
+                :loading="uploading"
+                @click="open()"
               />
-            </p>
-            <p class="text-xs text-muted">
-              {{
-                $t('account.tokenDates', {
-                  created: day(token.created_at),
-                  used: token.last_used_at
-                    ? $t('account.tokenUsed', { date: day(token.last_used_at) })
-                    : $t('account.tokenNeverUsed'),
-                  expires: token.expires_at
-                    ? $t('account.tokenExpires', { date: day(token.expires_at) })
-                    : $t('account.tokenNoExpiry'),
-                })
-              }}
-            </p>
-          </div>
+            </UFileUpload>
+          </li>
+          <li class="py-3">
+            <form class="flex flex-wrap items-center gap-4" @submit.prevent="rename">
+              <div class="flex-1 basis-48">
+                <p class="text-sm">{{ $t('account.name') }}</p>
+                <p class="text-xs text-muted">{{ $t('account.nameDescription') }}</p>
+              </div>
+              <UInput v-model="name" autocomplete="username" :aria-label="$t('account.name')" class="w-56" />
+              <UButton
+                type="submit"
+                :label="$t('account.save')"
+                :icon="icons.save"
+                :ui="{ label: 'max-sm:sr-only' }"
+                color="neutral"
+                variant="outline"
+                :disabled="!name.trim() || name.trim() === me?.name"
+              />
+            </form>
+          </li>
+        </ul>
+      </section>
+
+      <section class="mb-8">
+        <h2 class="mb-1 text-sm font-semibold">{{ $t('account.password') }}</h2>
+        <p class="mb-3 text-xs text-muted">{{ $t('account.passwordDescription') }}</p>
+        <form class="flex flex-wrap items-end gap-4" @submit.prevent="changePassword">
+          <UFormField :label="$t('account.currentPassword')">
+            <UInput v-model="current" type="password" autocomplete="current-password" class="w-56" />
+          </UFormField>
+          <UFormField :label="$t('account.newPassword')">
+            <UInput v-model="next" type="password" autocomplete="new-password" class="w-56" />
+          </UFormField>
           <UButton
-            :label="$t('account.revoke')"
-            :ui="{ label: 'max-sm:sr-only' }"
-            :icon="icons.delete"
+            type="submit"
+            :label="$t('account.changePassword')"
             color="neutral"
-            variant="ghost"
-            @click="revokeToken(token)"
+            variant="outline"
+            :disabled="!current || !next"
           />
-        </li>
-      </ul>
-      <p v-else-if="tokens" class="mt-3 text-xs text-muted">{{ $t('account.tokensEmpty') }}</p>
-    </section>
+        </form>
+      </section>
 
-    <section>
-      <h2 class="mb-1 text-sm font-semibold">{{ $t('account.session') }}</h2>
-      <div class="flex flex-wrap items-center gap-4 py-3">
-        <p class="min-w-0 flex-1 truncate text-sm">
-          {{ $t('settings.loggedInAs') }} <span class="font-medium">{{ me?.name }}</span>
-        </p>
-        <UButton
-          :label="$t('settings.logout')"
-          :ui="{ label: 'max-sm:sr-only' }"
-          :icon="icons.logout"
-          color="neutral"
-          variant="outline"
-          @click="logout"
-        />
-      </div>
-    </section>
+      <section class="mb-8">
+        <h2 class="mb-1 text-sm font-semibold">{{ $t('account.tokens') }}</h2>
+        <p class="mb-3 text-xs text-muted">{{ $t('account.tokensDescription') }} {{ $t('account.tokensOAuth') }}</p>
+        <form class="flex flex-wrap items-end gap-4" @submit.prevent="createToken">
+          <UFormField :label="$t('account.tokenName')">
+            <UInput v-model="tokenName" :placeholder="$t('account.tokenNamePlaceholder')" class="w-56" />
+          </UFormField>
+          <UFormField :label="$t('account.tokenExpiresIn')">
+            <USelectMenu v-model="lifetime" :items="lifetimes" value-key="value" :search-input="false" class="w-40" />
+          </UFormField>
+          <UCheckbox v-model="tokenReadOnly" :label="$t('account.tokenReadOnly')" class="mb-2" />
+          <UButton
+            type="submit"
+            :label="$t('account.createToken')"
+            :icon="icons.apiToken"
+            color="neutral"
+            variant="outline"
+            :disabled="!tokenName.trim()"
+          />
+        </form>
 
-    <!-- The footer of the notes and folders: the advanced mode's settings nav leads back on its own. -->
-    <footer
-      v-if="!has('settingsNav')"
-      class="sticky bottom-0 z-10 -mx-8 -mb-8 mt-auto border-t border-default bg-default px-8"
-    >
-      <div class="flex h-9 items-center text-xs text-muted">
-        <PathNav :crumbs="[{ label: $t('common.settings'), to: '/settings' }, { label: $t('account.title') }]" />
-      </div>
-    </footer>
-  </div>
+        <div v-if="created" class="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-default px-4 py-2">
+          <span class="text-xs text-muted">{{ $t('account.newToken', { name: created.api_token.name }) }}</span>
+          <UInput
+            :model-value="created.token"
+            readonly
+            size="sm"
+            class="min-w-0 flex-1 basis-64 font-mono"
+            :aria-label="$t('account.newToken', { name: created.api_token.name })"
+          >
+            <template #trailing>
+              <UButton
+                :icon="icons.copy"
+                :aria-label="$t('account.copyToken')"
+                color="neutral"
+                variant="link"
+                size="sm"
+                @click="copyToken(created.token)"
+              />
+            </template>
+          </UInput>
+        </div>
+
+        <ul v-if="tokens?.length" class="mt-3 divide-y divide-default rounded-lg border border-default">
+          <li v-for="token in tokens" :key="token.id" class="flex flex-wrap items-center gap-3 px-4 py-2">
+            <UIcon :name="icons.apiToken" class="size-4 shrink-0 text-muted" />
+            <div class="min-w-0 flex-1 basis-48">
+              <p class="flex min-w-0 items-center gap-2 text-sm">
+                <span class="truncate">{{ token.name }}</span>
+                <UBadge v-if="token.oauth" label="OAuth" size="sm" color="neutral" variant="subtle" />
+                <UBadge
+                  v-if="token.read_only"
+                  :label="$t('account.tokenReadOnly')"
+                  size="sm"
+                  color="neutral"
+                  variant="subtle"
+                />
+              </p>
+              <p class="text-xs text-muted">
+                {{
+                  $t('account.tokenDates', {
+                    created: day(token.created_at),
+                    used: token.last_used_at
+                      ? $t('account.tokenUsed', { date: day(token.last_used_at) })
+                      : $t('account.tokenNeverUsed'),
+                    expires: token.expires_at
+                      ? $t('account.tokenExpires', { date: day(token.expires_at) })
+                      : $t('account.tokenNoExpiry'),
+                  })
+                }}
+              </p>
+            </div>
+            <UButton
+              :label="$t('account.revoke')"
+              :ui="{ label: 'max-sm:sr-only' }"
+              :icon="icons.delete"
+              color="neutral"
+              variant="ghost"
+              @click="revokeToken(token)"
+            />
+          </li>
+        </ul>
+        <p v-else-if="tokens" class="mt-3 text-xs text-muted">{{ $t('account.tokensEmpty') }}</p>
+      </section>
+
+      <section>
+        <h2 class="mb-1 text-sm font-semibold">{{ $t('account.session') }}</h2>
+        <div class="flex flex-wrap items-center gap-4 py-3">
+          <p class="min-w-0 flex-1 truncate text-sm">
+            {{ $t('settings.loggedInAs') }} <span class="font-medium">{{ me?.name }}</span>
+          </p>
+          <UButton
+            :label="$t('settings.logout')"
+            :ui="{ label: 'max-sm:sr-only' }"
+            :icon="icons.logout"
+            color="neutral"
+            variant="outline"
+            @click="logout"
+          />
+        </div>
+      </section>
+    </div>
+  </AppPage>
 </template>

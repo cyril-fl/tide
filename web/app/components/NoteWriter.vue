@@ -301,14 +301,16 @@ const toolbar = computed(() =>
           }"
           @update:model-value="emit('update:modelValue', cleanMarkdown($event))"
         >
-          <!-- Its commands write even in a read-only editor: hidden while locked. -->
-          <UEditorToolbar
-            v-if="!readonly"
-            :editor="editor"
-            :items="toolbar"
-            class="shrink-0 overflow-x-auto border-b border-muted py-1"
-            :class="compact ? '' : 'mx-7'"
-          />
+          <!-- Its commands write even in a read-only editor: hidden while locked. The leading slot (the sidebar's toggle on
+               a small screen) stays, in the same row. -->
+          <div
+            v-if="!readonly || $slots.leading"
+            class="flex shrink-0 items-center gap-1 border-b border-muted py-1"
+            :class="[compact ? '' : 'mx-7', readonly && 'lg:hidden']"
+          >
+            <slot name="leading" />
+            <UEditorToolbar v-if="!readonly" :editor="editor" :items="toolbar" class="min-w-0 flex-1 overflow-x-auto" />
+          </div>
           <NoteSearch v-model:open="searchOpen" :editor="editor" :readonly="readonly" />
           <UEditorToolbar
             v-for="bubble in readonly ? [] : bubbles"

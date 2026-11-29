@@ -81,6 +81,7 @@ function dropAt(after: boolean) {
         :note="editor.note"
         :panel-id="panel"
         :current="isCurrent"
+        :toggle="index === 0"
         @created="onCreated"
       />
       <template v-if="edges">

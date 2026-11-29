@@ -100,9 +100,6 @@ const isOverRoot = useDropFolder(rootLink, () => null);
       />
     </UTooltip>
     <template v-if="settingsNav">
-      <UTooltip :text="$t('common.backToNotes')" :content="{ side: 'right' }">
-        <UButton :icon="icons.back" to="/" color="neutral" variant="ghost" :aria-label="$t('common.backToNotes')" />
-      </UTooltip>
       <UTooltip v-for="link in settingsLinks" :key="link.to" :text="link.label" :content="{ side: 'right' }">
         <UButton
           :icon="link.icon"
@@ -192,10 +189,7 @@ const isOverRoot = useDropFolder(rootLink, () => null);
     <div v-if="settingsNav" class="min-h-0 flex-1 overflow-y-auto">
       <!-- Sized like the rows of the notes' sidebar it replaces. -->
       <UNavigationMenu
-        :items="[
-          [{ label: $t('common.backToNotes'), icon: icons.back, to: '/', active: false, class: 'font-medium' }],
-          [{ label: $t('common.settings'), type: 'label' }, ...settingsLinks],
-        ]"
+        :items="[[{ label: $t('common.settings'), type: 'label' }, ...settingsLinks]]"
         orientation="vertical"
         :ui="{
           link: 'h-7 px-2',

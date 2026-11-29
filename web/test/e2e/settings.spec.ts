@@ -279,7 +279,7 @@ test('the Pro mode unlocks the focus mode and the context panel', async ({ page 
     await expect(page).toHaveURL(/\/settings\/appearance$/);
     await expect(page.getByRole('heading', { name: 'Apparence' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Langue' })).toHaveCount(0);
-    await page.getByRole('link', { name: 'Retour aux notes' }).click();
+    await page.getByRole('main').locator('footer').getByRole('link', { name: 'Notes' }).click();
     await expect(page.getByRole('link', { name: 'Graphe', exact: true }).first()).toBeVisible();
 
     await page.goto(`/notes/${note.id}`);
@@ -546,14 +546,14 @@ test('the settings follow the Pro mode, one page or a page per section', async (
     await expect(page).toHaveURL(/\/settings\/general$/);
     // The settings nav links to the account: the general section no longer does.
     await expect(page.getByText('Connecté en tant que')).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Retour aux notes' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Apparence' })).toBeVisible();
     await page.goto('/settings/nope');
     await expect(page).toHaveURL(/\/settings\/general$/);
 
     await page.getByRole('tab', { name: 'Standard' }).click();
     await expect(page).toHaveURL(/\/settings$/);
     await expect(page.getByRole('heading', { name: 'Réglages', level: 1 })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Retour aux notes' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Apparence' })).toHaveCount(0);
     // Without the settings nav, the account page links back to the settings.
     await page.getByRole('link', { name: 'Gérer le compte' }).click();
     await page.getByRole('link', { name: 'Réglages' }).click();

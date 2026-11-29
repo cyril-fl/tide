@@ -323,14 +323,10 @@ async function deleteData() {
 <template>
   <AppPage
     :title="current ? $t(`settings.sections.${current}`) : $t('common.settings')"
-    :crumbs="
-      current
-        ? [
-            { label: $t('common.notes'), to: '/' },
-            { label: $t('common.settings'), to: '/settings' },
-          ]
-        : undefined
-    "
+    :crumbs="[
+      { label: $t('common.notes'), to: '/' },
+      { label: $t('common.settings'), to: '/settings' },
+    ]"
   >
     <div class="space-y-10 p-4 sm:p-8">
       <section v-if="show('general')">

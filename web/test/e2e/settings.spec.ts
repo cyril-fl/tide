@@ -685,9 +685,9 @@ test('a slow import shows its progress and stops on cancel', async ({ page }) =>
   expect(search).toHaveLength(0);
 });
 
-// A note's tile shows the start of its text with Ultra, its icon without it or once turned off in the appearance.
+// A note's tile shows the start of its text, formatted, with Ultra, its icon without it or once turned off in the appearance.
 test('the Pro mode shows the start of the notes in their tiles, turned off in the settings', async ({ page }) => {
-  await box.note(`# Aperçu ${box.prefix}\n\nDébut du texte`);
+  await box.note(`# Aperçu ${box.prefix}\n\nDébut du texte\n\n- **point**`);
   const tile = page.getByRole('main').getByRole('link', { name: new RegExp(`Aperçu ${box.prefix}`) });
   const before = await (await box.api.get('/api/me')).json();
   try {
@@ -699,6 +699,8 @@ test('the Pro mode shows the start of the notes in their tiles, turned off in th
     await box.api.patch('/api/me', { data: { plan: 'pro' } });
     await page.reload();
     await expect(tile).toContainText('Début du texte');
+    // Drawn like the note, not its markdown.
+    await expect(tile.locator('li strong')).toHaveText('point');
 
     await page.goto('/settings/appearance');
     await page.getByRole('switch', { name: 'Aperçu des notes' }).click();

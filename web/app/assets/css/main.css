@@ -675,6 +675,52 @@
     @apply bg-primary/10 ring-2 ring-primary/60;
   }
 
+  /* A note's start drawn on its tile (tilePreview): a small note, nothing in it clickable, the tile opens the note. */
+  .tile-text {
+    @apply pointer-events-none flex min-w-0 flex-col gap-0.5 text-[0.625rem] leading-snug text-muted;
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
+      @apply font-semibold text-default;
+    }
+    h1 {
+      @apply text-xs;
+    }
+    ul {
+      @apply list-disc pl-3;
+    }
+    ol {
+      @apply list-decimal pl-3;
+    }
+    ul[data-type='taskList'] {
+      @apply list-none pl-0;
+    }
+    li[data-type='taskItem'] {
+      @apply flex items-start gap-1;
+    }
+    li[data-type='taskItem'] input {
+      @apply mt-0.5 size-2.5 accent-(--ui-primary);
+    }
+    li[data-checked='true'] > div {
+      @apply line-through;
+    }
+    blockquote {
+      @apply border-l-2 border-default pl-2;
+    }
+    strong {
+      @apply text-default;
+    }
+    code {
+      @apply rounded-sm bg-elevated px-0.5;
+    }
+    a {
+      @apply text-primary;
+    }
+  }
+
   .tile-over {
     @apply bg-primary/10 ring-2 ring-primary;
   }

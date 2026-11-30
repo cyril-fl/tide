@@ -14,10 +14,10 @@ async function flush(api: ReturnType<typeof useApi>) {
     try {
       const read = await api<ReadNote[]>('/api/notes/read', {
         method: 'POST',
-        body: { notes: chunk.map((note) => note.id), max_chars: 200 },
+        body: { notes: chunk.map((note) => note.id), max_chars: 400 },
         quiet: true,
       });
-      read.forEach((note, j) => (chunk[j]!.text.value = withoutTitle(note.content ?? '')));
+      read.forEach((note, j) => (chunk[j]!.text.value = note.content ?? ''));
     } catch {
       // A note trashed meanwhile fails its batch: those tiles keep their icon, retried when drawn again.
       for (const note of chunk) previews.delete(note.key);
@@ -25,7 +25,7 @@ async function flush(api: ReturnType<typeof useApi>) {
   }
 }
 
-/** The start of a note's text, without its title, for its tile; undefined while read or when source gives none. */
+/** The start of a note's text, its title included as in Apple Notes, for its tile; undefined while read or when source gives none. */
 export function useNotePreview(source: () => { id: string; version?: string } | undefined) {
   const api = useApi();
   return computed(() => {

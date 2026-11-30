@@ -19,6 +19,10 @@ const previews = computed(() => has('notePreviews') && !!me.value?.note_previews
 
 const link = useTemplateRef('link');
 const { isFolder, pinned, to, isOver, date } = useItemLink(link, () => props.item);
+// Room on the right for the pin and lock icons.
+const badges = computed(() =>
+  pinned.value && props.item.readonly ? 'pr-10' : pinned.value || props.item.readonly ? 'pr-5' : '',
+);
 const given = computed(() => (previews.value ? withoutTitle(props.text ?? '') : ''));
 const preview = useNotePreview(() =>
   previews.value && !isFolder.value && !given.value
@@ -26,6 +30,8 @@ const preview = useNotePreview(() =>
     : undefined,
 );
 const shown = computed(() => given.value || preview.value);
+// A search's snippet is a fragment, kept as text; the start of the note is drawn like the note.
+const html = computed(() => (!given.value && preview.value ? tileHTML(preview.value) : ''));
 </script>
 
 <template>
@@ -40,11 +46,9 @@ const shown = computed(() => given.value || preview.value);
           'tile-previewed': previewed && !selected && !isOver,
         }"
       >
-        <p
-          v-if="shown"
-          class="line-clamp-6 text-muted"
-          :class="pinned && item.readonly ? 'pr-10' : pinned || item.readonly ? 'pr-5' : ''"
-        >
+        <!-- eslint-disable-next-line vue/no-v-html -- built by ProseMirror from the note, its text escaped (tilePreview) -->
+        <div v-if="html" class="tile-text" :class="badges" v-html="html" />
+        <p v-else-if="shown" class="line-clamp-6 text-muted" :class="badges">
           {{ shown }}
         </p>
         <UIcon

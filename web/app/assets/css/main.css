@@ -691,6 +691,9 @@
   /* A [[link]] to another note. */
   .ProseMirror a.wikilink {
     @apply cursor-pointer rounded-sm px-0.5 text-primary underline decoration-primary/40 underline-offset-2 hover:bg-primary/10;
+    /* A long press opens its own menu on iOS, not Safari's text selection and link preview. */
+    -webkit-touch-callout: none;
+    @apply select-none;
   }
 
   /* A #tag of the text, as the soft tag buttons of the sidebar; still plain text. */

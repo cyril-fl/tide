@@ -83,7 +83,7 @@ defineShortcuts({
 </script>
 
 <template>
-  <UDashboardGroup unit="rem" storage="local" storage-key="notes-layout" class="gap-2 bg-muted p-2 text-default">
+  <UDashboardGroup unit="rem" storage="local" storage-key="notes-layout" class="gap-2 bg-muted p-0 text-default sm:p-2">
     <UDashboardSidebar
       v-if="!focused"
       v-model:open="sidebarOpen"
@@ -106,7 +106,7 @@ defineShortcuts({
 
     <UDashboardPanel
       :ui="{
-        root: 'h-full min-h-0 flex-1 overflow-hidden rounded-xl border-0 bg-default',
+        root: 'h-full min-h-0 flex-1 overflow-hidden rounded-none border-0 bg-default sm:rounded-xl',
         body: 'gap-0 p-0 sm:gap-0 sm:p-0',
       }"
     >

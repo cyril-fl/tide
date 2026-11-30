@@ -328,8 +328,7 @@ const isOverRoot = useDropFolder(rootLink, () => null);
 
           <section v-if="s.id === 'tags' && s.shown && tags.length" :class="{ 'mt-auto': s.id === bottom }">
             <h2 class="px-2 pb-2 text-xs font-medium text-muted">{{ $t('common.tags') }}</h2>
-            <!-- Capped so a long tag list never pushes the folders out of the sidebar. -->
-            <div class="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto px-2">
+            <div class="flex flex-wrap gap-1.5 px-2">
               <UContextMenu v-for="tag in tags" :key="tag.value" :items="tagMenu(tag.value)">
                 <UButton
                   :to="tagFilterPath(nextTagFilter(tagFilter, tag.value))"

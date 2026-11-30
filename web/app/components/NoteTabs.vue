@@ -54,8 +54,8 @@ const shown = computed(() => has('tabs') && (own.value.tabs.length > 1 || panels
         :key="tab.id"
         :items="[
           ...openMenu(tab.id, panel),
+          [copyMenu({ id: tab.id, kind: 'note', title: tab.title ?? '' })],
           [
-            [copyMenu({ id: tab.id, kind: 'note', title: tab.title ?? '' })],
             {
               label: $t('note.closeTab', { title: label(tab) }),
               icon: icons.close,

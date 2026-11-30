@@ -19,7 +19,18 @@ Notes live in folders and connect through their `[[links]]` and `#tags`. A Go se
 - **Your data**: import an Obsidian vault, export everything as markdown.
 - **Live**: what an agent, the CLI or another device changes shows at once in the open web app.
 
-The [wiki](https://github.com/cyril-fl/tide/wiki) tours the web app screen by screen.
+## Documentation
+
+The [wiki](https://github.com/cyril-fl/tide/wiki) is the manual, one page per subject:
+
+| I want to | Read |
+|---|---|
+| Install it or host it | [Installation](https://github.com/cyril-fl/tide/wiki/Installation), [Administration](https://github.com/cyril-fl/tide/wiki/Administration) |
+| Use the web app | [Web app](https://github.com/cyril-fl/tide/wiki/Web-app), [Editor](https://github.com/cyril-fl/tide/wiki/Editor), [History and merge](https://github.com/cyril-fl/tide/wiki/History-and-merge), [Plans](https://github.com/cyril-fl/tide/wiki/Plans) |
+| Use the terminal | [CLI](https://github.com/cyril-fl/tide/wiki/CLI) |
+| Connect an agent | [Agents](https://github.com/cyril-fl/tide/wiki/Agents), [MCP.md](./MCP.md) |
+| Call the API | [API](https://github.com/cyril-fl/tide/wiki/API), [`docs/swagger.yaml`](./docs/swagger.yaml) |
+| Work on the code | [Architecture](https://github.com/cyril-fl/tide/wiki/Architecture), [Contributing](https://github.com/cyril-fl/tide/wiki/Contributing) |
 
 ## Try it locally
 
@@ -151,6 +162,8 @@ docker compose exec silo sh -c 'mcli alias set local http://127.0.0.1:9000 "$MIN
 `make purge` erases the notes, folders, tags, images, snippets and saved searches of every account, after a backup (type `purge` to confirm); accounts and settings stay.
 
 ## Development
+
+Start with the wiki's [Architecture](https://github.com/cyril-fl/tide/wiki/Architecture) (how a request goes from the API to a process and the database) and [Contributing](https://github.com/cyril-fl/tide/wiki/Contributing) (run, test, add a command, a route, a setting or a theme).
 
 Two binaries come out of this Go module: `tide`, the CLI and MCP, which only talks to the API; and `tide-server`, the only one on Postgres and Silo, which runs the API and the web app (`serve`) and holds the admin commands. The web app is in [`web/`](./web/README.md).
 

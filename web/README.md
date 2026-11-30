@@ -49,7 +49,7 @@ In a folder, ⌘-click (Ctrl outside macOS) selects several items and ⇧-click 
 
 The sort button of a folder's header orders it by name, date created, date modified or pinned items (pinned notes and favorite folders): a click on a choice sorts ascending (pinned first), a second descending, a third turns it off. The choices add up, the first one turned on deciding first (its rank shows beside it), and "Reset the sort" turns them all off: the neutral order, by name. Folders always come before notes. The choice is stored on the account (`sort`, `GET /api/items?sort=`): the same on all devices.
 
-The graph moves by dragging and zooms with the wheel, by pinching the trackpad or with its + and − buttons. "Recenter" puts it back as at the start.
+The graph moves by dragging and zooms with the wheel, by pinching the trackpad or with its + and − buttons. "Recenter" puts it back as at the start. It labels only the #tags of the hovered square (or of the open note); the Advanced plan shows its main tags at all times, a switch of the Appearance section ("Show all tags") turning that off.
 
 ## Settings
 

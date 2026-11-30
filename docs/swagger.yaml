@@ -512,6 +512,11 @@ components:
             The graph draws the lines from the hovered square's notes to their #tags, with GraphLinks.
             An insert of false gets the default: only an update sets it.
           type: boolean
+        graph_tags:
+          description: |-
+            The graph shows its biggest #tags as labels at rest, with the graphTags feature; only the active square's otherwise.
+            An insert of false gets the default: only an update sets it.
+          type: boolean
         id:
           type: string
         locale:
@@ -577,6 +582,7 @@ components:
       - graph_links
       - graph_note_links
       - graph_tag_links
+      - graph_tags
       - id
       - locale
       - name
@@ -763,6 +769,8 @@ components:
         graph_note_links:
           type: boolean
         graph_tag_links:
+          type: boolean
+        graph_tags:
           type: boolean
         locale:
           type: string

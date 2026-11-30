@@ -417,8 +417,12 @@ type DomainUser struct {
 
 	// GraphTagLinks The graph draws the lines from the hovered square's notes to their #tags, with GraphLinks.
 	// An insert of false gets the default: only an update sets it.
-	GraphTagLinks bool   `json:"graph_tag_links"`
-	Id            string `json:"id"`
+	GraphTagLinks bool `json:"graph_tag_links"`
+
+	// GraphTags The graph shows its biggest #tags as labels at rest, with the graphTags feature; only the active square's otherwise.
+	// An insert of false gets the default: only an update sets it.
+	GraphTags bool   `json:"graph_tags"`
+	Id        string `json:"id"`
 
 	// Locale the language of the web app, one of Locales
 	Locale string `json:"locale"`
@@ -562,6 +566,7 @@ type EdituserInput struct {
 	GraphLinks     *bool   `json:"graph_links,omitempty"`
 	GraphNoteLinks *bool   `json:"graph_note_links,omitempty"`
 	GraphTagLinks  *bool   `json:"graph_tag_links,omitempty"`
+	GraphTags      *bool   `json:"graph_tags,omitempty"`
 	Locale         *string `json:"locale,omitempty"`
 	Name           *string `json:"name,omitempty"`
 

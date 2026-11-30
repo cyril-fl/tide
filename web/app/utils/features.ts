@@ -41,6 +41,7 @@ const groups = {
   themes: 'display',
   notePreviews: 'display',
   graphLinks: 'display',
+  graphTags: 'display',
   listPreview: 'display',
   importExport: 'data',
   trash: 'data',

@@ -724,9 +724,11 @@ test('the graph lines are chosen in Appearance', async ({ page }) => {
     await expect(page.getByText('Clair, sombre, ou celui du système.')).toBeVisible();
     await expect(page.getByRole('switch', { name: 'Montrer les liens au survol' })).toHaveCount(0);
     await box.api.patch('/api/me', {
-      data: { plan: 'ultra', graph_links: true, graph_note_links: true, graph_tag_links: true },
+      data: { plan: 'ultra', graph_links: true, graph_note_links: true, graph_tag_links: true, graph_tags: true },
     });
     await page.goto('/settings/appearance');
+    await page.getByRole('switch', { name: 'Afficher tous les tags' }).click();
+    await expect.poll(async () => (await me()).graph_tags).toBe(false);
     await page.getByRole('switch', { name: 'Liens vers les tags' }).click();
     await expect.poll(async () => (await me()).graph_tag_links).toBe(false);
     await page.getByRole('switch', { name: 'Montrer les liens au survol' }).click();
@@ -740,6 +742,7 @@ test('the graph lines are chosen in Appearance', async ({ page }) => {
         graph_links: before.graph_links,
         graph_note_links: before.graph_note_links,
         graph_tag_links: before.graph_tag_links,
+        graph_tags: before.graph_tags,
       },
     });
   }

@@ -192,7 +192,9 @@ async function changeNotePreviews(next: boolean) {
 }
 
 // The lines of the graph's hovered square: at all, and which ones.
-async function changeGraph(body: Partial<Pick<User, 'graph_links' | 'graph_note_links' | 'graph_tag_links'>>) {
+async function changeGraph(
+  body: Partial<Pick<User, 'graph_links' | 'graph_note_links' | 'graph_tag_links' | 'graph_tags'>>,
+) {
   me.value = await api<User>('/api/me', { method: 'PATCH', body });
 }
 
@@ -493,6 +495,17 @@ async function deleteData() {
           <h3 class="mt-6 mb-2 text-xs font-medium text-muted">{{ $t('common.graph') }}</h3>
           <!-- The kinds of lines, under the main switch: a line shows when both are on. -->
           <ul class="divide-y divide-default rounded-lg border border-default">
+            <li v-if="has('graphTags')" class="flex flex-wrap items-center gap-4 py-3 px-4">
+              <div class="flex-1 basis-48">
+                <p class="text-sm">{{ $t('settings.graphTags') }}</p>
+                <p class="text-xs text-muted">{{ $t('settings.graphTagsDescription') }}</p>
+              </div>
+              <USwitch
+                :model-value="me?.graph_tags"
+                :aria-label="$t('settings.graphTags')"
+                @update:model-value="(next: boolean) => changeGraph({ graph_tags: next })"
+              />
+            </li>
             <li class="flex flex-wrap items-center gap-4 py-3 px-4">
               <div class="flex-1 basis-48">
                 <p class="text-sm">{{ $t('settings.graphLinks') }}</p>

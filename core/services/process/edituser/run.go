@@ -66,6 +66,7 @@ type Input struct {
 	GraphLinks         *bool                    `json:"graph_links,omitempty" binding:"optional"`
 	GraphNoteLinks     *bool                    `json:"graph_note_links,omitempty" binding:"optional"`
 	GraphTagLinks      *bool                    `json:"graph_tag_links,omitempty" binding:"optional"`
+	GraphTags          *bool                    `json:"graph_tags,omitempty" binding:"optional"`
 	Name               *string                  `json:"name,omitempty" binding:"optional"`
 	Avatar             *string                  `json:"avatar,omitempty" binding:"optional"`           // the id of an image of the account, "" for none
 	Snippets           *[]domain.Snippet        `json:"snippets,omitempty" binding:"optional"`         // the whole list, it replaces the saved one
@@ -234,6 +235,9 @@ func (p *run) updateUser() {
 		}
 		if p.input.GraphTagLinks != nil {
 			query.Set("graph_tag_links = ?", *p.input.GraphTagLinks)
+		}
+		if p.input.GraphTags != nil {
+			query.Set("graph_tags = ?", *p.input.GraphTags)
 		}
 		if p.input.Name != nil {
 			query.Set("name = ?", strings.TrimSpace(*p.input.Name))

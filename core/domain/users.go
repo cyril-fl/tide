@@ -44,7 +44,10 @@ type User struct {
 	GraphNoteLinks bool `bun:",notnull,default:true" json:"graph_note_links"`
 	// The graph draws the lines from the hovered square's notes to their #tags, with GraphLinks.
 	// An insert of false gets the default: only an update sets it.
-	GraphTagLinks bool          `bun:",notnull,default:true" json:"graph_tag_links"`
+	GraphTagLinks bool `bun:",notnull,default:true" json:"graph_tag_links"`
+	// The graph shows its biggest #tags as labels at rest, with the graphTags feature; only the active square's otherwise.
+	// An insert of false gets the default: only an update sets it.
+	GraphTags     bool          `bun:",notnull,default:true" json:"graph_tags"`
 	Avatar        string        `bun:",type:uuid,nullzero" json:"avatar,omitempty"` // the id of a File of the account, purgefiles keeps it
 	Snippets      Snippets      `bun:",type:jsonb,notnull,default:'[]'" json:"snippets"`
 	SavedSearches SavedSearches `bun:",type:jsonb,notnull,default:'[]'" json:"saved_searches"`
@@ -190,6 +193,7 @@ var Features = map[string]string{
 	"replaceEverywhere": "ultra",
 	"notePreviews":      "pro",
 	"graphLinks":        "ultra",
+	"graphTags":         "ultra",
 	"listPreview":       "ultra",
 	"search":            "base",
 	"favorites":         "base",

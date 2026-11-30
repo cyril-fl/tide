@@ -71,3 +71,35 @@ test('another device gets the same layout of the graph', async ({ page, browser 
   }
   await box.api.delete(`/api/tags/${tag}`);
 });
+
+// The tag labels: at rest, all the main ones in Ultra with graph_tags; otherwise only the open note's (its square is
+// selected), none on the whole graph.
+test('the graph shows every tag label only in Ultra', async ({ page }) => {
+  const before = await (await box.api.get('/api/me')).json();
+  const tag = box.prefix.replace('-', '');
+  const one = await box.note(`# Un ${box.prefix}\n\n#${tag}`);
+  const main = page.getByRole('main');
+  const labels = main.locator('[data-tag]');
+  try {
+    await box.api.patch('/api/me', { data: { plan: 'base' } });
+    await page.goto('/graph');
+    await expect(page.locator('[data-settled]')).toHaveCount(1);
+    await expect(main.getByRole('link', { name: `Un ${box.prefix}` })).toBeAttached();
+    await expect(labels).toHaveCount(0);
+    await page.goto(`/graph?note=${one.id}`);
+    await expect(main.getByRole('link', { name: `#${tag}` })).toBeVisible();
+
+    await box.api.patch('/api/me', { data: { plan: 'ultra', graph_tags: true } });
+    await page.goto('/graph');
+    await expect(labels.first()).toBeVisible();
+
+    await box.api.patch('/api/me', { data: { graph_tags: false } });
+    await page.reload();
+    await expect(page.locator('[data-settled]')).toHaveCount(1);
+    await expect(main.getByRole('link', { name: `Un ${box.prefix}` })).toBeAttached();
+    await expect(labels).toHaveCount(0);
+  } finally {
+    await box.api.patch('/api/me', { data: { plan: before.plan, graph_tags: before.graph_tags } });
+    await box.api.delete(`/api/tags/${tag}`);
+  }
+});

@@ -86,6 +86,8 @@ const { has } = usePro();
 const lines = computed(() => has('graphLinks') && (me.value?.graph_links ?? true));
 const noteLines = computed(() => lines.value && (me.value?.graph_note_links ?? true));
 const tagLines = computed(() => lines.value && (me.value?.graph_tag_links ?? true));
+// The biggest #tags as labels at rest, an Ultra feature the account may turn off: else only the active square's.
+const allTags = computed(() => has('graphTags') && (me.value?.graph_tags ?? true));
 
 // The square under the pointer, or a tag's label: it lights up the squares it reaches.
 const hovered = ref<string | null>(null);
@@ -112,17 +114,17 @@ const lit = computed(() => {
   return reached;
 });
 const active = computed(() => !!hoveredTag.value || (!!from.value && cells.value.has(from.value)));
-// The #tags of the active square's notes, with how many of them carry each.
-const fromTags = computed(() => {
+// The #tags of the active square's notes, with how many of them carry each; their lines with tagLines.
+const squareTags = computed(() => {
   const counts = new Map<string, number>();
-  if (!tagLines.value) return counts;
   for (const note of (from.value && cells.value.get(from.value)) || [])
     for (const tag of note.tags ?? []) counts.set(tag, (counts.get(tag) ?? 0) + 1);
   return counts;
 });
+const fromTags = computed(() => (tagLines.value ? squareTags.value : new Map<string, number>()));
 // A tag of the active square, or hovered, in the primary color; the others fade while a square is active.
 function tagClass(tag: string) {
-  if (hoveredTag.value === tag || (from.value && fromTags.value.has(tag))) return 'font-medium text-primary';
+  if (hoveredTag.value === tag || (from.value && squareTags.value.has(tag))) return 'font-medium text-primary';
   return active.value ? 'text-dimmed opacity-50' : 'text-muted';
 }
 
@@ -167,18 +169,24 @@ const linked = computed(() =>
       }),
 );
 
-// The biggest tags as labels, at the place the server gave them, one per region of the screen.
+// The biggest tags as labels, at the place the server gave them, one per region of the screen. Without allTags, only
+// the active square's tags, all of them, and the hovered label's, so the pointer can reach it.
 const TAG_CELL = { width: 96, height: 24 };
 const tagLabels = computed(() => {
   const counts = new Map<string, number>();
-  for (const note of props.graph.notes) for (const tag of note.tags ?? []) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+  if (allTags.value)
+    for (const note of props.graph.notes)
+      for (const tag of note.tags ?? []) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+  else for (const [tag, count] of squareTags.value) counts.set(tag, count);
+  if (hoveredTag.value && !counts.has(hoveredTag.value)) counts.set(hoveredTag.value, 1);
   const shown: { tag: string; x: number; y: number }[] = [];
   for (const [tag] of [...counts].sort((a, b) => b[1] - a[1])) {
     const point = props.graph.tag_positions?.[tag];
     if (!point) continue;
     const { x, y } = toScreen(point.x ?? 50, point.y ?? 50);
     if (x < 16 || y < 8 || x > width.value - 16 || y > height.value - 8) continue;
-    if (shown.some((o) => Math.abs(o.x - x) < TAG_CELL.width && Math.abs(o.y - y) < TAG_CELL.height)) continue;
+    if (allTags.value && shown.some((o) => Math.abs(o.x - x) < TAG_CELL.width && Math.abs(o.y - y) < TAG_CELL.height))
+      continue;
     shown.push({ tag, x, y });
     if (shown.length >= (props.mini ? 6 : 18)) break;
   }

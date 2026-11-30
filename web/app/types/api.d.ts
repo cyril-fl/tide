@@ -5205,6 +5205,11 @@ export interface components {
              *     An insert of false gets the default: only an update sets it.
              */
             graph_tag_links: boolean;
+            /**
+             * @description The graph shows its biggest #tags as labels at rest, with the graphTags feature; only the active square's otherwise.
+             *     An insert of false gets the default: only an update sets it.
+             */
+            graph_tags: boolean;
             id: string;
             /** @description the language of the web app, one of Locales */
             locale: string;
@@ -5311,6 +5316,7 @@ export interface components {
             graph_links?: boolean;
             graph_note_links?: boolean;
             graph_tag_links?: boolean;
+            graph_tags?: boolean;
             locale?: string;
             name?: string;
             /** @description one of domain.NeighborsLimits */

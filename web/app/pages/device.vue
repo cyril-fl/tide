@@ -12,7 +12,27 @@ const { appName } = useAppConfig();
 // Without a session its 401 sends to /login, which comes back here with the code.
 useMe();
 
-const code = ref(typeof route.query.code === 'string' ? route.query.code : '');
+// The code's letters, one box each: what is typed or pasted keeps its letters only, in capitals.
+const letters = (text: string) =>
+  text
+    .toUpperCase()
+    .replace(/[^A-Z]/g, '')
+    .slice(0, 8)
+    .split('');
+const boxes = ref(letters(typeof route.query.code === 'string' ? route.query.code : ''));
+const pin = computed({
+  get: () => boxes.value,
+  set: (value: string[]) => (boxes.value = value.map((box) => letters(box).join(''))),
+});
+const code = computed(() => boxes.value.join(''));
+const complete = computed(() => boxes.value.filter(Boolean).length === 8);
+
+// A pasted XXXX-XXXX: the pin input would put its dash in a box and lose the last letter.
+function paste(event: ClipboardEvent) {
+  event.preventDefault();
+  event.stopPropagation();
+  boxes.value = letters(event.clipboardData?.getData('text') ?? '');
+}
 const failure = ref('');
 const pending = ref(false);
 const decided = ref<'allowed' | 'refused' | null>(null);
@@ -48,16 +68,20 @@ async function decide(allow: boolean) {
     <form v-else class="w-full max-w-xs space-y-4 rounded-xl bg-default p-6" @submit.prevent="decide(true)">
       <h1 class="text-xl font-semibold tracking-tight">{{ appName }}</h1>
       <p class="text-sm">{{ $t('device.question') }}</p>
-      <UFormField :label="$t('device.code')">
-        <UInput
-          v-model="code"
-          autocomplete="one-time-code"
-          autocapitalize="characters"
-          spellcheck="false"
-          placeholder="XXXX-XXXX"
-          class="w-full font-mono"
-        />
-      </UFormField>
+      <div @paste.capture="paste">
+        <UPinInput
+          v-model="pin"
+          :length="8"
+          :separator="4"
+          size="sm"
+          autofocus
+          otp
+          class="font-mono"
+          :ui="{ base: 'uppercase' }"
+        >
+          <template #separator>-</template>
+        </UPinInput>
+      </div>
       <p v-if="failure" class="text-sm text-error" role="alert">{{ failure }}</p>
       <div class="flex gap-2">
         <UButton
@@ -66,7 +90,7 @@ async function decide(allow: boolean) {
           variant="outline"
           block
           class="flex-1"
-          :disabled="!code.trim() || pending"
+          :disabled="!complete || pending"
           @click="decide(false)"
         />
         <UButton
@@ -75,7 +99,7 @@ async function decide(allow: boolean) {
           block
           class="flex-1"
           :loading="pending"
-          :disabled="!code.trim()"
+          :disabled="!complete"
         />
       </div>
     </form>

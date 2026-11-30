@@ -11,7 +11,16 @@ test('the device page lets the CLI in with the code tide login shows', async ({ 
     await page.getByRole('button', { name: 'Autoriser' }).click();
     await expect(page.getByRole('alert')).toHaveText('Code inconnu, expiré ou déjà utilisé.');
 
-    await page.getByLabel('Code affiché dans le terminal').fill(login.user_code.toLowerCase());
+    // A pasted code fills the eight boxes: dash dropped, letters in capitals.
+    await page
+      .getByRole('textbox')
+      .first()
+      .evaluate((box, text) => {
+        const data = new DataTransfer();
+        data.setData('text', text);
+        box.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+      }, login.user_code.toLowerCase());
+    await expect(page.getByRole('textbox').last()).toHaveValue(login.user_code.slice(-1));
     await page.getByRole('button', { name: 'Autoriser' }).click();
     await expect(page.getByRole('status')).toContainText('Vous pouvez revenir à votre terminal.');
 

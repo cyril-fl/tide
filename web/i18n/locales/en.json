@@ -357,7 +357,6 @@
   },
   "device": {
     "question": "Allow the tide CLI to access your account?",
-    "code": "Code shown in the terminal",
     "allow": "Allow",
     "refuse": "Refuse",
     "allowed": "CLI allowed",

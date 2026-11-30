@@ -357,7 +357,6 @@
   },
   "device": {
     "question": "Autoriser la CLI tide à accéder à votre compte ?",
-    "code": "Code affiché dans le terminal",
     "allow": "Autoriser",
     "refuse": "Refuser",
     "allowed": "CLI autorisée",

@@ -24,6 +24,19 @@ components:
       - name
       - password
       type: object
+    approvedevicecode.Input:
+      properties:
+        allow:
+          description: Allow gives the CLI a token of the account; false refuses it.
+          type: boolean
+        user_code:
+          description: UserCode is the code the CLI shows, in any case, with or without
+            its dash.
+          type: string
+      required:
+      - allow
+      - user_code
+      type: object
     countnotes.Stats:
       properties:
         notes:
@@ -74,6 +87,45 @@ components:
       required:
       - api_token
       - token
+      type: object
+    createdevicecode.Input:
+      properties:
+        name:
+          description: 'Name names the token the login gives, in the account''s settings:
+            "CLI – <hostname>".'
+          type: string
+      required:
+      - name
+      type: object
+    createdevicecode.Result:
+      properties:
+        device_code:
+          type: string
+        expires_in:
+          description: ExpiresIn is in seconds.
+          type: integer
+        interval:
+          description: Interval is the seconds to wait between two polls.
+          type: integer
+        user_code:
+          description: UserCode is shown as XXXX-XXXX; the web app may send it in
+            any case, with or without the dash.
+          type: string
+        verification_uri:
+          description: |-
+            VerificationURI is the web app's page where the user types the code; relative ("/device") when the server
+            has no --origin: the CLI joins it to its server's address.
+          type: string
+        verification_uri_complete:
+          description: VerificationURIComplete has the code in it already.
+          type: string
+      required:
+      - device_code
+      - expires_in
+      - interval
+      - user_code
+      - verification_uri
+      - verification_uri_complete
       type: object
     createfolder.Input:
       properties:
@@ -202,6 +254,14 @@ components:
           type: string
         id:
           type: string
+        kind:
+          description: |-
+            Kind is TokenAPI, or TokenCLI for the login of the CLI (`tide login`): that one acts as the account, but for its
+            password and the admin's routes (auth).
+          enum:
+          - api
+          - cli
+          type: string
         last_used_at:
           description: never used when absent
           type: string
@@ -220,6 +280,7 @@ components:
       required:
       - created_at
       - id
+      - kind
       - name
       - oauth
       - read_only
@@ -940,6 +1001,13 @@ components:
       required:
       - ids
       type: object
+    polldevicecode.Input:
+      properties:
+        device_code:
+          type: string
+      required:
+      - device_code
+      type: object
     readfork.Result:
       properties:
         base:
@@ -1571,6 +1639,125 @@ paths:
                 $ref: '#/components/schemas/respond.Failure'
           description: Internal Server Error
       summary: Whether an account can be created
+      tags:
+      - account
+  /api/device/approve:
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/approvedevicecode.Input'
+              description: body
+              summary: body
+        description: body
+        required: true
+      responses:
+        "204":
+          description: No Content
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/respond.Failure'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/respond.Failure'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/respond.Failure'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/respond.Failure'
+          description: Not Found
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/respond.Failure'
+          description: Too Many Requests
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/respond.Failure'
+          description: Internal Server Error
+      summary: Allow or refuse a login of the CLI
+      tags:
+      - account
+  /api/device/code:
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/createdevicecode.Input'
+              description: body
+              summary: body
+        description: body
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/createdevicecode.Result'
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/respond.Failure'
+          description: Bad Request
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/respond.Failure'
+          description: Internal Server Error
+      summary: Start a login of the CLI
+      tags:
+      - account
+  /api/device/token:
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/polldevicecode.Input'
+              description: body
+              summary: body
+        description: body
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/createapitoken.Result'
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/respond.Failure'
+          description: authorization_pending, slow_down, access_denied or expired_token
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/respond.Failure'
+          description: Internal Server Error
+      summary: Poll for the token of a login of the CLI
       tags:
       - account
   /api/events:

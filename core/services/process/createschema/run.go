@@ -137,6 +137,8 @@ func getTables(tx bun.Tx) []*bun.CreateTableQuery {
 		tx.NewCreateTable().Model((*domain.OAuthCode)(nil)).
 			ForeignKey(`("user_id") REFERENCES "users" ("id") ON DELETE CASCADE`),
 		tx.NewCreateTable().Model((*domain.Throttle)(nil)),
+		tx.NewCreateTable().Model((*domain.DeviceCode)(nil)).
+			ForeignKey(`("user_id") REFERENCES "users" ("id") ON DELETE CASCADE`),
 		tx.NewCreateTable().Model((*domain.Invite)(nil)).
 			ForeignKey(`("user_id") REFERENCES "users" ("id") ON DELETE CASCADE`),
 		tx.NewCreateTable().Model((*domain.Item)(nil)).

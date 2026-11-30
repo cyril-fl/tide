@@ -25,6 +25,7 @@ type run struct {
 type cache struct {
 	user     domain.User
 	readOnly bool
+	kind     string
 }
 
 // Process finds the account of an API token that has not expired, and marks the token used now. The token of an
@@ -45,11 +46,11 @@ func (p *run) Run() {
 			UPDATE api_tokens SET last_used_at = current_timestamp
 			WHERE token_hash = ? AND (expires_at IS NULL OR expires_at > current_timestamp)
 				AND (access_expires_at IS NULL OR access_expires_at > current_timestamp)
-			RETURNING user_id, read_only
+			RETURNING user_id, read_only, kind
 		)
-		SELECT u.id, u.name, u.created_at, token.read_only FROM users AS u JOIN token ON token.user_id = u.id`,
+		SELECT u.id, u.name, u.created_at, token.read_only, token.kind FROM users AS u JOIN token ON token.user_id = u.id`,
 		password.TokenHash(p.token)).
-		Scan(p.ctx, &p.cache.user.ID, &p.cache.user.Name, &p.cache.user.CreatedAt, &p.cache.readOnly)
+		Scan(p.ctx, &p.cache.user.ID, &p.cache.user.Name, &p.cache.user.CreatedAt, &p.cache.readOnly, &p.cache.kind)
 	if errors.Is(err, sql.ErrNoRows) {
 		err = readsession.ErrNoSession
 	}
@@ -68,4 +69,9 @@ func (p *run) GetResult() domain.User {
 // GetReadOnly tells a read-only token: auth refuses it every change.
 func (p *run) GetReadOnly() bool {
 	return p.cache.readOnly
+}
+
+// GetKind is domain.TokenAPI, or domain.TokenCLI for the CLI's login: auth lets that one manage the account.
+func (p *run) GetKind() string {
+	return p.cache.kind
 }

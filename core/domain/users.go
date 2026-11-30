@@ -255,12 +255,36 @@ type APIToken struct {
 	ExpiresAt  time.Time   `bun:",nullzero" json:"expires_at,omitzero" binding:"optional"`   // no limit when absent
 	// ReadOnly refuses the token every request that changes something (auth), and the MCP its writing tools.
 	ReadOnly bool `bun:",notnull,default:false" json:"read_only"`
+	// Kind is TokenAPI, or TokenCLI for the login of the CLI (`tide login`): that one acts as the account, but for its
+	// password and the admin's routes (auth).
+	Kind string `bun:",notnull,default:'api'" json:"kind" enums:"api,cli"`
 	// OAuth marks the connection of an OAuth client (the MCP over HTTP): Name is the client's, ExpiresAt the end of its
 	// refresh token, 90 days after its last use. TokenHash is then its access token, valid until AccessExpiresAt only.
 	OAuth           bool      `bun:"oauth,notnull,default:false" json:"oauth"`
 	ClientID        string    `bun:",nullzero" json:"-"`
 	RefreshHash     string    `bun:",nullzero" json:"-"`
 	AccessExpiresAt time.Time `bun:",nullzero" json:"-"`
+}
+
+// The kinds of an APIToken.
+const (
+	TokenAPI = "api"
+	TokenCLI = "cli"
+)
+
+// DeviceCode is a login of the CLI waiting for the account to allow it on the web app (OAuth device flow, RFC 8628):
+// the CLI polls with the device code, the user types the user code. It serves once, for DeviceLifetime.
+type DeviceCode struct {
+	bun.BaseModel `bun:"table:device_codes,alias:dc"`
+
+	CodeHash string `bun:",pk"`
+	UserCode string `bun:",notnull,unique"` // upper case, without its dash
+	Name     string `bun:",notnull"`        // the CLI's, sealed into its token once allowed
+	UserID   string `bun:",nullzero,type:uuid"`
+	Denied   bool   `bun:",notnull,default:false"`
+	// PolledAt is the CLI's last poll: a faster one is told to slow down.
+	PolledAt  time.Time `bun:",nullzero"`
+	ExpiresAt time.Time `bun:",notnull"`
 }
 
 // OAuthCode is an authorization code of an OAuth client, between the consent and the token: it serves once, and for a

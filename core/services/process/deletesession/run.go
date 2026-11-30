@@ -17,7 +17,8 @@ type run struct {
 	token string
 }
 
-// Process logs a device out: its session is deleted, an unknown token is no error.
+// Process logs a device out: its session is deleted, or the token of the CLI's login (domain.TokenCLI), never an API
+// token. An unknown token is no error.
 func Process(ctx context.Context, db bun.IDB, token string) *run {
 	return &run{
 		ctx:   ctx,
@@ -27,6 +28,10 @@ func Process(ctx context.Context, db bun.IDB, token string) *run {
 }
 
 func (p *run) Run() {
-	_, err := p.db.NewDelete().Model((*domain.Session)(nil)).Where("token_hash = ?", password.TokenHash(p.token)).Exec(p.ctx)
+	hash := password.TokenHash(p.token)
+	_, err := p.db.NewDelete().Model((*domain.Session)(nil)).Where("token_hash = ?", hash).Exec(p.ctx)
+	if err == nil {
+		_, err = p.db.NewDelete().Model((*domain.APIToken)(nil)).Where("token_hash = ? AND kind = ?", hash, domain.TokenCLI).Exec(p.ctx)
+	}
 	p.SetErr(err)
 }

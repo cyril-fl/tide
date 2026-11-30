@@ -13,6 +13,7 @@ import (
 	apideletenote "github.com/cyril-fl/tide/core/api/delete-note"
 	apideletetag "github.com/cyril-fl/tide/core/api/delete-tag"
 	apideletetrash "github.com/cyril-fl/tide/core/api/delete-trash"
+	apidevice "github.com/cyril-fl/tide/core/api/device"
 	apieditfolder "github.com/cyril-fl/tide/core/api/edit-folder"
 	apieditnote "github.com/cyril-fl/tide/core/api/edit-note"
 	apieditnotetext "github.com/cyril-fl/tide/core/api/edit-note-text"
@@ -74,6 +75,9 @@ func New(db bun.IDB, store silo.Store, origin, addUserMode string) http.Handler 
 	mux.Handle("GET /api/me/tokens", apilogin.Tokens(db))
 	mux.Handle("POST /api/me/tokens", apilogin.AddToken(db))
 	mux.Handle("DELETE /api/me/tokens/{id}", apilogin.RevokeToken(db))
+	mux.Handle("POST /api/device/code", apidevice.Code(db, origin))
+	mux.Handle("POST /api/device/token", apidevice.Token(db))
+	mux.Handle("POST /api/device/approve", apidevice.Approve(db))
 
 	mux.Handle("GET /api/add-user", apiusers.Modes(db, addUserMode))
 	mux.Handle("POST /api/signup", apiusers.Signup(db, addUserMode))

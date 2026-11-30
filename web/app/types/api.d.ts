@@ -52,6 +52,217 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/device/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Allow or refuse a login of the CLI */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            /** @description body */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["approvedevicecode.Input"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["respond.Failure"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["respond.Failure"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["respond.Failure"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["respond.Failure"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["respond.Failure"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["respond.Failure"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/device/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start a login of the CLI */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            /** @description body */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["createdevicecode.Input"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["createdevicecode.Result"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["respond.Failure"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["respond.Failure"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/device/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Poll for the token of a login of the CLI */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            /** @description body */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["polldevicecode.Input"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["createapitoken.Result"];
+                    };
+                };
+                /** @description authorization_pending, slow_down, access_denied or expired_token */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["respond.Failure"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["respond.Failure"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/events": {
         parameters: {
             query?: never;
@@ -4770,6 +4981,12 @@ export interface components {
             name: string;
             password: string;
         };
+        "approvedevicecode.Input": {
+            /** @description Allow gives the CLI a token of the account; false refuses it. */
+            allow: boolean;
+            /** @description UserCode is the code the CLI shows, in any case, with or without its dash. */
+            user_code: string;
+        };
         "countnotes.Stats": {
             notes: number;
             /** @description items, texts and versions, the trash included: what the base keeps */
@@ -4792,6 +5009,26 @@ export interface components {
         "createapitoken.Result": {
             api_token: components["schemas"]["domain.APIToken"];
             token: string;
+        };
+        "createdevicecode.Input": {
+            /** @description Name names the token the login gives, in the account's settings: "CLI – <hostname>". */
+            name: string;
+        };
+        "createdevicecode.Result": {
+            device_code: string;
+            /** @description ExpiresIn is in seconds. */
+            expires_in: number;
+            /** @description Interval is the seconds to wait between two polls. */
+            interval: number;
+            /** @description UserCode is shown as XXXX-XXXX; the web app may send it in any case, with or without the dash. */
+            user_code: string;
+            /**
+             * @description VerificationURI is the web app's page where the user types the code; relative ("/device") when the server
+             *     has no --origin: the CLI joins it to its server's address.
+             */
+            verification_uri: string;
+            /** @description VerificationURIComplete has the code in it already. */
+            verification_uri_complete: string;
         };
         "createfolder.Input": {
             parent_id?: string;
@@ -4841,6 +5078,12 @@ export interface components {
             /** @description no limit when absent */
             expires_at?: string;
             id: string;
+            /**
+             * @description Kind is TokenAPI, or TokenCLI for the login of the CLI (`tide login`): that one acts as the account, but for its
+             *     password and the admin's routes (auth).
+             * @enum {string}
+             */
+            kind: "api" | "cli";
             /** @description never used when absent */
             last_used_at?: string;
             /** @description sealed: a stolen base does not tell what the tokens are for */
@@ -5163,6 +5406,9 @@ export interface components {
         "moveitems.Input": {
             ids: string[];
             parent_id?: string;
+        };
+        "polldevicecode.Input": {
+            device_code: string;
         };
         "readfork.Result": {
             base: string;

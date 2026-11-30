@@ -69,6 +69,13 @@ func TestPurgeExpiredOnly(t *testing.T) {
 	if _, err := tx.NewInsert().Model(&throttles).Exec(ctx); err != nil {
 		t.Fatal(err)
 	}
+	devices := []domain.DeviceCode{
+		{CodeHash: "expired-device-" + now.String(), UserCode: "EXPIRED" + now.Format("150405.000000"), Name: "CLI", ExpiresAt: now.Add(-time.Minute)},
+		{CodeHash: "live-device-" + now.String(), UserCode: "LIVE" + now.Format("150405.000000"), Name: "CLI", ExpiresAt: now.Add(time.Minute)},
+	}
+	if _, err := tx.NewInsert().Model(&devices).Exec(ctx); err != nil {
+		t.Fatal(err)
+	}
 
 	purge := Process(ctx, tx)
 	purge.Run()
@@ -109,5 +116,12 @@ func TestPurgeExpiredOnly(t *testing.T) {
 	}
 	if len(keys) != 1 || keys[0] != throttles[1].Key {
 		t.Errorf("throttles left = %v, want only the live one", keys)
+	}
+	var devicesLeft []string
+	if err := tx.NewSelect().Model((*domain.DeviceCode)(nil)).Column("code_hash").Where("code_hash IN (?)", bun.List([]string{devices[0].CodeHash, devices[1].CodeHash})).Scan(ctx, &devicesLeft); err != nil {
+		t.Fatal(err)
+	}
+	if len(devicesLeft) != 1 || devicesLeft[0] != devices[1].CodeHash {
+		t.Errorf("device codes left = %v, want only the live one", devicesLeft)
 	}
 }

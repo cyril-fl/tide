@@ -17,6 +17,9 @@ import (
 // Prefix starts every API token: auth tells it from a session token by it, and a leaked one is recognizable.
 const Prefix = "notes_"
 
+// CLIPrefix starts the tokens of the CLI's login (domain.TokenCLI).
+const CLIPrefix = "tide_cli_"
+
 // Lifetimes are the durations a token can be given; 0 is no limit.
 var Lifetimes = map[string]time.Duration{
 	"7d":    7 * 24 * time.Hour,
@@ -44,6 +47,8 @@ type Input struct {
 	ExpiresIn string `json:"expires_in" binding:"optional" enums:"7d,30d,90d,1y,never"`
 	// ReadOnly makes a token that reads the notes and changes nothing.
 	ReadOnly bool `json:"read_only" binding:"optional"`
+	// Kind is domain.TokenAPI when empty; only the CLI's login (polldevicecode) makes a domain.TokenCLI.
+	Kind string `json:"-"`
 }
 
 // Result is the new token: Token is shown once, the base keeps only its hash.
@@ -98,6 +103,9 @@ func (p *run) ensureInput() {
 		p.SetErr(ErrLongName)
 		return
 	}
+	if p.input.Kind == "" {
+		p.input.Kind = domain.TokenAPI
+	}
 	if p.input.ExpiresIn == "" {
 		p.input.ExpiresIn = DefaultLifetime
 	}
@@ -114,8 +122,13 @@ func (p *run) saveToken() {
 		return
 	}
 
-	p.cache.result.Token = Prefix + password.Token()
+	prefix := Prefix
+	if p.input.Kind == domain.TokenCLI {
+		prefix = CLIPrefix
+	}
+	p.cache.result.Token = prefix + password.Token()
 	token := &p.cache.result.APIToken
+	token.Kind = p.input.Kind
 	token.UserID = domain.UserID(p.ctx)
 	token.TokenHash = password.TokenHash(p.cache.result.Token)
 	token.ReadOnly = p.input.ReadOnly

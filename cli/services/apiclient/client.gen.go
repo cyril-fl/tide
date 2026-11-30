@@ -43,6 +43,24 @@ func (e CreateapitokenInputExpiresIn) Valid() bool {
 	}
 }
 
+// Defines values for DomainAPITokenKind.
+const (
+	Api DomainAPITokenKind = "api"
+	Cli DomainAPITokenKind = "cli"
+)
+
+// Valid indicates whether the value is a known member of the DomainAPITokenKind enum.
+func (e DomainAPITokenKind) Valid() bool {
+	switch e {
+	case Api:
+		return true
+	case Cli:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DomainKind.
 const (
 	FOLDER DomainKind = "folder"
@@ -99,6 +117,15 @@ type AdduserInput struct {
 	Password string  `json:"password"`
 }
 
+// ApprovedevicecodeInput defines model for approvedevicecode.Input.
+type ApprovedevicecodeInput struct {
+	// Allow Allow gives the CLI a token of the account; false refuses it.
+	Allow bool `json:"allow"`
+
+	// UserCode UserCode is the code the CLI shows, in any case, with or without its dash.
+	UserCode string `json:"user_code"`
+}
+
 // CountnotesStats defines model for countnotes.Stats.
 type CountnotesStats struct {
 	Notes int `json:"notes"`
@@ -130,6 +157,33 @@ type CreateapitokenInputExpiresIn string
 type CreateapitokenResult struct {
 	ApiToken DomainAPIToken `json:"api_token"`
 	Token    string         `json:"token"`
+}
+
+// CreatedevicecodeInput defines model for createdevicecode.Input.
+type CreatedevicecodeInput struct {
+	// Name Name names the token the login gives, in the account's settings: "CLI – <hostname>".
+	Name string `json:"name"`
+}
+
+// CreatedevicecodeResult defines model for createdevicecode.Result.
+type CreatedevicecodeResult struct {
+	DeviceCode string `json:"device_code"`
+
+	// ExpiresIn ExpiresIn is in seconds.
+	ExpiresIn int `json:"expires_in"`
+
+	// Interval Interval is the seconds to wait between two polls.
+	Interval int `json:"interval"`
+
+	// UserCode UserCode is shown as XXXX-XXXX; the web app may send it in any case, with or without the dash.
+	UserCode string `json:"user_code"`
+
+	// VerificationUri VerificationURI is the web app's page where the user types the code; relative ("/device") when the server
+	// has no --origin: the CLI joins it to its server's address.
+	VerificationUri string `json:"verification_uri"`
+
+	// VerificationUriComplete VerificationURIComplete has the code in it already.
+	VerificationUriComplete string `json:"verification_uri_complete"`
 }
 
 // CreatefolderInput defines model for createfolder.Input.
@@ -203,6 +257,10 @@ type DomainAPIToken struct {
 	ExpiresAt *string `json:"expires_at,omitempty"`
 	Id        string  `json:"id"`
 
+	// Kind Kind is TokenAPI, or TokenCLI for the login of the CLI (`tide login`): that one acts as the account, but for its
+	// password and the admin's routes (auth).
+	Kind DomainAPITokenKind `json:"kind"`
+
 	// LastUsedAt never used when absent
 	LastUsedAt *string `json:"last_used_at,omitempty"`
 
@@ -216,6 +274,10 @@ type DomainAPIToken struct {
 	// ReadOnly ReadOnly refuses the token every request that changes something (auth), and the MCP its writing tools.
 	ReadOnly bool `json:"read_only"`
 }
+
+// DomainAPITokenKind Kind is TokenAPI, or TokenCLI for the login of the CLI (`tide login`): that one acts as the account, but for its
+// password and the admin's routes (auth).
+type DomainAPITokenKind string
 
 // DomainFile defines model for domain.File.
 type DomainFile struct {
@@ -634,6 +696,11 @@ type ListtrashTrashed struct {
 type MoveitemsInput struct {
 	Ids      []string `json:"ids"`
 	ParentId *string  `json:"parent_id,omitempty"`
+}
+
+// PolldevicecodeInput defines model for polldevicecode.Input.
+type PolldevicecodeInput struct {
+	DeviceCode string `json:"device_code"`
 }
 
 // ReadforkResult defines model for readfork.Result.
@@ -1095,6 +1162,15 @@ type GetApiTagsValueParams struct {
 	Offset *int `form:"offset,omitempty" json:"offset,omitempty"`
 }
 
+// PostApiDeviceApproveJSONRequestBody defines body for PostApiDeviceApprove for application/json ContentType.
+type PostApiDeviceApproveJSONRequestBody = ApprovedevicecodeInput
+
+// PostApiDeviceCodeJSONRequestBody defines body for PostApiDeviceCode for application/json ContentType.
+type PostApiDeviceCodeJSONRequestBody = CreatedevicecodeInput
+
+// PostApiDeviceTokenJSONRequestBody defines body for PostApiDeviceToken for application/json ContentType.
+type PostApiDeviceTokenJSONRequestBody = PolldevicecodeInput
+
 // PostApiFilesJSONRequestBody defines body for PostApiFiles for application/json ContentType.
 type PostApiFilesJSONRequestBody = PostApiFilesJSONBody
 
@@ -1263,6 +1339,48 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /api/add-user (the `GetApiAddUser` operationId).
 	GetApiAddUser(ctx context.Context, params *GetApiAddUserParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PostApiDeviceApproveWithBody Allow or refuse a login of the CLI
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/device/approve (the `PostApiDeviceApprove` operationId).
+	PostApiDeviceApproveWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PostApiDeviceApprove Allow or refuse a login of the CLI
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/device/approve (the `PostApiDeviceApprove` operationId).
+	PostApiDeviceApprove(ctx context.Context, body PostApiDeviceApproveJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PostApiDeviceCodeWithBody Start a login of the CLI
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/device/code (the `PostApiDeviceCode` operationId).
+	PostApiDeviceCodeWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PostApiDeviceCode Start a login of the CLI
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/device/code (the `PostApiDeviceCode` operationId).
+	PostApiDeviceCode(ctx context.Context, body PostApiDeviceCodeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PostApiDeviceTokenWithBody Poll for the token of a login of the CLI
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/device/token (the `PostApiDeviceToken` operationId).
+	PostApiDeviceTokenWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PostApiDeviceToken Poll for the token of a login of the CLI
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/device/token (the `PostApiDeviceToken` operationId).
+	PostApiDeviceToken(ctx context.Context, body PostApiDeviceTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetApiEvents The account's changes, live (server-sent events)
 	//
@@ -1908,6 +2026,108 @@ type ClientInterface interface {
 // Corresponds with GET /api/add-user (the `GetApiAddUser` operationId).
 func (c *Client) GetApiAddUser(ctx context.Context, params *GetApiAddUserParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetApiAddUserRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PostApiDeviceApproveWithBody Allow or refuse a login of the CLI
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/device/approve (the `PostApiDeviceApprove` operationId).
+func (c *Client) PostApiDeviceApproveWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPostApiDeviceApproveRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PostApiDeviceApprove Allow or refuse a login of the CLI
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/device/approve (the `PostApiDeviceApprove` operationId).
+func (c *Client) PostApiDeviceApprove(ctx context.Context, body PostApiDeviceApproveJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPostApiDeviceApproveRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PostApiDeviceCodeWithBody Start a login of the CLI
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/device/code (the `PostApiDeviceCode` operationId).
+func (c *Client) PostApiDeviceCodeWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPostApiDeviceCodeRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PostApiDeviceCode Start a login of the CLI
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/device/code (the `PostApiDeviceCode` operationId).
+func (c *Client) PostApiDeviceCode(ctx context.Context, body PostApiDeviceCodeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPostApiDeviceCodeRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PostApiDeviceTokenWithBody Poll for the token of a login of the CLI
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/device/token (the `PostApiDeviceToken` operationId).
+func (c *Client) PostApiDeviceTokenWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPostApiDeviceTokenRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PostApiDeviceToken Poll for the token of a login of the CLI
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/device/token (the `PostApiDeviceToken` operationId).
+func (c *Client) PostApiDeviceToken(ctx context.Context, body PostApiDeviceTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPostApiDeviceTokenRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -3646,6 +3866,126 @@ func NewGetApiAddUserRequest(server string, params *GetApiAddUserParams) (*http.
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewPostApiDeviceApproveRequest calls the generic PostApiDeviceApprove builder with application/json body
+func NewPostApiDeviceApproveRequest(server string, body PostApiDeviceApproveJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPostApiDeviceApproveRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewPostApiDeviceApproveRequestWithBody constructs an http.Request for the PostApiDeviceApprove method, with any body, and a specified content type
+func NewPostApiDeviceApproveRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/device/approve")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewPostApiDeviceCodeRequest calls the generic PostApiDeviceCode builder with application/json body
+func NewPostApiDeviceCodeRequest(server string, body PostApiDeviceCodeJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPostApiDeviceCodeRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewPostApiDeviceCodeRequestWithBody constructs an http.Request for the PostApiDeviceCode method, with any body, and a specified content type
+func NewPostApiDeviceCodeRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/device/code")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewPostApiDeviceTokenRequest calls the generic PostApiDeviceToken builder with application/json body
+func NewPostApiDeviceTokenRequest(server string, body PostApiDeviceTokenJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPostApiDeviceTokenRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewPostApiDeviceTokenRequestWithBody constructs an http.Request for the PostApiDeviceToken method, with any body, and a specified content type
+func NewPostApiDeviceTokenRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/device/token")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -6922,6 +7262,48 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /api/add-user (the `GetApiAddUser` operationId).
 	GetApiAddUserWithResponse(ctx context.Context, params *GetApiAddUserParams, reqEditors ...RequestEditorFn) (*GetApiAddUserResponse, error)
 
+	// PostApiDeviceApproveWithBodyWithResponse Allow or refuse a login of the CLI
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/device/approve (the `PostApiDeviceApprove` operationId).
+	PostApiDeviceApproveWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PostApiDeviceApproveResponse, error)
+
+	// PostApiDeviceApproveWithResponse Allow or refuse a login of the CLI
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/device/approve (the `PostApiDeviceApprove` operationId).
+	PostApiDeviceApproveWithResponse(ctx context.Context, body PostApiDeviceApproveJSONRequestBody, reqEditors ...RequestEditorFn) (*PostApiDeviceApproveResponse, error)
+
+	// PostApiDeviceCodeWithBodyWithResponse Start a login of the CLI
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/device/code (the `PostApiDeviceCode` operationId).
+	PostApiDeviceCodeWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PostApiDeviceCodeResponse, error)
+
+	// PostApiDeviceCodeWithResponse Start a login of the CLI
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/device/code (the `PostApiDeviceCode` operationId).
+	PostApiDeviceCodeWithResponse(ctx context.Context, body PostApiDeviceCodeJSONRequestBody, reqEditors ...RequestEditorFn) (*PostApiDeviceCodeResponse, error)
+
+	// PostApiDeviceTokenWithBodyWithResponse Poll for the token of a login of the CLI
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/device/token (the `PostApiDeviceToken` operationId).
+	PostApiDeviceTokenWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PostApiDeviceTokenResponse, error)
+
+	// PostApiDeviceTokenWithResponse Poll for the token of a login of the CLI
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/device/token (the `PostApiDeviceToken` operationId).
+	PostApiDeviceTokenWithResponse(ctx context.Context, body PostApiDeviceTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*PostApiDeviceTokenResponse, error)
+
 	// GetApiEventsWithResponse The account's changes, live (server-sent events)
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -7695,6 +8077,192 @@ func (r GetApiAddUserResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetApiAddUserResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type PostApiDeviceApproveResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *RespondFailure
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *RespondFailure
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *RespondFailure
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *RespondFailure
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RespondFailure
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *RespondFailure
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r PostApiDeviceApproveResponse) GetJSON400() *RespondFailure {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r PostApiDeviceApproveResponse) GetJSON401() *RespondFailure {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r PostApiDeviceApproveResponse) GetJSON403() *RespondFailure {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r PostApiDeviceApproveResponse) GetJSON404() *RespondFailure {
+	return r.JSON404
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r PostApiDeviceApproveResponse) GetJSON429() *RespondFailure {
+	return r.JSON429
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r PostApiDeviceApproveResponse) GetJSON500() *RespondFailure {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r PostApiDeviceApproveResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PostApiDeviceApproveResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PostApiDeviceApproveResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PostApiDeviceApproveResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type PostApiDeviceCodeResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CreatedevicecodeResult
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *RespondFailure
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *RespondFailure
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PostApiDeviceCodeResponse) GetJSON200() *CreatedevicecodeResult {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r PostApiDeviceCodeResponse) GetJSON400() *RespondFailure {
+	return r.JSON400
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r PostApiDeviceCodeResponse) GetJSON500() *RespondFailure {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r PostApiDeviceCodeResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PostApiDeviceCodeResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PostApiDeviceCodeResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PostApiDeviceCodeResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type PostApiDeviceTokenResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CreateapitokenResult
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *RespondFailure
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *RespondFailure
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PostApiDeviceTokenResponse) GetJSON200() *CreateapitokenResult {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r PostApiDeviceTokenResponse) GetJSON400() *RespondFailure {
+	return r.JSON400
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r PostApiDeviceTokenResponse) GetJSON500() *RespondFailure {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r PostApiDeviceTokenResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PostApiDeviceTokenResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PostApiDeviceTokenResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PostApiDeviceTokenResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -12231,6 +12799,84 @@ func (c *ClientWithResponses) GetApiAddUserWithResponse(ctx context.Context, par
 	return ParseGetApiAddUserResponse(rsp)
 }
 
+// PostApiDeviceApproveWithBodyWithResponse Allow or refuse a login of the CLI
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/device/approve (the `PostApiDeviceApprove` operationId).
+func (c *ClientWithResponses) PostApiDeviceApproveWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PostApiDeviceApproveResponse, error) {
+	rsp, err := c.PostApiDeviceApproveWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePostApiDeviceApproveResponse(rsp)
+}
+
+// PostApiDeviceApproveWithResponse Allow or refuse a login of the CLI
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/device/approve (the `PostApiDeviceApprove` operationId).
+func (c *ClientWithResponses) PostApiDeviceApproveWithResponse(ctx context.Context, body PostApiDeviceApproveJSONRequestBody, reqEditors ...RequestEditorFn) (*PostApiDeviceApproveResponse, error) {
+	rsp, err := c.PostApiDeviceApprove(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePostApiDeviceApproveResponse(rsp)
+}
+
+// PostApiDeviceCodeWithBodyWithResponse Start a login of the CLI
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/device/code (the `PostApiDeviceCode` operationId).
+func (c *ClientWithResponses) PostApiDeviceCodeWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PostApiDeviceCodeResponse, error) {
+	rsp, err := c.PostApiDeviceCodeWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePostApiDeviceCodeResponse(rsp)
+}
+
+// PostApiDeviceCodeWithResponse Start a login of the CLI
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/device/code (the `PostApiDeviceCode` operationId).
+func (c *ClientWithResponses) PostApiDeviceCodeWithResponse(ctx context.Context, body PostApiDeviceCodeJSONRequestBody, reqEditors ...RequestEditorFn) (*PostApiDeviceCodeResponse, error) {
+	rsp, err := c.PostApiDeviceCode(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePostApiDeviceCodeResponse(rsp)
+}
+
+// PostApiDeviceTokenWithBodyWithResponse Poll for the token of a login of the CLI
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/device/token (the `PostApiDeviceToken` operationId).
+func (c *ClientWithResponses) PostApiDeviceTokenWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PostApiDeviceTokenResponse, error) {
+	rsp, err := c.PostApiDeviceTokenWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePostApiDeviceTokenResponse(rsp)
+}
+
+// PostApiDeviceTokenWithResponse Poll for the token of a login of the CLI
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/device/token (the `PostApiDeviceToken` operationId).
+func (c *ClientWithResponses) PostApiDeviceTokenWithResponse(ctx context.Context, body PostApiDeviceTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*PostApiDeviceTokenResponse, error) {
+	rsp, err := c.PostApiDeviceToken(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePostApiDeviceTokenResponse(rsp)
+}
+
 // GetApiEventsWithResponse The account's changes, live (server-sent events)
 //
 // Returns a wrapper object for the known response body format(s).
@@ -13605,6 +14251,150 @@ func ParseGetApiAddUserResponse(rsp *http.Response) (*GetApiAddUserResponse, err
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest RespondFailure
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePostApiDeviceApproveResponse parses an HTTP response from a PostApiDeviceApproveWithResponse call
+func ParsePostApiDeviceApproveResponse(rsp *http.Response) (*PostApiDeviceApproveResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PostApiDeviceApproveResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest RespondFailure
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest RespondFailure
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest RespondFailure
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest RespondFailure
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RespondFailure
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest RespondFailure
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePostApiDeviceCodeResponse parses an HTTP response from a PostApiDeviceCodeWithResponse call
+func ParsePostApiDeviceCodeResponse(rsp *http.Response) (*PostApiDeviceCodeResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PostApiDeviceCodeResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CreatedevicecodeResult
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest RespondFailure
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest RespondFailure
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePostApiDeviceTokenResponse parses an HTTP response from a PostApiDeviceTokenWithResponse call
+func ParsePostApiDeviceTokenResponse(rsp *http.Response) (*PostApiDeviceTokenResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PostApiDeviceTokenResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CreateapitokenResult
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest RespondFailure
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
 		var dest RespondFailure

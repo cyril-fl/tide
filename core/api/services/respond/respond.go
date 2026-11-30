@@ -12,6 +12,7 @@ import (
 	"github.com/cyril-fl/tide/core/domain"
 	"github.com/cyril-fl/tide/core/services/hashtag"
 	"github.com/cyril-fl/tide/core/services/process/adduser"
+	"github.com/cyril-fl/tide/core/services/process/approvedevicecode"
 	"github.com/cyril-fl/tide/core/services/process/createapitoken"
 	"github.com/cyril-fl/tide/core/services/process/createfile"
 	"github.com/cyril-fl/tide/core/services/process/createfolder"
@@ -36,6 +37,7 @@ import (
 	"github.com/cyril-fl/tide/core/services/process/moveitems"
 	"github.com/cyril-fl/tide/core/services/process/patchnote"
 	"github.com/cyril-fl/tide/core/services/process/pinnote"
+	"github.com/cyril-fl/tide/core/services/process/polldevicecode"
 	"github.com/cyril-fl/tide/core/services/process/readfile"
 	"github.com/cyril-fl/tide/core/services/process/readfork"
 	"github.com/cyril-fl/tide/core/services/process/readitem"
@@ -83,6 +85,8 @@ var statuses = []struct {
 		restoreitems.ErrNoValue, restoreitems.ErrInvalidID,
 		replacenotes.ErrNoValue,
 		searchnotes.ErrNoValue,
+		// RFC 8628 §3.5: 400, the error tells the CLI what to do.
+		polldevicecode.ErrPending, polldevicecode.ErrSlowDown, polldevicecode.ErrDenied, polldevicecode.ErrExpired,
 	}},
 	{http.StatusUnauthorized, []error{
 		createsession.ErrBadCredentials, readsession.ErrNoSession,
@@ -91,7 +95,7 @@ var statuses = []struct {
 		adduser.ErrBadInvite, edituser.ErrNoSavedSearches,
 	}},
 	{http.StatusNotFound, []error{
-		deleteapitoken.ErrNotFound, deleteuser.ErrNotFound, editfolder.ErrNotFound, editnote.ErrNotFound, emptytrash.ErrNotFound, edittag.ErrNotFound, exportnotes.ErrNotFound, exportnotes.ErrFolderNotFound, pinnote.ErrNotFound, readfile.ErrNotFound, readfork.ErrNotFork, readitem.ErrNotFound, readsavedsearch.ErrNotFound, readtag.ErrNotFound, resetpassword.ErrNotFound, resolveitem.ErrNotFound,
+		approvedevicecode.ErrUnknownCode, deleteapitoken.ErrNotFound, deleteuser.ErrNotFound, editfolder.ErrNotFound, editnote.ErrNotFound, emptytrash.ErrNotFound, edittag.ErrNotFound, exportnotes.ErrNotFound, exportnotes.ErrFolderNotFound, pinnote.ErrNotFound, readfile.ErrNotFound, readfork.ErrNotFork, readitem.ErrNotFound, readsavedsearch.ErrNotFound, readtag.ErrNotFound, resetpassword.ErrNotFound, resolveitem.ErrNotFound,
 	}},
 	{http.StatusUnsupportedMediaType, []error{
 		createfile.ErrFileType,

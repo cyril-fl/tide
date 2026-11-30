@@ -26,7 +26,11 @@ const ReadOnlyHeader = "Notes-Read-Only"
 var readRoutes = map[string]bool{"/api/notes/tags": true, "/api/notes/read": true, "/api/searches": true}
 
 // Public routes answer without a session.
-var public = map[string]bool{"POST /api/login": true, "POST /api/signup": true, "GET /api/add-user": true}
+var public = map[string]bool{
+	"POST /api/login": true, "POST /api/signup": true, "GET /api/add-user": true,
+	// The CLI's login asks a code then polls for its token, before it has one.
+	"POST /api/device/code": true, "POST /api/device/token": true,
+}
 
 // New runs next with the account of the request's session in its context: the cookie, or a
 // "Authorization: Bearer <token>" header for scripts, a session token or an API token. Without a valid one, 401.
@@ -38,7 +42,7 @@ func New(db bun.IDB, next http.Handler) http.Handler {
 		}
 
 		token := Token(r)
-		if strings.HasPrefix(token, createapitoken.Prefix) {
+		if strings.HasPrefix(token, createapitoken.Prefix) || strings.HasPrefix(token, createapitoken.CLIPrefix) {
 			apiToken(db, next, w, r, token)
 			return
 		}
@@ -55,12 +59,21 @@ func New(db bun.IDB, next http.Handler) http.Handler {
 }
 
 // apiToken runs next for the account of an API token, without a cookie: a script has no use of one. The token
-// works on the notes and refuses the account's own routes with 403.
+// works on the notes and refuses the account's own routes with 403. The CLI's token (domain.TokenCLI) is the account
+// logged in, but for its password and the admin's routes.
 func apiToken(db bun.IDB, next http.Handler, w http.ResponseWriter, r *http.Request, token string) {
 	process := readapitoken.Process(r.Context(), db, token)
 	process.Run()
 	if process.HasErr() {
 		respond.Error(w, r, process.GetErr())
+		return
+	}
+	if process.GetKind() == domain.TokenCLI {
+		if cliRefused(r) {
+			respond.JSON(w, http.StatusForbidden, respond.Failure{Error: "the CLI cannot change the password nor manage the accounts: use the web app"})
+			return
+		}
+		next.ServeHTTP(w, r.WithContext(domain.WithUser(r.Context(), process.GetResult().ID)))
 		return
 	}
 	if account(r) {
@@ -86,7 +99,19 @@ func account(r *http.Request) bool {
 	if r.Method == http.MethodGet && (path == "/api/me" || path == "/api/me/stats") {
 		return false
 	}
-	for _, prefix := range []string{"/api/me", "/api/logout", "/api/users", "/api/invites"} {
+	// The device's approval would mint the token a CLI logs in with: a script's token must not.
+	return under(path, "/api/me", "/api/logout", "/api/users", "/api/invites", "/api/device/approve")
+}
+
+// cliRefused tells the routes refused to the CLI's token: a stolen laptop must not lock the account out nor reach the
+// admin's panel.
+func cliRefused(r *http.Request) bool {
+	return under(r.URL.Path, "/api/me/password", "/api/users", "/api/invites")
+}
+
+// under tells if path is one of prefixes or below one.
+func under(path string, prefixes ...string) bool {
+	for _, prefix := range prefixes {
 		if path == prefix || strings.HasPrefix(path, prefix+"/") {
 			return true
 		}

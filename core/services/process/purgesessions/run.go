@@ -22,7 +22,7 @@ type cache struct {
 
 // Process deletes the expired sessions and API tokens of every account: a device that never logs out (cookie cleared,
 // device lost) would keep its row, and its token hash, forever. The OAuth codes never exchanged and the login
-// throttles a day old go too.
+// throttles a day old go too, and the logins of the CLI never finished.
 func Process(ctx context.Context, db bun.IDB) *run {
 	return &run{
 		ctx: ctx,
@@ -35,6 +35,7 @@ func (p *run) Run() {
 	p.purge((*domain.APIToken)(nil))
 	p.purge((*domain.OAuthCode)(nil))
 	p.purge((*domain.Throttle)(nil))
+	p.purge((*domain.DeviceCode)(nil))
 }
 
 // Getters & Setters

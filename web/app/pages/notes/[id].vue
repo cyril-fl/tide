@@ -26,14 +26,30 @@ useHead({
 
 // The panels' sizes, kept for each number of panels: a new panel takes an even share.
 const sizes = useLocalStorage<Record<number, number[]>>('note-panel-sizes', {});
-const items = computed(() =>
-  split.panels.value.map((panel, index, all) => ({
+// Reka orders its panels by an `order` it reads once, when each mounts: a panel opened at the top or left takes one between
+// its neighbours', the others keep theirs, or the handle would work the wrong way round.
+const orders = new Map<string, number>();
+function order(ids: string[]) {
+  ids.forEach((id, i) => {
+    if (orders.has(id)) return;
+    const before = orders.get(ids[i - 1] ?? '');
+    const after = ids
+      .slice(i + 1)
+      .map((other) => orders.get(other))
+      .find((value) => value !== undefined);
+    orders.set(id, before === undefined ? (after ?? 1) - 1 : after === undefined ? before + 1 : (before + after) / 2);
+  });
+}
+const items = computed(() => {
+  order(split.panels.value.map((panel) => panel.id));
+  return split.panels.value.map((panel, index, all) => ({
     id: panel.id,
     slot: 'panel' as const,
+    order: orders.get(panel.id),
     defaultSize: sizes.value[all.length]?.[index] ?? 100 / all.length,
     minSize: wide.value ? 15 : min(200, 15),
-  })),
-);
+  }));
+});
 const keep = (layout: number[]) => layout.length > 1 && (sizes.value = { ...sizes.value, [layout.length]: layout });
 
 // The panel keeps the related notes and the graph from one note to the next, not for a note opened long after.

@@ -249,6 +249,7 @@
     "$[].created_at": "string",
     "$[].expires_at": "string",
     "$[].id": "string",
+    "$[].kind": "string",
     "$[].name": "string",
     "$[].oauth": "bool",
     "$[].read_only": "bool"

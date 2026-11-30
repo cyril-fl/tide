@@ -228,3 +228,37 @@ test('the list headers sort and the menu filters by kind', async ({ page }) => {
     await box.api.patch('/api/me', { data: { sort: '' } });
   }
 });
+
+test.describe('copy', () => {
+  test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
+
+  test("a note's right-click menu copies its path from the root, the way the MCP names it", async ({ page }) => {
+    await box.note('# Chemin');
+    await page.goto(`/folders/${box.folder.id}`);
+
+    await page
+      .getByRole('main')
+      .getByRole('link', { name: /Chemin/ })
+      .click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Copier' }).click();
+    await page.getByRole('menuitem', { name: 'Le chemin' }).click();
+    // The path is read before it is written: wait for the clipboard itself.
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(`/${box.prefix}/Chemin`);
+  });
+});
+
+test("a folder's empty space has its own menu, a row keeps the item's", async ({ page }) => {
+  await box.note('# Rangée');
+  await page.goto(`/folders/${box.folder.id}`);
+  const main = page.getByRole('main');
+
+  await main.getByRole('link', { name: /Rangée/ }).click({ button: 'right' });
+  await expect(page.getByRole('menuitem', { name: 'Épingler' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Trier par' })).toBeHidden();
+  await page.keyboard.press('Escape');
+
+  await main.click({ button: 'right', position: { x: 20, y: 300 } });
+  await page.getByRole('menuitem', { name: 'Trier par' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Nom' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Épingler' })).toBeHidden();
+});

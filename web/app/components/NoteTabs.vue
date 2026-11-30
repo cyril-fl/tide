@@ -7,6 +7,7 @@ const { t } = useI18n();
 const tabs = useTabs();
 const { dragged } = tabs;
 const { openMenu, besideClick, panels } = useSplit();
+const { copyMenu } = useItems();
 
 // The tabs of one panel of the editor (#253); the current panel's open tab is underlined in the accent, the others' in grey.
 const props = defineProps<{ panel: string }>();
@@ -53,6 +54,7 @@ const shown = computed(() => has('tabs') && (own.value.tabs.length > 1 || panels
         :items="[
           ...openMenu(tab.id, panel),
           [
+            [copyMenu({ id: tab.id, kind: 'note', title: tab.title ?? '' })],
             {
               label: $t('note.closeTab', { title: label(tab) }),
               icon: icons.close,

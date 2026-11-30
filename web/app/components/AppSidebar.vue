@@ -9,9 +9,9 @@ defineProps<{ collapsed?: boolean }>();
 
 const api = useApi();
 const route = useRoute();
-const { createFolder, tagMenu, pinItem } = useItems();
+const { createFolder, tagMenu, pinItem, itemMenu } = useItems();
 const { addSavedSearch } = useSavedSearches();
-const { openMenu, besideClick } = useSplit();
+const { besideClick } = useSplit();
 const searchOpen = useState('search-open', () => false);
 const colorMode = useColorMode();
 const { has } = usePro();
@@ -210,36 +210,28 @@ const isOverRoot = useDropFolder(rootLink, () => null);
         <template v-for="s in sections" :key="s.id">
           <section v-if="s.id === 'favorites' && s.shown && favorites.length" :class="{ 'mt-auto': s.id === bottom }">
             <h2 class="px-2 pb-1 text-xs font-medium text-muted">{{ $t('sidebar.favorites') }}</h2>
-            <div
-              v-for="folder in favorites"
-              :key="folder.id"
-              class="row"
-              :class="{ 'row-active': route.params.id === folder.id }"
-            >
-              <UTooltip :text="$t('sidebar.removeFavorite')">
-                <UButton
-                  :icon="icons.favorite"
-                  variant="link"
-                  size="sm"
-                  class="shrink-0 p-0"
-                  :aria-label="$t('sidebar.removeFavorite')"
-                  @click="pinItem(folder, false)"
-                />
-              </UTooltip>
-              <NuxtLink :to="`/folders/${folder.id}`" class="flex-1 self-stretch truncate leading-7">{{
-                folder.title
-              }}</NuxtLink>
-            </div>
+            <UContextMenu v-for="folder in favorites" :key="folder.id" :items="itemMenu(folder)">
+              <div class="row" :class="{ 'row-active': route.params.id === folder.id }">
+                <UTooltip :text="$t('sidebar.removeFavorite')">
+                  <UButton
+                    :icon="icons.favorite"
+                    variant="link"
+                    size="sm"
+                    class="shrink-0 p-0"
+                    :aria-label="$t('sidebar.removeFavorite')"
+                    @click="pinItem(folder, false)"
+                  />
+                </UTooltip>
+                <NuxtLink :to="`/folders/${folder.id}`" class="flex-1 self-stretch truncate leading-7">{{
+                  folder.title
+                }}</NuxtLink>
+              </div>
+            </UContextMenu>
           </section>
 
           <section v-if="s.id === 'pinned' && s.shown && pinnedNotes.length" :class="{ 'mt-auto': s.id === bottom }">
             <h2 class="px-2 pb-1 text-xs font-medium text-muted">{{ $t('sidebar.pinned') }}</h2>
-            <UContextMenu
-              v-for="note in pinnedNotes"
-              :key="note.id"
-              :items="openMenu(note.id)"
-              :disabled="!openMenu(note.id).length"
-            >
+            <UContextMenu v-for="note in pinnedNotes" :key="note.id" :items="itemMenu(note)">
               <div class="row" :class="{ 'row-active': route.params.id === note.id }">
                 <UTooltip :text="$t('sidebar.unpin')">
                   <UButton
@@ -268,12 +260,7 @@ const isOverRoot = useDropFolder(rootLink, () => null);
 
           <section v-if="s.id === 'recent' && s.shown && recentNotes.length" :class="{ 'mt-auto': s.id === bottom }">
             <h2 class="px-2 pb-1 text-xs font-medium text-muted">{{ $t('sidebar.recent') }}</h2>
-            <UContextMenu
-              v-for="note in recentNotes"
-              :key="note.id"
-              :items="openMenu(note.id)"
-              :disabled="!openMenu(note.id).length"
-            >
+            <UContextMenu v-for="note in recentNotes" :key="note.id" :items="itemMenu({ ...note, kind: 'note' })">
               <NuxtLink
                 :to="`/notes/${note.id}`"
                 class="row"

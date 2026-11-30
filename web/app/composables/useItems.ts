@@ -19,6 +19,10 @@ function inTurn<T>(change: () => Promise<T>): Promise<T> {
   return next;
 }
 
+/** What a menu needs of an item: a list's row has it all, the sidebar and the tabs less. path: from the root. */
+export type MenuItem = Pick<Item, 'id' | 'kind' | 'title'> &
+  Partial<Pick<Item, 'parent_id' | 'readonly'>> & { path?: string };
+
 /** Every change to the items: the views read again what they show afterwards. */
 export function useItems() {
   const api = useApi();
@@ -61,7 +65,7 @@ export function useItems() {
     );
   }
 
-  async function renameFolder(folder: Item) {
+  async function renameFolder(folder: Pick<Item, 'id' | 'title'>) {
     const title = await prompt({ title: t('items.renameFolder'), value: folder.title, action: t('common.rename') });
     if (!title || title === folder.title) return;
     return act(() =>
@@ -196,7 +200,10 @@ export function useItems() {
 
   function tagMenu(value: string): ContextMenuItem[][] {
     return [
-      [{ label: t('common.rename'), icon: icons.rename, onSelect: () => renameTag(value) }],
+      [
+        { label: t('common.rename'), icon: icons.rename, onSelect: () => renameTag(value) },
+        { label: t('items.copyName'), icon: icons.copy, onSelect: () => copy(`#${value}`) },
+      ],
       [{ label: t('common.delete'), icon: icons.delete, color: 'error' as const, onSelect: () => removeTag(value) }],
     ];
   }
@@ -217,7 +224,7 @@ export function useItems() {
   }
 
   /** Hands the note's markdown to the system's share sheet, or to the clipboard where there is none. */
-  async function shareItem(item: Item) {
+  async function shareItem(item: Pick<Item, 'id' | 'title'>) {
     const note = await api<ItemDetail>(`/api/notes/${item.id}`).catch(() => undefined);
     if (!note) return; // The toast already told the user.
     const title = displayTitle(item.title, t('untitled'));
@@ -236,8 +243,91 @@ export function useItems() {
     }
   }
 
-  /** What right-clicking an item offers. from: its folder, for ⌘Z to put it back, when the item does not say it. */
-  function itemMenu(item: Item, from = async () => item.parent_id ?? null): ContextMenuItem[][] {
+  /** Copies text, or what the promise gives: a ClipboardItem keeps the click's permission while it waits (Safari). */
+  async function copy(text: string | Promise<string>) {
+    try {
+      if (typeof text === 'string') await navigator.clipboard.writeText(text);
+      else {
+        const blob = text.then((value) => new Blob([value], { type: 'text/plain' }));
+        await navigator.clipboard.write([new ClipboardItem({ 'text/plain': blob })]);
+      }
+      toast.add({ title: t('items.copiedText'), color: 'success' });
+    } catch {
+      // Not a secure context (plain http), or the path could not be read.
+      toast.add({ title: t('items.copyFailed'), color: 'error' });
+    }
+  }
+
+  /** The folder the item is in, null at the root, read from the API: the sidebar and the tabs do not know it. */
+  async function parentOf(item: Pick<Item, 'id' | 'kind'>) {
+    const read = await api<ItemDetail>(`/api/${item.kind}s/${item.id}`);
+    return read.item.parent_id ?? null;
+  }
+
+  /** The item's path from the root, /Folder/Note, the way the MCP and the CLI name it. */
+  async function pathOf(item: MenuItem) {
+    if (item.path) return item.path;
+    const folders = useNuxtData<FolderPath[]>('folder-paths').data.value ?? (await api<FolderPath[]>('/api/folders'));
+    const at = (id: string | null) => (id ? (folders.find((folder) => folder.id === id)?.path ?? '') : '');
+    if (item.kind === 'folder') return at(item.id);
+    return `${at(item.parent_id ?? (await parentOf(item)))}/${item.title}`;
+  }
+
+  /** The Copy submenu, to hand an item to an agent or another note. */
+  function copyMenu(item: MenuItem): ContextMenuItem {
+    const title = displayTitle(item.title, t('untitled'));
+    const note = item.kind === 'note';
+    return {
+      label: t('items.copy'),
+      icon: icons.copy,
+      children: [
+        { label: t('items.copyLink'), onSelect: () => copy(`${location.origin}/${item.kind}s/${item.id}`) },
+        { label: t('items.copyId'), onSelect: () => copy(item.id) },
+        { label: t('items.copyPath'), onSelect: () => copy(pathOf(item)) },
+        { label: t(note ? 'items.copyTitle' : 'items.copyName'), onSelect: () => copy(title) },
+        ...(note ? [{ label: t('items.copyWikiLink'), onSelect: () => copy(`[[${title}]]`) }] : []),
+      ],
+    };
+  }
+
+  /** What right-clicking the empty part of a folder's page offers; no folder at the root. */
+  function backgroundMenu(folder?: MenuItem): ContextMenuItem[][] {
+    const sort = useSort();
+    const sorts = (['title', 'created', 'updated', 'pinned'] as const).map((key) => {
+      const way = sortOf(sort.value, key);
+      return {
+        label:
+          key === 'pinned' && way
+            ? t(way === 'desc' ? 'folder.by.pinnedLast' : 'folder.by.pinnedFirst')
+            : t(`folder.by.${key}`),
+        icon: way ? (way === 'desc' ? icons.descending : icons.ascending) : undefined,
+        onSelect: (event: Event) => {
+          event.preventDefault(); // The menu stays open for the next click, like the sort button's.
+          sort.value = cycleSort(sort.value, key);
+        },
+      };
+    });
+    return [
+      [
+        { label: t('common.newNote'), icon: icons.noteAdd, onSelect: () => navigateTo(newNotePath(folder?.id)) },
+        { label: t('common.newFolder'), icon: icons.folderAdd, onSelect: () => createFolder(folder?.id) },
+      ],
+      [
+        {
+          label: t('folder.sort'),
+          icon: icons.sort,
+          children: [
+            sorts,
+            [{ label: t('folder.reset'), icon: icons.reset, disabled: !sort.value, onSelect: () => (sort.value = '') }],
+          ],
+        },
+        ...(folder ? [copyMenu(folder)] : []),
+      ],
+    ];
+  }
+
+  /** What right-clicking an item offers, the same wherever it shows. from: its folder, for ⌘Z to put it back. */
+  function itemMenu(item: MenuItem, from = async () => item.parent_id ?? parentOf(item)): ContextMenuItem[][] {
     const move = {
       label: t('search.moveTo'),
       icon: icons.move,
@@ -266,10 +356,11 @@ export function useItems() {
       };
       return [
         ...openMenu(item.id),
+        [copyMenu(item)],
         has('noteLock') ? [pin, lock] : [pin],
         [
-          move,
           { label: t('items.share'), icon: icons.share, onSelect: () => shareItem(item) },
+          move,
           { label: t('settings.export'), icon: icons.export, onSelect: () => exportItems([item.id]) },
         ],
         [remove],
@@ -280,15 +371,19 @@ export function useItems() {
 
     return [
       [
+        { label: t('items.open'), icon: icons.folder, onSelect: () => navigateTo(`/folders/${item.id}`) },
         { label: t('common.newNote'), icon: icons.noteAdd, onSelect: () => navigateTo(newNotePath(item.id)) },
         { label: t('common.newFolder'), icon: icons.folderAdd, onSelect: () => createFolder(item.id) },
       ],
+      [copyMenu(item)],
       [
         {
           label: favorite ? t('items.removeFavorite') : t('items.addFavorite'),
           icon: favorite ? icons.unfavorite : icons.favorite,
           onSelect: () => pinItem(item, !favorite),
         },
+      ],
+      [
         { label: t('common.rename'), icon: icons.rename, onSelect: () => renameFolder(item) },
         move,
         { label: t('settings.export'), icon: icons.export, onSelect: () => exportItems([item.id]) },
@@ -312,6 +407,8 @@ export function useItems() {
     exportItems,
     shareItem,
     itemMenu,
+    copyMenu,
+    backgroundMenu,
     renameTag,
     removeTag,
     tagMenu,

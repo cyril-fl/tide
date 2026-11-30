@@ -234,7 +234,7 @@ export function useNoteLinks(id: Ref<string | undefined>): EditorModule {
     const heading = link.dataset.heading ? `#${encodeURIComponent(link.dataset.heading)}` : '';
     const panel = link.closest<HTMLElement>('[data-panel]')?.dataset.panel;
     if (link.dataset.note && (event.metaKey || event.ctrlKey) && split.can.value)
-      return split.openOther(link.dataset.note, panel);
+      return split.openOther(link.dataset.note, panel, link.dataset.heading);
     if (link.dataset.note && panel) return split.openHere(link.dataset.note, panel, heading);
     if (link.dataset.note) return navigateTo(`/notes/${link.dataset.note}${heading}`);
     const target = link.dataset.wikilink!.split('#')[0]!.trim();

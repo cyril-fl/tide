@@ -72,3 +72,19 @@ test('the Content section lists a link to a heading the note lacks, not one it h
     await box.api.patch('/api/me', { data: { plan: 'base' } });
   }
 });
+
+// #244: the address stays on the note asked from, the panel beside still scrolls to the heading.
+test('a [[Note#Heading]] opened beside scrolls its panel to the heading', async ({ page }) => {
+  const target = await box.note(`# ${box.prefix} cible\n\n${'texte\n\n'.repeat(80)}## Fin\n\nla fin`);
+  const source = await box.note(`# ${box.prefix} source\n\nVoir [cible](note:${target.id}#Fin)`);
+  try {
+    await box.api.patch('/api/me', { data: { plan: 'ultra' } });
+    await page.goto(`/notes/${source.id}`);
+    await page.locator('.ProseMirror a[data-wikilink]').click({ modifiers: ['ControlOrMeta'] });
+    await expect(page).toHaveURL(`/notes/${source.id}`);
+    const panel = page.getByRole('region', { name: 'Panneau 2' });
+    await expect(panel.getByRole('heading', { name: 'Fin' })).toBeInViewport();
+  } finally {
+    await box.api.patch('/api/me', { data: { plan: 'base' } });
+  }
+});

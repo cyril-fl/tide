@@ -601,10 +601,14 @@ function scrollTo(pos: number, behavior: ScrollBehavior = 'smooth') {
   (editorRef.value?.editor?.view.nodeDOM(pos) as HTMLElement | null)?.scrollIntoView({ behavior, block: 'start' });
 }
 // A [[Note#Heading]] link opens /notes/<id>#<heading>: the text scrolls to it once read, a frame later, once in the page.
+// One opened beside reads it from useSplit's headingBeside.
 const route = useRoute();
+const { headingBeside } = useSplit();
+const beside = headingBeside.value?.id === id.value ? headingBeside.value?.heading : '';
+if (beside) headingBeside.value = null;
 const stopHeading = watch(outline, (headings) => {
-  // Only the note of the address: another panel's note has no heading asked for.
-  const target = route.params.id === id.value ? decodeURIComponent(route.hash.slice(1)) : '';
+  // Only the note of the address or the one just opened beside: another panel's note has no heading asked for.
+  const target = beside || (route.params.id === id.value ? decodeURIComponent(route.hash.slice(1)) : '');
   const heading = headings.find((other) => sameHeading(other.text, target));
   if (!target || heading) stopHeading();
   if (heading) requestAnimationFrame(() => scrollTo(heading.pos, 'instant'));

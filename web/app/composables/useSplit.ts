@@ -6,6 +6,7 @@ export function useSplit() {
   const tabs = useTabs();
   const route = useRoute();
   const focus = useState('focus', () => false);
+  const headingBeside = useState<{ id: string; heading: string } | null>('headingBeside', () => null);
   const can = computed(() => has('splitView') && !(focus.value && has('focusMode')));
   // Two stacked on a phone or a tablet held upright, then one more panel per wider screen.
   const breakpoints = useBreakpoints({ wide: 1700, wider: 2500 });
@@ -26,9 +27,10 @@ export function useSplit() {
 
   // ⌘ + click on a link, "Open beside": the note in the panel after the one asked from, a new one when the screen has
   // room. One already on screen only takes the focus: two editors of the same note would refuse each other's saves (#62).
-  // TODO: a [[Note#Heading]] opened beside does not scroll to its heading (read from the route), add it if it is missed.
-  function openOther(id: string, from = tabs.current.value.id) {
+  // The heading of a [[Note#Heading]] goes through headingBeside: the address stays on the current panel's note.
+  function openOther(id: string, from = tabs.current.value.id, heading = '') {
     if (focusShown(id)) return;
+    headingBeside.value = heading ? { id, heading } : null;
     const where = route.path.startsWith('/notes/') && besideOf(tabs.layout.value, from, max.value);
     if (!where) return navigateTo(`/notes/${id}`);
     return 'panel' in where ? tabs.openIn(where.panel, id) : tabs.openAt(where.at, id);
@@ -75,5 +77,5 @@ export function useSplit() {
     };
   }
 
-  return { can, fits, max, panels, shown, openOther, openHere, openMenu, besideClick };
+  return { can, fits, max, panels, shown, headingBeside, openOther, openHere, openMenu, besideClick };
 }

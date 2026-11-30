@@ -49,7 +49,8 @@
     "savedSearches": "Smart folders"
   },
   "search": {
-    "openBeside": "Open a note beside…",
+    "openRight": "Open a note on the right…",
+    "openBottom": "Open a note below…",
     "placeholder": "Search a note, an action…",
     "actions": "Actions",
     "allResults": "All results for “{term}”",
@@ -218,7 +219,11 @@
     "closeAll": "Close all tabs",
     "openInTab": "Open in a new tab",
     "panel": "Panel {n}",
-    "openBeside": "Open beside",
+    "openInEditor": "Open in the editor",
+    "openTop": "Open on top",
+    "openBottom": "Open below",
+    "openLeft": "Open on the left",
+    "openRight": "Open on the right",
     "unsaved": "The note is not saved",
     "unsavedDescription": "Your last changes will be lost.",
     "leaveAnyway": "Leave anyway",

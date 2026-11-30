@@ -14,9 +14,9 @@ const own = computed(() => tabs.layout.value.panels.find((panel) => panel.id ===
 const isCurrent = computed(() => tabs.layout.value.current === props.panel);
 const label = (tab: Tab) => displayTitle(tab.title, t('untitled'));
 
-// ⌘ + click opens the tab beside. Capture: the link's own click navigates first. The panel becomes the current one.
+// ⌘ + click opens the tab right or below. Capture: the link's own click navigates first. The panel becomes the current one.
 function click(id: string, event: MouseEvent) {
-  besideClick(id, props.panel)(event);
+  besideClick(id)(event);
   if (event.defaultPrevented) return;
   event.preventDefault();
   tabs.select(props.panel, id);

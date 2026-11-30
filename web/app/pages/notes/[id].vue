@@ -46,6 +46,7 @@ onUnmounted(() => clearNuxtState(['related-shown', 'graph-shown']));
     :items="items"
     :orientation="wide ? 'horizontal' : 'vertical'"
     class="min-h-0 flex-1"
+    :ui="{ handle: wide ? undefined : 'border-y border-default' }"
     @layout="keep"
   >
     <template #panel="{ item, index }">

@@ -49,7 +49,8 @@
     "savedSearches": "Dossiers intelligents"
   },
   "search": {
-    "openBeside": "Ouvrir une note à côté…",
+    "openRight": "Ouvrir une note à droite…",
+    "openBottom": "Ouvrir une note en bas…",
     "placeholder": "Chercher une note, une action…",
     "actions": "Actions",
     "allResults": "Tous les résultats pour « {term} »",
@@ -218,7 +219,11 @@
     "closeAll": "Fermer tous les onglets",
     "openInTab": "Ouvrir dans un nouvel onglet",
     "panel": "Panneau {n}",
-    "openBeside": "Ouvrir à côté",
+    "openInEditor": "Ouvrir dans l'éditeur",
+    "openTop": "Ouvrir en haut",
+    "openBottom": "Ouvrir en bas",
+    "openLeft": "Ouvrir à gauche",
+    "openRight": "Ouvrir à droite",
     "unsaved": "La note n'est pas enregistrée",
     "unsavedDescription": "Tes dernières modifications seront perdues.",
     "leaveAnyway": "Quitter quand même",

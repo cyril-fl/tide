@@ -47,6 +47,10 @@ export function useIcons() {
     close: 'i-reicon-x',
     closeOthers: 'i-lucide-copy-x',
     beside: 'i-lucide-columns-2',
+    openTop: 'i-lucide-panel-top',
+    openBottom: 'i-lucide-panel-bottom',
+    openLeft: 'i-lucide-panel-left',
+    openRight: 'i-lucide-panel-right',
     newTab: 'i-lucide-square-plus',
     calendar: 'i-reicon-calendar',
 

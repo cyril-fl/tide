@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  besideOf,
   closeIn,
+  edgeOf,
   fitPanels,
   moveTab,
   openTab,
@@ -102,9 +102,10 @@ test('a narrower screen folds the panels that no longer fit into the last one ke
   assert.deepEqual(fitPanels(two(), 2), two());
 });
 
-test('open beside goes to the next panel, a new one with room, else the one before', () => {
-  assert.deepEqual(besideOf(two(), 'p', 2), { panel: 'q' });
-  assert.deepEqual(besideOf(two(), 'q', 3), { at: 2 });
-  assert.deepEqual(besideOf(two(), 'q', 2), { panel: 'p' });
-  assert.equal(besideOf({ panels: [two().panels[0]!], current: 'p' }, 'p', 1), undefined);
+test('a note opens at an edge: a new panel there with room, else the panel at that edge', () => {
+  assert.deepEqual(edgeOf(two(), false, 3), { at: 0 });
+  assert.deepEqual(edgeOf(two(), true, 3), { at: 2 });
+  assert.deepEqual(edgeOf(two(), false, 2), { panel: 'p' });
+  assert.deepEqual(edgeOf(two(), true, 2), { panel: 'q' });
+  assert.equal(edgeOf({ panels: [two().panels[0]!], current: 'p' }, true, 1), undefined);
 });

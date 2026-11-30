@@ -94,17 +94,14 @@ export function fitPanels<T extends { id: string }>(layout: Layout<T>, max: numb
   return { panels: kept, current: kept.some((panel) => panel.id === layout.current) ? layout.current : last.id };
 }
 
-/** Where "open beside" goes from a panel: the panel after it, a new one at the end when there is room, else the one
- * before it; undefined when the screen holds a single panel. */
-export function besideOf<T>(
+/** Where a note opens at an edge of the editor (start: left or top, end: right or bottom): in a new panel there when
+ * the screen has room, else in the panel at that edge; undefined when the screen holds a single panel. */
+export function edgeOf<T>(
   layout: Layout<T>,
-  from: string,
+  end: boolean,
   max: number,
 ): { panel: string } | { at: number } | undefined {
-  const at = layout.panels.findIndex((panel) => panel.id === from);
-  const after = layout.panels[at + 1];
-  if (after) return { panel: after.id };
-  if (layout.panels.length < max) return { at: layout.panels.length };
-  const before = layout.panels[at - 1];
-  return before ? { panel: before.id } : undefined;
+  if (max < 2) return undefined;
+  if (layout.panels.length < max) return { at: end ? layout.panels.length : 0 };
+  return { panel: layout.panels[end ? layout.panels.length - 1 : 0]!.id };
 }

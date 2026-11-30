@@ -149,14 +149,14 @@ test('the Ultra panels edit two notes side by side', async ({ page }) => {
     };
     await tabAgain();
     await bar.getByRole('link', { name: `Beside ${box.prefix}` }).click({ button: 'right' });
-    await page.getByRole('menuitem', { name: 'Ouvrir à côté' }).click();
+    await page.getByRole('menuitem', { name: 'Ouvrir à droite' }).click();
     await expect(besideEditor.getByText('Autre là')).toBeVisible();
     await expect(page).toHaveURL(`/notes/${main.id}`);
 
-    // ⌘ K: "Open a note beside…" turns the palette into a pick of the note, by the same search.
+    // ⌘ K: "Open a note on the right…" turns the palette into a pick of the note, by the same search.
     await closeBeside();
     await page.keyboard.press('ControlOrMeta+k');
-    await page.getByRole('option', { name: 'Ouvrir une note à côté…' }).click();
+    await page.getByRole('option', { name: 'Ouvrir une note à droite…' }).click();
     await page.getByPlaceholder('Chercher une note, une action…').fill(`Beside ${box.prefix}`);
     await page.getByRole('option', { name: `Beside ${box.prefix}` }).click();
     await expect(besideEditor.getByText('Autre là')).toBeVisible();
@@ -173,7 +173,7 @@ test('the Ultra panels edit two notes side by side', async ({ page }) => {
     // A right click on the [[link]] itself opens it beside.
     await closeBeside();
     await mainEditor.locator('a[data-wikilink]').click({ button: 'right' });
-    await page.getByRole('menuitem', { name: 'Ouvrir à côté' }).click();
+    await page.getByRole('menuitem', { name: 'Ouvrir à droite' }).click();
     await expect(besideEditor.getByText('Autre là')).toBeVisible();
     await expect(page).toHaveURL(`/notes/${main.id}`);
 
@@ -185,6 +185,9 @@ test('the Ultra panels edit two notes side by side', async ({ page }) => {
       return under!.y > top!.y && under!.x < top!.x + top!.width;
     };
     await expect.poll(stack).toBe(true);
+    // A note on screen, at the top or the bottom, is only opened in the editor.
+    await mainEditor.locator('a[data-wikilink]').click({ button: 'right' });
+    await expect(page.getByRole('menuitem', { name: "Ouvrir dans l'éditeur" })).toBeVisible();
   } finally {
     await box.api.patch('/api/me', { data: { plan: 'base' } });
   }
@@ -365,14 +368,14 @@ test('a wide screen holds a third panel, opened on an edge, a narrower one folds
     await expect(third.getByRole('textbox').getByRole('heading', { name: s.title('Third') })).toBeVisible();
     await expect.poll(s.rightTitles).toEqual([s.title('Second')]);
 
-    // ⌘ + click from the third, the last panel with no room left: the note opens in the one before it.
+    // ⌘ + click with no room left: the note opens in the rightmost panel, in a tab of its own.
     await third.locator('a[data-wikilink]', { hasText: 'Fourth' }).click({ modifiers: ['ControlOrMeta'] });
-    await expect(s.heading('Fourth')).toBeVisible();
+    await expect(third.getByRole('textbox').getByRole('heading', { name: s.title('Fourth') })).toBeVisible();
 
     // Narrower, the third panel's tabs go to the second, nothing lost.
     await page.setViewportSize({ width: 1280, height: 900 });
     await expect(third).toHaveCount(0);
-    await expect.poll(s.rightTitles).toEqual([s.title('Fourth'), s.title('Third')]);
+    await expect.poll(s.rightTitles).toEqual([s.title('Second'), s.title('Third'), s.title('Fourth')]);
   } finally {
     await endPlan();
   }

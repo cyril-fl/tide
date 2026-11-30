@@ -129,7 +129,7 @@ export function useTabs() {
     return apply(showIn(layout.value, panelId, { id }, fresh));
   }
 
-  /** A note in a new panel at an index (an edge of a panel, "open beside" with room left). */
+  /** A note in a new panel at an index (an edge of a panel, "open left/right" with room left). */
   function openAt(at: number, id: string) {
     return apply(splitAt(layout.value, { id }, at, newId()));
   }

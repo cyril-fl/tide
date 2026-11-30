@@ -15,7 +15,7 @@ const { importNotes, replaceNotes } = useDialogs();
 const open = useState('search-open', () => false);
 // The Option+T shortcut opens the palette on the snippets alone.
 const snippetsOnly = useState('search-snippets', () => false);
-// "Open beside" turns the palette into a pick of the note opened beside, by the same search (#128).
+// "Open a note right/below" turns the palette into a pick of the note opened there, by the same search (#128).
 const besideOnly = ref(false);
 const split = useSplit();
 watch(open, (isOpen) => isOpen || (snippetsOnly.value = besideOnly.value = false));
@@ -188,7 +188,7 @@ const groups = computed<CommandPaletteGroup[]>(() => {
   const notes = searching
     ? { id: 'notes', label: t('common.notes'), items: matches.value.map(toNote), ignoreFilter: true, slot: 'note' }
     : { id: 'recent', label: t('sidebar.recent'), items: recent.value.slice(0, 8).map(toNote), slot: 'note' };
-  if (besideOnly.value) return [{ ...notes, label: t('note.openBeside') }];
+  if (besideOnly.value) return [{ ...notes, label: t(split.stacked.value ? 'note.openBottom' : 'note.openRight') }];
   return [
     notes,
     {
@@ -219,7 +219,13 @@ const groups = computed<CommandPaletteGroup[]>(() => {
         },
         { label: t('settings.import'), icon: icons.import, onSelect: () => importNotes() },
         ...(split.can.value && here.value?.kind === 'note'
-          ? [{ label: t('search.openBeside'), icon: icons.beside, onSelect: openBeside }]
+          ? [
+              {
+                label: t(split.stacked.value ? 'search.openBottom' : 'search.openRight'),
+                icon: split.stacked.value ? icons.openBottom : icons.openRight,
+                onSelect: openBeside,
+              },
+            ]
           : []),
         ...proActions.value,
         ...(has('graph') ? [{ label: t('common.graph'), icon: icons.graph, to: '/graph' }] : []),

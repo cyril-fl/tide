@@ -106,6 +106,7 @@ function day(at: string) {
           <p class="flex min-w-0 items-center gap-2 text-sm">
             <span class="truncate">{{ token.name }}</span>
             <UBadge v-if="token.oauth" label="OAuth" size="sm" color="neutral" variant="subtle" />
+            <UBadge v-if="token.kind === 'cli'" label="CLI" size="sm" color="neutral" variant="subtle" />
             <UBadge
               v-if="token.read_only"
               :label="$t('account.tokenReadOnly')"

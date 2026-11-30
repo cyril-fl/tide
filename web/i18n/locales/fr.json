@@ -355,6 +355,17 @@
     "submit": "Se connecter",
     "badCredentials": "Nom ou mot de passe incorrect."
   },
+  "device": {
+    "question": "Autoriser la CLI tide à accéder à votre compte ?",
+    "code": "Code affiché dans le terminal",
+    "allow": "Autoriser",
+    "refuse": "Refuser",
+    "allowed": "CLI autorisée",
+    "refused": "CLI refusée",
+    "backToTerminal": "Vous pouvez revenir à votre terminal.",
+    "unknownCode": "Code inconnu, expiré ou déjà utilisé.",
+    "tooManyTries": "Trop de codes erronés : réessayez dans {wait}."
+  },
   "signup": {
     "title": "Créer un compte",
     "submit": "Créer le compte",

@@ -21,7 +21,7 @@ const props = defineProps<{
   note?: ItemDetail;
   panelId?: string;
   current?: boolean;
-  /** The first panel holds the sidebar's toggle, in its toolbar row, on a small screen. */
+  /** The first panel holds the sidebar's toggle, in its toolbar row, on a small screen, unless its tab bar does. */
   toggle?: boolean;
 }>();
 const emit = defineEmits<{ created: [id: string] }>();

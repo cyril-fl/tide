@@ -14,6 +14,13 @@ const own = computed(() => tabs.layout.value.panels.find((panel) => panel.id ===
 const active = computed(() => own.value?.active ?? '');
 const isCurrent = computed(() => tabs.layout.value.current === props.panel);
 
+// The sidebar's toggle (small screen) belongs to the page: the first panel's tab bar holds it once the bar shows (from a
+// second tab or panel), else the toolbar. Not on the bar's drag-only display, or the toggle would jump while dragging.
+const { has } = usePro();
+const inBar = computed(
+  () => props.index === 0 && has('tabs') && ((own.value?.tabs.length ?? 0) > 1 || split.panels.value.length > 1),
+);
+
 // A new note takes its parent, its tags or its snippet from the address, only in the current panel.
 function editorFor() {
   const id = active.value;
@@ -69,7 +76,7 @@ function dropAt(after: boolean) {
     class="flex h-full min-h-0 min-w-0 flex-1 flex-col"
     @focusin="tabs.focus(panel)"
   >
-    <NoteTabs :panel="panel" />
+    <NoteTabs :panel="panel" :toggle="inBar" />
     <!-- The edges sit under the bar: a tab dropped on the bar joins this panel. -->
     <div class="relative flex min-h-0 flex-1 flex-col">
       <NoteEditor
@@ -81,7 +88,7 @@ function dropAt(after: boolean) {
         :note="editor.note"
         :panel-id="panel"
         :current="isCurrent"
-        :toggle="index === 0"
+        :toggle="index === 0 && !inBar"
         @created="onCreated"
       />
       <template v-if="edges">

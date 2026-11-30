@@ -10,7 +10,7 @@ const { openMenu, besideClick, panels } = useSplit();
 const { copyMenu } = useItems();
 
 // The tabs of one panel of the editor (#253); the current panel's open tab is underlined in the accent, the others' in grey.
-const props = defineProps<{ panel: string }>();
+const props = defineProps<{ panel: string; toggle?: boolean }>();
 const own = computed(() => tabs.layout.value.panels.find((panel) => panel.id === props.panel)!);
 const isCurrent = computed(() => tabs.layout.value.current === props.panel);
 const label = (tab: Tab) => displayTitle(tab.title, t('untitled'));
@@ -45,6 +45,7 @@ const shown = computed(() => has('tabs') && (own.value.tabs.length > 1 || panels
     @dragover.prevent
     @drop.prevent="drop()"
   >
+    <UDashboardSidebarToggle v-if="toggle" color="neutral" variant="ghost" size="xs" class="my-auto mr-1 shrink-0" />
     <div class="flex min-w-0 flex-1 overflow-x-auto">
       <!-- A middle click closes the tab, as in a browser, instead of opening the note in a new one. The close button of
            the other tabs shows on hover, on a wide screen only: a touch screen has no hover. -->

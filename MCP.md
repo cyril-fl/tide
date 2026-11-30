@@ -79,37 +79,35 @@ appelle `create_item`, et le serveur agit déjà pour le compte. La seule chose 
 tide login https://notes.example.ts.net
 ```
 
+Comme `gh auth login`, il affiche un code et la page de l'app web où l'autoriser (ouverte dans le
+navigateur quand il y en a un), attend la réponse, puis garde le serveur et un jeton de la CLI.
+
 - La session est **par utilisateur Unix**, pas par machine : si l'agent tourne sous un utilisateur de
   service ou sous `root`, c'est sous celui-là qu'il faut se connecter.
-- Elle dure **30 jours glissants**, chaque usage la relance : un agent qui s'en sert régulièrement ne
-  la perd pas. Expirée, les outils répondent `not logged in, or the session expired`, et il suffit de
-  refaire `tide login <url>`. Sans session du tout, `tide mcp` ne démarre pas
-  (`not logged in: run tide login <url>`) et le client l'annonce en échec.
-- `tide logout` la supprime : à ne pas lancer sur une machine dont un agent dépend.
+- Le jeton de la CLI vit **un an** et apparaît dans Réglages > Compte, d'où il se révoque.
+  Révoqué ou expiré, le jeton sort du fichier (le serveur y reste), les outils répondent
+  `the session expired or was revoked: run tide login`, et il suffit de refaire `tide login`, sans
+  URL. Sans session du tout, `tide mcp` ne démarre pas (`not logged in: run tide login`) et le
+  client l'annonce en échec.
+- `tide logout` révoque le jeton et l'enlève du fichier : à ne pas lancer sur une machine dont un
+  agent dépend.
 
 ### Quand on ne peut pas se connecter là où l'agent tourne
 
 Un agent dans un conteneur ou hébergé ailleurs n'a pas de shell pour `tide login`, ni de home
-persistant pour le fichier. Il prend alors le jeton dans **`TIDE_SESSION`** et le serveur dans
-**`TIDE_URL`**, lues avant le fichier (le fichier reste le cas normal). Le jeton se demande là où l'on peut se connecter :
-
-```sh
-tide login https://notes.example.ts.net --print-token
-```
-
-Il crée une session **à part**, l'affiche et n'écrit rien : celle de la machine n'est pas touchée.
-Le formulaire s'affiche sur stderr, stdout ne porte que le jeton : `TIDE_SESSION=$(tide login <url>
---print-token)` le range directement dans une variable, sans qu'il passe par l'écran. Le
-jeton n'est lié à aucune machine (la base n'en garde que le hash), il se donne donc à l'agent par son
+persistant pour le fichier. Il prend alors un **jeton d'API** dans **`TIDE_SESSION`** et le serveur
+dans **`TIDE_URL`**, lues avant le fichier (le fichier reste le cas normal). Le jeton se crée dans
+Réglages > Compte de l'app, ou par `tide add token "Agent conteneur" --expires 30d` (section 4). Il
+n'est lié à aucune machine (la base n'en garde que le hash), il se donne donc à l'agent par son
 environnement :
 
 ```sh
 TIDE_URL=https://notes.example.ts.net TIDE_SESSION='<le-jeton>' tide mcp
 ```
 
-- Elle vit comme les autres : **30 jours glissants**, relancée à chaque usage.
-- Pour la couper : `TIDE_SESSION='<le-jeton>' tide logout`. Seule cette session part, le fichier
-  de la machine reste.
+- Il vit jusqu'à son expiration, choisie à sa création.
+- Pour le couper : `TIDE_SESSION='<le-jeton>' tide logout`, ou Réglages. Seul ce jeton part, le
+  fichier de la machine reste.
 
 **Ce jeton ouvre le compte entier.** Il se traite comme un mot de passe : il ne va **pas** dans un
 `.mcp.json`, un `config.toml` ou tout fichier versionné, ni dans le bloc `env` d'un client dont la
@@ -435,7 +433,8 @@ répondu.
 Quand il échoue, dans l'ordre :
 
 1. **La session** : `tide whoami` sous l'utilisateur Unix qui lance l'agent dit pour quel compte
-   et quel serveur il agit. Rien : `tide login <url>`, ou `TIDE_URL` et `TIDE_SESSION`.
+   et quel serveur il agit. Rien : `tide login <url>` (ou `tide login` seul si le serveur est déjà connu), ou `TIDE_URL` et
+   `TIDE_SESSION`.
 2. **Le client lui donne-t-il un bloc `env`** avec un `TIDE_URL` ou un `TIDE_SESSION` ? Ils gagnent
    sur le fichier : une valeur périmée masque une session valide (voir le piège, section 1).
 3. **Le serveur est-il joignable** depuis la machine de l'agent (Tailscale allumé, URL juste) ?

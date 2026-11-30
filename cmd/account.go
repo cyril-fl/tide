@@ -11,7 +11,7 @@ var cmdLogin = &cobra.Command{
 	Short:   cmd.Login.Short,
 	Long:    cmd.Login.Long,
 	Example: cmd.Login.Example,
-	Args:    cobra.ExactArgs(1),
+	Args:    cobra.MaximumNArgs(1),
 	RunE:    cmdaccount.Login,
 }
 
@@ -45,7 +45,6 @@ var cmdAccountPurge = &cobra.Command{
 }
 
 func init() {
-	plumcliutilsargs.Makeflags(cmdLogin, cmd.Login.Flags)
 	plumcliutilsargs.Makeflags(cmdWhoami, cmd.Whoami.Flags)
 
 	cmdAccount.AddCommand(cmdAccountPurge)

@@ -18,8 +18,10 @@ import (
 )
 
 var (
-	ErrNoSession = errors.New("not logged in: run " + config.Current.Name + " login <url>")
-	ErrTimeout   = errors.New("the server did not answer in time")
+	ErrNoSession = errors.New("not logged in: run " + config.Current.Name + " login")
+	// ErrExpired is a 401 to the token of the session file: the token is gone from it, the server's URL stays.
+	ErrExpired = errors.New("the session expired or was revoked: run " + config.Current.Name + " login")
+	ErrTimeout = errors.New("the server did not answer in time")
 )
 
 // Timeout bounds a call to the API, so a server that goes silent does not freeze a command or the MCP; Transfer is
@@ -36,9 +38,10 @@ func Long(ctx context.Context) (context.Context, context.CancelFunc) {
 	return context.WithTimeout(ctx, Transfer)
 }
 
-type doer struct{}
+// doer sends the calls; with a forget token, a 401 to it removes it from the session file and answers ErrExpired.
+type doer struct{ forget string }
 
-func (doer) Do(req *http.Request) (*http.Response, error) {
+func (d doer) Do(req *http.Request) (*http.Response, error) {
 	client := &http.Client{Timeout: Timeout}
 	if _, ok := req.Context().Deadline(); ok {
 		client = http.DefaultClient
@@ -48,6 +51,13 @@ func (doer) Do(req *http.Request) (*http.Response, error) {
 	if errors.Is(err, context.DeadlineExceeded) || errors.As(err, &netErr) && netErr.Timeout() {
 		return nil, fmt.Errorf("%w (%s %s): %w", ErrTimeout, req.Method, req.URL.Path, err)
 	}
+	if err == nil && d.forget != "" && response.StatusCode == http.StatusUnauthorized {
+		response.Body.Close()
+		if err := Forget(d.forget); err != nil {
+			return nil, err
+		}
+		return nil, ErrExpired
+	}
 	return response, err
 }
 
@@ -55,6 +65,8 @@ func (doer) Do(req *http.Request) (*http.Response, error) {
 type Session struct {
 	URL   string `json:"url"`
 	Token string `json:"token"`
+	// fromEnv is a token of TIDE_SESSION: a 401 leaves the file alone, it holds another one.
+	fromEnv bool
 }
 
 // SessionFile keeps the session, readable by the user only: the token opens the whole account. Read and logout take
@@ -70,19 +82,35 @@ func SessionFile() (string, error) {
 // Read takes TIDE_URL and TIDE_SESSION first, each on its own, for an agent that cannot run tide login where it
 // runs, then the file; what is missing stays empty.
 func Read() Session {
+	session := readFile()
+	if url := strings.TrimSpace(os.Getenv(config.Env("URL"))); url != "" {
+		session.URL = url
+	}
+	if token := strings.TrimSpace(os.Getenv(config.Env("SESSION"))); token != "" {
+		session.Token, session.fromEnv = token, true
+	}
+	return session
+}
+
+func readFile() Session {
 	var session Session
 	if file, err := config.File("session.json"); err == nil {
 		if data, err := os.ReadFile(file); err == nil {
 			_ = json.Unmarshal(data, &session)
 		}
 	}
-	if url := strings.TrimSpace(os.Getenv(config.Env("URL"))); url != "" {
-		session.URL = url
-	}
-	if token := strings.TrimSpace(os.Getenv(config.Env("SESSION"))); token != "" {
-		session.Token = token
-	}
 	return session
+}
+
+// Forget removes token from the session file and keeps its server, for the next tide login; a file holding another
+// token, of a newer login, stays as it is.
+func Forget(token string) error {
+	session := readFile()
+	if session.Token == "" || session.Token != token {
+		return nil
+	}
+	session.Token = ""
+	return session.Save()
 }
 
 // Save writes the session to SessionFile, readable by the user only.
@@ -112,10 +140,17 @@ func (s Session) Save() error {
 
 // Client talks to the session's server as its account.
 func (s Session) Client() (*ClientWithResponses, error) {
-	if s.URL == "" || s.Token == "" {
+	switch {
+	case s.URL == "":
+		return nil, fmt.Errorf("%w <url>", ErrNoSession)
+	case s.Token == "":
 		return nil, ErrNoSession
 	}
-	return New(s.URL, WithRequestEditorFn(func(ctx context.Context, req *http.Request) error {
+	forget := s.Token
+	if s.fromEnv {
+		forget = ""
+	}
+	return NewClientWithResponses(s.URL, WithHTTPClient(doer{forget}), WithRequestEditorFn(func(ctx context.Context, req *http.Request) error {
 		req.Header.Set("Authorization", "Bearer "+s.Token)
 		return nil
 	}))

@@ -2,11 +2,15 @@
 package cmdaccount
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
 	"os"
+	"os/exec"
+	"runtime"
 	"strings"
+	"time"
 
 	"charm.land/huh/v2"
 	plumdebug "github.com/cyril-fl/plum/utils/debug"
@@ -16,68 +20,132 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// Login asks the account's name and password and keeps the server and the session in the user's config folder, or
-// with --print-token prints a session of its own, for TIDE_SESSION, and keeps nothing.
+// Login logs the CLI in like gh auth login: it asks the server a code, shows it with the web app's page where the
+// account allows it, polls until then and keeps the server and the token in the user's config folder. Without <url>
+// it logs in again to the server of the session file.
 func Login(cobra *cobra.Command, args []string) error {
-	var name, password string
-	print, _ := cobra.Flags().GetBool("print-token")
-	form := huhform.New(
-		huh.NewInput().Title("Name").Value(&name),
-		huh.NewInput().Title("Password").EchoMode(huh.EchoModePassword).Value(&password),
-	)
-	// The form on stderr leaves stdout to the token alone, for TIDE_SESSION=$(tide login <url> --print-token).
-	if print && huhform.Input == nil {
-		form = form.WithOutput(os.Stderr)
+	ctx := cobra.Context()
+	server := apiclient.Read().URL
+	if len(args) > 0 {
+		server = args[0]
 	}
-	if err := form.Run(); err != nil {
-		return err
+	if server == "" {
+		return errNoServer
 	}
-
-	client, err := apiclient.New(args[0])
+	client, err := apiclient.New(server)
 	if err != nil {
 		return err
 	}
-	asked := true
-	response, err := client.PostApiLoginWithResponse(cobra.Context(), apiclient.CreatesessionInput{Name: name, Password: password, Token: &asked})
+	host, _ := os.Hostname()
+	name := []rune("CLI – " + host)
+	code, err := client.PostApiDeviceCodeWithResponse(ctx, apiclient.CreatedevicecodeInput{Name: string(name[:min(len(name), 100)])})
 	if err != nil {
 		return err
 	}
-	if response.JSON200 == nil || response.JSON200.Token == nil {
-		return apiclient.Fail(response.HTTPResponse, response.Body)
+	if code.JSON200 == nil {
+		return apiclient.Fail(code.HTTPResponse, code.Body)
 	}
-	if print {
-		fmt.Println(*response.JSON200.Token)
-		return nil
+	link := code.JSON200.VerificationUriComplete
+	if strings.HasPrefix(link, "/") {
+		link = strings.TrimRight(server, "/") + link
 	}
+	fmt.Printf("Your code: %s\nAllow this login on %s\n", code.JSON200.UserCode, link)
+	openBrowser(link)
 
-	session := apiclient.Session{URL: args[0], Token: *response.JSON200.Token}
-	if err := session.Save(); err != nil {
+	token, err := poll(ctx, client, code.JSON200.DeviceCode, time.Duration(code.JSON200.Interval)*second)
+	if err != nil {
 		return err
 	}
-	fmt.Printf("Logged in as %s\n", response.JSON200.User.Name)
+	if err := (apiclient.Session{URL: server, Token: token}).Save(); err != nil {
+		return err
+	}
+	fmt.Printf("Logged in to %s\n", server)
 	return nil
 }
 
-// Logout ends the CLI's session, on the server and on disk; a TIDE_SESSION one on the server only, the file is
-// another. A session the server no longer knows is removed from disk all the same.
+var (
+	errNoServer = errors.New("no server known: run " + config.Current.Name + " login <url>")
+	errDenied   = errors.New("the login was refused on the web app")
+	errExpired  = errors.New("the code expired: run " + config.Current.Name + " login again")
+)
+
+// second is the unit of the server's interval, shorter in tests.
+var second = time.Second
+
+// poll asks the token every interval until the account allows the code (RFC 8628 §3.4), refuses it, it expires or
+// ctx ends; slow_down adds 5 seconds to the interval.
+func poll(ctx context.Context, client *apiclient.ClientWithResponses, deviceCode string, interval time.Duration) (string, error) {
+	for {
+		select {
+		case <-ctx.Done():
+			return "", ctx.Err()
+		case <-time.After(interval):
+		}
+		response, err := client.PostApiDeviceTokenWithResponse(ctx, apiclient.PolldevicecodeInput{DeviceCode: deviceCode})
+		if err != nil {
+			return "", err
+		}
+		if response.JSON200 != nil {
+			return response.JSON200.Token, nil
+		}
+		if response.JSON400 == nil {
+			return "", apiclient.Fail(response.HTTPResponse, response.Body)
+		}
+		switch response.JSON400.Error {
+		case "authorization_pending":
+		case "slow_down":
+			interval += 5 * second
+		case "access_denied":
+			return "", errDenied
+		case "expired_token":
+			return "", errExpired
+		default:
+			return "", errors.New(response.JSON400.Error)
+		}
+	}
+}
+
+// openBrowser opens link where a desktop can, and does nothing over SSH or without one: the link is printed anyway.
+var openBrowser = func(link string) {
+	if os.Getenv("SSH_CONNECTION") != "" {
+		return
+	}
+	name, args := "xdg-open", []string{link}
+	switch runtime.GOOS {
+	case "darwin":
+		name = "open"
+	case "windows":
+		name, args = "rundll32", []string{"url.dll,FileProtocolHandler", link}
+	default:
+		if os.Getenv("DISPLAY") == "" && os.Getenv("WAYLAND_DISPLAY") == "" {
+			return
+		}
+	}
+	if path, err := exec.LookPath(name); err == nil {
+		_ = exec.Command(path, args...).Start()
+	}
+}
+
+// Logout ends the CLI's session on the server and removes its token from disk, keeping the server for the next
+// login; a TIDE_SESSION one on the server only, the file holds another. A token the server no longer knows is
+// removed all the same.
 func Logout(cobra *cobra.Command, args []string) error {
-	client, err := apiclient.Read().Client()
+	session := apiclient.Read()
+	client, err := session.Client()
 	if err != nil {
 		return err
 	}
 	response, err := client.PostApiLogoutWithResponse(cobra.Context())
-	if err != nil {
+	if err != nil && !errors.Is(err, apiclient.ErrExpired) {
 		return err
 	}
-	if code := response.StatusCode(); code != http.StatusNoContent && code != http.StatusUnauthorized {
-		return apiclient.Fail(response.HTTPResponse, response.Body)
+	if err == nil {
+		if code := response.StatusCode(); code != http.StatusNoContent && code != http.StatusUnauthorized {
+			return apiclient.Fail(response.HTTPResponse, response.Body)
+		}
 	}
 	if strings.TrimSpace(os.Getenv(config.Env("SESSION"))) == "" {
-		file, err := config.File("session.json")
-		if err != nil {
-			return err
-		}
-		if err := os.Remove(file); err != nil && !errors.Is(err, os.ErrNotExist) {
+		if err := apiclient.Forget(session.Token); err != nil {
 			return err
 		}
 	}

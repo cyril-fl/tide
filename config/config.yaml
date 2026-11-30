@@ -857,19 +857,13 @@ commands:
     long: "Serve the notes of the logged-in account to an agent over MCP on stdin and stdout: search, read, create, edit, move, trash and restore. It is a client of the API like the rest of the CLI, listens on no port, and acts on the server and for the account of this CLI session ({name} login, or {NAME}_URL and {NAME}_SESSION)."
     example: "{name} mcp"
   login:
-    use: "login <url>"
+    use: "login [url]"
     short: "Log in to a server"
-    long: "Ask the account's name and password, log in on the server at <url>: the address of the web app (the server's WEB_ORIGIN), or http://127.0.0.1:8080 on the server itself (its TIDE_LISTEN). Then keep the server and the session in ~/.config/{name}/session.json (readable by the user only). Every other command then acts for this account. With --print-token, print a new session token instead and keep nothing: an agent that cannot log in where it runs gets it through {NAME}_SESSION, and the server through {NAME}_URL, which win over the file. The token opens the whole account."
-    example: "{name} login https://notes.example.ts.net\n{name} login http://127.0.0.1:8080\nexport {NAME}_SESSION=$({name} login https://notes.example.ts.net --print-token)"
-    args:
-      - name: "print-token"
-        shorthand: ""
-        value: ""
-        usage: "Print a new session token for {NAME}_SESSION instead of keeping it"
-        type: "bool"
+    long: "Log in to the server at [url] through its web app, like gh auth login: print a code and the page where your account allows it (opened in the browser when there is one), wait for the answer, then keep the server and a token of the CLI in ~/.config/{name}/session.json (readable by the user only). [url] is the address of the web app (the server's WEB_ORIGIN), or http://127.0.0.1:8080 on the server itself (its TIDE_LISTEN); without it, the server of the last login. Every other command then acts for this account. An agent that cannot log in where it runs takes an API token made in the web app's settings through {NAME}_SESSION, and the server through {NAME}_URL, which win over the file. The token opens the account."
+    example: "{name} login https://notes.example.ts.net\n{name} login http://127.0.0.1:8080\n{name} login"
   logout:
     use: "logout"
-    short: "Log out, on the server too"
+    short: "Log out, on the server too; the server is kept for the next login"
   whoami:
     use: "whoami"
     short: "Show your account and server"

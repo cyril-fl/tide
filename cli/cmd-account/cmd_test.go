@@ -5,7 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"strings"
 	"testing"
@@ -19,6 +21,7 @@ import (
 	"github.com/cyril-fl/tide/core/services/huhform"
 	"github.com/cyril-fl/tide/core/services/postgrey"
 	"github.com/cyril-fl/tide/core/services/process/adduser"
+	"github.com/cyril-fl/tide/core/services/process/approvedevicecode"
 	"github.com/cyril-fl/tide/core/services/process/createschema"
 	"github.com/cyril-fl/tide/core/services/process/createsession"
 	"github.com/cyril-fl/tide/core/services/process/createtag"
@@ -146,10 +149,47 @@ func logIn(t *testing.T, ctx context.Context, name, password string) error {
 	return process.GetErr()
 }
 
+// loggedIn keeps a session of the account in the session file, as tide login does.
+func loggedIn(t *testing.T, ctx context.Context, name string) string {
+	t.Helper()
+	session := createsession.Process(ctx, postgrey.GetDb(), createsession.Input{Name: name, Password: "a password"})
+	session.Run()
+	if session.HasErr() {
+		t.Fatal(session.GetErr())
+	}
+	if err := (apiclient.Session{URL: server, Token: session.GetResult().Token}).Save(); err != nil {
+		t.Fatal(err)
+	}
+	return session.GetResult().Token
+}
+
+// allowing stands for the account allowing, on the web app, the code of the link login opens.
+func allowing(t *testing.T, ctx context.Context, user domain.User, allow bool) {
+	t.Helper()
+	before, unit := openBrowser, second
+	second = time.Millisecond
+	t.Cleanup(func() { openBrowser, second = before, unit })
+	openBrowser = func(link string) {
+		parsed, err := url.Parse(link)
+		if err != nil || !strings.HasPrefix(link, server+"/device") {
+			t.Errorf("link %q: %v; want the server's /device page", link, err)
+			return
+		}
+		process := approvedevicecode.Process(domain.WithUser(ctx, user.ID), postgrey.GetDb(), approvedevicecode.Input{UserCode: parsed.Query().Get("code"), Allow: allow})
+		process.Run()
+		if process.HasErr() {
+			t.Errorf("approve: %v", process.GetErr())
+		}
+	}
+}
+
+// Login keeps the server and the token of the CLI once the account allows the code; without a URL it logs in again
+// to the saved server, without any it asks one; a refused code keeps no token.
 func TestLogin(t *testing.T) {
 	ctx := setup(t)
 	name := account(t, ctx)
-	if _, err := addUser(ctx, name); err != nil {
+	user, err := addUser(ctx, name)
+	if err != nil {
 		t.Fatal(err)
 	}
 	file, err := apiclient.SessionFile()
@@ -157,27 +197,86 @@ func TestLogin(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	keys(t, name+"\r", "the wrong one\r")
-	if _, err := run(t, ctx, Login, "", server); err == nil || err.Error() != createsession.ErrBadCredentials.Error() {
-		t.Errorf("wrong password: err = %v, want %v", err, createsession.ErrBadCredentials)
-	}
-	if _, err := os.Stat(file); !errors.Is(err, os.ErrNotExist) {
-		t.Errorf("session file after a wrong password: %v, want none", err)
+	if _, err := run(t, ctx, Login, ""); !errors.Is(err, errNoServer) {
+		t.Errorf("no url, no file: err = %v, want %v", err, errNoServer)
 	}
 
-	keys(t, name+"\r", "a password\r")
+	allowing(t, ctx, user, true)
 	printed, err := run(t, ctx, Login, "", server)
-	if err != nil || printed != "Logged in as "+name+"\n" {
-		t.Fatalf("printed %q, err = %v; want logged in", printed, err)
+	if err != nil || !strings.Contains(printed, "Your code: ") || !strings.HasSuffix(printed, "Logged in to "+server+"\n") {
+		t.Fatalf("printed %q, err = %v; want the code then logged in", printed, err)
 	}
 	if info, err := os.Stat(file); err != nil || info.Mode().Perm() != 0o600 {
 		t.Errorf("session file: %v, %v; want it readable by the user only", info, err)
 	}
-	if session := apiclient.Read(); session.URL != server {
-		t.Errorf("server kept = %q, want %q", session.URL, server)
+	first := apiclient.Read()
+	if first.URL != server || !strings.HasPrefix(first.Token, "tide_cli_") {
+		t.Errorf("session = %+v, want the server and a CLI token", first)
 	}
-	if _, err := withAccount(ctx); err != nil {
-		t.Errorf("act for the account: %v; want the session kept", err)
+	if _, err := run(t, ctx, Whoami, ""); err != nil {
+		t.Errorf("whoami with the CLI token: %v", err)
+	}
+
+	if _, err := run(t, ctx, Login, ""); err != nil {
+		t.Fatalf("login without url: %v", err)
+	}
+	if again := apiclient.Read(); again.URL != server || again.Token == first.Token || again.Token == "" {
+		t.Errorf("session = %+v, want the saved server and a new token", again)
+	}
+
+	allowing(t, ctx, user, false)
+	kept, _ := os.ReadFile(file)
+	if _, err := run(t, ctx, Login, ""); !errors.Is(err, errDenied) {
+		t.Errorf("refused: err = %v, want %v", err, errDenied)
+	}
+	if now, _ := os.ReadFile(file); string(now) != string(kept) {
+		t.Errorf("session file rewritten by a refused login")
+	}
+}
+
+// poll waits while pending, adds 5 seconds after slow_down, and stops at a token, a refusal or an expired code.
+func TestPoll(t *testing.T) {
+	before := second
+	second = time.Millisecond
+	t.Cleanup(func() { second = before })
+	for _, test := range []struct {
+		answers []string
+		err     error
+	}{
+		{[]string{"authorization_pending", "slow_down", ""}, nil},
+		{[]string{"authorization_pending", "access_denied"}, errDenied},
+		{[]string{"expired_token"}, errExpired},
+	} {
+		var polls []time.Time
+		fake := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			answer := test.answers[len(polls)]
+			polls = append(polls, time.Now())
+			w.Header().Set("Content-Type", "application/json")
+			if answer == "" {
+				fmt.Fprint(w, `{"token":"tide_cli_x"}`)
+				return
+			}
+			w.WriteHeader(http.StatusBadRequest)
+			fmt.Fprintf(w, `{"error":%q}`, answer)
+		}))
+		client, err := apiclient.New(fake.URL)
+		if err != nil {
+			t.Fatal(err)
+		}
+		token, err := poll(context.Background(), client, "code", second)
+		fake.Close()
+		if !errors.Is(err, test.err) || len(polls) != len(test.answers) || (err == nil && token != "tide_cli_x") {
+			t.Errorf("%v: token %q, err = %v after %d polls", test.answers, token, err, len(polls))
+		}
+		if test.err == nil && polls[2].Sub(polls[1]) < 6*second {
+			t.Errorf("poll after slow_down came after %s, want 6 intervals", polls[2].Sub(polls[1]))
+		}
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := poll(ctx, nil, "code", time.Hour); !errors.Is(err, context.Canceled) {
+		t.Errorf("canceled: err = %v, want context.Canceled", err)
 	}
 }
 
@@ -192,10 +291,7 @@ func TestWhoami(t *testing.T) {
 	if _, err := addUser(ctx, name); err != nil {
 		t.Fatal(err)
 	}
-	keys(t, name+"\r", "a password\r")
-	if _, err := run(t, ctx, Login, "", server); err != nil {
-		t.Fatal(err)
-	}
+	loggedIn(t, ctx, name)
 	printed, err := run(t, ctx, Whoami, "")
 	if want := name + " on " + server + "\n"; err != nil || printed != want {
 		t.Errorf("printed %q, err = %v; want %q", printed, err, want)
@@ -209,9 +305,28 @@ func TestWhoami(t *testing.T) {
 		t.Errorf("--json: printed %s, err = %v; want the account and its server", printed, err)
 	}
 
+	// A refused TIDE_SESSION gives the API's message and leaves the file alone.
 	t.Setenv(config.Env("SESSION"), "expired")
 	if _, err := run(t, ctx, Whoami, ""); err == nil || err.Error() != readsession.ErrNoSession.Error() {
 		t.Errorf("unknown token: err = %v, want %v", err, readsession.ErrNoSession)
+	}
+	t.Setenv(config.Env("SESSION"), "")
+	if apiclient.Read().Token == "" {
+		t.Errorf("the file's token went with TIDE_SESSION's 401")
+	}
+
+	// A refused token of the file goes from it, its server stays.
+	if err := (apiclient.Session{URL: server, Token: "revoked"}).Save(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := run(t, ctx, Whoami, ""); !errors.Is(err, apiclient.ErrExpired) {
+		t.Errorf("revoked token: err = %v, want %v", err, apiclient.ErrExpired)
+	}
+	if session := apiclient.Read(); session.URL != server || session.Token != "" {
+		t.Errorf("session after a 401 = %+v, want the server without token", session)
+	}
+	if _, err := run(t, ctx, Whoami, ""); !errors.Is(err, apiclient.ErrNoSession) {
+		t.Errorf("after a 401: err = %v, want %v", err, apiclient.ErrNoSession)
 	}
 }
 
@@ -222,10 +337,7 @@ func TestPurge(t *testing.T) {
 	if _, err := addUser(ctx, name); err != nil {
 		t.Fatal(err)
 	}
-	keys(t, name+"\r", "a password\r")
-	if _, err := run(t, ctx, Login, "", server); err != nil {
-		t.Fatal(err)
-	}
+	loggedIn(t, ctx, name)
 	ctx, err := withAccount(ctx)
 	if err != nil {
 		t.Fatal(err)
@@ -269,87 +381,22 @@ func TestSession(t *testing.T) {
 	if _, err := addUser(ctx, name); err != nil {
 		t.Fatal(err)
 	}
-	session := createsession.Process(ctx, postgrey.GetDb(), createsession.Input{Name: name, Password: "a password"})
-	session.Run()
-	if session.HasErr() {
-		t.Fatal(session.GetErr())
-	}
-	file, err := apiclient.SessionFile()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := (apiclient.Session{URL: server, Token: session.GetResult().Token}).Save(); err != nil {
-		t.Fatal(err)
-	}
-
-	withAccount, err := withAccount(ctx)
-	if err != nil || domain.UserID(withAccount) != session.GetResult().User.ID {
-		t.Fatalf("user = %q, err = %v; want %q", domain.UserID(withAccount), err, session.GetResult().User.ID)
+	token := loggedIn(t, ctx, name)
+	if _, err := withAccount(ctx); err != nil {
+		t.Fatalf("act for the account: %v", err)
 	}
 
 	printed, err := run(t, ctx, Logout, "")
 	if err != nil || printed != "Logged out\n" {
 		t.Fatalf("printed %q, err = %v; want logged out", printed, err)
 	}
-	if _, err := os.Stat(file); !errors.Is(err, os.ErrNotExist) {
-		t.Errorf("session file: %v, want it removed", err)
+	if session := apiclient.Read(); session.URL != server || session.Token != "" {
+		t.Errorf("session after logout = %+v, want the server kept without token", session)
 	}
-	check := readsession.Process(ctx, postgrey.GetDb(), session.GetResult().Token)
+	check := readsession.Process(ctx, postgrey.GetDb(), token)
 	check.Run()
 	if !errors.Is(check.GetErr(), readsession.ErrNoSession) {
 		t.Errorf("session in the base: err = %v, want it deleted", check.GetErr())
-	}
-}
-
-// --print-token prints a session of its own and keeps no file; TIDE_SESSION then wins over the file, and logout ends
-// that session only, the file's staying.
-func TestPrintToken(t *testing.T) {
-	ctx := setup(t)
-	name := account(t, ctx)
-	if _, err := addUser(ctx, name); err != nil {
-		t.Fatal(err)
-	}
-	keys(t, name+"\r", "a password\r")
-	if _, err := run(t, ctx, Login, "", server); err != nil {
-		t.Fatal(err)
-	}
-	file, err := apiclient.SessionFile()
-	if err != nil {
-		t.Fatal(err)
-	}
-	kept, _ := os.ReadFile(file)
-
-	keys(t, name+"\r", "a password\r")
-	command := func(cobra *cobra.Command, args []string) error {
-		cobra.Flags().Bool("print-token", true, "")
-		return Login(cobra, args)
-	}
-	printed, err := run(t, ctx, command, "", server)
-	token := strings.TrimSpace(printed)
-	if err != nil || token == "" || strings.Contains(string(kept), token) {
-		t.Fatalf("printed %q, err = %v; want a new token", printed, err)
-	}
-	if now, _ := os.ReadFile(file); string(now) != string(kept) {
-		t.Errorf("session file rewritten by --print-token")
-	}
-
-	t.Setenv(config.Env("SESSION"), token+"\n")
-	if read := apiclient.Read().Token; read != token {
-		t.Errorf("token = %q, want TIDE_SESSION's", read)
-	}
-	if _, err := withAccount(ctx); err != nil {
-		t.Errorf("act through TIDE_SESSION: %v", err)
-	}
-	if _, err := run(t, ctx, Logout, ""); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := withAccount(ctx); !errors.Is(err, readsession.ErrNoSession) {
-		t.Errorf("TIDE_SESSION after logout: err = %v, want %v", err, readsession.ErrNoSession)
-	}
-
-	t.Setenv(config.Env("SESSION"), "")
-	if _, err := withAccount(ctx); err != nil {
-		t.Errorf("the file's session after logging TIDE_SESSION out: %v, want it kept", err)
 	}
 }
 

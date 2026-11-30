@@ -19,7 +19,33 @@ export default defineNuxtConfig({
   app: { head: { viewport: 'width=device-width, initial-scale=1, interactive-widget=resizes-content' } },
   css: ['~/assets/css/main.css'],
   // prosemirror-search has its own prosemirror-* dependencies: a second copy breaks the decorations of the editor.
-  vite: { resolve: { dedupe: ['prosemirror-model', 'prosemirror-state', 'prosemirror-view'] } },
+  vite: {
+    resolve: { dedupe: ['prosemirror-model', 'prosemirror-state', 'prosemirror-view'] },
+    // In dev, a dependency Vite first meets at runtime (CodeMirror, loaded with the source mode) reloads the page once
+    // bundled, dropping what the page held: the e2e run that met it first failed. The list of what it reported.
+    optimizeDeps: {
+      include: [
+        '@vue/devtools-core',
+        'node-diff3',
+        '@atlaskit/pragmatic-drag-and-drop/element/adapter',
+        '@tiptap/extension-blockquote',
+        '@tiptap/extension-code-block-lowlight',
+        '@tiptap/extension-list',
+        '@tiptap/extension-table',
+        '@tiptap/pm/view',
+        'katex',
+        'lowlight',
+        'mermaid',
+        'prosemirror-search',
+        '@codemirror/commands',
+        '@codemirror/lang-markdown',
+        '@codemirror/language',
+        '@codemirror/search',
+        '@codemirror/state',
+        '@codemirror/view',
+      ],
+    },
+  },
   runtimeConfig: {
     public: { apiBase: 'http://localhost:8080' },
   },

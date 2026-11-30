@@ -23,8 +23,9 @@ var (
 	ErrExpired = errors.New("expired_token")
 )
 
-// Lifetime is how long the token of the CLI works, from its login.
-const Lifetime = "1y"
+// Lifetime is how long the token of the CLI works, from its login: one of createapitoken.Lifetimes, set by tide-server
+// serve --cli-token-lifetime.
+var Lifetime = createapitoken.DefaultLifetime
 
 type Input struct {
 	DeviceCode string `json:"device_code"`

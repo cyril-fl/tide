@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/cyril-fl/tide/core/domain"
 	"github.com/cyril-fl/tide/core/services/postgrey"
@@ -80,6 +81,9 @@ func TestPoll(t *testing.T) {
 	token := poll(allowed.DeviceCode, false, nil)
 	if !strings.HasPrefix(token.Token, "tide_cli_") || token.APIToken.Kind != domain.TokenCLI || token.APIToken.Name != "CLI – laptop" {
 		t.Errorf("token = %+v, want a tide_cli_ token of kind cli, named", token)
+	}
+	if left := time.Until(token.APIToken.ExpiresAt); left < 89*24*time.Hour || left > 90*24*time.Hour {
+		t.Errorf("token expires in %v, want the default 90 days", left)
 	}
 	read := readapitoken.Process(context.Background(), tx, token.Token)
 	read.Run()

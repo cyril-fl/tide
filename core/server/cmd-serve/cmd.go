@@ -24,6 +24,8 @@ import (
 	"github.com/cyril-fl/tide/core/services/noteindex"
 	"github.com/cyril-fl/tide/core/services/postgrey"
 	"github.com/cyril-fl/tide/core/services/process/adduser"
+	"github.com/cyril-fl/tide/core/services/process/createapitoken"
+	"github.com/cyril-fl/tide/core/services/process/polldevicecode"
 	"github.com/cyril-fl/tide/core/services/process/purgefiles"
 	"github.com/cyril-fl/tide/core/services/process/purgeinvites"
 	"github.com/cyril-fl/tide/core/services/process/purgeitems"
@@ -82,6 +84,12 @@ func Serve(cobra *cobra.Command, args []string) error {
 	}
 	if !slices.Contains(domain.AddUserModes, addUserMode) {
 		return fmt.Errorf("--add-user-mode must be one of %v", domain.AddUserModes)
+	}
+	if polldevicecode.Lifetime, err = cobra.Flags().GetString("cli-token-lifetime"); err != nil {
+		return err
+	}
+	if _, ok := createapitoken.Lifetimes[polldevicecode.Lifetime]; !ok {
+		return fmt.Errorf("--cli-token-lifetime must be one of 7d, 30d, 90d, 1y, never")
 	}
 
 	ctx, stop := signal.NotifyContext(cobra.Context(), os.Interrupt, syscall.SIGTERM)

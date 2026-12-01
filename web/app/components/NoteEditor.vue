@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { Editor } from '@tiptap/vue-3';
 import type { FetchError } from 'ofetch';
-import type { ForkOrigin, Item, ItemDetail, NotesGraph, User } from '~/types/items';
+import type { DropdownMenuItem } from '@nuxt/ui';
+import type { ForkOrigin, Item, ItemDetail, NotesGraph, Pinned, User } from '~/types/items';
 import type { Changes } from '~/utils/saver';
 
 const { icons } = useIcons();
@@ -31,7 +32,9 @@ const api = useApi();
 const patchMe = usePatchMe();
 const nuxtApp = useNuxtApp();
 const { confirm, confirmMerge, prompt, resolveConflict } = useDialogs();
-const { removeItem } = useItems();
+const { removeItem, pinItem } = useItems();
+const pins = useNuxtData<Pinned[]>('pinned').data;
+const pinned = computed(() => !!pins.value?.some((note) => note.id === id.value));
 const tabs = useTabs();
 const baseURL = useRuntimeConfig().public.apiBase;
 const toast = useToast();
@@ -49,6 +52,32 @@ const notFound = ref(false);
 const readonly = ref(false);
 // The forks of the note, merged from here like a merge request, and the one whose merge can be undone (#177).
 const { data: neighbors } = useNeighbors(id);
+// The branch actions in one menu, the footer is short on a phone; the word count joins them there.
+const branchMenu = computed<DropdownMenuItem[][]>(() => [
+  has('wordCount') && source.value === undefined
+    ? [{ type: 'label', label: t('note.words', words.value), class: 'sm:hidden' }]
+    : [],
+  [
+    { label: t('fork.create'), icon: icons.fork, onSelect: () => void fork() },
+    ...(neighbors.value?.merged
+      ? [{ label: t('fork.unmerge'), icon: icons.undo, onSelect: () => void unmerge(neighbors.value!.merged!) }]
+      : []),
+    ...(neighbors.value?.original.length
+      ? [{ label: t('fork.rebase'), icon: icons.rebase, onSelect: () => void rebase() }]
+      : []),
+  ],
+  // Top-level items, not a submenu: a fork chosen in a submenu sometimes left the merge dialog deaf to its first click.
+  neighbors.value?.forks.length
+    ? [
+        { type: 'label', label: t('fork.merge') },
+        ...neighbors.value.forks.map((item) => ({
+          label: displayTitle(item.title, t('untitled')),
+          icon: icons.merge,
+          onSelect: () => void mergeIn(item.id),
+        })),
+      ]
+    : [],
+]);
 const me = useNuxtData<User>('me').data;
 
 const failed = ref(false);
@@ -675,7 +704,7 @@ const status = computed(() => {
         <PathNav :path="path" />
         <span class="ml-auto shrink-0" :class="{ 'text-error': failed }" role="status">{{ status }}</span>
         <!-- The word count and the outline belong to the editor: hidden in the source mode. Dropping `source === undefined` shows the count, which follows the text; the outline would also need its headings read from the text. -->
-        <span v-if="has('wordCount') && source === undefined" class="shrink-0 tabular-nums">{{
+        <span v-if="has('wordCount') && source === undefined" class="hidden shrink-0 tabular-nums sm:inline">{{
           $t('note.words', words)
         }}</span>
         <UTooltip v-if="id && has('noteLock')" :text="readonly ? $t('note.unlock') : $t('note.lock')">
@@ -689,56 +718,28 @@ const status = computed(() => {
             @click="toggleLock"
           />
         </UTooltip>
+        <UTooltip v-if="id" :text="pinned ? $t('items.unpin') : $t('items.pin')">
+          <UButton
+            :icon="pinned ? icons.pin : icons.unpin"
+            color="neutral"
+            variant="ghost"
+            size="xs"
+            :aria-label="$t('items.pin')"
+            :aria-pressed="pinned"
+            @click="pinItem({ id, kind: 'note' }, !pinned)"
+          />
+        </UTooltip>
         <NoteHistory
           v-if="id && has('noteHistory') && !panel"
           :note-id="id"
           :readonly="readonly"
           @restore="restoreVersion"
         />
-        <UTooltip v-if="id" :text="$t('fork.create')">
-          <UButton
-            :icon="icons.fork"
-            color="neutral"
-            variant="ghost"
-            size="xs"
-            :aria-label="$t('fork.create')"
-            @click="fork()"
-          />
-        </UTooltip>
-        <UDropdownMenu
-          v-if="neighbors?.forks.length"
-          :ui="{ content: 'max-w-72' }"
-          :items="
-            neighbors.forks.map((fork) => ({
-              label: displayTitle(fork.title, $t('untitled')),
-              onSelect: () => void mergeIn(fork.id),
-            }))
-          "
-        >
-          <UTooltip :text="$t('fork.merge')">
-            <UButton :icon="icons.merge" color="neutral" variant="ghost" size="xs" :aria-label="$t('fork.merge')" />
+        <UDropdownMenu v-if="id" :items="branchMenu" :ui="{ content: 'max-w-72' }">
+          <UTooltip :text="$t('fork.menu')">
+            <UButton :icon="icons.fork" color="neutral" variant="ghost" size="xs" :aria-label="$t('fork.menu')" />
           </UTooltip>
         </UDropdownMenu>
-        <UTooltip v-if="neighbors?.merged" :text="$t('fork.unmerge')">
-          <UButton
-            :icon="icons.undo"
-            color="neutral"
-            variant="ghost"
-            size="xs"
-            :aria-label="$t('fork.unmerge')"
-            @click="unmerge(neighbors.merged)"
-          />
-        </UTooltip>
-        <UTooltip v-if="neighbors?.original.length" :text="$t('fork.rebase')">
-          <UButton
-            :icon="icons.rebase"
-            color="neutral"
-            variant="ghost"
-            size="xs"
-            :aria-label="$t('fork.rebase')"
-            @click="rebase()"
-          />
-        </UTooltip>
         <UTooltip v-if="has('sourceMode')" :text="source === undefined ? $t('note.source') : $t('note.editor')">
           <UButton
             :icon="icons.source"

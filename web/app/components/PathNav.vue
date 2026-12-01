@@ -52,7 +52,24 @@ const canGoForward = computed(() => route.fullPath && !!window.history.state?.fo
       :disabled="!canGoForward"
       @click="router.forward()"
     />
+    <!-- On a phone the path is a menu on its last folder, the full crumbs do not fit beside the footer's buttons. -->
+    <UDropdownMenu
+      v-if="breadcrumb.length"
+      :items="breadcrumb.map((crumb) => ({ label: crumb.label, to: crumb.to, disabled: !crumb.to }))"
+      :ui="{ content: 'max-w-72' }"
+    >
+      <UButton
+        :label="breadcrumb.at(-1)!.label"
+        :trailing-icon="icons.chevronDown"
+        :aria-label="$t('path.breadcrumb')"
+        color="neutral"
+        variant="link"
+        size="xs"
+        class="min-w-0 p-0 font-normal text-muted sm:hidden"
+      />
+    </UDropdownMenu>
     <UBreadcrumb
+      class="hidden sm:flex"
       :items="breadcrumb.map((crumb) => ({ ...crumb, active: false }))"
       :aria-label="$t('path.breadcrumb')"
       :ui="{

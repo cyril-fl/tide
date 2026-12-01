@@ -653,6 +653,7 @@
     "trash": "La corbeille, pour restaurer une note ou un dossier supprimé"
   },
   "fork": {
+    "menu": "Branches",
     "create": "Nouvelle branche de cette note",
     "merge": "Fusionner une branche ici…",
     "dialogTitle": "Fusionner « {fork} »",

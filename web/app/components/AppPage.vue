@@ -9,6 +9,33 @@ defineProps<{
   path?: string;
   crumbs?: { label: string; to?: string }[];
 }>();
+
+// The body scrolls, not the window: the router cannot keep its place, so the page puts it back when shown again.
+const key = useRoute().fullPath;
+const body = useTemplateRef('body');
+onBeforeUnmount(() => body.value && positions.set(key, body.value.scrollTop));
+onMounted(() => {
+  const element = body.value;
+  const top = positions.get(key);
+  if (!element || !top) return;
+  // The list may still be loading: try again each frame until it is tall enough, for 2 s at most or until a touch.
+  const end = performance.now() + 2000;
+  let stopped = false;
+  const stop = () => (stopped = true);
+  element.addEventListener('wheel', stop, { once: true, passive: true });
+  element.addEventListener('touchstart', stop, { once: true, passive: true });
+  const step = () => {
+    if (stopped || !element.isConnected) return;
+    element.scrollTop = top;
+    if (Math.abs(element.scrollTop - top) > 1 && performance.now() < end) requestAnimationFrame(step);
+  };
+  step();
+});
+</script>
+
+<script lang="ts">
+// The scroll of each page left, by its full path, for the tab's life.
+const positions = new Map<string, number>();
 </script>
 
 <template>
@@ -29,7 +56,7 @@ defineProps<{
         <slot name="actions" />
       </template>
     </UDashboardNavbar>
-    <div data-slot="body" class="flex min-h-0 flex-1 flex-col overflow-y-auto">
+    <div ref="body" data-slot="body" class="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <slot />
     </div>
     <footer class="shrink-0 border-t border-default px-4 sm:px-8">

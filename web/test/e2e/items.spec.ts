@@ -96,6 +96,24 @@ test('a folder bigger than a page reads its notes as it scrolls', async ({ page 
   expect(reads).toHaveLength(2);
 });
 
+// Opening a note then coming back puts the folder's list where it was scrolled, not back at its top.
+test('a folder keeps its scroll when coming back from a note', async ({ page }) => {
+  await box.notes(pages.slice(0, 80));
+  await page.goto(`/folders/${box.folder.id}`);
+  const main = page.getByRole('main');
+  await expect(main.getByRole('link', { name: /Page 000/ })).toBeVisible();
+  await main.hover();
+  await page.mouse.wheel(0, 100_000);
+  const last = main.getByRole('link', { name: /Page 079/ });
+  await expect(last).toBeInViewport();
+
+  await last.click();
+  await expect(page).toHaveURL(/\/notes\//);
+  await page.goBack();
+  await expect(main.getByRole('link', { name: /Page 079/ })).toBeInViewport();
+  await expect(main.getByRole('link', { name: /Page 000/ })).not.toBeInViewport();
+});
+
 // A tag and a search with a page more than the web app reads at once render only the rows in sight (#143).
 for (const [name, path, api] of [
   ['the page of a tag', (tag: string) => `/tags/${tag}`, (tag: string) => `/api/tags/${tag}?`],

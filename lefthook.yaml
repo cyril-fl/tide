@@ -9,6 +9,10 @@ pre-commit:
       glob: "*.{ts,vue,js,mjs,json,css}"
       run: bunx prettier --write --ignore-unknown {staged_files}
       stage_fixed: true
+    eslint:
+      root: web/
+      glob: "*.{ts,vue,js,mjs}"
+      run: bunx eslint {staged_files}
     actionlint:
       glob: ".github/workflows/*.{yml,yaml}"
       run: actionlint {staged_files}

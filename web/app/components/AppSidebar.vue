@@ -59,7 +59,7 @@ const tags = computed(() => tagCounts.value.toSorted((a, b) => a.value.localeCom
 const tagFilter = computed(() => readTagFilter(route));
 
 const { src: avatarSrc } = useAvatar();
-const logout = useLogout();
+const { logout } = useSession();
 const accountMenu = computed(() => [
   [{ label: me.value?.name, type: 'label' as const }],
   // The account is reached from the settings, which link to it: not repeated here.

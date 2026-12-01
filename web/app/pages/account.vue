@@ -7,7 +7,7 @@ const { t } = useI18n();
 
 const api = useApi();
 const toast = useToast();
-const logout = useLogout();
+const { logout } = useSession();
 
 const { data: me } = useMe();
 

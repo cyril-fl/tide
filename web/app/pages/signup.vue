@@ -16,7 +16,7 @@ definePageMeta({
   },
 });
 
-const api = useApi();
+const { signup } = useSession();
 const route = useRoute();
 const { t } = useI18n();
 
@@ -30,18 +30,11 @@ const invite = computed(() => (route.query.invite as string | undefined) ?? '');
 const tooShort = computed(() => password.value.length > 0 && password.value.length < 8);
 const differs = computed(() => again.value.length > 0 && again.value !== password.value);
 
-async function signup() {
+async function submit() {
   pending.value = true;
   failure.value = '';
   try {
-    await api('/api/signup', {
-      method: 'POST',
-      body: { name: name.value, password: password.value, invite: invite.value },
-      quiet: true,
-    });
-    // What was read without a session failed: the pages read it again, as after a login.
-    await useNuxtApp().callHook('session:changed');
-    await navigateTo('/', { replace: true });
+    await signup(name.value, password.value, invite.value);
   } catch (error) {
     const status = (error as FetchError).status;
     failure.value =
@@ -62,7 +55,7 @@ async function signup() {
 
 <template>
   <main class="flex min-h-dvh items-center justify-center bg-muted p-4">
-    <form class="w-full max-w-xs space-y-4 rounded-xl bg-default p-6" @submit.prevent="signup">
+    <form class="w-full max-w-xs space-y-4 rounded-xl bg-default p-6" @submit.prevent="submit">
       <h1 class="text-xl font-semibold tracking-tight">{{ $t('signup.title') }}</h1>
       <UFormField :label="$t('login.name')">
         <UInput v-model="name" autocomplete="username" autofocus class="w-full" />

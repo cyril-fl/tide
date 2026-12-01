@@ -6,6 +6,7 @@ import type { AddUserMode } from '~/types/items';
 definePageMeta({ layout: false });
 
 const api = useApi();
+const { login } = useSession();
 const route = useRoute();
 const { t } = useI18n();
 const { appName } = useAppConfig();
@@ -23,14 +24,11 @@ const password = ref('');
 const failure = ref('');
 const pending = ref(false);
 
-async function login() {
+async function submit() {
   pending.value = true;
   failure.value = '';
   try {
-    await api('/api/login', { method: 'POST', body: { name: name.value, password: password.value }, quiet: true });
-    // What was read without a session failed: the pages read it again.
-    await useNuxtApp().callHook('session:changed');
-    await navigateTo((route.query.redirect as string | undefined) ?? '/', { replace: true });
+    await login(name.value, password.value, (route.query.redirect as string | undefined) ?? '/');
   } catch (error) {
     const status = (error as FetchError).status;
     failure.value =
@@ -47,7 +45,7 @@ async function login() {
 
 <template>
   <main class="flex min-h-dvh items-center justify-center bg-muted p-4">
-    <form class="w-full max-w-xs space-y-4 rounded-xl bg-default p-6" @submit.prevent="login">
+    <form class="w-full max-w-xs space-y-4 rounded-xl bg-default p-6" @submit.prevent="submit">
       <h1 class="text-xl font-semibold tracking-tight">{{ appName }}</h1>
       <UFormField :label="$t('login.name')">
         <UInput v-model="name" autocomplete="username" autofocus class="w-full" />

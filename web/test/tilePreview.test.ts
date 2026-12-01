@@ -4,7 +4,7 @@ import { tileDoc } from '../app/utils/tilePreview.ts';
 
 const types = (source: string) => tileDoc(source).content?.map((block) => block.type);
 
-test('a tile keeps the text blocks and drops the big ones', () => {
+test('a tile keeps the text blocks and tables, drops images, code and rules', () => {
   assert.deepEqual(types('## Étapes\n\n- un\n- deux\n\n- [ ] tâche\n\n**gras** et [[Note]]'), [
     'heading',
     'bulletList',
@@ -12,6 +12,7 @@ test('a tile keeps the text blocks and drops the big ones', () => {
     'paragraph',
   ]);
   assert.deepEqual(types('![img](/api/files/x)\n\n```go\nx\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n---\n\nfin'), [
+    'table',
     'paragraph',
   ]);
 });

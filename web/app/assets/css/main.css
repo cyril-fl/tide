@@ -719,6 +719,16 @@
     a {
       @apply text-primary;
     }
+    /* A table shrunk to the tile, Apple Notes style: its cells cut, the columns past the edge hidden by the tile. */
+    table {
+      @apply border-collapse;
+    }
+    :is(td, th) {
+      @apply max-w-16 truncate border border-default px-1 text-start;
+    }
+    th {
+      @apply bg-elevated font-semibold text-default;
+    }
   }
 
   .tile-over {

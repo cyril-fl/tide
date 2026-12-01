@@ -1,18 +1,20 @@
 import { generateHTML, type JSONContent } from '@tiptap/core';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
+import { TableKit } from '@tiptap/extension-table';
 import { MarkdownManager } from '@tiptap/markdown';
 import StarterKit from '@tiptap/starter-kit';
 import { WikiLink } from './wikiLink';
 
-// What a tile draws of a note, Apple Notes style: titles, lists, tasks, marks and [[links]]; the blocks too big for a tile left out.
+// What a tile draws of a note, Apple Notes style: titles, lists, tasks, tables, marks and [[links]]; images, code and rules left out.
 const extensions = [
   StarterKit.configure({ link: { openOnClick: false } }),
   TaskList,
   TaskItem.configure({ nested: true }),
+  TableKit.configure({ table: { resizable: false } }),
   WikiLink,
 ];
 const markdown = new MarkdownManager({ extensions });
-const BLOCKS = new Set(['paragraph', 'heading', 'bulletList', 'orderedList', 'taskList', 'blockquote']);
+const BLOCKS = new Set(['paragraph', 'heading', 'bulletList', 'orderedList', 'taskList', 'blockquote', 'table']);
 
 /** The start of a note as a document of the blocks a tile shows, empty ones dropped. */
 export function tileDoc(source: string): JSONContent {

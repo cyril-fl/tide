@@ -705,7 +705,7 @@ const status = computed(() => {
         <PathNav :path="path" />
         <span class="ml-auto shrink-0" :class="{ 'text-error': failed }" role="status">{{ status }}</span>
         <!-- The word count and the outline belong to the editor: hidden in the source mode. Dropping `source === undefined` shows the count, which follows the text; the outline would also need its headings read from the text. -->
-        <span v-if="has('wordCount') && source === undefined" class="shrink-0 tabular-nums">{{
+        <span v-if="has('wordCount') && source === undefined" class="hidden shrink-0 tabular-nums sm:inline">{{
           $t('note.words', words)
         }}</span>
         <UTooltip v-if="id && has('noteLock')" :text="readonly ? $t('note.unlock') : $t('note.lock')">

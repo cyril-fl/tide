@@ -53,7 +53,7 @@ test('the account page refuses a wrong current password', async ({ page, request
     await expect(page.getByText('Le mot de passe actuel est faux.').first()).toBeVisible();
   } finally {
     // The same password again: a success resets the count of wrong passwords, or the 4th run would wait.
-    const password = process.env.E2E_PASSWORD ?? 'e2e-password';
+    const password = process.env.E2E_PASSWORD!;
     await request.patch(`${API}/api/me/password`, { ...api, data: { current: password, new: password } });
   }
 });

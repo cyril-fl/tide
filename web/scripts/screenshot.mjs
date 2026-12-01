@@ -1,12 +1,12 @@
 // Screenshots a page of the running app as the e2e account, its settings changed for the shot, then set back.
 // node scripts/screenshot.mjs <out.png> [page path] [settings JSON for PATCH /api/me]
 // e.g. node scripts/screenshot.mjs /tmp/nord-dark.png /settings '{"theme":"nord","color_mode":"dark"}'
-// Needs `make up` and the session written by a `bun run e2e` run (test-results/.session.json).
+// Needs `make up` and the account E2E_NAME (e2e by default, password E2E_PASSWORD or e2e-password):
+// tide-server user add e2e. The e2e runs no longer use it, each makes its own.
 import { chromium, request } from '@playwright/test';
 
 const APP = process.env.E2E_APP ?? 'http://localhost:3000';
 const API = process.env.E2E_API ?? 'http://localhost:8080';
-const SESSION = 'test-results/.session.json';
 
 const [out, path = '/', settings = '{}'] = process.argv.slice(2);
 if (!out) {
@@ -15,10 +15,12 @@ if (!out) {
 }
 const changes = JSON.parse(settings);
 
-const api = await request.newContext({ baseURL: API, storageState: SESSION, extraHTTPHeaders: { Origin: APP } });
-const me = await api.get('/api/me');
-if (!me.ok()) throw new Error(`GET /api/me: ${me.status()}, run bun run e2e once to log in`);
-const before = await me.json();
+const api = await request.newContext({ baseURL: API, extraHTTPHeaders: { Origin: APP } });
+const login = await api.post('/api/login', {
+  data: { name: process.env.E2E_NAME ?? 'e2e', password: process.env.E2E_PASSWORD ?? 'e2e-password' },
+});
+if (!login.ok()) throw new Error(`login: ${login.status()} ${await login.text()}: tide-server user add e2e`);
+const before = await (await api.get('/api/me')).json();
 const browser = await chromium.launch({ channel: 'chrome' });
 try {
   if (Object.keys(changes).length) {
@@ -26,7 +28,7 @@ try {
     if (!edit.ok()) throw new Error(`PATCH /api/me: ${edit.status()} ${await edit.text()}`);
   }
   const page = await browser.newPage({
-    storageState: SESSION,
+    storageState: await api.storageState(),
     locale: 'fr-FR',
     viewport: { width: Number(process.env.E2E_WIDTH ?? 1100), height: 800 },
   });
@@ -36,7 +38,7 @@ try {
   await page.screenshot({ path: out });
   console.log(out);
 } finally {
-  // Only the keys changed go back: the account is the one every e2e run uses.
+  // Only the keys changed go back: the account is a real one, kept between shots.
   if (Object.keys(changes).length) {
     await api.patch('/api/me', { data: Object.fromEntries(Object.keys(changes).map((key) => [key, before[key]])) });
   }

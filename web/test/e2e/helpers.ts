@@ -43,16 +43,27 @@ export async function sandbox() {
 }
 
 /**
- * An account of its own, for what would break the shared e2e account: a real purge, a password change, another
- * account's data. Made by the CLI in the API's container, deleted for good with its data afterwards.
+ * An account of its own, for what would break the run's account: a real purge, a password change, another account's
+ * data; login.ts makes the run's account with it too. Made by the CLI in the API's container, deleted for good with its
+ * data afterwards. The pid in the name keeps two runs started in the same millisecond apart.
  * TODO: needs the containers of `make up` (note-api, note-postgres), give the API an admin route if E2E_API ever points elsewhere.
  */
 export async function throwaway() {
-  const name = `e2e-${Date.now()}`;
+  const name = `e2e-${process.pid}-${Date.now()}`;
   const password = 'throwaway-password';
-  execFileSync('docker', ['exec', '-i', 'note-api', '/tide-server', 'user', 'add', name, '--password-stdin'], {
-    input: `${password}\n`,
-  });
+  // TODO: every tide-server command runs createschema, whose DDL can deadlock with the queries of a concurrent run;
+  // retried here until the server takes a lock around it.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      execFileSync('docker', ['exec', '-i', 'note-api', '/tide-server', 'user', 'add', name, '--password-stdin'], {
+        input: `${password}\n`,
+        stdio: 'pipe',
+      });
+      break;
+    } catch (error) {
+      if (attempt === 5 || !String((error as { stderr?: Buffer }).stderr).includes('deadlock detected')) throw error;
+    }
+  }
 
   const api = await request.newContext({ baseURL: API, extraHTTPHeaders: { Origin: APP } });
   const login = await api.post('/api/login', { data: { name, password } });
@@ -82,6 +93,17 @@ export async function throwaway() {
       );
     },
   };
+}
+
+/** Deletes the throwaway accounts a killed run left, older than any run: a run's own goes in its teardown. */
+export function dropStrayAccounts() {
+  execFileSync(
+    'docker',
+    ['exec', '-i', 'note-postgres', 'sh', '-c', 'psql -q -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" "$POSTGRES_DB"'],
+    {
+      input: "DELETE FROM users WHERE name ~ '^e2e-[0-9]+-[0-9]+$' AND created_at < now() - interval '1 hour'",
+    },
+  );
 }
 
 /**

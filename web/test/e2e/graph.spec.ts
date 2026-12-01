@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { SESSION } from '../../playwright.config';
 import { sandbox } from './helpers';
 
 let box: Awaited<ReturnType<typeof sandbox>>;
@@ -63,7 +64,7 @@ test('another device gets the same layout of the graph', async ({ page, browser 
   };
 
   const here = await place(page);
-  const device = await browser.newContext({ storageState: 'test-results/.session.json', locale: 'fr-FR' });
+  const device = await browser.newContext({ storageState: SESSION, locale: 'fr-FR' });
   try {
     expect(await place(await device.newPage())).toEqual(here);
   } finally {

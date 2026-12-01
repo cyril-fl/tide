@@ -75,7 +75,7 @@ The Settings page (the avatar menu at the bottom of the sidebar, or the palette)
 ```sh
 bun run test        # save queue, links and graph layout
 bun run e2e         # journeys in Chrome, against the running stack (make up); or make e2e from the root
-                    # logs in with the e2e account (E2E_NAME, E2E_PASSWORD): tide-server user add e2e, after yours
+                    # each run makes its own account in the note-api container, deleted afterwards
                     # E2E_APP and E2E_API point the tests at another stack
 bun run typecheck
 bun run types       # regenerates app/types/api.d.ts from ../docs/swagger.yaml

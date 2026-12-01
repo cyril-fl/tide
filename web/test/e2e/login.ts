@@ -1,19 +1,22 @@
-import { request } from '@playwright/test';
-import { API, APP, SESSION } from '../../playwright.config';
+import { rm } from 'node:fs/promises';
+import { SESSION } from '../../playwright.config';
+import { dropStrayAccounts, throwaway } from './helpers';
 
 /**
- * Logs the e2e account in once, before the tests. Make it after yours (the first account takes the notes made
- * before accounts): tide-server user add e2e, password E2E_PASSWORD (e2e-password by default).
+ * Gives the run an account of its own, logged in once before the tests, then deleted with its data afterwards: two runs
+ * at once (agents sharing the stack) never see each other's plan or settings. E2E_NAME and E2E_PASSWORD carry it to
+ * the workers. The accounts of killed runs go first; their session files stay in the tmp dir.
  */
 export default async function login() {
-  const api = await request.newContext({ baseURL: API, extraHTTPHeaders: { Origin: APP } });
-  const response = await api.post('/api/login', {
-    data: { name: process.env.E2E_NAME ?? 'e2e', password: process.env.E2E_PASSWORD ?? 'e2e-password' },
-  });
-  if (!response.ok())
-    throw new Error(
-      `e2e login: ${response.status()} ${await response.text()}: create the account with tide-server user add e2e`,
-    );
-  await api.storageState({ path: SESSION });
-  await api.dispose();
+  dropStrayAccounts();
+
+  const account = await throwaway();
+  process.env.E2E_NAME = account.name;
+  process.env.E2E_PASSWORD = account.password;
+  await account.api.storageState({ path: SESSION });
+
+  return async () => {
+    await account.dispose();
+    await rm(SESSION, { force: true });
+  };
 }

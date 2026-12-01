@@ -47,6 +47,20 @@ test('on a phone the sidebar opens as a drawer', async ({ page }) => {
   await expect(page.getByRole('dialog').getByRole('button', { name: /Rechercher/ })).toBeVisible();
 });
 
+// Several tags are picked in a row: the drawer stays open on a tag page.
+test('on a phone the drawer stays open while tags are picked', async ({ page }) => {
+  const tag = box.prefix.replace('-', '');
+  await box.note(`# Taguée\n\n#${tag}`);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Ouvrir la barre latérale' }).click();
+  const link = page.getByRole('dialog').getByRole('link', { name: `#${tag}` });
+  await link.click();
+  await expect(page).toHaveURL(new RegExp(`/tags/${tag}$`));
+  await expect(link).toHaveAttribute('aria-pressed', 'true'); // Still in the open drawer, the tag lit.
+  await box.api.delete(`/api/tags/${tag}`); // Trashing the note leaves its tag.
+});
+
 test('a second folder of the same name is refused', async ({ page }) => {
   await box.api.post('/api/folders', { data: { title: 'Doublon', parent_id: box.folder.id } });
   await page.goto(`/folders/${box.folder.id}`);

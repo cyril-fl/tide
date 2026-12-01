@@ -7,8 +7,15 @@ const { key } = useShortcuts();
 const searchOpen = useState('search-open', () => false);
 const searchSnippets = useState('search-snippets', () => false);
 const collapsed = ref(false);
-// The drawer on small screens: it closes when the address changes, useSplit closes it for a note opened at an edge.
+// The drawer on small screens: it closes when the address changes, but stays open on a tag page so several tags
+// are picked in a row; useSplit closes it for a note opened at an edge.
 const sidebarOpen = useState('sidebar-open', () => false);
+watch(
+  () => route.fullPath,
+  (path) => {
+    if (!path.startsWith('/tags')) sidebarOpen.value = false;
+  },
+);
 
 // The focus mode leaves only the note: it ends with the page, or with the Pro mode. Wide screens only: below, the sidebar is already a closed drawer.
 const { has } = usePro();
@@ -86,6 +93,7 @@ defineShortcuts({
       v-if="!focused"
       v-model:open="sidebarOpen"
       v-model:collapsed="collapsed"
+      :auto-close="false"
       collapsible
       resizable
       :min-size="12"

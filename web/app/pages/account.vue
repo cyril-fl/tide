@@ -6,6 +6,8 @@ const { icons } = useIcons();
 const { t } = useI18n();
 
 const api = useApi();
+
+const patchMe = usePatchMe();
 const toast = useToast();
 const logout = useLogout();
 const baseURL = useRuntimeConfig().public.apiBase;
@@ -56,7 +58,7 @@ async function changeAvatar(file: File | null | undefined) {
     }
     const name = `avatar.${image.type === 'image/webp' ? 'webp' : 'png'}`;
     const saved = await api<NoteFile>('/api/files', { method: 'POST', body: image, query: { name } });
-    me.value = await api<User>('/api/me', { method: 'PATCH', body: { avatar: saved.id } });
+    await patchMe({ avatar: saved.id });
   } finally {
     uploading.value = false;
     avatarFile.value = null;
@@ -64,7 +66,7 @@ async function changeAvatar(file: File | null | undefined) {
 }
 
 async function removeAvatar() {
-  me.value = await api<User>('/api/me', { method: 'PATCH', body: { avatar: '' } });
+  await patchMe({ avatar: '' });
 }
 
 const name = ref('');

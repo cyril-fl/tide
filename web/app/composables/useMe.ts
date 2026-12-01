@@ -50,3 +50,10 @@ export function useEditMe() {
     return result.saved;
   };
 }
+
+/** Saves a change of the account through PATCH /api/me and shares the account it answers with every reader of me. */
+export function usePatchMe() {
+  const api = useApi();
+  const me = useNuxtData<User>('me').data;
+  return async (body: MeInput) => (me.value = await api<User>('/api/me', { method: 'PATCH', body }));
+}

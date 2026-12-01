@@ -24,6 +24,8 @@ const current = computed(() => route.params.section as SettingsSection | undefin
 const show = (id: SettingsSection) => !current.value || current.value === id;
 
 const api = useApi();
+
+const patchMe = usePatchMe();
 const toast = useToast();
 // The API sends the zip as an attachment: a plain link downloads it.
 const exportURL = `${useRuntimeConfig().public.apiBase}/api/export`;
@@ -40,7 +42,7 @@ const languages = [
 ];
 
 async function changeLanguage(next: string) {
-  me.value = await api<User>('/api/me', { method: 'PATCH', body: { locale: next } });
+  await patchMe({ locale: next });
 }
 
 // The layout applies the theme of me, and saves the mode to the account whenever it changes.
@@ -53,7 +55,7 @@ const modes = computed(() => [
 ]);
 
 async function changeTheme(next: string) {
-  me.value = await api<User>('/api/me', { method: 'PATCH', body: { theme: next } });
+  await patchMe({ theme: next });
 }
 
 const { plan, has } = usePro();
@@ -155,8 +157,8 @@ const planSections = computed(() =>
 
 // The settings switch between one page and a page per section: with the nav, the choice stays in view on its own page.
 async function changePlan(next: string) {
-  me.value = await api<User>('/api/me', { method: 'PATCH', body: { plan: next } });
-  await navigateTo(me.value.features.includes('settingsNav') ? '/settings/general' : '/settings', { replace: true });
+  const saved = await patchMe({ plan: next });
+  await navigateTo(saved.features.includes('settingsNav') ? '/settings/general' : '/settings', { replace: true });
 }
 
 // 0 never purges; a retention set by hand elsewhere stays in the list.
@@ -167,7 +169,7 @@ const retentions = computed(() =>
 );
 
 async function changeRetention(next: number) {
-  me.value = await api<User>('/api/me', { method: 'PATCH', body: { trash_retention_days: next } });
+  await patchMe({ trash_retention_days: next });
 }
 
 // As domain.NeighborsLimits: 0 shows them all.
@@ -176,7 +178,7 @@ const neighborsLimits = computed(() =>
 );
 
 async function changeNeighborsLimit(next: number) {
-  me.value = await api<User>('/api/me', { method: 'PATCH', body: { neighbors_limit: next } });
+  await patchMe({ neighbors_limit: next });
 }
 
 // As domain.AfterMerges.
@@ -188,18 +190,18 @@ const afterMerges = computed(() =>
 );
 
 async function changeNotePreviews(next: boolean) {
-  me.value = await api<User>('/api/me', { method: 'PATCH', body: { note_previews: next } });
+  await patchMe({ note_previews: next });
 }
 
 // The lines of the graph's hovered square: at all, and which ones.
 async function changeGraph(
   body: Partial<Pick<User, 'graph_links' | 'graph_note_links' | 'graph_tag_links' | 'graph_tags'>>,
 ) {
-  me.value = await api<User>('/api/me', { method: 'PATCH', body });
+  await patchMe(body);
 }
 
 async function changeAfterMerge(next: string) {
-  me.value = await api<User>('/api/me', { method: 'PATCH', body: { after_merge: next } });
+  await patchMe({ after_merge: next });
 }
 
 const { confirm, importNotes } = useDialogs();

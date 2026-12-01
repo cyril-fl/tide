@@ -27,6 +27,8 @@ const props = defineProps<{
 const emit = defineEmits<{ created: [id: string] }>();
 
 const api = useApi();
+
+const patchMe = usePatchMe();
 const nuxtApp = useNuxtApp();
 const { confirm, confirmMerge, prompt, resolveConflict } = useDialogs();
 const { removeItem } = useItems();
@@ -300,8 +302,7 @@ async function mergeIn(forkId: string, chosen?: boolean): Promise<void> {
     });
     if (!choice) return;
     trash = choice.trash;
-    if (choice.remember)
-      me.value = await api<User>('/api/me', { method: 'PATCH', body: { after_merge: trash ? 'delete' : 'keep' } });
+    if (choice.remember) await patchMe({ after_merge: trash ? 'delete' : 'keep' });
   }
   let note: ItemDetail;
   try {

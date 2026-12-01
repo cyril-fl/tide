@@ -1,8 +1,6 @@
 <script setup lang="ts">
-import type { User } from '~/types/items';
-
 const route = useRoute();
-const api = useApi();
+const patchMe = usePatchMe();
 const { setLocale } = useI18n();
 const { createFolder, undo, redo } = useItems();
 const { key } = useShortcuts();
@@ -55,7 +53,7 @@ watch(
 );
 watch([() => colorMode.preference, view, sort], async ([mode, next, order]) => {
   if (!me.value || (mode === me.value.color_mode && next === me.value.view && order === me.value.sort)) return;
-  me.value = await api<User>('/api/me', { method: 'PATCH', body: { color_mode: mode, view: next, sort: order } });
+  await patchMe({ color_mode: mode, view: next, sort: order });
 });
 
 // Offline, or calls left unanswered: one badge instead of a toast per failed call.

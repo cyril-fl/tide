@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import type { CommandPaletteGroup, CommandPaletteItem, DropdownMenuItem } from '@nuxt/ui';
-import type { Item, ItemDetail, Match, Recent, User } from '~/types/items';
+import type { Item, ItemDetail, Match, Recent } from '~/types/items';
 
 const { icons } = useIcons();
 const { shortcuts, key } = useShortcuts();
 const { t } = useI18n();
 
 const api = useApi();
+
+const patchMe = usePatchMe();
 const { has } = usePro();
 const route = useRoute();
 const { createFolder, itemMenu, moveItem, renameFolder, renameTag } = useItems();
@@ -66,7 +68,7 @@ watch(open, (isOpen) => isOpen || picking || peek());
 async function changeTheme(theme: string) {
   picking = true;
   try {
-    me.value = await api<User>('/api/me', { method: 'PATCH', body: { theme } });
+    await patchMe({ theme });
   } finally {
     picking = false;
     peek();

@@ -87,6 +87,7 @@ export function useIcons() {
     copy: 'i-lucide-copy',
     apiToken: 'i-lucide-key',
     source: 'i-reicon-document-code',
+    editor: 'i-reicon-document-text',
     selectAll: 'i-reicon-text-select',
     clear: 'i-reicon-eraser',
     undo: 'i-reicon-undo',

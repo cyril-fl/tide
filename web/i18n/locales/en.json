@@ -653,7 +653,7 @@
     "trash": "The trash, to restore a deleted note or folder"
   },
   "fork": {
-    "menu": "Copies",
+    "menu": "Versions",
     "create": "New note copied from this one",
     "merge": "Merge a copy into this note",
     "dialogTitle": "Merge “{fork}”",

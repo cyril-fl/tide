@@ -52,12 +52,13 @@ const notFound = ref(false);
 const readonly = ref(false);
 // The forks of the note, merged from here like a merge request, and the one whose merge can be undone (#177).
 const { data: neighbors } = useNeighbors(id);
-// The branch actions in one menu, the footer is short on a phone; the word count joins them there.
+// The history and the branch actions in one menu, the footer is short on a phone; the history is there without the panel.
+const history = useTemplateRef<{ show: () => void }>('history');
 const branchMenu = computed<DropdownMenuItem[][]>(() => [
-  has('wordCount') && source.value === undefined
-    ? [{ type: 'label', label: t('note.words', words.value), class: 'sm:hidden' }]
-    : [],
   [
+    ...(has('noteHistory') && !panel.value
+      ? [{ label: t('history.title'), icon: icons.history, onSelect: () => history.value?.show() }]
+      : []),
     { label: t('fork.create'), icon: icons.fork, onSelect: () => void fork() },
     ...(neighbors.value?.merged
       ? [{ label: t('fork.unmerge'), icon: icons.undo, onSelect: () => void unmerge(neighbors.value!.merged!) }]
@@ -704,7 +705,7 @@ const status = computed(() => {
         <PathNav :path="path" />
         <span class="ml-auto shrink-0" :class="{ 'text-error': failed }" role="status">{{ status }}</span>
         <!-- The word count and the outline belong to the editor: hidden in the source mode. Dropping `source === undefined` shows the count, which follows the text; the outline would also need its headings read from the text. -->
-        <span v-if="has('wordCount') && source === undefined" class="hidden shrink-0 tabular-nums sm:inline">{{
+        <span v-if="has('wordCount') && source === undefined" class="shrink-0 tabular-nums">{{
           $t('note.words', words)
         }}</span>
         <UTooltip v-if="id && has('noteLock')" :text="readonly ? $t('note.unlock') : $t('note.lock')">
@@ -731,6 +732,8 @@ const status = computed(() => {
         </UTooltip>
         <NoteHistory
           v-if="id && has('noteHistory') && !panel"
+          ref="history"
+          menu
           :note-id="id"
           :readonly="readonly"
           @restore="restoreVersion"
@@ -742,7 +745,7 @@ const status = computed(() => {
         </UDropdownMenu>
         <UTooltip v-if="has('sourceMode')" :text="source === undefined ? $t('note.source') : $t('note.editor')">
           <UButton
-            :icon="icons.source"
+            :icon="source === undefined ? icons.source : icons.editor"
             color="neutral"
             variant="ghost"
             size="xs"

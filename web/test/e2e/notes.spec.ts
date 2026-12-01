@@ -757,6 +757,23 @@ test('the empty Pro context panel explains the related notes, the history lists 
   }
 });
 
+// A phone has no panel: the history opens from the footer's Versions menu.
+test('on a phone the Pro history opens from the Versions menu', async ({ page }) => {
+  const note = await box.note(`# ${box.prefix} history phone\n\nfirst`);
+  try {
+    await box.api.patch('/api/me', { data: { plan: 'pro' } });
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto(`/notes/${note.id}`);
+    await page.getByRole('button', { name: 'Versions', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Historique des versions' }).click();
+    await expect(
+      page.getByRole('dialog', { name: 'Historique des versions' }).getByRole('button', { name: /\d{2}:\d{2}/ }),
+    ).toHaveCount(1);
+  } finally {
+    await box.api.patch('/api/me', { data: { plan: 'base' } });
+  }
+});
+
 // #154: the next note is read before it replaces the one shown, the panel keeps the previous related notes and graph meanwhile.
 test('going from a note to another never empties the toolbar, the footer or the panel', async ({ page }) => {
   const target = await box.note(`# ${box.prefix} target\n\n#${box.prefix}-tag`);
@@ -952,7 +969,7 @@ test('a fork updates from its original, a conflict kept with the copy, then merg
 
 // The footer groups the branch actions in one menu, the forks to merge listed in it.
 async function branchAction(page: Page, name: string) {
-  await page.getByRole('button', { name: 'Branches' }).click();
+  await page.getByRole('button', { name: 'Versions', exact: true }).click();
   await page.getByRole('menuitem', { name }).click();
 }
 

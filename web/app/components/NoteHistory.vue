@@ -4,7 +4,8 @@ import type { Item, ItemDetail, NoteVersion } from '~/types/items';
 // Pro (#61): the texts the API kept before the edits of the note, newest first. Restoring hands one to the editor, which saves it as any edit.
 // panel: the last versions listed in the context panel; otherwise a button under the text (no panel on a phone).
 // savedAt: the updated_at of the note, the list reads again as it changes.
-const props = defineProps<{ noteId: string; readonly?: boolean; panel?: boolean; savedAt?: string }>();
+// menu: no button of its own, a menu opens it through show().
+const props = defineProps<{ noteId: string; readonly?: boolean; panel?: boolean; menu?: boolean; savedAt?: string }>();
 const emit = defineEmits<{ restore: [content: string] }>();
 
 const { icons } = useIcons();
@@ -46,6 +47,8 @@ watch(
     }
   },
 );
+
+defineExpose({ show });
 
 async function show(version?: NoteVersion) {
   open.value = true;
@@ -156,7 +159,7 @@ async function fork() {
       </div>
     </template>
   </UCollapsible>
-  <UTooltip v-else :text="$t('history.title')">
+  <UTooltip v-else-if="!menu" :text="$t('history.title')">
     <UButton
       :icon="icons.history"
       color="neutral"

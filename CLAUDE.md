@@ -25,7 +25,7 @@ Two binaries. `tide-server` (`cmd/tide-server/`, `core/server/`) is the only one
 
 ## Go rules
 
-What a grep can check lives in `scripts/rules.sh` (lefthook and CI), not here: add a rule there rather than a line here.
+What a grep can check lives in `scripts/rules.sh` (lefthook and CI), function length, complexity and copies in `.golangci.yml` (same hooks), not here: add a rule there rather than a line here.
 
 - Processes follow the `plum-process` skill: guarded steps, `HasErr()` then `GetErr()`, `bun.IDB` so tests pass a transaction.
 - Every query filters by account: `domain.UserID(ctx)`. A `bun.Tx` hands its `RunInTx` functions the ctx it began with, so begin transactions with a ctx that has the account; tests use `ctx, tx = testaccount.New(t, ctx, tx)`.

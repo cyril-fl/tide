@@ -57,6 +57,7 @@ perf: up
 setup:
 	go install github.com/evilmartians/lefthook/v2
 	go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+	go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
 	"$$(go env GOBIN | grep . || echo "$$(go env GOPATH)/bin")/lefthook" install --force
 
 # Every run has a base and a Silo bucket of its own, removed after it, even on Ctrl+C: agents run the tests at once,

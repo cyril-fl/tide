@@ -1,0 +1,153 @@
+version: "2"
+
+# KISS and DRY as checks: long functions, tangled functions, copy-pasted blocks.
+linters:
+  default: none
+  enable:
+    - funlen
+    - gocognit
+    - dupl
+  settings:
+    funlen:
+      lines: 60
+      statements: 40
+      ignore-comments: true
+    gocognit:
+      min-complexity: 20
+    dupl:
+      threshold: 75
+  exclusions:
+    generated: lax
+    paths:
+      - web/
+    rules:
+      # Table tests and their fixtures are long and alike on purpose.
+      - path: _test\.go
+        linters: [funlen, dupl, gocognit]
+      # TODO: the functions past these limits when the checks came in, split file by file in #272; drop each line once fixed.
+      - path: core/api/login/route.go
+        linters: [dupl]
+      - path: core/domain/savedsearches.go
+        linters: [dupl]
+      - path: core/domain/users.go
+        linters: [dupl]
+      - path: cli/cmd-finder/model.go
+        linters: [funlen]
+        text: "Function 'updateKeys'"
+      - path: cli/cmd-read-file/cmd.go
+        linters: [funlen]
+        text: "Function 'Read'"
+      - path: cli/cmd-read-search/cmd.go
+        linters: [funlen]
+        text: "Function 'Read'"
+      - path: cli/cmd-tag-notes/cmd.go
+        linters: [funlen]
+        text: "Function 'Tag'"
+      - path: core/api/router.go
+        linters: [funlen]
+        text: "Function 'New'"
+      - path: core/services/process/readneighbors/run.go
+        linters: [funlen]
+        text: "Function 'loadMentions'"
+      - path: core/services/process/searchnotes/run.go
+        linters: [funlen]
+        text: "Function 'loadCandidates'"
+      - path: cli/cmd-edit-note/cmd.go
+        linters: [gocognit]
+        text: 'func `run`'
+      - path: cli/cmd-export/cmd.go
+        linters: [gocognit]
+        text: 'func `Export`'
+      - path: cli/cmd-mcp/files.go
+        linters: [gocognit]
+        text: 'func `addFileTools`'
+      - path: cli/cmd-mcp/folders.go
+        linters: [gocognit]
+        text: 'func `addFolderTools`'
+      - path: cli/cmd-mcp/notes.go
+        linters: [gocognit]
+        text: 'func `addNoteTools`'
+      - path: cli/cmd-mcp/tags.go
+        linters: [gocognit]
+        text: 'func `addTagTools`'
+      - path: cli/cmd-read-folder/cmd.go
+        linters: [gocognit]
+        text: 'func `printPage`'
+      - path: core/api/export/route.go
+        linters: [gocognit]
+        text: 'func `Handler`'
+      - path: core/api/search/route.go
+        linters: [gocognit]
+        text: 'func `Handler`'
+      - path: core/server/cmd-serve/cmd.go
+        linters: [gocognit]
+        text: 'func `Serve`'
+      - path: core/server/oauth/authorize.go
+        linters: [gocognit]
+        text: 'func `authorize`'
+      - path: core/services/forcelayout/layout.go
+        linters: [gocognit]
+        text: 'func `Simulate`'
+      - path: core/services/forcelayout/layout.go
+        linters: [gocognit]
+        text: 'func `fromSample`'
+      - path: core/services/linediff/linediff.go
+        linters: [gocognit]
+        text: 'func `Lines`'
+      - path: core/services/process/edituser/run.go
+        linters: [gocognit]
+        text: 'func `\(\*run\)\.updateUser`'
+      - path: core/services/process/listbrokenlinks/run.go
+        linters: [gocognit]
+        text: 'func `\(\*run\)\.check`'
+      - path: core/services/process/replacenotes/run.go
+        linters: [gocognit]
+        text: 'func `\(\*run\)\.replace`'
+      - path: core/services/process/searchnotes/run.go
+        linters: [gocognit]
+        text: 'func `Matches`'
+      - path: core/services/process/seedperf/run.go
+        linters: [gocognit]
+        text: 'func `\(\*run\)\.makeNotes`'
+      - path: core/services/process/seedperf/run.go
+        linters: [gocognit]
+        text: 'func `\(\*run\)\.insertContents`'
+      - path: cli/cmd-edit-note/cmd.go
+        linters: [funlen]
+        text: "Function 'run'"
+      - path: cli/cmd-export/cmd.go
+        linters: [funlen]
+        text: "Function 'Export'"
+      - path: cli/cmd-mcp/files.go
+        linters: [funlen]
+        text: "Function 'addFileTools'"
+      - path: cli/cmd-mcp/folders.go
+        linters: [funlen]
+        text: "Function 'addFolderTools'"
+      - path: cli/cmd-mcp/notes.go
+        linters: [funlen]
+        text: "Function 'addNoteTools'"
+      - path: cli/cmd-mcp/tags.go
+        linters: [funlen]
+        text: "Function 'addTagTools'"
+      - path: cli/cmd-read-folder/cmd.go
+        linters: [funlen]
+        text: "Function 'printPage'"
+      - path: core/server/cmd-serve/cmd.go
+        linters: [funlen]
+        text: "Function 'Serve'"
+      - path: core/server/oauth/authorize.go
+        linters: [funlen]
+        text: "Function 'authorize'"
+      - path: core/services/forcelayout/layout.go
+        linters: [funlen]
+        text: "Function 'Simulate'"
+      - path: core/services/process/edituser/run.go
+        linters: [funlen]
+        text: "Function 'updateUser'"
+      - path: core/services/process/listbrokenlinks/run.go
+        linters: [funlen]
+        text: "Function 'check'"
+      - path: core/services/process/searchnotes/run.go
+        linters: [funlen]
+        text: "Function 'Matches'"

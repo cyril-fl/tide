@@ -58,8 +58,7 @@ const tags = computed(() => tagCounts.value.toSorted((a, b) => a.value.localeCom
 // On a tag page, a click on a tag includes it, excludes it, then leaves it (utils/tagFilter.ts).
 const tagFilter = computed(() => readTagFilter(route));
 
-const baseURL = useRuntimeConfig().public.apiBase;
-const avatarSrc = computed(() => (me.value?.avatar ? imageSrc(`/api/files/${me.value.avatar}`, baseURL) : undefined));
+const { src: avatarSrc } = useAvatar();
 const logout = useLogout();
 const accountMenu = computed(() => [
   [{ label: me.value?.name, type: 'label' as const }],

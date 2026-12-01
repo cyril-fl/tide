@@ -1,73 +1,17 @@
 <script setup lang="ts">
 import type { FetchError } from 'ofetch';
-import type { NoteFile, User } from '~/types/items';
+import type { User } from '~/types/items';
 
 const { icons } = useIcons();
 const { t } = useI18n();
 
 const api = useApi();
-
-const patchMe = usePatchMe();
 const toast = useToast();
 const logout = useLogout();
-const baseURL = useRuntimeConfig().public.apiBase;
 
 const { data: me } = useMe();
 
-const avatarSrc = computed(() => me.value?.avatar && imageSrc(`/api/files/${me.value.avatar}`, baseURL));
-const uploading = ref(false);
-
-// square crops the image to its centered square and scales it to size: a phone photo of several MB becomes a few KB.
-// An animated GIF keeps its first frame.
-async function square(file: File, size: number): Promise<Blob> {
-  const bitmap = await createImageBitmap(file);
-  const side = Math.min(bitmap.width, bitmap.height);
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = Math.min(side, size);
-  canvas
-    .getContext('2d')!
-    .drawImage(
-      bitmap,
-      (bitmap.width - side) / 2,
-      (bitmap.height - side) / 2,
-      side,
-      side,
-      0,
-      0,
-      canvas.width,
-      canvas.height,
-    );
-  bitmap.close();
-  // A browser that cannot encode WebP gives a PNG.
-  return new Promise((resolve, reject) =>
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('canvas.toBlob'))), 'image/webp', 0.9),
-  );
-}
-
-// Emptied after each upload, which empties UFileUpload's input: the same file can be picked again.
-const avatarFile = ref<File | null>(null);
-async function changeAvatar(file: File | null | undefined) {
-  if (!file) return;
-  uploading.value = true;
-  try {
-    // A file the browser cannot decode fails here, silently: the API's own errors are already told by useApi().
-    const image = await square(file, 256).catch(() => null);
-    if (!image) {
-      toast.add({ title: t('note.imageFailed', { name: file.name }), color: 'error' });
-      return;
-    }
-    const name = `avatar.${image.type === 'image/webp' ? 'webp' : 'png'}`;
-    const saved = await api<NoteFile>('/api/files', { method: 'POST', body: image, query: { name } });
-    await patchMe({ avatar: saved.id });
-  } finally {
-    uploading.value = false;
-    avatarFile.value = null;
-  }
-}
-
-async function removeAvatar() {
-  await patchMe({ avatar: '' });
-}
+const { src: avatarSrc, uploading, file: avatarFile, change: changeAvatar, remove: removeAvatar } = useAvatar();
 
 const name = ref('');
 // The name shows as text until its pencil opens the field.
@@ -126,7 +70,7 @@ async function changePassword() {
         <h2 class="mb-1 text-sm font-semibold">{{ $t('account.profile') }}</h2>
         <ul>
           <li class="flex flex-wrap items-center gap-4 border-b border-muted py-3">
-            <UAvatar :src="avatarSrc || undefined" :alt="me?.name" size="3xl" />
+            <UAvatar :src="avatarSrc" :alt="me?.name" size="3xl" />
             <div class="flex-1 basis-48">
               <p class="text-sm">{{ $t('account.avatar') }}</p>
               <p class="text-xs text-muted">{{ $t('account.avatarDescription') }}</p>

@@ -31,9 +31,7 @@ const toast = useToast();
 const exportURL = `${useRuntimeConfig().public.apiBase}/api/export`;
 
 const { data: me } = useMe();
-const avatarSrc = computed(
-  () => me.value?.avatar && imageSrc(`/api/files/${me.value.avatar}`, useRuntimeConfig().public.apiBase),
-);
+const { src: avatarSrc } = useAvatar();
 
 // Each language in its own words. The layout watches me: it switches the interface once the API saved the choice.
 const languages = [
@@ -343,7 +341,7 @@ async function deleteData() {
         <ul class="divide-y divide-default rounded-lg border border-default">
           <!-- The Pro plan's settings nav has its own link to the account. -->
           <li v-if="!has('settingsNav')" class="flex flex-wrap items-center gap-4 px-4 py-3">
-            <UAvatar :src="avatarSrc || undefined" :alt="me?.name" />
+            <UAvatar :src="avatarSrc" :alt="me?.name" />
             <p class="min-w-0 flex-1 truncate text-sm">
               {{ $t('settings.loggedInAs') }} <span class="font-medium">{{ me?.name }}</span>
             </p>

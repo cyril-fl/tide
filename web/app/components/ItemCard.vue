@@ -30,8 +30,12 @@ const preview = useNotePreview(() =>
     : undefined,
 );
 const shown = computed(() => given.value || preview.value);
+const { t } = useI18n();
+const labels = computed(() =>
+  Object.fromEntries(['note', 'tip', 'warning', 'danger'].map((type) => [type, t(`note.callouts.${type}`)])),
+);
 // A search's snippet is a fragment, kept as text; the start of the note is drawn like the note.
-const html = computed(() => (!given.value && preview.value ? tileHTML(preview.value) : ''));
+const html = computedAsync(() => (!given.value && preview.value ? tileHTML(preview.value, labels.value) : ''), '');
 </script>
 
 <template>

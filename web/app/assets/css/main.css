@@ -677,7 +677,11 @@
 
   /* A note's start drawn on its tile (tilePreview): a small note, nothing in it clickable, the tile opens the note. */
   .tile-text {
-    @apply pointer-events-none flex min-w-0 flex-col gap-0.5 text-[0.625rem] leading-snug text-muted;
+    @apply pointer-events-none flex w-full min-w-0 flex-col gap-0.5 text-[0.625rem] leading-snug text-muted;
+    /* A line break inside a paragraph shows as in the editor. */
+    p {
+      @apply whitespace-pre-wrap;
+    }
     h1,
     h2,
     h3,
@@ -728,6 +732,35 @@
     }
     th {
       @apply bg-elevated font-semibold text-default;
+    }
+    pre {
+      @apply overflow-hidden rounded-sm bg-default px-1 py-0.5 font-mono text-[0.5625rem];
+    }
+    pre code {
+      @apply bg-transparent p-0;
+    }
+    hr {
+      @apply my-0.5 border-default;
+    }
+    /* A callout as in the editor, shrunk: its box and its label; the disclosure, its title alone. */
+    blockquote[data-callout] {
+      --callout: var(--ui-info);
+      @apply rounded-sm border-0 px-1.5 py-0.5;
+      background: color-mix(in oklab, var(--callout) 10%, transparent);
+    }
+    blockquote[data-callout]::before {
+      content: attr(data-label);
+      @apply block text-[0.5rem] font-semibold uppercase;
+      color: var(--callout);
+    }
+    blockquote[data-callout='details' i] {
+      @apply bg-transparent p-0;
+    }
+    blockquote[data-callout='details' i]::before {
+      @apply hidden;
+    }
+    .katex-display {
+      @apply my-0 overflow-hidden;
     }
   }
 
@@ -860,15 +893,16 @@
     color: var(--callout);
   }
 
-  .ProseMirror blockquote:is([data-callout='tip' i], [data-callout='success' i]) {
+  :is(.ProseMirror, .tile-text) blockquote:is([data-callout='tip' i], [data-callout='success' i]) {
     --callout: var(--ui-success);
   }
 
-  .ProseMirror blockquote:is([data-callout='warning' i], [data-callout='important' i]) {
+  :is(.ProseMirror, .tile-text) blockquote:is([data-callout='warning' i], [data-callout='important' i]) {
     --callout: var(--ui-warning);
   }
 
-  .ProseMirror blockquote:is([data-callout='danger' i], [data-callout='caution' i], [data-callout='error' i]) {
+  :is(.ProseMirror, .tile-text)
+    blockquote:is([data-callout='danger' i], [data-callout='caution' i], [data-callout='error' i]) {
     --callout: var(--ui-error);
   }
 

@@ -247,7 +247,7 @@ func TestWarmStartManyNew(t *testing.T) {
 	}
 }
 
-// Pins a few positions, cold and warm, bit for bit: a refactor of the simulation must not move them.
+// Pins a few positions, cold and warm: a refactor of the simulation must not move them.
 func TestPinnedPositions(t *testing.T) {
 	notes := []Note{note("a", "go"), note("b", "go", "web"), note("c", "web")}
 	cold, err := Simulate(notes, []Link{{"a", "c"}}, nil)
@@ -261,7 +261,11 @@ func TestPinnedPositions(t *testing.T) {
 	got := []Point{cold["a"], cold["#web"], warm["d"], warm["b"]}
 	want := []Point{{44.73753073484609, -32.82298383080613}, {-106.40199709284302, -7.081409646449655},
 		{157.04961061101875, 58.33328755033722}, {-18.931583991169042, 49.16159630436704}}
-	if !slices.Equal(got, want) {
-		t.Errorf("got %v, want %v", got, want)
+	// Not bit for bit: arm64 fuses multiply-adds, amd64 does not, so the last digits differ between a Mac and CI.
+	for i := range want {
+		if math.Abs(got[i].X-want[i].X) > 1e-9 || math.Abs(got[i].Y-want[i].Y) > 1e-9 {
+			t.Errorf("got %v, want %v", got, want)
+			break
+		}
 	}
 }

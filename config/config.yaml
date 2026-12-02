@@ -930,6 +930,17 @@ commands:
     short: "Change a setting of the server"
     long: "Change mcp_enabled (true or false), add_user_mode (invitation or public) or cli_token_lifetime (7d, 30d, 90d, 1y or never). A running server applies it at once, without a restart. Before the first serve, the other settings are stored at their defaults."
     example: "{name}-server settings set mcp_enabled false\n{name}-server settings set add_user_mode public"
+  status:
+    use: "status"
+    short: "Show what the server is doing"
+    long: "Show the state the running serve publishes in the base (its version, how long it runs, the addresses it serves: API, web app and MCP), whether the base and Silo answer, and counts across every account: accounts, notes, folders, files and their size, items in the trash, active sessions and API tokens. A heartbeat older than 90 seconds means serve is stopped; an unreachable Silo is shown, not an error. --json prints the same."
+    example: "{name}-server status\n{name}-server status --json"
+    args:
+      - name: "json"
+        shorthand: ""
+        value: ""
+        usage: "Display the result as JSON"
+        type: "bool"
   account:
     use: "account"
     short: "Manage the account logged in"

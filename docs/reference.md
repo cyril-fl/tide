@@ -35,6 +35,7 @@ The admin commands of `tide-server`, run in the container (`docker exec -it tide
 tide-server user add cyril              # asks for the password twice (8 characters at least)
 tide-server user reset-password cyril   # forgotten password: new password, all devices logged out
 tide-server rotate-secret               # re-encrypts the accounts' keys with a new TIDE_SECRET (see Encryption)
+tide-server status                      # serve running or not, base and Silo reachable, counts over every account (--json)
 ```
 
 - `--password-stdin` reads the password from standard input, for `user add` and `user reset-password`.

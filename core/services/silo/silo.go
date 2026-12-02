@@ -25,6 +25,8 @@ type Store interface {
 	Get(ctx context.Context, key string) (io.ReadCloser, error)
 	Remove(ctx context.Context, key string) error
 	List(ctx context.Context) ([]Object, error)
+	// Ping is a light call that fails when Silo or its bucket cannot be reached.
+	Ping(ctx context.Context) error
 }
 
 // Object is what the store keeps under a key, its bytes left out: purgefiles reads Written to leave alone an
@@ -118,6 +120,15 @@ func (s *s3) Remove(ctx context.Context, key string) error {
 	return s.client.RemoveObject(ctx, s.bucket, key, minio.RemoveObjectOptions{})
 }
 
+// Ping asks Silo whether the bucket exists, nothing listed or read.
+func (s *s3) Ping(ctx context.Context) error {
+	exists, err := s.client.BucketExists(ctx, s.bucket)
+	if err == nil && !exists {
+		err = fmt.Errorf("no bucket %s", s.bucket)
+	}
+	return err
+}
+
 // List walks the whole bucket, every account: the keys only, never the bytes.
 func (s *s3) List(ctx context.Context) ([]Object, error) {
 	var objects []Object
@@ -175,4 +186,8 @@ func (m *Memory) List(_ context.Context) ([]Object, error) {
 		objects = append(objects, Object{Key: key, Written: m.Written[key]})
 	}
 	return objects, nil
+}
+
+func (m *Memory) Ping(_ context.Context) error {
+	return nil
 }

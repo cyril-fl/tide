@@ -126,6 +126,15 @@ var cmdSettingsSet = &cobra.Command{
 	RunE:    cmdadmin.SettingsSet,
 }
 
+var cmdStatus = &cobra.Command{
+	Use:     cmd.ServerStatus.Use,
+	Short:   cmd.ServerStatus.Short,
+	Long:    cmd.ServerStatus.Long,
+	Example: cmd.ServerStatus.Example,
+	Args:    cobra.NoArgs,
+	RunE:    cmdadmin.Status,
+}
+
 // needsDb is false for what only prints help or shell completion: those work with the base down.
 func needsDb(command *cobra.Command) bool {
 	if !command.HasParent() {
@@ -149,6 +158,8 @@ func init() {
 	cmdUser.AddCommand(cmdUserAdd, cmdUserPerf, cmdUserResetPassword)
 	cmdSettings.AddCommand(cmdSettingsSet)
 	cmdRoot.AddCommand(cmdServe, cmdUser, cmdRotateSecret, cmdSettings)
+	plumcliutilsargs.Makeflags(cmdStatus, cmd.ServerStatus.Flags)
+	cmdRoot.AddCommand(cmdStatus)
 }
 
 func main() {

@@ -37,9 +37,6 @@ linters:
       - path: cli/cmd-tag-notes/cmd.go
         linters: [funlen]
         text: "Function 'Tag'"
-      - path: core/services/process/searchnotes/run.go
-        linters: [funlen]
-        text: "Function 'loadCandidates'"
       - path: cli/cmd-edit-note/cmd.go
         linters: [gocognit]
         text: 'func `run`'
@@ -70,9 +67,6 @@ linters:
       - path: core/services/linediff/linediff.go
         linters: [gocognit]
         text: 'func `Lines`'
-      - path: core/services/process/searchnotes/run.go
-        linters: [gocognit]
-        text: 'func `Matches`'
       - path: cli/cmd-edit-note/cmd.go
         linters: [funlen]
         text: "Function 'run'"
@@ -97,6 +91,3 @@ linters:
       - path: core/services/forcelayout/layout.go
         linters: [funlen]
         text: "Function 'Simulate'"
-      - path: core/services/process/searchnotes/run.go
-        linters: [funlen]
-        text: "Function 'Matches'"

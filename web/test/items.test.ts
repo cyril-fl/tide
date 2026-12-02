@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Item } from '../app/types/items.ts';
-import { useItems } from '../app/composables/useItems.ts';
+import { tagPath, useItems } from '../app/composables/useItems.ts';
+import { useTagChanges } from '../app/composables/useTagChanges.ts';
 import { displayTitle } from '../app/utils/title.ts';
 import * as undo from '../app/utils/undo.ts';
 
@@ -25,6 +26,8 @@ function fake({
     API_SLOW: 60_000,
     displayTitle,
     ...undo,
+    tagPath,
+    useTagChanges,
     useApi:
       () =>
       async (url: string, options: { method?: string; body?: unknown } = {}) => {
@@ -103,7 +106,7 @@ test('the trash restores, purges one removal or empties', async () => {
 
 test('renaming a tag on its page goes to the new one', async () => {
   const api = fake({ path: '/tags/old%20tag', answer: 'new tag' });
-  await useItems().renameTag('old tag');
+  await useTagChanges().renameTag('old tag');
   assert.deepEqual(api.calls, [{ url: '/api/tags/old%20tag', method: 'PATCH', body: { value: 'new tag' } }]);
   assert.deepEqual(api.navigations, ['/tags/new%20tag']);
   assert.equal(api.refreshes(), 1);
@@ -111,26 +114,26 @@ test('renaming a tag on its page goes to the new one', async () => {
 
 test('renaming a tag elsewhere stays there, and an unchanged name sends nothing', async () => {
   const api = fake({ answer: 'new' });
-  await useItems().renameTag('old');
+  await useTagChanges().renameTag('old');
   assert.deepEqual(api.navigations, []);
-  await useItems().renameTag('new');
+  await useTagChanges().renameTag('new');
   assert.equal(api.calls.length, 1);
 });
 
 test('a tag is deleted only once confirmed, its page left for the home', async () => {
   const refused = fake({ answer: false });
-  await useItems().removeTag('a');
+  await useTagChanges().removeTag('a');
   assert.deepEqual(refused.calls, []);
 
   const api = fake({ path: '/tags/a', answer: true });
-  await useItems().removeTag('a');
+  await useTagChanges().removeTag('a');
   assert.deepEqual(api.calls, [{ url: '/api/tags/a', method: 'DELETE', body: undefined }]);
   assert.deepEqual(api.navigations, ['/']);
 });
 
 test('a failed tag change stays on the page and reads nothing again', async () => {
   const api = fake({ path: '/tags/a', answer: 'b', fails: true });
-  await useItems().renameTag('a');
+  await useTagChanges().renameTag('a');
   assert.deepEqual(api.navigations, []);
   assert.equal(api.refreshes(), 0);
 });

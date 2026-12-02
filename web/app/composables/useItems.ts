@@ -13,15 +13,14 @@ export type MenuItem = Pick<Item, 'id' | 'kind' | 'title'> &
 /** Every change to the items: the views read again what they show afterwards. */
 export function useItems() {
   const api = useApi();
-  const route = useRoute();
-  const nuxtApp = useNuxtApp();
-  const { prompt, confirm, pickFolder } = useDialogs();
+  const { prompt, pickFolder } = useDialogs();
   const { icons } = useIcons();
   const { t } = useI18n();
   const toast = useToast();
   const { forget } = useTabs();
   const { openMenu } = useSplit();
   const { has } = usePro();
+  const { renameTag, removeTag } = useTagChanges();
 
   // On failure the toast already told the user.
   async function act<T>(request: () => Promise<T>): Promise<T | undefined> {
@@ -133,33 +132,6 @@ export function useItems() {
   /** Locks a note read-only, or unlocks it: an open editor follows when the views read again. */
   function lockItem(item: Pick<Item, 'id'>, readonly: boolean) {
     return act(() => api(`/api/notes/${item.id}`, { method: 'PATCH', body: { readonly } }));
-  }
-
-  async function renameTag(value: string) {
-    const next = await prompt({ title: t('items.renameTag'), value, action: t('common.rename') });
-    if (!next || next === value) return;
-    await changeTag(value, { method: 'PATCH', body: { value: next }, conflict: t('items.tagTaken') }, tagPath(next));
-  }
-
-  /** Asks first: the tag is also erased from the text of its notes, and no trash keeps it. */
-  async function removeTag(value: string) {
-    const confirmed = await confirm({
-      title: t('items.deleteTag', { value }),
-      description: t('items.deleteTagDescription'),
-      action: t('common.delete'),
-    });
-    if (confirmed) await changeTag(value, { method: 'DELETE' }, '/');
-  }
-
-  /** On the tag's page, leaves it for next before reading again: the old page would only find the tag gone. */
-  async function changeTag(value: string, options: Parameters<typeof api>[1], next: string) {
-    try {
-      await api(`/api${tagPath(value)}`, options);
-    } catch {
-      return; // The toast already told the user.
-    }
-    if (route.path === tagPath(value)) await navigateTo(next, { replace: true });
-    await nuxtApp.callHook('note:changed'); // The text of its notes changed: the preview reads it again too.
   }
 
   function tagMenu(value: string): ContextMenuItem[][] {
@@ -373,8 +345,6 @@ export function useItems() {
     itemMenu,
     copyMenu,
     backgroundMenu,
-    renameTag,
-    removeTag,
     tagMenu,
   };
 }

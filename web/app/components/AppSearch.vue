@@ -11,7 +11,8 @@ const api = useApi();
 const patchMe = usePatchMe();
 const { has } = usePro();
 const route = useRoute();
-const { createFolder, itemMenu, moveItem, renameFolder, renameTag } = useItems();
+const { createFolder, itemMenu, moveItem, renameFolder } = useItems();
+const { renameTag } = useTagChanges();
 const { importNotes, replaceNotes } = useDialogs();
 
 const open = useState('search-open', () => false);

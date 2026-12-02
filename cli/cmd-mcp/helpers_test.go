@@ -8,28 +8,38 @@ import (
 
 	"github.com/cyril-fl/tide/cli/services/apiclient"
 	"github.com/cyril-fl/tide/cli/services/apiclient/apitest"
+	skillsext "github.com/modelcontextprotocol/go-sdk/extensions/skills"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 // connect serves the tools on the API of apitest to an MCP client in memory.
 func connect(t *testing.T) *mcp.ClientSession {
 	t.Helper()
-	ctx := context.Background()
 	apitest.Serve(t)
 	client, err := apiclient.Read().Client()
 	if err != nil {
 		t.Fatal(err)
 	}
+	return serve(t, client, false)
+}
 
-	server := mcp.NewServer(&mcp.Implementation{Name: "notes"}, nil)
-	AddTools(server, client, false)
+// serve connects an MCP client in memory, with the Skills extension, to the tools acting through client.
+func serve(t *testing.T, client *apiclient.ClientWithResponses, readOnly bool) *mcp.ClientSession {
+	t.Helper()
+	ctx := context.Background()
+	server := mcp.NewServer(&mcp.Implementation{Name: "notes"}, Options(readOnly))
+	AddTools(server, client, readOnly)
 	serverTransport, clientTransport := mcp.NewInMemoryTransports()
 	session, err := server.Connect(ctx, serverTransport, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { session.Close() })
-	agent, err := mcp.NewClient(&mcp.Implementation{Name: "test"}, nil).Connect(ctx, clientTransport, nil)
+	mcpClient := mcp.NewClient(&mcp.Implementation{Name: "test"}, nil)
+	if err := skillsext.AddMethods(mcpClient); err != nil {
+		t.Fatal(err)
+	}
+	agent, err := mcpClient.Connect(ctx, clientTransport, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -8,6 +8,7 @@ import (
 
 	"github.com/cyril-fl/tide/cli/services/apiclient"
 	"github.com/cyril-fl/tide/config"
+	skillsext "github.com/modelcontextprotocol/go-sdk/extensions/skills"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/spf13/cobra"
 )
@@ -26,13 +27,13 @@ func Serve(cobra *cobra.Command, _ []string) error {
 	if err != nil {
 		return err
 	}
-	server := mcp.NewServer(&mcp.Implementation{Name: config.Current.Name, Title: config.Title(), Version: cobra.Root().Version}, &mcp.ServerOptions{Instructions: Instructions(false)})
+	server := mcp.NewServer(&mcp.Implementation{Name: config.Current.Name, Title: config.Title(), Version: cobra.Root().Version}, Options(false))
 	AddTools(server, client, false)
 	return server.Run(cobra.Context(), &mcp.StdioTransport{})
 }
 
-// AddTools gives the server the tools acting through client, for the account of its session, and the skills as
-// resources; the reading ones only when readOnly.
+// AddTools gives the server the tools acting through client, for the account of its session, and the skills; the
+// reading ones only when readOnly.
 func AddTools(server *mcp.Server, client *apiclient.ClientWithResponses, readOnly bool) {
 	addSearchTools(server, client, readOnly)
 	addNoteTools(server, client, readOnly)
@@ -42,5 +43,12 @@ func AddTools(server *mcp.Server, client *apiclient.ClientWithResponses, readOnl
 	addSnippetTools(server, client, readOnly)
 	addAccountSkillTools(server, client, readOnly)
 	addSavedSearchTools(server, client, readOnly)
-	addSkillResources(server, client, readOnly)
+	addSkills(server, client, readOnly)
+}
+
+// Options are the server's: the instructions, and the Skills over MCP extension that addSkills serves.
+func Options(readOnly bool) *mcp.ServerOptions {
+	capabilities := &mcp.ServerCapabilities{} // the others inferred from what is added
+	capabilities.AddExtension(skillsext.ExtensionID, nil)
+	return &mcp.ServerOptions{Instructions: Instructions(readOnly), Capabilities: capabilities}
 }

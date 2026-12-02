@@ -129,24 +129,13 @@ un jeton d'API ou une connexion OAuth en lecture seule (section 4).
 en langage naturel : « range mes notes de réunion de novembre dans /Travail/Réunions » devient un
 `search_notes`, un `create_item`, puis une suite de `move_item`.
 
-Le serveur lui donne aussi des consignes, que Claude Code met dans son prompt système (`cli/cmd-mcp/instructions.go`) :
-la façon économe de traiter beaucoup de notes, celle du banc d'essai #198, et les recettes qui ne tiennent pas dans
-une description d'une phrase (#225). Une note se désigne par son uuid ou son chemin, un chemin partagé par plusieurs
-notes par leurs uuid (`search_notes` avec `list=duplicates` les trouve), un tag sans `#`. Appeler `tags` une fois et
-garder la liste ; `tags` avec `prefix` vérifie qu'un tag existe, avec `tag` liste ses notes. Trouver les candidates
-sur le serveur avant de lire (`search_notes` avec `tags`, `tags_any`, `tags_not`, `folders`, `folders_not`, `text_not`,
-`untagged`, `max_length`, `edited_before`, `empty_sections`, tous ensemble), lire par lots en aperçu (`read_notes` avec `truncate`),
-trier un dossier sans le lire (`list_folder` avec `tags`, `length`, `preview`), le découper en pages, une par
-sous-agent ; `note_links` sans note donne les liens cassés. Côté écriture : ne jamais réécrire une note pour en
-changer une partie (`tag_notes` pour les tags, `edit_note` avec `old`, `section` ou `title` pour un passage ou le
-titre), un seul appel `tag_notes` pour un lot, un groupe de notes par élément de `ops`, plutôt qu'un appel par note ou
-par tag (au passage 3 de #198, 198 appels note par note faisaient l'essentiel du coût ; au passage 4, 135 appels par
-tag, #232), `dry_run` d'abord, avec `summary` pour les seuls compteurs (au passage 4, le diff de 82 notes coûtait 20 000 caractères, #236) ; un `#tag` dans du code, un lien
-ou une adresse n'est pas lu, et un `#hashtag` d'une snippet devient un tag des notes qu'elle commence ;
-`replace_notes` remplace un texte partout, `rename_tag` avec `merge` fusionne deux tags ; une note verrouillée
-(`readonly: true` dans `list_folder`, `search_notes`, `tags` et `read_notes`, #234) refuse toute écriture sauf
-`edit_note` avec `lock: false`, `rename_tag` et `delete_tag`, qui gardent un tag identique dans toutes les notes ; les
-réécritures gardent l'ancien texte dans `note_history`, les suppressions vont à la corbeille.
+Le serveur lui donne aussi des consignes, que Claude Code met dans son prompt système (`cli/cmd-mcp/instructions.go`),
+réduites à l'essentiel depuis #300 : une note se désigne par son uuid ou son chemin, un chemin partagé par plusieurs
+notes par leurs uuid (`search_notes` avec `list=duplicates` les trouve), un tag sans `#` ; lire le moins possible
+(filtrer sur le serveur, aperçu avec `read_notes` et `truncate`, pages de 50) ; ne jamais réécrire une note pour en
+changer une partie (`tag_notes`, `edit_note` avec `old`, `section` ou `title`). Les recettes par tâche, celles du banc
+d'essai #198 (un seul `tag_notes` par lot, `dry_run` et `summary`, notes verrouillées, nettoyage…), sont dans les skills
+livrés, auxquels les consignes renvoient.
 Avec un jeton en lecture seule, les consignes d'écriture sont retirées. Les sous-agents de Claude Code ne les
 reçoivent pas (vérifié le 2026-11-17) : les consignes demandent à l'agent principal de leur passer ce qu'il leur faut.
 
@@ -179,10 +168,11 @@ reçoivent pas (vérifié le 2026-11-17) : les consignes demandent à l'agent pr
 | `saved_searches` | Les recherches enregistrées (dossiers intelligents) du compte, tags par nom et dossiers par chemin ; avec `search` (id, ou nom s'il est unique), les notes qu'elle trouve avec leur chemin : les 50 premières et le total, ou `limit` et `offset`. Plan Normal |
 | `save_search` | Crée une recherche enregistrée (tags par nom en `tags`, `tags_any` et `tags_not` comme `search_notes`, dossiers par chemin ou uuid en `folders` et `folders_not`, dates de création et de modification, `text`, `text_not`), ou remplace celle que `search` désigne, ou la retire avec `delete` (ses notes restent), les autres gardées ; répond cette recherche. Plan Normal |
 
-**Les skills en ressources.** Les skills livrés sont des ressources MCP `skill://tide/<nom>/SKILL.md` (`search`, `tagging`,
-`editing`, `cleanup`…, seulement ceux qui lisent pour un jeton lecture seule), ceux du compte `skill://<nom>/SKILL.md` (pas pour un
-jeton lecture seule), aux URI de l'extension Skills over MCP (SEP-2640). Ses méthodes `skills/list` et `skills/get` attendent une
-release du go-sdk qui la contient (#300).
+**Les skills.** Les deux serveurs servent l'extension Skills over MCP (SEP-2640) : `skills/list` et `skills/get` annoncent
+les skills livrés, `skill://tide/<nom>/SKILL.md` (`search`, `tagging`, `editing`, `cleanup`…), et ceux du compte,
+`skill://<nom>/SKILL.md` (plan Advanced) ; chaque `SKILL.md` se lit aussi comme une ressource, pour les clients sans
+l'extension. Un jeton en lecture seule n'a que les skills livrés qui ne font que lire. Le go-sdk est épinglé sur un
+commit de `main`, l'extension n'étant dans aucune release.
 
 **Moins d'outils, des descriptions d'une phrase.** Chaque outil annoncé coûte du contexte à l'agent à chaque
 requête. Le test `TestToolListSize` (`cli/cmd-mcp/cmd_test.go`) le mesure : la somme, en JSON, du nom, de la

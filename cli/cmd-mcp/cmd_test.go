@@ -68,7 +68,7 @@ func announced(t *testing.T, readOnly bool) ([]*mcp.Tool, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	server := mcp.NewServer(&mcp.Implementation{Name: "notes"}, &mcp.ServerOptions{Instructions: Instructions(readOnly)})
+	server := mcp.NewServer(&mcp.Implementation{Name: "notes"}, Options(readOnly))
 	AddTools(server, client, readOnly)
 	serverTransport, clientTransport := mcp.NewInMemoryTransports()
 	session, err := server.Connect(ctx, serverTransport, nil)

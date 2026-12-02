@@ -2,12 +2,14 @@ package cmdmcp
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/cyril-fl/tide/cli/cmd-mcp/skills"
 	"github.com/cyril-fl/tide/cli/services/apiclient"
 	"github.com/cyril-fl/tide/core/domain"
+	skillsext "github.com/modelcontextprotocol/go-sdk/extensions/skills"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -67,11 +69,21 @@ func TestSkillTools(t *testing.T) {
 	}
 }
 
-// TestSkillResources reads the shipped skills and the account's as resources, an unknown one refused, and gives a
-// read-only token only the shipped skills that read.
-func TestSkillResources(t *testing.T) {
+// TestSkills lists and gets the skills by the Skills extension and reads them as resources: the shipped ones, the
+// account's in the Advanced plan only, an unknown one refused, and a read-only token given the shipped skills that read.
+func TestSkills(t *testing.T) {
 	ctx := context.Background()
 	agent := connect(t)
+	listed := func(session *mcp.ClientSession) []string {
+		var uris []string
+		for skill, err := range skillsext.List(ctx, session, nil, nil) {
+			if err != nil {
+				t.Fatal(err)
+			}
+			uris = append(uris, skill.URI)
+		}
+		return uris
+	}
 	read := func(uri string) (string, error) {
 		result, err := agent.ReadResource(ctx, &mcp.ReadResourceParams{URI: uri})
 		if err != nil {
@@ -80,44 +92,50 @@ func TestSkillResources(t *testing.T) {
 		return result.Contents[0].Text, nil
 	}
 
-	if text, err := read("skill://tide/search/SKILL.md"); err != nil || !strings.HasPrefix(text, "---\nname: search\n") {
-		t.Errorf("shipped search = %q, %v", text, err)
-	}
 	call(t, agent, "save_skill", map[string]any{"name": "recipes", "description": "Format: my recipes", "content": "# Recipes"}, nil)
-	if text, err := read("skill://recipes/SKILL.md"); err != nil || text != "---\ndescription: 'Format: my recipes'\nname: recipes\n---\n\n# Recipes" {
-		t.Errorf("account recipes = %q, %v", text, err)
+	shipped, _ := skills.List(false)
+	uris := listed(agent)
+	if len(uris) != len(shipped)+1 || !slices.Contains(uris, "skill://tide/search/SKILL.md") || !slices.Contains(uris, "skill://recipes/SKILL.md") {
+		t.Errorf("skills/list = %v, want the %d shipped and recipes", uris, len(shipped))
+	}
+	for _, uri := range []string{"skill://tide/search/SKILL.md", "skill://recipes/SKILL.md"} {
+		got, err := skillsext.Get(ctx, agent, &skillsext.GetSkillParams{URI: uri})
+		if err != nil {
+			t.Fatalf("skills/get %s: %v", uri, err)
+		}
+		text, err := read(uri)
+		if err != nil {
+			t.Fatalf("read %s: %v", uri, err)
+		}
+		if err := skillsext.VerifySkillMD(got.Skill, []byte(text)); err != nil {
+			t.Errorf("%s: %v", uri, err)
+		}
+	}
+	if text, _ := read("skill://recipes/SKILL.md"); text != "---\ndescription: 'Format: my recipes'\nname: recipes\n---\n\n# Recipes" {
+		t.Errorf("account recipes = %q", text)
 	}
 	for _, uri := range []string{"skill://other/SKILL.md", "skill://tide/other/SKILL.md"} {
 		if _, err := read(uri); err == nil {
-			t.Errorf("%s read, want not found", uri)
+			t.Errorf("read %s, want not found", uri)
+		}
+		if _, err := skillsext.Get(ctx, agent, &skillsext.GetSkillParams{URI: uri}); err == nil {
+			t.Errorf("skills/get %s, want unknown", uri)
 		}
 	}
 
-	for _, readOnly := range []bool{false, true} {
-		server := mcp.NewServer(&mcp.Implementation{Name: "notes"}, nil)
-		addSkillResources(server, nil, readOnly)
-		serverTransport, clientTransport := mcp.NewInMemoryTransports()
-		session, err := server.Connect(ctx, serverTransport, nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		client, err := mcp.NewClient(&mcp.Implementation{Name: "test"}, nil).Connect(ctx, clientTransport, nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		resources, err := client.ListResources(ctx, nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		templates, err := client.ListResourceTemplates(ctx, nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		shipped, _ := skills.List(readOnly)
-		if len(resources.Resources) != len(shipped) || (len(templates.ResourceTemplates) == 0) == !readOnly {
-			t.Errorf("readOnly %v: %d resources, %d templates; want %d, the template only when not readOnly", readOnly, len(resources.Resources), len(templates.ResourceTemplates), len(shipped))
-		}
-		client.Close()
-		session.Close()
+	client, err := apiclient.Read().Client()
+	if err != nil {
+		t.Fatal(err)
+	}
+	readOnly, _ := skills.List(true)
+	if uris := listed(serve(t, client, true)); len(uris) != len(readOnly) {
+		t.Errorf("read-only skills/list = %v, want the %d shipped that read", uris, len(readOnly))
+	}
+	pro := domain.Plans[1]
+	if _, err := apiclient.Decode[apiclient.DomainUser](client.PatchApiMe(ctx, apiclient.EdituserInput{Plan: &pro})); err != nil {
+		t.Fatal(err)
+	}
+	if uris := listed(agent); len(uris) != len(shipped) {
+		t.Errorf("skills/list outside Advanced = %v, want the shipped only", uris)
 	}
 }

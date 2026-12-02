@@ -102,6 +102,8 @@ type model struct {
 	setting  int // the setting selected
 
 	confirm *pending
+	busy    bool   // an action runs: only ctrl+c is heard, so none can start twice
+	focus   string // the account the cursor goes to when the list is read
 	message string // result of the last action
 	failed  bool   // message is an error
 	action  formAction
@@ -124,9 +126,13 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case loadedMsg:
 		m.loadedMsg(msg)
 	case doneMsg:
+		m.busy = false
 		m.finish(msg.text, msg.err)
 		return m, m.load()
 	case tea.KeyPressMsg:
+		if m.busy && msg.String() != "ctrl+c" {
+			return m, nil
+		}
 		if m.confirm != nil {
 			return m, m.answer(msg.String())
 		}
@@ -159,6 +165,10 @@ func (m *model) loadedMsg(msg loadedMsg) {
 	if msg.tab == tabAccounts {
 		m.users = msg.users
 		m.cursor = min(m.cursor, max(0, len(m.users)-1))
+		if i := slices.IndexFunc(m.users, func(row listusers.Row) bool { return row.Name == m.focus }); i >= 0 {
+			m.cursor = i
+		}
+		m.focus = ""
 	} else {
 		m.settings = msg.settings
 	}
@@ -317,7 +327,7 @@ func (m *model) do(text string, p process) tea.Cmd {
 }
 
 func (m *model) run(act func() (string, error)) tea.Cmd {
-	m.message, m.failed = "Working…", false
+	m.message, m.failed, m.busy = "Working…", false, true
 	return func() tea.Msg {
 		text, err := act()
 		return doneMsg{text: text, err: err}

@@ -49,21 +49,26 @@ func loop(m *model) error {
 			return nil
 		}
 		m.action = formAction{}
-		m.finish(runForm(m.ctx, m.db, action))
+		m.finish(m.runForm(action))
 	}
 }
 
-// runForm asks what the action needs, then does it. It returns what was done.
-func runForm(ctx context.Context, db bun.IDB, action formAction) (string, error) {
+// runForm asks what the action needs, then does it. It returns what was done; a new account gets the cursor.
+func (m *model) runForm(action formAction) (string, error) {
 	switch action.kind {
 	case formAddUser:
-		return addUserForm(ctx, db)
+		name, err := addUserForm(m.ctx, m.db)
+		if err == nil {
+			m.focus = name
+		}
+		return "Created account " + name, err
 	case formResetPassword:
-		return resetPasswordForm(ctx, db, action.name)
+		return resetPasswordForm(m.ctx, m.db, action.name)
 	}
-	return rotateSecretForm(ctx, db)
+	return rotateSecretForm(m.ctx, m.db)
 }
 
+// addUserForm creates the account the form describes and returns its name.
 func addUserForm(ctx context.Context, db bun.IDB) (string, error) {
 	var name, password, again string
 	fields := append([]huh.Field{huh.NewInput().Title("Name").Value(&name)}, passwordFields(&password, &again)...)
@@ -75,7 +80,7 @@ func addUserForm(ctx context.Context, db bun.IDB) (string, error) {
 	if add.HasErr() {
 		return "", add.GetErr()
 	}
-	return "Created account " + add.GetResult().Name, nil
+	return add.GetResult().Name, nil
 }
 
 func resetPasswordForm(ctx context.Context, db bun.IDB, name string) (string, error) {

@@ -77,6 +77,8 @@ func press(m *model, key string) tea.Cmd {
 		msg = tea.KeyPressMsg{Code: tea.KeyDown}
 	case "esc":
 		msg = tea.KeyPressMsg{Code: tea.KeyEscape}
+	case "ctrl+c":
+		msg = tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl}
 	default:
 		msg = tea.KeyPressMsg{Code: rune(key[0]), Text: key}
 	}
@@ -239,12 +241,16 @@ func TestAccountForms(t *testing.T) {
 		t.Fatalf("a: action = %+v, want the add form and a quit", m.action)
 	}
 	keys(t, "added-"+name+"\r", "a password\r", "a password\r")
-	text, err := runForm(m.ctx, m.db, m.action)
+	text, err := m.runForm(m.action)
 	m.finish(text, err)
 	if err != nil || m.message != "Created account added-"+name || m.failed {
 		t.Fatalf("add form: message %q, err = %v", m.message, err)
 	}
-	user(t, m, "added-"+name)
+	m.tab = tabAccounts
+	settle(m, m.load())
+	if row, ok := m.selected(); !ok || row.Name != "added-"+name {
+		t.Errorf("cursor on %+v, want the account just added", row)
+	}
 
 	m.action = formAction{}
 	typeKeys(m, "r")
@@ -256,7 +262,7 @@ func TestAccountForms(t *testing.T) {
 		t.Fatalf("r, y: action = %+v, want the reset form of the account", m.action)
 	}
 	keys(t, "another password\r", "another password\r")
-	m.finish(runForm(m.ctx, m.db, m.action))
+	m.finish(m.runForm(m.action))
 	if m.failed || !strings.HasPrefix(m.message, "Reset the password of added-"+name) {
 		t.Fatalf("reset form: message %q", m.message)
 	}
@@ -267,7 +273,7 @@ func TestAccountForms(t *testing.T) {
 	}
 
 	keys(t, "\x03")
-	m.finish(runForm(m.ctx, m.db, formAction{kind: formAddUser}))
+	m.finish(m.runForm(formAction{kind: formAddUser}))
 	if m.message != "" || m.failed {
 		t.Errorf("an aborted form: message %q, failed = %v; want nothing said", m.message, m.failed)
 	}
@@ -325,7 +331,7 @@ func TestSettingsTab(t *testing.T) {
 		t.Fatalf("r, y: action = %+v, want the rotate form", m.action)
 	}
 	keys(t, "not the old secret\r")
-	m.finish(runForm(m.ctx, m.db, m.action))
+	m.finish(m.runForm(m.action))
 	if m.message == "" {
 		t.Error("the rotate form said nothing")
 	}
@@ -375,5 +381,34 @@ func TestViewsFitNarrow(t *testing.T) {
 		if strings.Count(view, "\n")+1 > 24 {
 			t.Errorf("tab %d: %d lines, want at most the 24 of the terminal:\n%s", to, strings.Count(view, "\n")+1, view)
 		}
+	}
+}
+
+// While an action runs, only ctrl+c is heard: a second clean or rotate cannot start.
+func TestBusyIgnoresKeys(t *testing.T) {
+	m, _, cleaned := adminModel(t)
+	open(m, "", tabSettings)
+
+	typeKeys(m, "c")
+	cmd := press(m, "y") // the clean is running, its end not yet fed back
+	if !m.busy || cmd == nil {
+		t.Fatalf("busy = %v, cmd = %v; want an action running", m.busy, cmd)
+	}
+	for _, key := range []string{"c", "r", "enter", "tab", "q"} {
+		if again := press(m, key); again != nil || m.confirm != nil || m.tab != tabSettings || m.action.kind != formNone {
+			t.Fatalf("%s while busy: cmd %v, confirm %v, tab %d, action %+v; want it ignored", key, again, m.confirm, m.tab, m.action)
+		}
+	}
+	if quit := press(m, "ctrl+c"); quit == nil {
+		t.Error("ctrl+c while busy must still quit")
+	}
+
+	settle(m, cmd)
+	if m.busy || *cleaned != 1 {
+		t.Errorf("busy = %v, cleaned %d times; want it done once", m.busy, *cleaned)
+	}
+	typeKeys(m, "c", "y")
+	if *cleaned != 2 {
+		t.Errorf("cleaned %d times, want a new clean once the first ended", *cleaned)
 	}
 }

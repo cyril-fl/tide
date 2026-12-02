@@ -31,6 +31,7 @@ const groups = {
   tagSuggestions: 'implied',
   snippets: 'editing',
   snippetSort: 'editing',
+  skills: 'editing',
   savedSearches: 'navigation',
   sidebarOrder: 'navigation',
   hideFolders: 'navigation',

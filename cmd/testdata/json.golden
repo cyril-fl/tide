@@ -317,6 +317,7 @@
     "$.saved_searches[].tag_mode": "string",
     "$.server": "string",
     "$.sidebar_sections": "array",
+    "$.skills": "array",
     "$.snippets": "array",
     "$.snippets[]": "object",
     "$.snippets[].content": "string",

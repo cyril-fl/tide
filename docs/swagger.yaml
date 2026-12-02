@@ -453,6 +453,23 @@ components:
       - id
       - shown
       type: object
+    domain.Skill:
+      properties:
+        content:
+          type: string
+        created_at:
+          type: string
+        description:
+          type: string
+        name:
+          type: string
+        updated_at:
+          type: string
+      required:
+      - content
+      - description
+      - name
+      type: object
     domain.Snippet:
       properties:
         content:
@@ -554,6 +571,13 @@ components:
             $ref: '#/components/schemas/domain.SidebarSection'
           type: array
           uniqueItems: false
+        skills:
+          description: kept when the plan loses skills, neither served nor editable
+            then
+          items:
+            $ref: '#/components/schemas/domain.Skill'
+          type: array
+          uniqueItems: false
         snippets:
           items:
             $ref: '#/components/schemas/domain.Snippet'
@@ -595,6 +619,7 @@ components:
       - plan
       - saved_searches
       - sidebar_sections
+      - skills
       - snippets
       - sort
       - theme
@@ -797,6 +822,12 @@ components:
           description: the whole list, in order
           items:
             $ref: '#/components/schemas/domain.SidebarSection'
+          type: array
+          uniqueItems: false
+        skills:
+          description: the whole list, it replaces the saved one; plan ultra
+          items:
+            $ref: '#/components/schemas/domain.Skill'
           type: array
           uniqueItems: false
         snippets:

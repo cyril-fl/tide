@@ -40,5 +40,6 @@ func AddTools(server *mcp.Server, client *apiclient.ClientWithResponses, readOnl
 	addTagTools(server, client, readOnly)
 	addFileTools(server, client, readOnly)
 	addSnippetTools(server, client, readOnly)
+	addAccountSkillTools(server, client, readOnly)
 	addSavedSearchTools(server, client, readOnly)
 }

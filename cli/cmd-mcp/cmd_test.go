@@ -7,14 +7,16 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/cyril-fl/tide/cli/cmd-mcp/skills"
 	"github.com/cyril-fl/tide/cli/services/apiclient"
 	"github.com/cyril-fl/tide/core/services/activity"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// The ceiling of the tool list, 24 tools of 12.4 KB at #225: a tool or a long description more is paid at every
-// request. Raise it knowingly.
-const maxTools, maxToolBytes = 24, 13500
+// The ceiling of the tool list, 24 tools of 12.4 KB at #225, 26 of 14.2 KB at #298 (the account's skills, one tool each way
+// rather than folded into the snippets'): a tool or a long description more is paid at every request. Raise it
+// knowingly.
+const maxTools, maxToolBytes = 26, 14300
 
 // TestAddTools catches a schema the SDK cannot infer from the arguments: the tools would be
 // announced broken, and only an agent calling them would find out. It names every tool: one more is a choice.
@@ -36,11 +38,11 @@ func TestAddTools(t *testing.T) {
 		switch {
 		case a == nil:
 			t.Errorf("tool %q: no annotations", tool.Name)
-		case slices.Contains([]string{"delete_item", "delete_tag", "edit_note", "replace_notes", "save_snippet", "save_search"}, tool.Name):
+		case slices.Contains([]string{"delete_item", "delete_tag", "edit_note", "replace_notes", "save_snippet", "save_skill", "save_search"}, tool.Name):
 			if a.ReadOnlyHint || a.DestructiveHint == nil || !*a.DestructiveHint {
 				t.Errorf("tool %q: %+v, want destructive", tool.Name, a)
 			}
-		case slices.Contains([]string{"search_notes", "read_notes", "list_folder", "tags", "note_history", "note_links", "export_notes", "read_file", "snippets", "saved_searches"}, tool.Name):
+		case slices.Contains([]string{"search_notes", "read_notes", "list_folder", "tags", "note_history", "note_links", "export_notes", "read_file", "snippets", "skills", "saved_searches"}, tool.Name):
 			if !a.ReadOnlyHint {
 				t.Errorf("tool %q: %+v, want read-only", tool.Name, a)
 			}
@@ -52,7 +54,7 @@ func TestAddTools(t *testing.T) {
 	}
 	want := []string{"search_notes", "read_notes", "list_folder", "create_item", "edit_note", "rename_folder", "move_item", "delete_item", "restore_item",
 		"tags", "tag_notes", "rename_tag", "delete_tag", "replace_notes", "note_history", "note_links", "read_file", "attach_file", "export_notes",
-		"import_notes", "snippets", "save_snippet", "saved_searches", "save_search"}
+		"import_notes", "snippets", "save_snippet", "skills", "save_skill", "saved_searches", "save_search"}
 	if slices.Sort(names); !slices.Equal(names, slices.Sorted(slices.Values(want))) {
 		t.Errorf("tools = %v, want %v", names, want)
 	}
@@ -100,11 +102,11 @@ func TestInstructions(t *testing.T) {
 			}
 		}
 		texts := map[string]string{"Instructions()": instructions}
-		skills, err := Skills(readOnly)
+		shipped, err := skills.List(readOnly)
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, skill := range skills {
+		for _, skill := range shipped {
 			texts["skill "+skill.Name] = skill.Content
 		}
 		for source, text := range texts {

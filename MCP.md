@@ -174,16 +174,18 @@ reçoivent pas (vérifié le 2026-11-17) : les consignes demandent à l'agent pr
 | `import_notes` | Des fichiers markdown en notes, leurs répertoires en dossiers, tout ou rien ; les `[[liens]]` et les liens `[texte](chemin.md)` vers une note de l'import deviennent des liens de notes (pas ceux des notes importées avant la v1.2.0 : les réimporter ou les corriger) |
 | `snippets` | Les snippets du compte, nom et contenu |
 | `save_snippet` | Crée un snippet, ou remplace celui du même nom, ou le retire avec `delete`, les autres gardés ; répond ce snippet (avec son contenu quand il est retiré) |
+| `skills` | Les skills pour les agents propres au compte (pas ceux livrés avec Tide), nom, description et contenu. Plan Advanced |
+| `save_skill` | Crée un skill du compte (nom en minuscules, chiffres et tirets, ni en double ni celui d'un skill livré ; `description` obligatoire), ou remplace celui du même nom (sa description gardée si omise), ou le retire avec `delete`, les autres gardés ; répond ce skill. Plan Advanced |
 | `saved_searches` | Les recherches enregistrées (dossiers intelligents) du compte, tags par nom et dossiers par chemin ; avec `search` (id, ou nom s'il est unique), les notes qu'elle trouve avec leur chemin : les 50 premières et le total, ou `limit` et `offset`. Plan Normal |
 | `save_search` | Crée une recherche enregistrée (tags par nom en `tags`, `tags_any` et `tags_not` comme `search_notes`, dossiers par chemin ou uuid en `folders` et `folders_not`, dates de création et de modification, `text`, `text_not`), ou remplace celle que `search` désigne, ou la retire avec `delete` (ses notes restent), les autres gardées ; répond cette recherche. Plan Normal |
 
 **Moins d'outils, des descriptions d'une phrase.** Chaque outil annoncé coûte du contexte à l'agent à chaque
 requête. Le test `TestToolListSize` (`cli/cmd-mcp/cmd_test.go`) le mesure : la somme, en JSON, du nom, de la
 description et du schéma d'entrée de chaque outil, ce que le client donne au modèle (pas les schémas de sortie). Il
-échoue au-delà de 24 outils ou 13 000 octets, pour qu'un ajout se décide en connaissance de cause :
+échoue au-delà de 26 outils ou 14 300 octets, pour qu'un ajout se décide en connaissance de cause :
 `go test -v -run Size ./cli/cmd-mcp/` affiche les chiffres. Mesuré ainsi le 2026-11-18 (#225) : trente-quatre outils
 faisaient 25 585 octets, plus 1 714 de consignes ; les vingt-quatre d'aujourd'hui font 12 424 octets, plus 1 866 de
-consignes (−48 % en tout). Les trente et un de #208 faisaient environ 17 Ko, mesurés autrement. Les outils
+consignes (−48 % en tout) ; vingt-six à #298 (les skills du compte), 14 194 octets. Les trente et un de #208 faisaient environ 17 Ko, mesurés autrement. Les outils
 qui se recouvraient sont fusionnés : `read_note` dans `read_notes` ; `recent_notes` et `duplicate_notes` dans
 `search_notes` (`list`) ; `rename_note` et `replace_in_note` dans `edit_note` ; `create_note` et `create_folder` en
 `create_item` ; `delete_note` et `delete_folder` en `delete_item` ; `list_trash` dans `list_folder` (`trash`) ;
@@ -192,7 +194,7 @@ consignes, une fois.
 
 Restent séparés exprès :
 
-- **Une lecture et une écriture** (`snippets` et `save_snippet`, `saved_searches` et `save_search`, `list_folder` et
+- **Une lecture et une écriture** (`snippets` et `save_snippet`, `skills` et `save_skill`, `saved_searches` et `save_search`, `list_folder` et
   `restore_item`) : un outil qui écrit perd `readOnlyHint`, le client demanderait confirmation pour lire, et un jeton
   en lecture seule ne le recevrait plus du tout.
 - **`delete_tag` et `rename_tag`** : renommer n'est pas destructif, supprimer met à la corbeille les notes qui ne
@@ -254,11 +256,11 @@ l'annotation de sa part la plus risquée : `edit_note` est destructif et non ide
 compris.
 
 - `readOnlyHint` : les lectures (`search_notes`, `read_notes`, `list_folder`, `tags`, `note_history`, `note_links`,
-  `read_file`, `export_notes`, `snippets`, `saved_searches`), qui ne changent rien.
+  `read_file`, `export_notes`, `snippets`, `skills`, `saved_searches`), qui ne changent rien.
 - `destructiveHint` : ce qui supprime ou écrase (`edit_note`, `replace_notes`, `delete_item`, `delete_tag`,
-  `save_snippet`, `save_search`). Les autres écritures l'ont à `false` : elles ajoutent, déplacent ou renomment.
+  `save_snippet`, `save_skill`, `save_search`). Les autres écritures l'ont à `false` : elles ajoutent, déplacent ou renomment.
 - `idempotentHint` : un second appel identique ne change rien de plus (`delete_item`, `delete_tag`, `move_item`,
-  `rename_folder`, `rename_tag`, `tag_notes`, `restore_item`, `save_snippet`) ; pas `create_item`, `edit_note` (un
+  `rename_folder`, `rename_tag`, `tag_notes`, `restore_item`, `save_snippet`, `save_skill`) ; pas `create_item`, `edit_note` (un
   `new` qui contient `old` le remplacerait encore), `replace_notes`, `attach_file`, `import_notes` ni `save_search`
   (qui crée une nouvelle recherche à chaque appel sans `search`).
 - `openWorldHint` à `false` partout : les outils ne touchent qu'aux notes du compte.

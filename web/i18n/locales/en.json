@@ -649,6 +649,7 @@
     "sidebarOrder": "Reorder the lists of the sidebar, in the settings",
     "hideFolders": "Hide the folders of the sidebar",
     "snippetSort": "Sort the snippets of the settings by name or date",
+    "skills": "Your own agent skills, served by the MCP",
     "notePreviews": "A preview of the notes' text in the grid view",
     "graphLinks": "The lines drawn when hovering a square of the graph, to its notes and tags, set in Appearance",
     "graphTags": "The main #tags always shown on the graph, not only those of the hovered square, set in Appearance",

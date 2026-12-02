@@ -649,6 +649,7 @@
     "sidebarOrder": "Réordonner les listes de la barre latérale, dans les réglages",
     "hideFolders": "Masquer les dossiers de la barre latérale",
     "snippetSort": "Trier les snippets des réglages par nom ou par date",
+    "skills": "Vos propres skills pour les agents, servis par le MCP",
     "notePreviews": "Aperçu du texte des notes dans la vue en mosaïque",
     "graphLinks": "Les liens tracés au survol d'une case du graphe, vers ses notes et ses tags, réglables dans Apparence",
     "graphTags": "Les principaux #tags affichés en permanence sur le graphe, et non seulement ceux de la case survolée, réglable dans Apparence",

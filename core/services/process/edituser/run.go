@@ -9,8 +9,10 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	plumprimitive "github.com/cyril-fl/plum/primitive"
+	agentskills "github.com/cyril-fl/tide/cli/cmd-mcp/skills"
 	"github.com/cyril-fl/tide/core/domain"
 	"github.com/cyril-fl/tide/core/services/process/adduser"
 	"github.com/uptrace/bun"
@@ -25,6 +27,9 @@ const (
 	MaxSnippets    = 100
 	MaxSnippetSize = 64 << 10
 )
+
+// MaxSkills keeps the skills of an account a small list, each of MaxSnippetSize bytes at most.
+const MaxSkills = 100
 
 // MaxSavedSearches and MaxSavedSearchIDs keep the saved searches of an account a small list, each with a short
 // enough set of tags/folders that a WHERE ... IN (?) stays cheap.
@@ -45,9 +50,11 @@ var (
 	ErrInvalidNeighbors   = errors.New("unknown limit of neighbors")
 	ErrInvalidAvatar      = errors.New("the avatar is not an image of the account")
 	ErrInvalidSnippet     = fmt.Errorf("a snippet needs a name, at most %d of them of %d bytes each", MaxSnippets, MaxSnippetSize)
+	ErrInvalidSkill       = fmt.Errorf("a skill needs a name of lowercase letters, digits and hyphens (%d at most), unique and not one shipped with Tide, a description of 1 to %d characters, at most %d of them of %d bytes each", agentskills.MaxName, agentskills.MaxDescription, MaxSkills, MaxSnippetSize)
 	ErrInvalidSavedSearch = fmt.Errorf("a saved search needs a name and a known tag/folder mode, at most %d of them with %d ids per list, and any_tag_ids only beside tag_ids in all mode", MaxSavedSearches, MaxSavedSearchIDs)
 	ErrInvalidSidebar     = errors.New("the sidebar sections are known lists, each at most once")
 	ErrNoSavedSearches    = errors.New("the plan of this account does not include savedSearches")
+	ErrNoSkills           = errors.New("the plan of this account does not include skills")
 	ErrStale              = errors.New("account settings changed elsewhere since they were read")
 )
 
@@ -70,6 +77,7 @@ type Input struct {
 	Name               *string                  `json:"name,omitempty" binding:"optional"`
 	Avatar             *string                  `json:"avatar,omitempty" binding:"optional"`           // the id of an image of the account, "" for none
 	Snippets           *[]domain.Snippet        `json:"snippets,omitempty" binding:"optional"`         // the whole list, it replaces the saved one
+	Skills             *[]domain.Skill          `json:"skills,omitempty" binding:"optional"`           // the whole list, it replaces the saved one; plan ultra
 	SavedSearches      *[]domain.SavedSearch    `json:"saved_searches,omitempty" binding:"optional"`   // the whole list, it replaces the saved one
 	SidebarSections    *[]domain.SidebarSection `json:"sidebar_sections,omitempty" binding:"optional"` // the whole list, in order
 	// UpdatedAt is the updated_at of the account as read: a 409 if its settings changed since, nothing written.
@@ -147,13 +155,15 @@ func (p *run) checkInput() {
 		p.SetErr(ErrInvalidSavedSearch)
 	case !validSidebar(p.input.SidebarSections):
 		p.SetErr(ErrInvalidSidebar)
+	case p.input.Skills != nil:
+		p.SetErr(checkSkills(*p.input.Skills))
 	}
 }
 
-// checkPlan refuses saved searches to an account whose plan, as this edit leaves it, lacks them, as plan.Require does
-// for their routes.
+// checkPlan refuses saved searches or skills to an account whose plan, as this edit leaves it, lacks them, as
+// plan.Require does for the routes of a feature.
 func (p *run) checkPlan() {
-	if p.HasErr() || p.input.SavedSearches == nil {
+	if p.HasErr() || p.input.SavedSearches == nil && p.input.Skills == nil {
 		return
 	}
 
@@ -167,8 +177,11 @@ func (p *run) checkPlan() {
 			return
 		}
 	}
-	if !domain.Unlocked("savedSearches", plan) {
+	switch {
+	case p.input.SavedSearches != nil && !domain.Unlocked("savedSearches", plan):
 		p.SetErr(ErrNoSavedSearches)
+	case p.input.Skills != nil && !domain.Unlocked("skills", plan):
+		p.SetErr(ErrNoSkills)
 	}
 }
 
@@ -299,7 +312,7 @@ func (p *run) updateUser() {
 
 	// In a transaction, a savepoint: a name already taken must not abort the caller's.
 	p.SetErr(p.db.RunInTx(p.ctx, nil, func(ctx context.Context, tx bun.Tx) error {
-		if err := p.setSnippets(ctx, tx); err != nil {
+		if err := p.setDatedLists(ctx, tx); err != nil {
 			return err
 		}
 
@@ -315,25 +328,48 @@ func (p *run) updateUser() {
 	}))
 }
 
-// setSnippets reads the saved snippets in tx, under the update's lock: the dates of each snippet come from the saved
-// list.
-func (p *run) setSnippets(ctx context.Context, tx bun.Tx) error {
-	if p.input.Snippets == nil {
+// setDatedLists reads the saved snippets and skills in tx, under the update's lock: the dates of each one come from
+// the saved list. Read in clear, not through a User, whose AfterScanRow would hide the skills of a plan without them.
+func (p *run) setDatedLists(ctx context.Context, tx bun.Tx) error {
+	if p.input.Snippets == nil && p.input.Skills == nil {
 		return nil
 	}
 
-	var saved domain.Snippets
-	err := tx.NewSelect().Model((*domain.User)(nil)).Column("snippets").
-		Where("id = ?", domain.UserID(p.ctx)).For("UPDATE").Scan(ctx, &saved)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return err
+	now, userID := time.Now(), domain.UserID(p.ctx)
+	if p.input.Snippets != nil {
+		var saved domain.Snippets
+		if err := readSaved(ctx, tx, "snippets", &saved); err != nil {
+			return err
+		}
+		sealed, err := stampSnippets(saved, *p.input.Snippets, now).Seal(userID)
+		if err != nil {
+			return err
+		}
+		p.cache.query.Set("snippets = ?", sealed)
 	}
-	sealed, err := stampSnippets(saved, *p.input.Snippets, time.Now()).Seal(domain.UserID(p.ctx))
-	if err != nil {
-		return err
+	if p.input.Skills != nil {
+		var saved domain.Skills
+		if err := readSaved(ctx, tx, "skills", &saved); err != nil {
+			return err
+		}
+		sealed, err := stampSkills(saved, *p.input.Skills, now).Seal(userID)
+		if err != nil {
+			return err
+		}
+		p.cache.query.Set("skills = ?", sealed)
 	}
-	p.cache.query.Set("snippets = ?", sealed)
 	return nil
+}
+
+// readSaved reads the saved list of column into dest, locking the account until the update. One column a query: given
+// two destinations, bun takes a list for rows.
+func readSaved(ctx context.Context, tx bun.Tx, column string, dest any) error {
+	err := tx.NewSelect().Model((*domain.User)(nil)).Column(column).
+		Where("id = ?", domain.UserID(ctx)).For("UPDATE").Scan(ctx, dest)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
+	return err
 }
 
 // Helpers
@@ -348,27 +384,74 @@ func validSort(sort string) bool {
 	return ok
 }
 
-// stampSnippets dates the snippets to save from the saved ones of the same name: a new name is created now (or keeps
-// the created_at it brings, a rename or an import), a changed content updated now, an unchanged one keeps its dates.
 func stampSnippets(saved, next []domain.Snippet, now time.Time) domain.Snippets {
+	return stamp(saved, next, now, func(s *domain.Snippet) (string, [2]string, *time.Time, *time.Time) {
+		return s.Name, [2]string{s.Content}, &s.CreatedAt, &s.UpdatedAt
+	})
+}
+
+func stampSkills(saved, next []domain.Skill, now time.Time) domain.Skills {
+	return stamp(saved, next, now, func(s *domain.Skill) (string, [2]string, *time.Time, *time.Time) {
+		return s.Name, [2]string{s.Description, s.Content}, &s.CreatedAt, &s.UpdatedAt
+	})
+}
+
+// stamp dates the items to save from the saved ones of the same name, fields giving an item's name, what it says and
+// its dates: a new name is created now (or keeps the created_at it brings, a rename or an import), a changed one
+// updated now, an unchanged one keeps its dates.
+func stamp[T any](saved, next []T, now time.Time, fields func(*T) (string, [2]string, *time.Time, *time.Time)) []T {
 	now = now.UTC().Truncate(time.Second)
-	stamped := make(domain.Snippets, len(next))
-	for i, snippet := range next {
-		at := slices.IndexFunc(saved, func(s domain.Snippet) bool { return s.Name == snippet.Name })
-		switch {
-		case at < 0:
-			if snippet.CreatedAt.IsZero() {
-				snippet.CreatedAt = now
+	stamped := slices.Clone(next)
+	for i := range stamped {
+		name, body, created, updated := fields(&stamped[i])
+		at := slices.IndexFunc(saved, func(item T) bool {
+			savedName, _, _, _ := fields(&item)
+			return savedName == name
+		})
+		if at < 0 {
+			if created.IsZero() {
+				*created = now
 			}
-			snippet.UpdatedAt = now
-		case saved[at].Content != snippet.Content:
-			snippet.CreatedAt, snippet.UpdatedAt = saved[at].CreatedAt, now
-		default:
-			snippet.CreatedAt, snippet.UpdatedAt = saved[at].CreatedAt, saved[at].UpdatedAt
+			*updated = now
+			continue
 		}
-		stamped[i] = snippet
+		_, savedBody, savedCreated, savedUpdated := fields(&saved[at])
+		*created, *updated = *savedCreated, *savedUpdated
+		if savedBody != body {
+			*updated = now
+		}
 	}
 	return stamped
+}
+
+// checkSkills accepts a short list of skills, each with a name in the Agent Skills format, its own and none shipped with
+// Tide, and a description; the error says which skill is wrong.
+func checkSkills(list []domain.Skill) error {
+	if len(list) > MaxSkills {
+		return fmt.Errorf("%w: %d skills", ErrInvalidSkill, len(list))
+	}
+	shipped, err := agentskills.List(false)
+	if err != nil {
+		return err
+	}
+	taken := map[string]bool{}
+	for _, skill := range shipped {
+		taken[skill.Name] = true
+	}
+	for _, skill := range list {
+		switch {
+		case !agentskills.ValidName(skill.Name):
+			return fmt.Errorf("%w: the name %q", ErrInvalidSkill, skill.Name)
+		case taken[skill.Name]:
+			return fmt.Errorf("%w: %q is taken", ErrInvalidSkill, skill.Name)
+		case strings.TrimSpace(skill.Description) == "" || utf8.RuneCountInString(skill.Description) > agentskills.MaxDescription:
+			return fmt.Errorf("%w: the description of %q", ErrInvalidSkill, skill.Name)
+		case len(skill.Content) > MaxSnippetSize:
+			return fmt.Errorf("%w: %q is too big", ErrInvalidSkill, skill.Name)
+		}
+		taken[skill.Name] = true
+	}
+	return nil
 }
 
 // validSnippets accepts snippets left out, or a short list of named ones.

@@ -53,6 +53,7 @@ type User struct {
 	GraphTags     bool          `bun:",notnull,default:true" json:"graph_tags"`
 	Avatar        string        `bun:",type:uuid,nullzero" json:"avatar,omitempty"` // the id of a File of the account, purgefiles keeps it
 	Snippets      Snippets      `bun:",type:jsonb,notnull,default:'[]'" json:"snippets"`
+	Skills        Skills        `bun:",type:jsonb,notnull,default:'[]'" json:"skills"` // kept when the plan loses skills, neither served nor editable then
 	SavedSearches SavedSearches `bun:",type:jsonb,notnull,default:'[]'" json:"saved_searches"`
 	// The order of the sidebar lists and which ones show, [] for the app's default.
 	SidebarSections []SidebarSection `bun:",type:jsonb,notnull,default:'[]'" json:"sidebar_sections"`
@@ -68,9 +69,13 @@ type User struct {
 
 var _ bun.AfterScanRowHook = (*User)(nil)
 
-// AfterScanRow fills Features, so every answer with the account gives the features of its plan.
+// AfterScanRow fills Features, so every answer with the account gives the features of its plan, and hides the skills
+// of a plan without them (kept in the base for a plan that gets them back).
 func (u *User) AfterScanRow(context.Context) error {
 	u.Features = PlanFeatures(u.Plan)
+	if !Unlocked("skills", u.Plan) {
+		u.Skills = Skills{}
+	}
 	return nil
 }
 
@@ -94,6 +99,29 @@ func (s Snippets) Seal(userID string) (string, error) {
 // Scan also reads a JSON array in clear: the column's default, [].
 func (s *Snippets) Scan(src any) error {
 	return scanList(src, (*[]Snippet)(s))
+}
+
+// Skill is an agent skill of the account (plan ultra), its SKILL.md in the Agent Skills format, served by the MCP.
+// The server sets its dates when the list is saved.
+type Skill struct {
+	Name        string    `json:"name"`
+	Description string    `json:"description"`
+	Content     string    `json:"content"`
+	CreatedAt   time.Time `json:"created_at,omitzero" binding:"optional"`
+	UpdatedAt   time.Time `json:"updated_at,omitzero" binding:"optional"`
+}
+
+// Skills are kept sealed, as one JSON string in their jsonb column: write Seal's.
+type Skills []Skill
+
+// Seal gives the skills sealed by the key of the account, as the JSON string to write.
+func (s Skills) Seal(userID string) (string, error) {
+	return sealList([]Skill(s), userID)
+}
+
+// Scan also reads a JSON array in clear: the column's default, [].
+func (s *Skills) Scan(src any) error {
+	return scanList(src, (*[]Skill)(s))
 }
 
 // Locales are the languages of the web app, the first one by default.
@@ -163,6 +191,7 @@ var Features = map[string]string{
 	"tagSuggestions":    "base",
 	"snippets":          "base",
 	"snippetSort":       "ultra",
+	"skills":            "ultra",
 	"savedSearches":     "pro",
 	"sidebarOrder":      "pro",
 	"hideFolders":       "pro",

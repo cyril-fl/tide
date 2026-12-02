@@ -72,7 +72,7 @@ var statuses = []struct {
 		editfolder.ErrNoValue, editfolder.ErrNoTitle,
 		editnote.ErrNoValue, editnote.ErrNoContent,
 		editnotetext.ErrNoValue, editnotetext.ErrNoMatch,
-		edituser.ErrInvalidLocale, edituser.ErrInvalidTheme, edituser.ErrInvalidColorMode, edituser.ErrInvalidView, edituser.ErrInvalidSort, edituser.ErrInvalidPlan, edituser.ErrInvalidAfterMerge, edituser.ErrInvalidRetention, edituser.ErrInvalidNeighbors, edituser.ErrInvalidAvatar, edituser.ErrInvalidSnippet, edituser.ErrInvalidSavedSearch, edituser.ErrInvalidSidebar,
+		edituser.ErrInvalidLocale, edituser.ErrInvalidTheme, edituser.ErrInvalidColorMode, edituser.ErrInvalidView, edituser.ErrInvalidSort, edituser.ErrInvalidPlan, edituser.ErrInvalidAfterMerge, edituser.ErrInvalidRetention, edituser.ErrInvalidNeighbors, edituser.ErrInvalidAvatar, edituser.ErrInvalidSnippet, edituser.ErrInvalidSkill, edituser.ErrInvalidSavedSearch, edituser.ErrInvalidSidebar,
 		adduser.ErrNoName, adduser.ErrShortPassword, editpassword.ErrWrongPassword,
 		createapitoken.ErrNoName, createapitoken.ErrLongName, createapitoken.ErrInvalidLifetime,
 		edittag.ErrNoValue, edittags.ErrNoValue,
@@ -92,7 +92,7 @@ var statuses = []struct {
 		createsession.ErrBadCredentials, readsession.ErrNoSession, domain.ErrDisabled,
 	}},
 	{http.StatusForbidden, []error{
-		adduser.ErrBadInvite, edituser.ErrNoSavedSearches,
+		adduser.ErrBadInvite, edituser.ErrNoSavedSearches, edituser.ErrNoSkills,
 	}},
 	{http.StatusNotFound, []error{
 		approvedevicecode.ErrUnknownCode, deleteapitoken.ErrNotFound, deleteuser.ErrNotFound, editfolder.ErrNotFound, editnote.ErrNotFound, emptytrash.ErrNotFound, edittag.ErrNotFound, exportnotes.ErrNotFound, exportnotes.ErrFolderNotFound, pinnote.ErrNotFound, readfile.ErrNotFound, readfork.ErrNotFork, readitem.ErrNotFound, readsavedsearch.ErrNotFound, readtag.ErrNotFound, resetpassword.ErrNotFound, resolveitem.ErrNotFound,

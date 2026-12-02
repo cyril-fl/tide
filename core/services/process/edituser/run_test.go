@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -42,13 +43,20 @@ func TestInvalidInput(t *testing.T) {
 		{Input{Snippets: &[]domain.Snippet{{Name: " ", Content: "x"}}}, ErrInvalidSnippet},
 		{Input{Snippets: &[]domain.Snippet{{Name: "big", Content: string(make([]byte, MaxSnippetSize+1))}}}, ErrInvalidSnippet},
 		{Input{Snippets: new(make([]domain.Snippet, MaxSnippets+1))}, ErrInvalidSnippet},
+		{Input{Skills: &[]domain.Skill{{Name: "My Skill", Description: "x"}}}, ErrInvalidSkill},
+		{Input{Skills: &[]domain.Skill{{Name: "a", Description: "x"}, {Name: "a", Description: "y"}}}, ErrInvalidSkill},
+		{Input{Skills: &[]domain.Skill{{Name: "search", Description: "x"}}}, ErrInvalidSkill}, // shipped with Tide
+		{Input{Skills: &[]domain.Skill{{Name: "a", Description: " "}}}, ErrInvalidSkill},
+		{Input{Skills: &[]domain.Skill{{Name: "a", Description: string(make([]rune, 1025))}}}, ErrInvalidSkill},
+		{Input{Skills: &[]domain.Skill{{Name: "a", Description: "x", Content: string(make([]byte, MaxSnippetSize+1))}}}, ErrInvalidSkill},
+		{Input{Skills: new(make([]domain.Skill, MaxSkills+1))}, ErrInvalidSkill},
 		{Input{SavedSearches: &[]domain.SavedSearch{{ID: "a", Name: " "}}}, ErrInvalidSavedSearch},
 		{Input{SavedSearches: &[]domain.SavedSearch{{Name: "no id"}}}, ErrInvalidSavedSearch},
 		{Input{SavedSearches: &[]domain.SavedSearch{{ID: "a", Name: "x", TagMode: "both"}}}, ErrInvalidSavedSearch},
 		{Input{SavedSearches: &[]domain.SavedSearch{{ID: "a", Name: "x", NoFolderIDs: make([]string, MaxSavedSearchIDs+1)}}}, ErrInvalidSavedSearch},
 		{Input{SavedSearches: &[]domain.SavedSearch{{ID: "a", Name: "x", TagIDs: []string{"t1"}, AnyTagIDs: []string{"t2"}}}}, ErrInvalidSavedSearch},
 		{Input{SavedSearches: &[]domain.SavedSearch{{ID: "a", Name: "x", ParentID: "nope"}}}, ErrInvalidSavedSearch},
-		{Input{SavedSearches: &[]domain.SavedSearch{{ID: "g", Name: "g"}, {ID: "a", Name: "x", ParentID: "g"}}}, ErrInvalidSavedSearch}, // not a group
+		{Input{SavedSearches: &[]domain.SavedSearch{{ID: "g", Name: "g"}, {ID: "a", Name: "x", ParentID: "g"}}}, ErrInvalidSavedSearch},                                          // not a group
 		{Input{SavedSearches: &[]domain.SavedSearch{{ID: "g", Name: "g", Group: true, ParentID: "h"}, {ID: "h", Name: "h", Group: true, ParentID: "g"}}}, ErrInvalidSavedSearch}, // a cycle
 		{Input{SavedSearches: &[]domain.SavedSearch{{ID: "a", Name: "x", NoTagIDs: make([]string, MaxSavedSearchIDs+1)}}}, ErrInvalidSavedSearch},
 		{Input{SidebarSections: &[]domain.SidebarSection{{ID: "graph"}}}, ErrInvalidSidebar},
@@ -262,6 +270,96 @@ func TestEditUserGuards(t *testing.T) {
 	}
 	if len(user.Snippets) != 1 || user.Snippets[0].Name != "A" {
 		t.Errorf("snippets = %+v, want the first write kept", user.Snippets)
+	}
+}
+
+// TestEditUserSkills: only ultra saves skills, dated by the server and sealed; a plan without them hides them, kept.
+func TestEditUserSkills(t *testing.T) {
+	ctx := context.Background()
+	env := postgrey.NewEnvironment()
+	env.ReadEnv()
+	db := env.Connect()
+	defer db.Close()
+
+	schema := createschema.Process(ctx, db)
+	schema.Run()
+	if schema.HasErr() {
+		t.Fatalf("create schema: %v", schema.GetErr())
+	}
+
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback()
+	ctx, tx = testaccount.New(t, ctx, tx)
+
+	skills := []domain.Skill{{Name: "my-recipes", Description: "Format my recipes", Content: "# Recipes"}}
+	for _, plan := range []string{"base", "pro"} {
+		process := Process(ctx, tx, Input{Plan: &plan, Skills: &skills})
+		process.Run()
+		if !errors.Is(process.GetErr(), ErrNoSkills) {
+			t.Errorf("skills on %s: err = %v, want ErrNoSkills", plan, process.GetErr())
+		}
+	}
+
+	ultra := "ultra"
+	process := Process(ctx, tx, Input{Plan: &ultra, Skills: &skills})
+	process.Run()
+	got := process.GetResult().Skills
+	if process.HasErr() || len(got) != 1 || got[0].Content != "# Recipes" || got[0].CreatedAt.IsZero() || got[0].UpdatedAt.IsZero() {
+		t.Fatalf("skills on ultra: result = %+v, err = %v; want saved and dated", got, process.GetErr())
+	}
+
+	var sealed string
+	if err := tx.NewSelect().Model((*domain.User)(nil)).ColumnExpr("skills #>> '{}'").Where("id = ?", domain.UserID(ctx)).Scan(ctx, &sealed); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(sealed, "Recipes") {
+		t.Errorf("skills stored in clear: %s", sealed)
+	}
+
+	none := []domain.Skill{}
+	process = Process(ctx, tx, Input{Skills: &none})
+	process.Run()
+	if got := process.GetResult().Skills; process.HasErr() || len(got) != 0 {
+		t.Errorf("no skills: result = %+v, err = %v; want none", got, process.GetErr())
+	}
+	process = Process(ctx, tx, Input{Skills: &skills})
+	process.Run()
+
+	base := "base"
+	process = Process(ctx, tx, Input{Plan: &base})
+	process.Run()
+	if got := process.GetResult().Skills; process.HasErr() || len(got) != 0 {
+		t.Errorf("skills on base: result = %+v, err = %v; want hidden", got, process.GetErr())
+	}
+	process = Process(ctx, tx, Input{Plan: &ultra})
+	process.Run()
+	if got := process.GetResult().Skills; process.HasErr() || len(got) != 1 {
+		t.Errorf("skills back on ultra: result = %+v, err = %v; want the kept one", got, process.GetErr())
+	}
+}
+
+func TestStampSkills(t *testing.T) {
+	old := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	now := time.Date(2026, 11, 22, 10, 0, 0, 0, time.UTC)
+	saved := []domain.Skill{
+		{Name: "same", Description: "d", Content: "a", CreatedAt: old, UpdatedAt: old},
+		{Name: "described", Description: "d", Content: "a", CreatedAt: old, UpdatedAt: old},
+	}
+	next := []domain.Skill{
+		{Name: "same", Description: "d", Content: "a"},
+		{Name: "described", Description: "e", Content: "a"},
+		{Name: "new", Description: "d", Content: "c"},
+	}
+	want := domain.Skills{
+		{Name: "same", Description: "d", Content: "a", CreatedAt: old, UpdatedAt: old},
+		{Name: "described", Description: "e", Content: "a", CreatedAt: old, UpdatedAt: now},
+		{Name: "new", Description: "d", Content: "c", CreatedAt: now, UpdatedAt: now},
+	}
+	if got := stampSkills(saved, next, now); !slices.Equal(got, want) {
+		t.Errorf("stampSkills = %+v, want %+v", got, want)
 	}
 }
 

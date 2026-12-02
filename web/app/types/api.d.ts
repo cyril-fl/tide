@@ -5199,6 +5199,13 @@ export interface components {
             id: string;
             shown: boolean;
         };
+        "domain.Skill": {
+            content: string;
+            created_at?: string;
+            description: string;
+            name: string;
+            updated_at?: string;
+        };
         "domain.Snippet": {
             content: string;
             created_at?: string;
@@ -5261,6 +5268,8 @@ export interface components {
             saved_searches: components["schemas"]["domain.SavedSearch"][];
             /** @description The order of the sidebar lists and which ones show, [] for the app's default. */
             sidebar_sections: components["schemas"]["domain.SidebarSection"][];
+            /** @description kept when the plan loses skills, neither served nor editable then */
+            skills: components["schemas"]["domain.Skill"][];
             snippets: components["schemas"]["domain.Snippet"][];
             /** @description the order of a folder's items, see SortKeys */
             sort: string;
@@ -5358,6 +5367,8 @@ export interface components {
             saved_searches?: components["schemas"]["domain.SavedSearch"][];
             /** @description the whole list, in order */
             sidebar_sections?: components["schemas"]["domain.SidebarSection"][];
+            /** @description the whole list, it replaces the saved one; plan ultra */
+            skills?: components["schemas"]["domain.Skill"][];
             /** @description the whole list, it replaces the saved one */
             snippets?: components["schemas"]["domain.Snippet"][];
             /** @description see domain.SortKeys, "" for the neutral order */

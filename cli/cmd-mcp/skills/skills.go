@@ -1,4 +1,7 @@
-package cmdmcp
+// Package skills holds the skills shipped with Tide, one SKILL.md per folder in the Agent Skills format: how to use the
+// tools for a task, served to agents by the Skills over MCP extension (#300). The server reads their names too: a skill
+// of an account may not take one.
+package skills
 
 import (
 	"bytes"
@@ -6,31 +9,43 @@ import (
 	"fmt"
 	"io/fs"
 	"path"
+	"regexp"
 
 	"gopkg.in/yaml.v3"
 )
 
-// skillFiles are the skills shipped with Tide, one SKILL.md per folder in the Agent Skills format: how to use the tools
-// for a task, served to agents by the Skills over MCP extension (#300).
-//
-//go:embed skills/*/SKILL.md
+//go:embed */SKILL.md
 var skillFiles embed.FS
+
+// MaxName and MaxDescription are the Agent Skills limits of a name and of a description, in characters.
+const (
+	MaxName        = 64
+	MaxDescription = 1024
+)
+
+// nameFormat is the Agent Skills format of a name: lowercase letters, digits and single hyphens.
+var nameFormat = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
+
+// ValidName tells whether name is an Agent Skills name, which a client refuses otherwise.
+func ValidName(name string) bool {
+	return len(name) <= MaxName && nameFormat.MatchString(name)
+}
 
 // Skill is a shipped skill: its SKILL.md whole, and the frontmatter an agent picks it by.
 type Skill struct {
 	Name        string `yaml:"name"`
 	Description string `yaml:"description"`
 	Metadata    struct {
-		// ReadOnly marks a skill whose tools only read, the only ones a read-only token gets (as AddTools).
+		// ReadOnly marks a skill whose tools only read, the only ones a read-only token gets (as cmdmcp.AddTools).
 		ReadOnly string `yaml:"read-only"`
 	} `yaml:"metadata"`
 	Content string `yaml:"-"`
 	dir     string // the folder it is read from, which its name must be
 }
 
-// Skills are the shipped skills, sorted by name; only those that read when readOnly.
-func Skills(readOnly bool) ([]Skill, error) {
-	files, err := fs.Glob(skillFiles, "skills/*/SKILL.md")
+// List gives the shipped skills, sorted by name; only those that read when readOnly.
+func List(readOnly bool) ([]Skill, error) {
+	files, err := fs.Glob(skillFiles, "*/SKILL.md")
 	if err != nil {
 		return nil, err
 	}

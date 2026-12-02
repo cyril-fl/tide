@@ -377,6 +377,15 @@ type DomainSidebarSection struct {
 	Shown bool   `json:"shown"`
 }
 
+// DomainSkill defines model for domain.Skill.
+type DomainSkill struct {
+	Content     string  `json:"content"`
+	CreatedAt   *string `json:"created_at,omitempty"`
+	Description string  `json:"description"`
+	Name        string  `json:"name"`
+	UpdatedAt   *string `json:"updated_at,omitempty"`
+}
+
 // DomainSnippet defines model for domain.Snippet.
 type DomainSnippet struct {
 	Content   string  `json:"content"`
@@ -446,7 +455,10 @@ type DomainUser struct {
 
 	// SidebarSections The order of the sidebar lists and which ones show, [] for the app's default.
 	SidebarSections []DomainSidebarSection `json:"sidebar_sections"`
-	Snippets        []DomainSnippet        `json:"snippets"`
+
+	// Skills kept when the plan loses skills, neither served nor editable then
+	Skills   []DomainSkill   `json:"skills"`
+	Snippets []DomainSnippet `json:"snippets"`
 
 	// Sort the order of a folder's items, see SortKeys
 	Sort string `json:"sort"`
@@ -582,6 +594,9 @@ type EdituserInput struct {
 
 	// SidebarSections the whole list, in order
 	SidebarSections *[]DomainSidebarSection `json:"sidebar_sections,omitempty"`
+
+	// Skills the whole list, it replaces the saved one; plan ultra
+	Skills *[]DomainSkill `json:"skills,omitempty"`
 
 	// Snippets the whole list, it replaces the saved one
 	Snippets *[]DomainSnippet `json:"snippets,omitempty"`

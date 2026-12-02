@@ -248,3 +248,32 @@ func TestSiloTimeout(t *testing.T) {
 		t.Fatalf("took %s, the check must stop at %s", took, SiloTimeout)
 	}
 }
+
+func TestLatencies(t *testing.T) {
+	ctx, tx := newTx(t)
+
+	got := read(t, ctx, tx, memory)
+	if got.DatabaseLatency <= 0 || got.SiloLatency <= 0 {
+		t.Errorf("latencies = %s, %s; want both measured", got.DatabaseLatency, got.SiloLatency)
+	}
+	got = read(t, ctx, tx, func(context.Context) (silo.Store, error) { return nil, errors.New("connection refused") })
+	if got.SiloLatency != 0 {
+		t.Errorf("silo latency = %s, want none for a Silo that does not answer", got.SiloLatency)
+	}
+}
+
+// An unreachable base is the error, and Silo is checked all the same.
+func TestUnreachableBaseStillChecksSilo(t *testing.T) {
+	ctx, tx := newTx(t)
+	canceled, cancel := context.WithCancel(ctx)
+	cancel()
+
+	process := Process(canceled, tx, memory)
+	process.Run()
+	if !process.HasErr() {
+		t.Fatal("no error for a base that does not answer")
+	}
+	if got := process.GetResult(); !got.SiloOK || got.Server != nil {
+		t.Errorf("silo = %t, server %+v; want Silo read and no serve row", got.SiloOK, got.Server)
+	}
+}

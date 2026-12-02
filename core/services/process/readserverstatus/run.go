@@ -17,10 +17,13 @@ const SiloTimeout = 3 * time.Second
 
 // Status is what the admin sees of the server: the row serve publishes, and counts made at the reading.
 type Status struct {
-	Server    *domain.ServerStatus `json:"server"`  // nil when no serve ever ran on this base
-	Running   bool                 `json:"running"` // its heartbeat is younger than domain.ServerStaleAfter
-	SiloOK    bool                 `json:"silo_ok"`
-	SiloError string               `json:"silo_error,omitempty"`
+	Server  *domain.ServerStatus `json:"server"`  // nil when no serve ever ran on this base
+	Running bool                 `json:"running"` // its heartbeat is younger than domain.ServerStaleAfter
+	// DatabaseLatency and SiloLatency are the time one query and one Ping took, in nanoseconds in JSON.
+	DatabaseLatency time.Duration `json:"database_latency_ns"`
+	SiloOK          bool          `json:"silo_ok"`
+	SiloLatency     time.Duration `json:"silo_latency_ns"` // zero when Silo does not answer
+	SiloError       string        `json:"silo_error,omitempty"`
 
 	Accounts  int64 `json:"accounts"`
 	Notes     int64 `json:"notes"`
@@ -45,8 +48,9 @@ type cache struct {
 	result Status
 }
 
-// Process assembles the status. A failing query is an error: the base is unreachable. Silo is not: connect (silo.New)
-// and the Ping of its store, within SiloTimeout, only set SiloOK and SiloError.
+// Process assembles the status. A failing query is an error: the base is unreachable, and the result keeps what was read
+// (Silo is checked anyway). Silo is not an error: connect (silo.New) and the Ping of its store, within SiloTimeout,
+// only set SiloOK and SiloError.
 //
 // The counts cross the accounts: the admin's exception to "every query filters by account". No API route gives them.
 func Process(ctx context.Context, db bun.IDB, connect func(context.Context) (silo.Store, error)) *run {
@@ -58,6 +62,7 @@ func Process(ctx context.Context, db bun.IDB, connect func(context.Context) (sil
 }
 
 func (p *run) Run() {
+	p.pingDatabase()
 	p.loadServer()
 	p.countItems()
 	p.countOthers()
@@ -72,7 +77,17 @@ func (p *run) GetResult() Status {
 
 // Methods
 
+func (p *run) pingDatabase() {
+	start := time.Now()
+	var one int
+	p.SetErr(p.db.NewSelect().ColumnExpr("1").Scan(p.ctx, &one))
+	p.cache.result.DatabaseLatency = time.Since(start)
+}
+
 func (p *run) loadServer() {
+	if p.HasErr() {
+		return
+	}
 	status := domain.ServerStatus{}
 	err := p.db.NewSelect().Model(&status).Where("id").Scan(p.ctx)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -109,13 +124,11 @@ func (p *run) countOthers() {
 	p.SetErr(p.db.NewSelect().Model((*domain.File)(nil)).ColumnExpr("coalesce(sum(size), 0)").Scan(p.ctx, &result.FilesSize))
 }
 
+// pingSilo runs whatever the base says: the two are independent.
 func (p *run) pingSilo() {
-	if p.HasErr() {
-		return
-	}
-
 	ctx, cancel := context.WithTimeout(p.ctx, SiloTimeout)
 	defer cancel()
+	start := time.Now()
 	store, err := p.connect(ctx)
 	if err == nil {
 		err = store.Ping(ctx)
@@ -123,7 +136,9 @@ func (p *run) pingSilo() {
 	p.cache.result.SiloOK = err == nil
 	if err != nil {
 		p.cache.result.SiloError = err.Error()
+		return
 	}
+	p.cache.result.SiloLatency = time.Since(start)
 }
 
 // Helpers

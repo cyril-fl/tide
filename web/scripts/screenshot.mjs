@@ -35,12 +35,19 @@ try {
   await page.goto(APP + path);
   await page.waitForLoadState('networkidle');
   await page.waitForTimeout(500); // the theme and mode of the account apply once /api/me answered
+  // E2E_CLICK: the accessible name of a button to click before the shot (a dialog, a menu).
+  if (process.env.E2E_CLICK) {
+    await page.getByRole('button', { name: process.env.E2E_CLICK }).first().click();
+    await page.waitForTimeout(500); // the dialog's opening transition
+  }
   await page.screenshot({ path: out });
   console.log(out);
 } finally {
-  // Only the keys changed go back: the account is a real one, kept between shots.
-  if (Object.keys(changes).length) {
-    await api.patch('/api/me', { data: Object.fromEntries(Object.keys(changes).map((key) => [key, before[key]])) });
-  }
+  // Only the keys changed go back: the account is a real one, kept between shots. The plan last, on its own: a plan
+  // without skills refuses them in the same edit, which would keep the shot's plan.
+  const { plan, ...rest } = changes;
+  const restore = (keys) => api.patch('/api/me', { data: Object.fromEntries(keys.map((key) => [key, before[key]])) });
+  if (Object.keys(rest).length) await restore(Object.keys(rest));
+  if (plan !== undefined) await restore(['plan']);
   await browser.close();
 }

@@ -173,19 +173,7 @@ const tagLabels = computed(() => {
 });
 
 // The card of the hovered square.
-const [DefineCard, ReuseCard] = createReusableTemplate();
 const cardNotes = computed(() => (hovered.value && cells.value.get(hovered.value)) || null);
-const cardLinks = computed(() => [
-  ...new Set((cardNotes.value ?? []).flatMap((note) => linksOf.value.get(note.id) ?? [])),
-]);
-const cardTags = computed(() =>
-  [...countTags(cardNotes.value ?? [])]
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 4)
-    .map(([tag]) => `#${tag}`)
-    .join(' '),
-);
-const CARD_TITLES = 5;
 // mini: the popover hangs on the hovered square, out of the panel.
 const anchor = computed(() => {
   if (!hovered.value || !view.value) return undefined;
@@ -456,38 +444,12 @@ function draw() {
       >#{{ tag }}</NuxtLink
     >
 
-    <DefineCard v-if="cardNotes">
-      <template v-if="cardNotes.length === 1">
-        <span class="shrink-0 truncate font-medium">{{ displayTitle(cardNotes[0]!.title, $t('untitled')) }}</span>
-        <span class="shrink-0 truncate text-muted">{{ cardNotes[0]!.path }}</span>
-      </template>
-      <span v-else class="shrink-0 truncate font-medium">{{ $t('graph.notes', cardNotes.length) }}</span>
-      <span v-if="cardTags" class="shrink-0 truncate text-primary">{{ cardTags }}</span>
-      <ul class="mt-1 flex min-h-0 flex-col gap-0.5 overflow-hidden border-t border-default pt-1">
-        <template v-if="cardNotes.length === 1">
-          <li v-for="id in cardLinks.slice(0, CARD_TITLES)" :key="id" class="flex gap-2">
-            <span class="truncate">{{ displayTitle(byId.get(id)?.title, $t('untitled')) }}</span>
-            <span class="ml-auto shrink-0 text-primary">{{ $t('graph.link') }}</span>
-          </li>
-          <li v-if="!cardLinks.length" class="text-muted">{{ $t('graph.noLink') }}</li>
-        </template>
-        <template v-else>
-          <li v-for="note in cardNotes.slice(0, CARD_TITLES)" :key="note.id" class="truncate">
-            {{ displayTitle(note.title, $t('untitled')) }}
-          </li>
-          <li v-if="cardNotes.length > CARD_TITLES" class="text-muted">
-            {{ $t('graph.more', cardNotes.length - CARD_TITLES) }}
-          </li>
-        </template>
-      </ul>
-      <span v-if="cardNotes.length > 1" class="shrink-0 text-muted">{{ $t('graph.links', cardLinks.length) }}</span>
-    </DefineCard>
     <!-- Pinned to the view's corner: it does not jump after the pointer. -->
     <div
       v-if="cardNotes && !mini"
       class="pointer-events-none absolute top-3 left-3 z-20 flex w-64 flex-col gap-1 rounded-md bg-default p-2 text-xs shadow-lg ring ring-default"
     >
-      <ReuseCard />
+      <GraphCard :notes="cardNotes" :links-of="linksOf" :by-id="byId" />
     </div>
     <UPopover
       v-if="mini"
@@ -497,7 +459,7 @@ function draw() {
       :content="{ side: 'left' }"
       :ui="{ content: 'pointer-events-none flex max-h-48 w-64 flex-col gap-1 p-2 text-xs' }"
     >
-      <template #content><ReuseCard /></template>
+      <template #content><GraphCard v-if="cardNotes" :notes="cardNotes" :links-of="linksOf" :by-id="byId" /></template>
     </UPopover>
 
     <!-- The shades, as GitHub's contributions: a fixed width while the zoom changes what each stands for, in its tooltip. -->

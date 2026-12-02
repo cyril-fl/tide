@@ -1,6 +1,8 @@
 package cmdcreatetag
 
 import (
+	plumcliutilsargs "github.com/cyril-fl/plum/cli/utils/args"
+	"github.com/cyril-fl/tide/config"
 	"testing"
 
 	"github.com/cyril-fl/tide/cli/services/apiclient/apitest"
@@ -11,6 +13,7 @@ import (
 func TestCreate(t *testing.T) {
 	ctx, _ := apitest.Serve(t)
 	command := &cobra.Command{}
+	plumcliutilsargs.Makeflags(command, config.Current.Commands.CLI.CreateTag.Flags) // the real flags: catches a rename
 	command.SetContext(ctx)
 	for _, tc := range []struct {
 		args []string

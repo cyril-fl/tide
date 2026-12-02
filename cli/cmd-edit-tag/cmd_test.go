@@ -27,7 +27,7 @@ func TestRename(t *testing.T) {
 	}
 
 	printed, err := apitest.Stdout(t, func() error {
-		value, err := rename(ctx, "test-old", "test-new", false, true, false)
+		value, err := rename(ctx, "test-old", "test-new", false, true, false, false)
 		if value != "test-old" {
 			t.Errorf("dry run: value = %q, want test-old", value)
 		}
@@ -37,7 +37,7 @@ func TestRename(t *testing.T) {
 		t.Errorf("dry run: printed %q, err = %v", printed, err)
 	}
 	printed, err = apitest.Stdout(t, func() error {
-		_, err := rename(ctx, "test-old", "test-new", false, true, true)
+		_, err := rename(ctx, "test-old", "test-new", false, true, true, false)
 		return err
 	})
 	if err != nil || printed != "Would rename \"test-old\" to \"test-new\" in 1 note(s) (dry run, nothing written)\n" {
@@ -45,7 +45,7 @@ func TestRename(t *testing.T) {
 	}
 
 	printed, err = apitest.Stdout(t, func() error {
-		value, err := rename(ctx, "test-old", "test-new", false, false, false)
+		value, err := rename(ctx, "test-old", "test-new", false, false, false, false)
 		if value != "test-new" {
 			t.Errorf("value = %q, want test-new", value)
 		}
@@ -54,11 +54,11 @@ func TestRename(t *testing.T) {
 	if err != nil || printed != "Successfully renamed \"test-old\" to \"test-new\"\n" {
 		t.Errorf("printed %q, err = %v", printed, err)
 	}
-	if value, err := rename(ctx, "test-new", "test-taken", false, false, false); value != "test-new" || err == nil || !strings.HasPrefix(err.Error(), edittag.ErrAlreadyExists.Error()) {
+	if value, err := rename(ctx, "test-new", "test-taken", false, false, false, false); value != "test-new" || err == nil || !strings.HasPrefix(err.Error(), edittag.ErrAlreadyExists.Error()) {
 		t.Errorf("taken: value = %q, err = %v; want test-new, %v", value, err, edittag.ErrAlreadyExists)
 	}
 	if _, err := apitest.Stdout(t, func() error {
-		value, err := rename(ctx, "test-new", "test-taken", true, false, false)
+		value, err := rename(ctx, "test-new", "test-taken", true, false, false, false)
 		if value != "test-taken" {
 			t.Errorf("merge: value = %q, want test-taken", value)
 		}

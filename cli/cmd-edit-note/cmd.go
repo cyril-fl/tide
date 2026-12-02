@@ -7,6 +7,7 @@ import (
 	"time"
 
 	plumcliutilsargs "github.com/cyril-fl/plum/cli/utils/args"
+	plumdebug "github.com/cyril-fl/plum/utils/debug"
 	millflagseditnote "github.com/cyril-fl/tide/cli/cmd-edit-note/services/mill"
 	"github.com/cyril-fl/tide/cli/services/apiclient"
 	"github.com/cyril-fl/tide/config"
@@ -30,44 +31,59 @@ func Interactive(ctx context.Context, id string) error {
 
 // run edits the text only when a flag asks for it, or with the form when no flag says anything: --pin or --lock
 // alone must not rewrite the note, nor change its last change date. The API pins, locks and edits in one transaction.
+// --json prints the note as the last request left it, instead of saying what changed.
 func run(ctx context.Context, id string, flags *pflag.FlagSet) error {
-	client, err := apiclient.Read().Client()
+	asJSON, err := flags.GetBool("json")
 	if err != nil {
 		return err
+	}
+	note, err := edit(ctx, id, flags, !asJSON)
+	if err == nil && asJSON {
+		plumdebug.Json(note)
+	}
+	return err
+}
+
+// edit applies the flags and gives the note as the last request answered it; say prints what changed.
+func edit(ctx context.Context, id string, flags *pflag.FlagSet, say bool) (apiclient.DomainItem, error) {
+	var note apiclient.DomainItem
+	client, err := apiclient.Read().Client()
+	if err != nil {
+		return note, err
 	}
 	input := pinLockInput(flags)
 	textChanged := flags.Changed("content") || flags.Changed("tag") || flags.Changed("untag") || flags.Changed("tag-from-list")
 	part, err := partInput(flags)
 	if err != nil {
-		return err
+		return note, err
 	}
 	if part != nil && textChanged {
-		return errors.New("--title, --replace and --section cannot be given with --content or tag flags")
+		return note, errors.New("--title, --replace and --section cannot be given with --content or tag flags")
 	}
 	restoreID, _ := flags.GetString("restore-version")
 	if restoreID != "" && (part != nil || textChanged) {
-		return errors.New("--restore-version cannot be given with --content, tag flags, --title, --replace or --section")
+		return note, errors.New("--restore-version cannot be given with --content, tag flags, --title, --replace or --section")
 	}
 	// A part edit goes after --unlock and before --lock, so a lock given with it does not refuse it.
 	unlockFirst := flags.Changed("unlock")
 	if part != nil && !unlockFirst {
-		if err := editPart(ctx, client, id, *part); err != nil {
-			return err
+		if note, err = editPart(ctx, client, id, *part, say); err != nil {
+			return note, err
 		}
 	}
 	if part != nil && input.Pinned == nil && input.Readonly == nil {
-		return nil
+		return note, nil
 	}
 	if err := textInput(ctx, client, flags, id, restoreID, textChanged, &input); err != nil {
-		return err
+		return note, err
 	}
-	if err := save(ctx, client, id, restoreID, input); err != nil {
-		return err
+	if note, err = save(ctx, client, id, restoreID, input, say); err != nil {
+		return note, err
 	}
 	if part != nil && unlockFirst {
-		return editPart(ctx, client, id, *part)
+		return editPart(ctx, client, id, *part, say)
 	}
-	return nil
+	return note, nil
 }
 
 // pinLockInput reads --pin, --unpin, --lock and --unlock, nil fields when not given.
@@ -108,17 +124,20 @@ func textInput(ctx context.Context, client *apiclient.ClientWithResponses, flags
 }
 
 // save sends the edit through PATCH /api/notes/{id}, then says what changed.
-func save(ctx context.Context, client *apiclient.ClientWithResponses, id, restoreID string, input apiclient.EditnoteBody) error {
+func save(ctx context.Context, client *apiclient.ClientWithResponses, id, restoreID string, input apiclient.EditnoteBody, say bool) (apiclient.DomainItem, error) {
 	response, err := client.PatchApiNotesIdWithResponse(ctx, id, input)
 	if err != nil {
-		return err
+		return apiclient.DomainItem{}, err
 	}
 	if response.JSON200 == nil {
 		err := apiclient.Fail(response.HTTPResponse, response.Body)
 		if err.Error() == errStale {
-			return fmt.Errorf("%w: nothing saved, run the command again to edit the new text", err)
+			return apiclient.DomainItem{}, fmt.Errorf("%w: nothing saved, run the command again to edit the new text", err)
 		}
-		return err
+		return apiclient.DomainItem{}, err
+	}
+	if !say {
+		return response.JSON200.Item, nil
 	}
 
 	if restoreID != "" {
@@ -136,7 +155,7 @@ func save(ctx context.Context, client *apiclient.ClientWithResponses, id, restor
 	} else if input.Readonly != nil {
 		fmt.Printf("Successfully unlocked note %s\n", id)
 	}
-	return nil
+	return response.JSON200.Item, nil
 }
 
 // partInput reads --title, --replace or --section with --with and --all, nil when none is given. The server checks
@@ -170,22 +189,24 @@ func partInput(flags *pflag.FlagSet) (*apiclient.EditnotetextInput, error) {
 }
 
 // editPart changes the title, a text or a section of the note through PATCH /api/notes/{id}/text.
-func editPart(ctx context.Context, client *apiclient.ClientWithResponses, id string, input apiclient.EditnotetextInput) error {
+func editPart(ctx context.Context, client *apiclient.ClientWithResponses, id string, input apiclient.EditnotetextInput, say bool) (apiclient.DomainItem, error) {
 	response, err := client.PatchApiNotesIdTextWithResponse(ctx, id, input)
 	if err != nil {
-		return err
+		return apiclient.DomainItem{}, err
 	}
 	if response.JSON200 == nil {
-		return apiclient.Fail(response.HTTPResponse, response.Body)
+		return apiclient.DomainItem{}, apiclient.Fail(response.HTTPResponse, response.Body)
 	}
-	if input.Title != nil {
+	switch {
+	case !say:
+	case input.Title != nil:
 		fmt.Printf("Successfully renamed note %s to %q\n", id, response.JSON200.Note.Item.Title)
-	} else if input.Section != nil {
+	case input.Section != nil:
 		fmt.Printf("Successfully replaced section %q in note %s\n", *input.Section, id)
-	} else {
+	default:
 		fmt.Printf("Successfully replaced %d occurrence(s) in note %s\n", response.JSON200.Replaced, id)
 	}
-	return nil
+	return response.JSON200.Note.Item, nil
 }
 
 // noFlags declares the edit flags without setting any: the mill reads them all and sees no change.

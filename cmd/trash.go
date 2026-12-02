@@ -27,6 +27,7 @@ var cmdRestore = &cobra.Command{
 
 func init() {
 	plumcliutilsargs.Makeflags(cmdTrash, cmd.Trash.Flags)
+	plumcliutilsargs.Makeflags(cmdRestore, cmd.Restore.Flags)
 
 	cmdRoot.AddCommand(cmdTrash, cmdRestore)
 }

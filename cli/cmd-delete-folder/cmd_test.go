@@ -2,6 +2,8 @@ package cmddeletefolder
 
 import (
 	"errors"
+	plumcliutilsargs "github.com/cyril-fl/plum/cli/utils/args"
+	"github.com/cyril-fl/tide/config"
 	"testing"
 
 	"github.com/cyril-fl/tide/cli/services/apiclient/apitest"
@@ -27,6 +29,7 @@ func TestDelete(t *testing.T) {
 	}
 
 	command := &cobra.Command{}
+	plumcliutilsargs.Makeflags(command, config.Current.Commands.CLI.DeleteFolder.Flags) // the real flags: catches a rename
 	command.SetContext(ctx)
 	printed, err := apitest.Stdout(t, func() error {
 		return Delete(command, []string{folder.GetResult().ID, "00000000-0000-0000-0000-000000000000"})

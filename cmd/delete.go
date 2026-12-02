@@ -77,6 +77,10 @@ var cmdDeleteSearch = &cobra.Command{
 func init() {
 	plumcliutilsargs.Makeflags(cmdDeleteTag, cmd.DeleteTag.Flags)
 	plumcliutilsargs.Makeflags(cmdDeleteSnippet, cmd.DeleteSnippet.Flags)
+	plumcliutilsargs.Makeflags(cmdDeleteNote, cmd.DeleteNote.Flags)
+	plumcliutilsargs.Makeflags(cmdDeleteFloder, cmd.DeleteFolder.Flags)
+	plumcliutilsargs.Makeflags(cmdDeleteSearch, cmd.DeleteSearch.Flags)
+	plumcliutilsargs.Makeflags(cmdDeleteToken, cmd.DeleteToken.Flags)
 	cmdDelete.AddCommand(cmdDeleteNote, cmdDeleteFloder, cmdDeleteTag, cmdDeleteSnippet, cmdDeleteSearch, cmdDeleteToken)
 	cmdRoot.AddCommand(cmdDelete)
 }

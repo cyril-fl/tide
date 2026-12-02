@@ -2,6 +2,7 @@ package cmddeletetoken
 
 import (
 	"fmt"
+	plumdebug "github.com/cyril-fl/plum/utils/debug"
 	"net/http"
 
 	"github.com/cyril-fl/tide/cli/services/apiclient"
@@ -10,6 +11,10 @@ import (
 
 // Delete revokes an API token through DELETE /api/me/tokens/{id}.
 func Delete(cobra *cobra.Command, args []string) error {
+	asJSON, err := cobra.Flags().GetBool("json")
+	if err != nil {
+		return err
+	}
 	client, err := apiclient.Read().Client()
 	if err != nil {
 		return err
@@ -20,6 +25,10 @@ func Delete(cobra *cobra.Command, args []string) error {
 	}
 	if response.StatusCode() != http.StatusNoContent {
 		return apiclient.Fail(response.HTTPResponse, response.Body)
+	}
+	if asJSON {
+		plumdebug.Json(map[string]string{"id": args[0]}) // the API answers nothing: the token revoked
+		return nil
 	}
 	fmt.Println("Successfully revoked the token")
 	return nil

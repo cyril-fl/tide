@@ -3,6 +3,7 @@ package cmdcreatefolder
 import (
 	"context"
 	"fmt"
+	plumdebug "github.com/cyril-fl/plum/utils/debug"
 
 	plumcliutilsargs "github.com/cyril-fl/plum/cli/utils/args"
 	millflagscreatefolder "github.com/cyril-fl/tide/cli/cmd-create-folder/services/mill"
@@ -43,6 +44,10 @@ func run(ctx context.Context, flags *pflag.FlagSet) error {
 	}
 	if response.JSON201 == nil {
 		return apiclient.Fail(response.HTTPResponse, response.Body)
+	}
+	if asJSON, _ := flags.GetBool("json"); asJSON {
+		plumdebug.Json(response.JSON201)
+		return nil
 	}
 	fmt.Printf("Successfully created folder %s\n", response.JSON201.Id)
 	return nil

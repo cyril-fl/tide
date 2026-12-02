@@ -2,6 +2,7 @@ package cmdcreatetoken
 
 import (
 	"fmt"
+	plumdebug "github.com/cyril-fl/plum/utils/debug"
 	"os"
 	"time"
 
@@ -20,6 +21,10 @@ func Create(cobra *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
+	asJSON, err := cobra.Flags().GetBool("json")
+	if err != nil {
+		return err
+	}
 	client, err := apiclient.Read().Client()
 	if err != nil {
 		return err
@@ -33,6 +38,10 @@ func Create(cobra *cobra.Command, args []string) error {
 		return apiclient.Fail(response.HTTPResponse, response.Body)
 	}
 
+	if asJSON {
+		plumdebug.Json(response.JSON201)
+		return nil
+	}
 	until := "never expires"
 	if response.JSON201.ApiToken.ExpiresAt != nil {
 		if at, err := time.Parse(time.RFC3339, *response.JSON201.ApiToken.ExpiresAt); err == nil {

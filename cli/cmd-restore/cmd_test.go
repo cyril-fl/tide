@@ -1,6 +1,8 @@
 package cmdrestore
 
 import (
+	plumcliutilsargs "github.com/cyril-fl/plum/cli/utils/args"
+	"github.com/cyril-fl/tide/config"
 	"testing"
 
 	"github.com/cyril-fl/tide/cli/services/apiclient/apitest"
@@ -29,6 +31,7 @@ func TestRestore(t *testing.T) {
 	}
 
 	command := &cobra.Command{}
+	plumcliutilsargs.Makeflags(command, config.Current.Commands.CLI.Restore.Flags) // the real flags: catches a rename
 	command.SetContext(ctx)
 	printed, err := apitest.Stdout(t, func() error { return Restore(command, []string{folder.GetResult().ID}) })
 	if err != nil || printed != "Successfully restored 2 item(s)\n" {

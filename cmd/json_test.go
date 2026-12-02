@@ -75,6 +75,11 @@ func TestJSONContract(t *testing.T) {
 		}
 	}
 
+	tokens, err := apiclient.Decode[[]apiclient.DomainAPIToken](client.GetApiMeTokens(ctx))
+	if err != nil || len(tokens) != 1 {
+		t.Fatalf("tokens = %v, %v; want the script one", tokens, err)
+	}
+
 	// Named cases: the golden file keys them by name, so an id in the args does not change the key.
 	cases := []struct {
 		name string
@@ -109,6 +114,21 @@ func TestJSONContract(t *testing.T) {
 		{"tag notes", []string{"tag", "notes", "/Other", "--add", "x", "--dry-run"}},
 		{"recent", []string{"recent"}},
 		{"whoami", []string{"whoami"}},
+		// The writes, in an order where each finds what it needs: --json prints what the API answered.
+		{"add note", []string{"add", "note", "--content", "# Scratch", "--parent", "/Work", "--pin"}},
+		{"add folder", []string{"add", "folder", "--title", "Box"}},
+		{"add tag", []string{"add", "tag", "fresh"}},
+		{"add token", []string{"add", "token", "json"}},
+		{"edit note", []string{"edit", "note", "/Work/Scratch", "--title", "Scratched"}},
+		{"edit folder", []string{"edit", "folder", "/Box", "--title", "Crate"}},
+		{"edit tag", []string{"edit", "tag", "fresh", "fresher"}},
+		{"move", []string{"move", "/Work/Scratched", "--parent", "/Crate"}},
+		{"remove note", []string{"remove", "note", "/Crate/Scratched"}},
+		{"restore", []string{"restore", notes["Gone"]}},
+		{"remove folder", []string{"remove", "folder", "/Crate"}},
+		{"remove tag", []string{"remove", "tag", "fresher", "--dry-run"}},
+		{"remove search", []string{"remove", "search", "Cuisine"}},
+		{"remove token", []string{"remove", "token", tokens[0].Id}},
 	}
 
 	// Every command with --json has a case.

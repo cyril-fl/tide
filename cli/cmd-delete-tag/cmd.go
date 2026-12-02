@@ -2,6 +2,7 @@ package cmddeletetag
 
 import (
 	"fmt"
+	plumdebug "github.com/cyril-fl/plum/utils/debug"
 
 	plumcliutilsargs "github.com/cyril-fl/plum/cli/utils/args"
 	"github.com/cyril-fl/tide/cli/services/apiclient"
@@ -12,8 +13,8 @@ import (
 // keeps out of the trash a note left empty, --dry-run prints the notes it would trash and writes nothing, --summary
 // only the counts.
 func Delete(cobra *cobra.Command, args []string) error {
-	var dryRun, keepEmpty, summary bool
-	if err := plumcliutilsargs.GetBoolFlags(cobra, map[string]*bool{"dry-run": &dryRun, "keep-empty": &keepEmpty, "summary": &summary}); err != nil {
+	var dryRun, keepEmpty, summary, asJSON bool
+	if err := plumcliutilsargs.GetBoolFlags(cobra, map[string]*bool{"dry-run": &dryRun, "keep-empty": &keepEmpty, "summary": &summary, "json": &asJSON}); err != nil {
 		return err
 	}
 	client, err := apiclient.Read().Client()
@@ -29,6 +30,10 @@ func Delete(cobra *cobra.Command, args []string) error {
 	}
 
 	result := response.JSON200
+	if asJSON {
+		plumdebug.Json(result)
+		return nil
+	}
 	for _, note := range result.Trashed {
 		if summary {
 			break

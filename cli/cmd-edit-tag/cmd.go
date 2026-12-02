@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	plumdebug "github.com/cyril-fl/plum/utils/debug"
 	"strings"
 
 	"charm.land/huh/v2"
@@ -18,11 +19,11 @@ var errRequired = errors.New("required")
 // Edit renames the tag through PATCH /api/tags/{value}, in the text of its notes too; --merge folds it into a tag
 // already there, --dry-run prints the notes it would rewrite and their diff, --summary only their count.
 func Edit(cobra *cobra.Command, args []string) error {
-	var merge, dryRun, summary bool
-	if err := plumcliutilsargs.GetBoolFlags(cobra, map[string]*bool{"merge": &merge, "dry-run": &dryRun, "summary": &summary}); err != nil {
+	var merge, dryRun, summary, asJSON bool
+	if err := plumcliutilsargs.GetBoolFlags(cobra, map[string]*bool{"merge": &merge, "dry-run": &dryRun, "summary": &summary, "json": &asJSON}); err != nil {
 		return err
 	}
-	_, err := rename(cobra.Context(), args[0], args[1], merge, dryRun, summary)
+	_, err := rename(cobra.Context(), args[0], args[1], merge, dryRun, summary, asJSON)
 	return err
 }
 
@@ -32,10 +33,10 @@ func Interactive(ctx context.Context, value string) (string, error) {
 	if err := huhform.New(huh.NewInput().Title("Tag").Value(&to).Validate(notBlank)).Run(); err != nil {
 		return value, err
 	}
-	return rename(ctx, value, to, false, false, false)
+	return rename(ctx, value, to, false, false, false, false)
 }
 
-func rename(ctx context.Context, from string, to string, merge, dryRun, summary bool) (string, error) {
+func rename(ctx context.Context, from string, to string, merge, dryRun, summary, asJSON bool) (string, error) {
 	client, err := apiclient.Read().Client()
 	if err != nil {
 		return from, err
@@ -48,6 +49,10 @@ func rename(ctx context.Context, from string, to string, merge, dryRun, summary 
 		return from, apiclient.Fail(response.HTTPResponse, response.Body)
 	}
 
+	if asJSON {
+		plumdebug.Json(response.JSON200)
+		return response.JSON200.Value, nil
+	}
 	if dryRun {
 		notes := apiclient.Deref(response.JSON200.Notes)
 		for _, note := range notes {

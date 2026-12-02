@@ -30,6 +30,7 @@ func TestDelete(t *testing.T) {
 	command.Flags().Bool("dry-run", true, "")
 	command.Flags().Bool("keep-empty", false, "")
 	command.Flags().Bool("summary", false, "")
+	command.Flags().Bool("json", false, "")
 	dry, err := apitest.Stdout(t, func() error { return Delete(command, []string{"test-go"}) })
 	if err != nil || dry != "/untitled\nWould delete 1 tag(s): 1 note(s) changed, 1 to the trash (dry run, nothing written)\n" {
 		t.Errorf("dry run printed %q, err = %v", dry, err)

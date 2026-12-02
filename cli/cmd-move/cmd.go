@@ -2,6 +2,7 @@ package cmdmove
 
 import (
 	"fmt"
+	"github.com/cyril-fl/tide/core/services/screen"
 
 	millflagsmove "github.com/cyril-fl/tide/cli/cmd-move/services/mill"
 	"github.com/cyril-fl/tide/cli/services/apiclient"
@@ -10,6 +11,10 @@ import (
 
 // Move puts notes and folders into the --parent folder, or at the root without it, through POST /api/move.
 func Move(cobra *cobra.Command, args []string) error {
+	asJSON, err := cobra.Flags().GetBool("json")
+	if err != nil {
+		return err
+	}
 	client, err := apiclient.Read().Client()
 	if err != nil {
 		return err
@@ -26,6 +31,10 @@ func Move(cobra *cobra.Command, args []string) error {
 	}
 	if response.JSON200 == nil {
 		return apiclient.Fail(response.HTTPResponse, response.Body)
+	}
+	if asJSON {
+		screen.PrintJSON(*response.JSON200)
+		return nil
 	}
 	fmt.Printf("Successfully moved %d item(s)\n", len(*response.JSON200))
 	return nil

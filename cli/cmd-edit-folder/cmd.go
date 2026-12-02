@@ -3,6 +3,7 @@ package cmdeditfolder
 import (
 	"context"
 	"fmt"
+	plumdebug "github.com/cyril-fl/plum/utils/debug"
 
 	plumcliutilsargs "github.com/cyril-fl/plum/cli/utils/args"
 	millflagseditfolder "github.com/cyril-fl/tide/cli/cmd-edit-folder/services/mill"
@@ -52,6 +53,10 @@ func run(ctx context.Context, id string, flags *pflag.FlagSet) error {
 		return apiclient.Fail(response.HTTPResponse, response.Body)
 	}
 
+	if asJSON, _ := flags.GetBool("json"); asJSON {
+		plumdebug.Json(response.JSON200)
+		return nil
+	}
 	if input.Title != nil {
 		fmt.Printf("Successfully updated folder %s\n", id)
 	}

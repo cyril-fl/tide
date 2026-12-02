@@ -2,6 +2,7 @@ package cmdcreatetag
 
 import (
 	"fmt"
+	"github.com/cyril-fl/tide/core/services/screen"
 
 	"github.com/cyril-fl/tide/cli/services/apiclient"
 	"github.com/spf13/cobra"
@@ -9,6 +10,10 @@ import (
 
 // Create creates the tags through POST /api/tags, which skips the existing ones.
 func Create(cobra *cobra.Command, args []string) error {
+	asJSON, err := cobra.Flags().GetBool("json")
+	if err != nil {
+		return err
+	}
 	client, err := apiclient.Read().Client()
 	if err != nil {
 		return err
@@ -19,6 +24,10 @@ func Create(cobra *cobra.Command, args []string) error {
 	}
 	if response.JSON201 == nil {
 		return apiclient.Fail(response.HTTPResponse, response.Body)
+	}
+	if asJSON {
+		screen.PrintJSON(*response.JSON201)
+		return nil
 	}
 	fmt.Printf("Successfully created %d tag(s)\n", len(*response.JSON201))
 	return nil

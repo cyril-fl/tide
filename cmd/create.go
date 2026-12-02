@@ -86,6 +86,7 @@ var cmdCreateSearch = &cobra.Command{
 
 func init() {
 	plumcliutilsargs.Makeflags(cmdCreateToken, cmd.CreateToken.Flags)
+	plumcliutilsargs.Makeflags(cmdCreateTag, cmd.CreateTag.Flags)
 
 	plumcliutilsargs.Makeflags(cmdCreateNote, cmd.CreateNote.Flags)
 	cmdCreateNote.MarkFlagsMutuallyExclusive("tag", "tag-from-list")

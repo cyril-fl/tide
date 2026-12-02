@@ -6,6 +6,21 @@
     "$[].markdown": "string",
     "$[].name": "string"
   },
+  "add folder": {
+    "$": "object",
+    "$.created_at": "string",
+    "$.id": "string",
+    "$.kind": "string",
+    "$.title": "string"
+  },
+  "add note": {
+    "$": "object",
+    "$.created_at": "string",
+    "$.id": "string",
+    "$.kind": "string",
+    "$.parent_id": "string",
+    "$.title": "string"
+  },
   "add search": {
     "$": "object",
     "$.id": "string",
@@ -18,12 +33,62 @@
     "$.content": "string",
     "$.name": "string"
   },
+  "add tag": {
+    "$": "array",
+    "$[]": "object",
+    "$[].id": "string",
+    "$[].value": "string"
+  },
+  "add token": {
+    "$": "object",
+    "$.api_token": "object",
+    "$.api_token.created_at": "string",
+    "$.api_token.expires_at": "string",
+    "$.api_token.id": "string",
+    "$.api_token.kind": "string",
+    "$.api_token.name": "string",
+    "$.api_token.oauth": "bool",
+    "$.api_token.read_only": "bool",
+    "$.token": "string"
+  },
+  "edit folder": {
+    "$": "object",
+    "$.created_at": "string",
+    "$.id": "string",
+    "$.kind": "string",
+    "$.title": "string",
+    "$.updated_at": "string"
+  },
+  "edit note": {
+    "$": "object",
+    "$.created_at": "string",
+    "$.id": "string",
+    "$.kind": "string",
+    "$.parent_id": "string",
+    "$.title": "string",
+    "$.updated_at": "string"
+  },
   "edit search": {
     "$": "object",
     "$.id": "string",
     "$.name": "string",
     "$.tags": "array",
     "$.tags[]": "string"
+  },
+  "edit tag": {
+    "$": "object",
+    "$.id": "string",
+    "$.value": "string"
+  },
+  "move": {
+    "$": "array",
+    "$[]": "object",
+    "$[].created_at": "string",
+    "$[].id": "string",
+    "$[].kind": "string",
+    "$[].parent_id": "string",
+    "$[].title": "string",
+    "$[].updated_at": "string"
   },
   "recent": {
     "$": "array",
@@ -33,12 +98,48 @@
     "$[].title": "string",
     "$[].updated_at": "string"
   },
+  "remove folder": {
+    "$": "array",
+    "$[]": "object",
+    "$[].created_at": "string",
+    "$[].id": "string",
+    "$[].kind": "string",
+    "$[].title": "string"
+  },
+  "remove note": {
+    "$": "array",
+    "$[]": "object",
+    "$[].created_at": "string",
+    "$[].id": "string",
+    "$[].kind": "string",
+    "$[].title": "string"
+  },
+  "remove search": {
+    "$": "object",
+    "$.id": "string",
+    "$.name": "string",
+    "$.tags": "array",
+    "$.tags[]": "string"
+  },
   "remove snippet": {
     "$": "object",
     "$.content": "string",
     "$.created_at": "string",
     "$.name": "string",
     "$.updated_at": "string"
+  },
+  "remove tag": {
+    "$": "object",
+    "$.changed": "number",
+    "$.tags": "array",
+    "$.tags[]": "object",
+    "$.tags[].id": "string",
+    "$.tags[].value": "string",
+    "$.trashed": "array"
+  },
+  "remove token": {
+    "$": "object",
+    "$.id": "string"
   },
   "replace": {
     "$": "object",
@@ -54,6 +155,14 @@
     "$.matches[].path": "string",
     "$.notes": "number",
     "$.occurrences": "number"
+  },
+  "restore": {
+    "$": "array",
+    "$[]": "object",
+    "$[].created_at": "string",
+    "$[].id": "string",
+    "$[].kind": "string",
+    "$[].title": "string"
   },
   "search": {
     "$": "array",

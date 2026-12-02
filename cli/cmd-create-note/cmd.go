@@ -3,6 +3,7 @@ package cmdcreatenote
 import (
 	"context"
 	"fmt"
+	plumdebug "github.com/cyril-fl/plum/utils/debug"
 
 	plumcliutilsargs "github.com/cyril-fl/plum/cli/utils/args"
 	millflagscreatenote "github.com/cyril-fl/tide/cli/cmd-create-note/services/mill"
@@ -44,16 +45,24 @@ func run(ctx context.Context, flags *pflag.FlagSet) error {
 	if response.JSON201 == nil {
 		return apiclient.Fail(response.HTTPResponse, response.Body)
 	}
-	id := response.JSON201.Id
-	fmt.Printf("Successfully created note %s\n", id)
-	return pinAndLock(ctx, client, id, flags)
+	asJSON, _ := flags.GetBool("json")
+	note := *response.JSON201
+	if !asJSON {
+		fmt.Printf("Successfully created note %s\n", note.Id)
+	}
+	if note, err = pinAndLock(ctx, client, note, flags, !asJSON); err == nil && asJSON {
+		plumdebug.Json(note)
+	}
+	return err
 }
 
-// pinAndLock applies --pin and --lock through PATCH /api/notes/{id}, as edit note does, once the note exists.
-func pinAndLock(ctx context.Context, client *apiclient.ClientWithResponses, id string, flags *pflag.FlagSet) error {
+// pinAndLock applies --pin and --lock through PATCH /api/notes/{id}, as edit note does, once the note exists, and
+// gives the note as the API left it.
+func pinAndLock(ctx context.Context, client *apiclient.ClientWithResponses, note apiclient.DomainItem, flags *pflag.FlagSet, say bool) (apiclient.DomainItem, error) {
+	id := note.Id
 	pin, lock := flags.Changed("pin"), flags.Changed("lock")
 	if !pin && !lock {
-		return nil
+		return note, nil
 	}
 	var input apiclient.EditnoteBody
 	if pin {
@@ -67,7 +76,10 @@ func pinAndLock(ctx context.Context, client *apiclient.ClientWithResponses, id s
 		err = apiclient.Fail(response.HTTPResponse, response.Body)
 	}
 	if err != nil {
-		return fmt.Errorf("note %s was created but not pinned or locked: %w", id, err)
+		return note, fmt.Errorf("note %s was created but not pinned or locked: %w", id, err)
+	}
+	if !say {
+		return response.JSON200.Item, nil
 	}
 	if pin {
 		fmt.Printf("Successfully pinned note %s\n", id)
@@ -75,7 +87,7 @@ func pinAndLock(ctx context.Context, client *apiclient.ClientWithResponses, id s
 	if lock {
 		fmt.Printf("Successfully locked note %s\n", id)
 	}
-	return nil
+	return response.JSON200.Item, nil
 }
 
 // parentFlags declares the add flags with only --parent set: the mill asks for the rest.

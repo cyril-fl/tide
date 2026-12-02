@@ -1,6 +1,8 @@
 package cmddeletenote
 
 import (
+	plumcliutilsargs "github.com/cyril-fl/plum/cli/utils/args"
+	"github.com/cyril-fl/tide/config"
 	"testing"
 
 	"github.com/cyril-fl/tide/cli/services/apiclient/apitest"
@@ -24,6 +26,7 @@ func TestDelete(t *testing.T) {
 	}
 
 	command := &cobra.Command{}
+	plumcliutilsargs.Makeflags(command, config.Current.Commands.CLI.DeleteNote.Flags) // the real flags: catches a rename
 	command.SetContext(ctx)
 	args := []string{first.GetResult().ID, "00000000-0000-0000-0000-000000000000", folder.GetResult().ID, second.GetResult().ID}
 	printed, err := apitest.Stdout(t, func() error { return Delete(command, args) })

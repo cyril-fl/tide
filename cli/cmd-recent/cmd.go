@@ -23,14 +23,18 @@ func Recent(cobra *cobra.Command, args []string) error {
 		return err
 	}
 
+	limit, err := cobra.Flags().GetInt("limit")
+	if err != nil {
+		return err
+	}
 	if asJSON {
-		notes, err := fetch(ctx)
+		notes, err := fetch(ctx, limit)
 		if err == nil {
 			screen.PrintJSON(notes)
 		}
 		return err
 	}
-	load := func(navigator.Target) (navigator.Page, error) { return recentPage(ctx) }
+	load := func(navigator.Target) (navigator.Page, error) { return recentPage(ctx, limit) }
 	return navigator.Run(load, navigator.Target{}, navigator.Options{EnterOpens: true}, func(action navigator.Action, note navigator.Target) error {
 		if action == navigator.ActionEdit {
 			return cmdeditnote.Interactive(ctx, note.Key)
@@ -39,12 +43,12 @@ func Recent(cobra *cobra.Command, args []string) error {
 	})
 }
 
-func fetch(ctx context.Context) ([]apiclient.ListrecentRecent, error) {
+func fetch(ctx context.Context, limit int) ([]apiclient.ListrecentRecent, error) {
 	client, err := apiclient.Read().Client()
 	if err != nil {
 		return nil, err
 	}
-	response, err := client.GetApiRecentWithResponse(ctx, nil)
+	response, err := client.GetApiRecentWithResponse(ctx, &apiclient.GetApiRecentParams{Limit: &limit})
 	if err != nil {
 		return nil, err
 	}
@@ -55,8 +59,8 @@ func fetch(ctx context.Context) ([]apiclient.ListrecentRecent, error) {
 }
 
 // recentPage is reloaded after an edit: the edited note moves to the top.
-func recentPage(ctx context.Context) (navigator.Page, error) {
-	notes, err := fetch(ctx)
+func recentPage(ctx context.Context, limit int) (navigator.Page, error) {
+	notes, err := fetch(ctx, limit)
 	if err != nil {
 		return navigator.Page{}, err
 	}

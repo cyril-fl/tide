@@ -226,7 +226,11 @@ func TestNotes(t *testing.T) {
 	if len(removed.Items) != 2 {
 		t.Errorf("delete_item recursive = %+v", removed)
 	}
-	var trash folderPage
+	var trash, paged folderPage
+	call(t, agent, "list_folder", map[string]any{"trash": true, "limit": 1, "offset": 1}, &paged)
+	if len(paged.Trash) != 1 || paged.Total != 3 {
+		t.Errorf("list_folder trash limit 1 offset 1 = %+v, want 1 of 3", paged)
+	}
 	call(t, agent, "list_folder", map[string]any{"trash": true}, &trash)
 	call(t, agent, "restore_item", map[string]any{"items": []string{inbox.ID}}, &restored)
 	if len(trash.Trash) != 3 || trash.Total != 3 || len(restored.Items) != 2 { // The folder, and the Bare and Side notes deleted earlier.

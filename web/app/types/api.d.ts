@@ -4572,7 +4572,12 @@ export interface paths {
         /** List what was removed */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description removals in the page, all when left out or 0 */
+                    limit?: number;
+                    /** @description removals skipped before the page */
+                    offset?: number;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -4582,10 +4587,21 @@ export interface paths {
                 /** @description OK */
                 200: {
                     headers: {
+                        /** @description every removal, not only the page */
+                        "X-Total-Count"?: number;
                         [name: string]: unknown;
                     };
                     content: {
                         "application/json": components["schemas"]["listtrash.Trashed"][];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["respond.Failure"];
                     };
                 };
                 /** @description Internal Server Error */

@@ -99,12 +99,12 @@ tide replace teh the --folder /Projects --folder-not /Projects/Old --dry-run   #
 
 tide finder               # browse, open, edit in the terminal
 tide graph                # walk between notes that share tags
-tide recent               # the last changed notes
+tide recent --limit 10    # the last changed notes, 50 by default
 
 tide export ~/notes-md    # every note as markdown
 tide import ~/Obsidian/vault
 
-tide trash && tide restore <uuid>
+tide trash && tide restore <uuid>   # 50 removals by default, --limit 0 for all
 tide add token "backup script" --expires 30d   # an API token for a script
 ```
 

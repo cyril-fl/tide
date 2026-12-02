@@ -4663,6 +4663,17 @@ paths:
       tags:
       - trash
     get:
+      parameters:
+      - description: removals in the page, all when left out or 0
+        in: query
+        name: limit
+        schema:
+          type: integer
+      - description: removals skipped before the page
+        in: query
+        name: offset
+        schema:
+          type: integer
       responses:
         "200":
           content:
@@ -4672,6 +4683,17 @@ paths:
                   $ref: '#/components/schemas/listtrash.Trashed'
                 type: array
           description: OK
+          headers:
+            X-Total-Count:
+              description: every removal, not only the page
+              schema:
+                type: integer
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/respond.Failure'
+          description: Bad Request
         "500":
           content:
             application/json:

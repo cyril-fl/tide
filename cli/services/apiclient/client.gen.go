@@ -1181,6 +1181,15 @@ type GetApiTagsValueParams struct {
 	Offset *int `form:"offset,omitempty" json:"offset,omitempty"`
 }
 
+// GetApiTrashParams defines parameters for GetApiTrash.
+type GetApiTrashParams struct {
+	// Limit removals in the page, all when left out or 0
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Offset removals skipped before the page
+	Offset *int `form:"offset,omitempty" json:"offset,omitempty"`
+}
+
 // PostApiDeviceApproveJSONRequestBody defines body for PostApiDeviceApprove for application/json ContentType.
 type PostApiDeviceApproveJSONRequestBody = ApprovedevicecodeInput
 
@@ -2012,7 +2021,7 @@ type ClientInterface interface {
 	// GetApiTrash List what was removed
 	//
 	// Corresponds with GET /api/trash (the `GetApiTrash` operationId).
-	GetApiTrash(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+	GetApiTrash(ctx context.Context, params *GetApiTrashParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// DeleteApiTrashId Delete one removal of the trash for good
 	//
@@ -3748,8 +3757,8 @@ func (c *Client) DeleteApiTrash(ctx context.Context, reqEditors ...RequestEditor
 // GetApiTrash List what was removed
 //
 // Corresponds with GET /api/trash (the `GetApiTrash` operationId).
-func (c *Client) GetApiTrash(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetApiTrashRequest(c.Server)
+func (c *Client) GetApiTrash(ctx context.Context, params *GetApiTrashParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetApiTrashRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -7087,7 +7096,7 @@ func NewDeleteApiTrashRequest(server string) (*http.Request, error) {
 }
 
 // NewGetApiTrashRequest constructs an http.Request for the GetApiTrash method
-func NewGetApiTrashRequest(server string) (*http.Request, error) {
+func NewGetApiTrashRequest(server string, params *GetApiTrashParams) (*http.Request, error) {
 	var err error
 
 	serverURL, err := url.Parse(server)
@@ -7103,6 +7112,45 @@ func NewGetApiTrashRequest(server string) (*http.Request, error) {
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Offset != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "offset", *params.Offset, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -8055,7 +8103,7 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with GET /api/trash (the `GetApiTrash` operationId).
-	GetApiTrashWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetApiTrashResponse, error)
+	GetApiTrashWithResponse(ctx context.Context, params *GetApiTrashParams, reqEditors ...RequestEditorFn) (*GetApiTrashResponse, error)
 
 	// DeleteApiTrashIdWithResponse Delete one removal of the trash for good
 	//
@@ -12486,18 +12534,32 @@ func (r DeleteApiTrashResponse) ContentType() string {
 	return ""
 }
 
+// GetApiTrashResponse200Headers the declared response headers of an HTTP 200 response for GetApiTrash
+type GetApiTrashResponse200Headers struct {
+	XTotalCount *int
+}
+
 type GetApiTrashResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *[]ListtrashTrashed
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *RespondFailure
 	// JSON500 the response for an HTTP 500 `application/json` response
 	JSON500 *RespondFailure
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *GetApiTrashResponse200Headers
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
 func (r GetApiTrashResponse) GetJSON200() *[]ListtrashTrashed {
 	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetApiTrashResponse) GetJSON400() *RespondFailure {
+	return r.JSON400
 }
 
 // GetJSON500 returns the response for an HTTP 500 `application/json` response
@@ -14223,8 +14285,8 @@ func (c *ClientWithResponses) DeleteApiTrashWithResponse(ctx context.Context, re
 // Returns a wrapper object for the known response body format(s).
 //
 // Corresponds with GET /api/trash (the `GetApiTrash` operationId).
-func (c *ClientWithResponses) GetApiTrashWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetApiTrashResponse, error) {
-	rsp, err := c.GetApiTrash(ctx, reqEditors...)
+func (c *ClientWithResponses) GetApiTrashWithResponse(ctx context.Context, params *GetApiTrashParams, reqEditors ...RequestEditorFn) (*GetApiTrashResponse, error) {
+	rsp, err := c.GetApiTrash(ctx, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -17660,6 +17722,13 @@ func ParseGetApiTrashResponse(rsp *http.Response) (*GetApiTrashResponse, error) 
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest RespondFailure
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
 		var dest RespondFailure
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
@@ -17667,6 +17736,19 @@ func ParseGetApiTrashResponse(rsp *http.Response) (*GetApiTrashResponse, error) 
 		}
 		response.JSON500 = &dest
 
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers GetApiTrashResponse200Headers
+		if values := rsp.Header.Values("X-Total-Count"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "X-Total-Count", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.XTotalCount = &value
+		}
+		response.Headers200 = &headers
 	}
 
 	return response, nil

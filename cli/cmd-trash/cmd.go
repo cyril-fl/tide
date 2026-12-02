@@ -20,18 +20,25 @@ func Trash(cobra *cobra.Command, args []string) error {
 	if err := plumcliutilsargs.GetBoolFlags(cobra, map[string]*bool{"json": &asJSON}); err != nil {
 		return err
 	}
+	limit, err := cobra.Flags().GetInt("limit")
+	if err != nil {
+		return err
+	}
+	offset, err := cobra.Flags().GetInt("offset")
+	if err != nil {
+		return err
+	}
+	if limit < 0 || offset < 0 {
+		return fmt.Errorf("--limit and --offset are 0 or more, got %d and %d", limit, offset)
+	}
 	client, err := apiclient.Read().Client()
 	if err != nil {
 		return err
 	}
-	response, err := client.GetApiTrashWithResponse(cobra.Context())
+	trash, total, err := apiclient.Paged[[]apiclient.ListtrashTrashed](client.GetApiTrash(cobra.Context(), &apiclient.GetApiTrashParams{Limit: &limit, Offset: &offset}))
 	if err != nil {
 		return err
 	}
-	if response.JSON200 == nil {
-		return apiclient.Fail(response.HTTPResponse, response.Body)
-	}
-	trash := *response.JSON200
 
 	if asJSON {
 		screen.PrintJSON(trash)
@@ -44,7 +51,7 @@ func Trash(cobra *cobra.Command, args []string) error {
 	if me.JSON200 == nil {
 		return apiclient.Fail(me.HTTPResponse, me.Body)
 	}
-	printed, err := output(trash, me.JSON200.TrashRetentionDays, time.Now())
+	printed, err := output(trash, total, me.JSON200.TrashRetentionDays, time.Now())
 	if err != nil {
 		return err
 	}
@@ -52,8 +59,8 @@ func Trash(cobra *cobra.Command, args []string) error {
 	return nil
 }
 
-func output(trash []apiclient.ListtrashTrashed, retention int, now time.Time) (string, error) {
-	header := style.Header("Trash", config.Current.Name+" restore <uuid> brings an item back", info(len(trash), retention)) + "\n"
+func output(trash []apiclient.ListtrashTrashed, total, retention int, now time.Time) (string, error) {
+	header := style.Header("Trash", config.Current.Name+" restore <uuid> brings an item back", info(len(trash), total, retention)) + "\n"
 	if len(trash) == 0 {
 		return header + style.Empty().Render("The trash is empty"), nil
 	}
@@ -76,10 +83,13 @@ func output(trash []apiclient.ListtrashTrashed, retention int, now time.Time) (s
 	return header + style.Table(cells, -1, 1), nil
 }
 
-func info(removals, retention int) string {
+func info(removals, total, retention int) string {
 	count := fmt.Sprintf("%d removals", removals)
 	if removals == 1 {
 		count = "1 removal"
+	}
+	if total > removals {
+		count = fmt.Sprintf("%d of %d removals (--limit, --offset)", removals, total)
 	}
 	if retention <= 0 {
 		return count + " · never purged"

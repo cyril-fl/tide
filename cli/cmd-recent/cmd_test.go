@@ -27,13 +27,16 @@ func TestRecent(t *testing.T) {
 	if err := command.Flags().Set("json", "true"); err != nil {
 		t.Fatal(err)
 	}
+	if err := command.Flags().Set("limit", "1"); err != nil {
+		t.Fatal(err)
+	}
 	printed, err := apitest.Stdout(t, func() error { return Recent(command, nil) })
 	var notes []listrecent.Recent
 	if err != nil || json.Unmarshal([]byte(printed), &notes) != nil || len(notes) != 1 || notes[0].Title != "Fresh" {
 		t.Errorf("printed %q, err = %v; want the note as JSON", printed, err)
 	}
 
-	page, err := recentPage(ctx)
+	page, err := recentPage(ctx, 50)
 	if err != nil || page.Info != "1 note" || len(page.Rows) != 1 || page.Rows[0].Target.Key != note.GetResult().ID {
 		t.Errorf("page = %+v, err = %v; want the note", page, err)
 	}

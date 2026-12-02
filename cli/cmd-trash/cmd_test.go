@@ -60,6 +60,9 @@ func TestTrash(t *testing.T) {
 		t.Errorf("printed %q, err = %v; want the note and its purge", printed, err)
 	}
 
+	if err := command.Flags().Set("limit", "1"); err != nil {
+		t.Fatal(err)
+	}
 	if err := command.Flags().Set("json", "true"); err != nil {
 		t.Fatal(err)
 	}
@@ -67,5 +70,21 @@ func TestTrash(t *testing.T) {
 	var trash []listtrash.Trashed
 	if err != nil || json.Unmarshal([]byte(printed), &trash) != nil || len(trash) != 1 || trash[0].ID != note.GetResult().ID {
 		t.Errorf("printed %q, err = %v; want the note as JSON", printed, err)
+	}
+}
+
+// The header says how many removals the page shows of how many, and the retention.
+func TestInfo(t *testing.T) {
+	for _, test := range []struct {
+		removals, total, retention int
+		want                       string
+	}{
+		{1, 1, 30, "1 removal · purged after 30 days"},
+		{2, 2, 0, "2 removals · never purged"},
+		{1, 3, 30, "1 of 3 removals (--limit, --offset) · purged after 30 days"},
+	} {
+		if got := info(test.removals, test.total, test.retention); got != test.want {
+			t.Errorf("info(%d, %d, %d) = %q, want %q", test.removals, test.total, test.retention, got, test.want)
+		}
 	}
 }

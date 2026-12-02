@@ -24,12 +24,15 @@ type run struct {
 	plumprimitive.Process
 	cache
 
-	ctx context.Context
-	db  bun.IDB // *bun.DB or bun.Tx: tests run inside a rolled-back transaction
+	ctx    context.Context
+	db     bun.IDB // *bun.DB or bun.Tx: tests run inside a rolled-back transaction
+	limit  int     // 0: every removal
+	offset int
 }
 
 type cache struct {
 	result []Trashed
+	total  int
 }
 
 func Process(ctx context.Context, db bun.IDB) *run {
@@ -39,15 +42,26 @@ func Process(ctx context.Context, db bun.IDB) *run {
 	}
 }
 
+// Page keeps limit removals (0: all) after offset, in the order of the list.
+func (p *run) Page(limit, offset int) *run {
+	p.limit, p.offset = limit, offset
+	return p
+}
+
 func (p *run) Run() {
 	p.loadTrash()
 }
 
 // Getters & Setters
 
-// GetResult returns the trash, last removed first.
+// GetResult returns the page of the trash, last removed first.
 func (p *run) GetResult() []Trashed {
 	return p.cache.result
+}
+
+// GetTotal counts every removal, not only the page.
+func (p *run) GetTotal() int {
+	return p.cache.total
 }
 
 // Methods
@@ -67,4 +81,10 @@ func (p *run) loadTrash() {
 		ORDER BY i.deleted_at DESC`, domain.UserID(p.ctx)).
 		Scan(p.ctx, &p.cache.result))
 	domain.SortFold(p.cache.result, func(t Trashed) string { return string(t.Title) }, func(a, b Trashed) int { return b.DeletedAt.Compare(a.DeletedAt) })
+	// Paged here, not in SQL: the order is that of SortFold, on the opened titles.
+	p.cache.total = len(p.cache.result)
+	p.cache.result = p.cache.result[min(p.offset, p.cache.total):]
+	if p.limit > 0 {
+		p.cache.result = p.cache.result[:min(p.limit, len(p.cache.result))]
+	}
 }

@@ -130,8 +130,9 @@ func (h handlers) listFolder(ctx context.Context, _ *mcp.CallToolRequest, args l
 		if args.Folder != "" {
 			return nil, folderPage{}, errTrashAlone
 		}
-		trash, err := apiclient.Decode[[]apiclient.ListtrashTrashed](h.client.GetApiTrash(ctx))
-		return nil, folderPage{Trash: trash, Total: len(trash)}, err
+		limit, offset := limitOf(args.Limit), max(args.Offset, 0)
+		trash, total, err := apiclient.Paged[[]apiclient.ListtrashTrashed](h.client.GetApiTrash(ctx, &apiclient.GetApiTrashParams{Limit: &limit, Offset: &offset}))
+		return nil, folderPage{Trash: trash, Total: total}, err
 	}
 	parentID, err := resolveFolder(ctx, h.client, args.Folder)
 	if err != nil {

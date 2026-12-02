@@ -60,7 +60,7 @@ func setup(t *testing.T) context.Context {
 	}
 	previous := postgrey.GetDb()
 	postgrey.SetDb(db)
-	http := httptest.NewServer(api.New(db, silo.NewMemory(), "", ""))
+	http := httptest.NewServer(api.New(db, silo.NewMemory(), ""))
 	server = http.URL
 	t.Cleanup(func() {
 		http.Close()

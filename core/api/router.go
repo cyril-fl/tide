@@ -61,11 +61,11 @@ import (
 // @version  1.0
 
 // New gives the API, reachable by web pages from origin only (none when empty), and by logged-in accounts only.
-// The images of the notes are in store. addUserMode is how accounts are created, one of domain.AddUserModes.
-func New(db bun.IDB, store silo.Store, origin, addUserMode string) http.Handler {
+// The images of the notes are in store. How accounts are created is read from the server's settings at each request.
+func New(db bun.IDB, store silo.Store, origin string) http.Handler {
 	mux := http.NewServeMux()
 	accountRoutes(mux, db, origin)
-	userRoutes(mux, db, store, addUserMode)
+	userRoutes(mux, db, store)
 	noteRoutes(mux, db)
 	folderRoutes(mux, db)
 	itemRoutes(mux, db)
@@ -97,9 +97,9 @@ func accountRoutes(mux *http.ServeMux, db bun.IDB, origin string) {
 }
 
 // userRoutes are the accounts' creation and their administration.
-func userRoutes(mux *http.ServeMux, db bun.IDB, store silo.Store, addUserMode string) {
-	mux.Handle("GET /api/add-user", apiusers.Modes(db, addUserMode))
-	mux.Handle("POST /api/signup", apiusers.Signup(db, addUserMode))
+func userRoutes(mux *http.ServeMux, db bun.IDB, store silo.Store) {
+	mux.Handle("GET /api/add-user", apiusers.Modes(db))
+	mux.Handle("POST /api/signup", apiusers.Signup(db))
 	mux.Handle("GET /api/users", apiusers.List(db))
 	mux.Handle("DELETE /api/users/{id}", apiusers.Delete(db, store))
 	mux.Handle("POST /api/users/{id}/password", apiusers.ResetPassword(db))

@@ -69,7 +69,7 @@ func TestDeviceLogin(t *testing.T) {
 	w := httptest.NewRecorder()
 	r := httptest.NewRequest("POST", "/api/device/code", strings.NewReader(`{"name":"x"}`))
 	r.Host = "127.0.0.1:8080"
-	New(c.db, c.store, "https://notes.example.com", domain.AddUserModes[0]).ServeHTTP(w, r)
+	New(c.db, c.store, "https://notes.example.com").ServeHTTP(w, r)
 	if !strings.Contains(w.Body.String(), `"verification_uri":"https://notes.example.com/device"`) {
 		t.Errorf("code with an origin = %s, want its /device", w.Body)
 	}

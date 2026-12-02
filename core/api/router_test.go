@@ -23,6 +23,7 @@ import (
 
 	"github.com/cyril-fl/tide/core/services/postgrey"
 	"github.com/cyril-fl/tide/core/services/process/createschema"
+	"github.com/cyril-fl/tide/core/services/process/editserversettings"
 	"github.com/cyril-fl/tide/core/services/silo"
 	"github.com/uptrace/bun"
 )
@@ -70,13 +71,17 @@ func (c *client) other(t *testing.T) *client {
 func logIn(t *testing.T, tx bun.Tx) *client {
 	t.Helper()
 	ctx, savepoint := testaccount.New(t, context.Background(), tx)
+	// The settings row is the server's, other tests commit one: these tests start from the defaults.
+	if _, err := savepoint.ExecContext(ctx, "DELETE FROM server_settings"); err != nil {
+		t.Fatal(err)
+	}
 	token := password.Token()
 	session := domain.Session{UserID: domain.UserID(ctx), TokenHash: password.TokenHash(token), ExpiresAt: time.Now().Add(time.Hour)}
 	if _, err := savepoint.NewInsert().Model(&session).Exec(ctx); err != nil {
 		t.Fatal(err)
 	}
 	store := silo.NewMemory()
-	api := New(bun.IDB(savepoint), store, "", domain.AddUserModes[0])
+	api := New(bun.IDB(savepoint), store, "")
 	return &client{t: t, ctx: ctx, api: api, db: savepoint, store: store, handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		r.Header.Set("Authorization", "Bearer "+token)
 		api.ServeHTTP(w, r)
@@ -787,7 +792,7 @@ func TestImportForm(t *testing.T) {
 }
 
 func TestRouterGuards(t *testing.T) {
-	handler := New(nil, nil, "http://localhost:3001", domain.AddUserModes[0])
+	handler := New(nil, nil, "http://localhost:3001")
 
 	r := httptest.NewRequest(http.MethodDelete, "/api/notes/"+unknownID, nil)
 	r.Host = "localhost:8080"
@@ -1375,9 +1380,41 @@ func TestAccounts(t *testing.T) {
 	}
 }
 
+// The mode is read from the server's settings at each request: an admin changes it without a restart.
+func TestAddUserModeIsLive(t *testing.T) {
+	c := newClient(t)
+	mode := func() string {
+		var got struct{ Mode string }
+		c.do("GET", "/api/add-user", "", http.StatusOK, &got)
+		return got.Mode
+	}
+	if got := mode(); got != domain.AddUserModes[0] {
+		t.Fatalf("mode with no settings row = %q, want the default %q", got, domain.AddUserModes[0])
+	}
+	setAddUserMode(t, c, domain.AddUserModes[1])
+	if got := mode(); got != domain.AddUserModes[1] {
+		t.Errorf("mode after the edit = %q, want %q", got, domain.AddUserModes[1])
+	}
+	setAddUserMode(t, c, domain.AddUserModes[0])
+	if got := mode(); got != domain.AddUserModes[0] {
+		t.Errorf("mode after the edit back = %q, want %q", got, domain.AddUserModes[0])
+	}
+}
+
+// setAddUserMode edits the server's settings in the client's transaction.
+func setAddUserMode(t *testing.T, c *client, mode string) {
+	t.Helper()
+	process := editserversettings.Process(c.ctx, c.db, editserversettings.Input{AddUserMode: &mode})
+	process.Run()
+	if process.HasErr() {
+		t.Fatalf("edit the settings: %v", process.GetErr())
+	}
+}
+
 func TestAccountsPublicMode(t *testing.T) {
 	c := newClient(t)
-	api := New(bun.IDB(c.db), c.store, "", domain.AddUserModes[1])
+	setAddUserMode(t, c, domain.AddUserModes[1])
+	api := c.api
 
 	send := func(path, body string) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(http.MethodPost, path, strings.NewReader(body))

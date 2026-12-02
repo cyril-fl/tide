@@ -42,6 +42,10 @@ func Serve(t *testing.T) (context.Context, bun.Tx) {
 	t.Cleanup(func() { tx.Rollback() })
 
 	ctx, savepoint := testaccount.New(t, ctx, tx)
+	// The settings row is the server's, other tests commit one: these tests start from the defaults.
+	if _, err := savepoint.ExecContext(ctx, "DELETE FROM server_settings"); err != nil {
+		t.Fatal(err)
+	}
 	token := password.Token()
 	session := domain.Session{UserID: domain.UserID(ctx), TokenHash: password.TokenHash(token), ExpiresAt: time.Now().Add(time.Hour)}
 	if _, err := savepoint.NewInsert().Model(&session).Exec(ctx); err != nil {
@@ -52,7 +56,7 @@ func Serve(t *testing.T) (context.Context, bun.Tx) {
 	if _, err := savepoint.NewUpdate().Model((*domain.User)(nil)).Set("plan = ?", plan).Where("id = ?", domain.UserID(ctx)).Exec(ctx); err != nil {
 		t.Fatal(err)
 	}
-	server := httptest.NewServer(api.New(savepoint, silo.NewMemory(), "", ""))
+	server := httptest.NewServer(api.New(savepoint, silo.NewMemory(), ""))
 	t.Cleanup(server.Close)
 
 	// The session file of the user, under HOME, stays untouched.

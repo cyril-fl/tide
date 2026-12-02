@@ -13,6 +13,7 @@ import (
 	"github.com/cyril-fl/tide/core/services/process/createapitoken"
 	"github.com/cyril-fl/tide/core/services/process/createdevicecode"
 	"github.com/cyril-fl/tide/core/services/process/createschema"
+	"github.com/cyril-fl/tide/core/services/process/editserversettings"
 	"github.com/cyril-fl/tide/core/services/process/polldevicecode"
 	"github.com/cyril-fl/tide/core/services/process/readapitoken"
 	"github.com/cyril-fl/tide/core/services/testaccount"
@@ -38,6 +39,10 @@ func TestPoll(t *testing.T) {
 	}
 	defer tx.Rollback()
 	ctx, tx = testaccount.New(t, ctx, tx)
+	// The settings row is the server's, other tests commit one: these tests start from the defaults.
+	if _, err := tx.ExecContext(ctx, "DELETE FROM server_settings"); err != nil {
+		t.Fatal(err)
+	}
 
 	start := func() createdevicecode.Result {
 		t.Helper()
@@ -91,6 +96,19 @@ func TestPoll(t *testing.T) {
 		t.Errorf("read token: %v, account %s kind %s; want the account's cli token", read.GetErr(), read.GetResult().ID, read.GetKind())
 	}
 	poll(allowed.DeviceCode, false, polldevicecode.ErrExpired) // single use
+
+	// The lifetime is the server's setting of now, read at each poll.
+	week := "7d"
+	edit := editserversettings.Process(ctx, tx, editserversettings.Input{CLITokenLifetime: &week})
+	edit.Run()
+	if edit.HasErr() {
+		t.Fatalf("edit the settings: %v", edit.GetErr())
+	}
+	shorter := start()
+	decide(shorter.UserCode, true, nil)
+	if left := time.Until(poll(shorter.DeviceCode, false, nil).APIToken.ExpiresAt); left < 6*24*time.Hour || left > 7*24*time.Hour {
+		t.Errorf("token expires in %v after cli_token_lifetime 7d, want 7 days", left)
+	}
 
 	denied := start()
 	decide(denied.UserCode, false, nil)

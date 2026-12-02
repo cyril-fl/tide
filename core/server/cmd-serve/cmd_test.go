@@ -3,6 +3,7 @@ package cmdserve
 import (
 	"bytes"
 	"context"
+	"errors"
 	"log"
 	"net/http"
 	"net/http/httptest"
@@ -12,6 +13,10 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/cyril-fl/tide/core/domain"
+	"github.com/cyril-fl/tide/core/services/process/readserversettings"
+	"github.com/spf13/cobra"
 )
 
 func TestEvery(t *testing.T) {
@@ -149,5 +154,36 @@ func TestWithLog(t *testing.T) {
 		if test.want == "" && logs.Len() > 0 || !strings.Contains(logs.String(), test.want) {
 			t.Errorf("%s: logged %q, want %q", name, logs.String(), test.want)
 		}
+	}
+}
+
+// The flags are the first settings of a server that has none; a wrong value is refused before anything starts.
+func TestReadOptionsInitialSettings(t *testing.T) {
+	command := func(mcpAddr, mode, lifetime string) *cobra.Command {
+		c := &cobra.Command{}
+		for name, value := range map[string]string{
+			"addr": ":8080", "origin": "", "web": "", "published": "", "mcp-addr": mcpAddr, "mcp-published": "",
+			"add-user-mode": mode, "cli-token-lifetime": lifetime,
+		} {
+			c.Flags().String(name, value, "")
+		}
+		return c
+	}
+
+	opts, err := readOptions(command(":8081", "public", "7d"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := (domain.ServerSettings{McpEnabled: true, AddUserMode: "public", CLITokenLifetime: "7d"}); opts.initial != want {
+		t.Errorf("initial = %+v, want %+v", opts.initial, want)
+	}
+	if opts, _ = readOptions(command("", "invitation", "never")); opts.initial.McpEnabled {
+		t.Error("mcp_enabled with no --mcp-addr, want false")
+	}
+	if _, err := readOptions(command("", "everyone", "7d")); !errors.Is(err, readserversettings.ErrInvalidAddUserMode) {
+		t.Errorf("add-user-mode everyone: err = %v, want ErrInvalidAddUserMode", err)
+	}
+	if _, err := readOptions(command("", "public", "2w")); !errors.Is(err, readserversettings.ErrInvalidLifetime) {
+		t.Errorf("cli-token-lifetime 2w: err = %v, want ErrInvalidLifetime", err)
 	}
 }

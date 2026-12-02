@@ -10,6 +10,7 @@ import (
 	"github.com/cyril-fl/tide/core/services/password"
 	"github.com/cyril-fl/tide/core/services/process/createapitoken"
 	"github.com/cyril-fl/tide/core/services/process/createdevicecode"
+	"github.com/cyril-fl/tide/core/services/process/readserversettings"
 	"github.com/cyril-fl/tide/core/services/secret"
 	"github.com/uptrace/bun"
 )
@@ -22,10 +23,6 @@ var (
 	// ErrExpired is a code expired, unknown or already exchanged: the CLI starts the login again.
 	ErrExpired = errors.New("expired_token")
 )
-
-// Lifetime is how long the token of the CLI works, from its login: one of createapitoken.Lifetimes, set by tide-server
-// serve --cli-token-lifetime.
-var Lifetime = createapitoken.DefaultLifetime
 
 type Input struct {
 	DeviceCode string `json:"device_code"`
@@ -137,7 +134,14 @@ func (p *run) createToken() {
 	}
 
 	ctx := domain.WithUser(p.ctx, p.cache.userID)
-	process := createapitoken.Process(ctx, p.db, createapitoken.Input{Name: p.cache.name, ExpiresIn: Lifetime, Kind: domain.TokenCLI})
+	// The token lasts the server's cli_token_lifetime of now: an admin changes it without a restart.
+	settings := readserversettings.Process(ctx, p.db, nil)
+	settings.Run()
+	if settings.HasErr() {
+		p.SetErr(settings.GetErr())
+		return
+	}
+	process := createapitoken.Process(ctx, p.db, createapitoken.Input{Name: p.cache.name, ExpiresIn: settings.GetResult().CLITokenLifetime, Kind: domain.TokenCLI})
 	process.Run()
 
 	p.cache.result = process.GetResult()

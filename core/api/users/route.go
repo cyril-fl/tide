@@ -19,6 +19,7 @@ import (
 	"github.com/cyril-fl/tide/core/services/process/adduser"
 	"github.com/cyril-fl/tide/core/services/process/createsession"
 	"github.com/cyril-fl/tide/core/services/process/deleteuser"
+	"github.com/cyril-fl/tide/core/services/process/readserversettings"
 	"github.com/cyril-fl/tide/core/services/process/resetpassword"
 	"github.com/cyril-fl/tide/core/services/secret"
 	"github.com/cyril-fl/tide/core/services/silo"
@@ -62,8 +63,13 @@ type Mode struct {
 // @Success  200 {object} Mode
 // @Failure  500 {object} respond.Failure
 // @Router   /api/add-user [get]
-func Modes(db bun.IDB, mode string) http.HandlerFunc {
+func Modes(db bun.IDB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		mode, err := addUserMode(r, db)
+		if err != nil {
+			respond.Error(w, r, err)
+			return
+		}
 		allowed, err := allowed(r, db, mode, r.URL.Query().Get("invite"))
 		if err != nil {
 			respond.Error(w, r, err)
@@ -88,13 +94,18 @@ func Modes(db bun.IDB, mode string) http.HandlerFunc {
 // @Failure  429 {object} respond.Failure
 // @Failure  500 {object} respond.Failure
 // @Router   /api/signup [post]
-func Signup(db bun.IDB, mode string) http.HandlerFunc {
+func Signup(db bun.IDB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var input adduser.Input
 		if !respond.Decode(w, r, &input) {
 			return
 		}
 
+		mode, err := addUserMode(r, db)
+		if err != nil {
+			respond.Error(w, r, err)
+			return
+		}
 		switch allowed, err := allowed(r, db, mode, input.Invite); {
 		case err != nil:
 			respond.Error(w, r, err)
@@ -331,6 +342,13 @@ func Revoke(db bun.IDB) http.HandlerFunc {
 }
 
 // Helpers
+
+// addUserMode reads the mode of the server's settings at each request: an admin changes it without a restart.
+func addUserMode(r *http.Request, db bun.IDB) (string, error) {
+	settings := readserversettings.Process(r.Context(), db, nil)
+	settings.Run()
+	return settings.GetResult().AddUserMode, settings.GetErr()
+}
 
 // allowed tells whether the sign-up page may create an account: see Mode.
 func allowed(r *http.Request, db bun.IDB, mode, token string) (bool, error) {

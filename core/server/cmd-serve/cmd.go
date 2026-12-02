@@ -10,7 +10,6 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
-	"slices"
 	"strings"
 	"syscall"
 	"time"
@@ -24,12 +23,11 @@ import (
 	"github.com/cyril-fl/tide/core/services/noteindex"
 	"github.com/cyril-fl/tide/core/services/postgrey"
 	"github.com/cyril-fl/tide/core/services/process/adduser"
-	"github.com/cyril-fl/tide/core/services/process/createapitoken"
-	"github.com/cyril-fl/tide/core/services/process/polldevicecode"
 	"github.com/cyril-fl/tide/core/services/process/purgefiles"
 	"github.com/cyril-fl/tide/core/services/process/purgeinvites"
 	"github.com/cyril-fl/tide/core/services/process/purgeitems"
 	"github.com/cyril-fl/tide/core/services/process/purgesessions"
+	"github.com/cyril-fl/tide/core/services/process/readserversettings"
 	"github.com/cyril-fl/tide/core/services/silo"
 	"github.com/spf13/cobra"
 	"github.com/uptrace/bun"
@@ -47,7 +45,8 @@ var slowRequest = time.Second
 type options struct {
 	addr, origin, web, published string
 	mcpAddr, mcpPublished        string
-	addUserMode                  string
+	// initial are the flags' values for the settings: stored at the first start, the base wins after.
+	initial domain.ServerSettings
 }
 
 // Serve runs the API until SIGINT or SIGTERM; requests in progress finish first.
@@ -68,6 +67,9 @@ func Serve(cobra *cobra.Command, args []string) error {
 	if err := addHost(ctx, db); err != nil {
 		return err
 	}
+	if err := readSettings(ctx, db, opts); err != nil {
+		return err
+	}
 	// At startup, then every hour: a server runs for weeks.
 	go func() {
 		task := func() { cleanup(ctx, db, store) }
@@ -76,25 +78,38 @@ func Serve(cobra *cobra.Command, args []string) error {
 	}()
 
 	failed := make(chan error, 2)
-	servers := []*http.Server{apiServer(opts, db, store)}
-	go func() { failed <- servers[0].ListenAndServe() }()
+	front := apiServer(opts, db, store)
+	go func() { failed <- front.ListenAndServe() }()
 	log.Printf("listening on %s", opts.addr)
-	if opts.mcpAddr != "" {
-		mcp := mcpServer(opts, db, store, cobra.Root().Version)
-		go func() { failed <- mcp.ListenAndServe() }()
-		log.Printf("serving MCP on %s/mcp, with its OAuth", opts.mcpAddr)
-		servers = append(servers, mcp)
-	}
+	mcp := &mcpSwitch{addr: opts.mcpAddr, failed: failed, build: func() *http.Server {
+		return mcpServer(opts, db, store, cobra.Root().Version)
+	}}
+	watched := make(chan struct{})
+	go func() {
+		watchSettings(ctx, db, mcp)
+		close(watched)
+	}()
 
 	select {
 	case err := <-failed:
 		return err
 	case <-ctx.Done():
 	}
-	return shutdown(servers)
+	// The watcher first: it must not start the MCP once it is stopped.
+	<-watched
+	mcp.set(false)
+	return shutdown([]*http.Server{front})
 }
 
-// readOptions reads the flags of serve and checks their values; it sets polldevicecode.Lifetime.
+// readSettings stores the flags' values as the settings of a server that has none yet, so a server that already ran
+// keeps its behavior; the base wins from then on.
+func readSettings(ctx context.Context, db bun.IDB, opts options) error {
+	settings := readserversettings.Process(ctx, db, &opts.initial)
+	settings.Run()
+	return settings.GetErr()
+}
+
+// readOptions reads the flags of serve and checks their values.
 func readOptions(cobra *cobra.Command) (options, error) {
 	var opts options
 	var err error
@@ -126,17 +141,15 @@ func readOptions(cobra *cobra.Command) (options, error) {
 	if opts.mcpPublished == "" {
 		opts.mcpPublished = opts.mcpAddr
 	}
-	if opts.addUserMode, err = flags.GetString("add-user-mode"); err != nil {
+	if opts.initial.AddUserMode, err = flags.GetString("add-user-mode"); err != nil {
 		return opts, err
 	}
-	if !slices.Contains(domain.AddUserModes, opts.addUserMode) {
-		return opts, fmt.Errorf("--add-user-mode must be one of %v", domain.AddUserModes)
-	}
-	if polldevicecode.Lifetime, err = flags.GetString("cli-token-lifetime"); err != nil {
+	if opts.initial.CLITokenLifetime, err = flags.GetString("cli-token-lifetime"); err != nil {
 		return opts, err
 	}
-	if _, ok := createapitoken.Lifetimes[polldevicecode.Lifetime]; !ok {
-		return opts, fmt.Errorf("--cli-token-lifetime must be one of 7d, 30d, 90d, 1y, never")
+	opts.initial.McpEnabled = opts.mcpAddr != ""
+	if err := readserversettings.Check(opts.initial); err != nil {
+		return opts, fmt.Errorf("--add-user-mode or --cli-token-lifetime: %w", err)
 	}
 	return opts, nil
 }
@@ -169,7 +182,7 @@ func cleanup(ctx context.Context, db *bun.DB, store silo.Store) {
 
 // apiServer serves the API on opts.addr, with the web app of opts.web if any.
 func apiServer(opts options, db *bun.DB, store silo.Store) *http.Server {
-	handler := api.New(db, store, opts.origin, opts.addUserMode)
+	handler := api.New(db, store, opts.origin)
 	if opts.web != "" {
 		handler = withWeb(opts.web, handler)
 	}
@@ -191,7 +204,7 @@ func apiServer(opts options, db *bun.DB, store silo.Store) *http.Server {
 // tunnel, its X-Forwarded-For.
 func mcpServer(opts options, db *bun.DB, store silo.Store, version string) *http.Server {
 	mux := http.NewServeMux()
-	mux.Handle("/mcp", mcphttp.Handler(api.New(db, store, opts.origin, opts.addUserMode), version))
+	mux.Handle("/mcp", mcphttp.Handler(api.New(db, store, opts.origin), version))
 	oauth.Routes(mux, db)
 	var handler http.Handler = mux
 	if onLoopback(opts.mcpPublished) {

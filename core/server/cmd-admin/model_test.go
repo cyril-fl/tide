@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"charm.land/bubbles/v2/spinner"
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/cyril-fl/tide/core/domain"
@@ -53,7 +54,7 @@ func settle(m *model, cmd tea.Cmd) {
 		return
 	}
 	switch msg := cmd().(type) {
-	case nil, tickMsg:
+	case nil, tickMsg, spinner.TickMsg:
 	case tea.BatchMsg:
 		for _, each := range msg {
 			settle(m, each)
@@ -129,7 +130,21 @@ func pick(m *model, row int) {
 	typeKeys(m, "enter")
 }
 
-func text(m *model) string { return ansi.Strip(m.View().Content) }
+func text(m *model) string { return marked(m.View().Content) }
+
+// marked strips the colors of a view, the chosen row marked with a › in place of its accent: one column into the
+// margin, where the highlight begins. The first line is left alone, its tab shown has the accent too.
+func marked(view string) string {
+	accent := strings.SplitN(selected.Render("x"), "x", 2)[0]
+	lines := strings.Split(view, "\n")
+	for i := 1; i < len(lines); i++ {
+		if strings.Contains(lines[i], accent) {
+			plain := ansi.Strip(lines[i])
+			lines[i] = plain[:1] + "›" + plain[2:]
+		}
+	}
+	return ansi.Strip(strings.Join(lines, "\n"))
+}
 
 // addAccounts makes n accounts of a name that holds prefix, in the transaction of the model.
 func addAccounts(t *testing.T, m *model, prefix string, n int) {
@@ -241,7 +256,7 @@ func TestServiceRows(t *testing.T) {
 		m.width = 60
 		m.status, m.settings = with(test.change)
 		m.statusErr, m.loaded = test.err, test.err == nil
-		view := ansi.Strip(m.statusView())
+		view := marked("\n" + m.statusView())
 		for _, want := range test.want {
 			if !strings.Contains(view, want) {
 				t.Errorf("%s: lacks %q:\n%s", name, want, view)
@@ -327,9 +342,11 @@ func TestStatusTab(t *testing.T) {
 	m, _, _ := adminModel(t)
 	m.width = 60
 
-	if view := text(m); !strings.Contains(view, "Loading") {
-		t.Errorf("before the first reading:\n%s", view)
+	m.Init()
+	if view := text(m); !strings.Contains(view, ansi.Strip(m.spin.View())) {
+		t.Errorf("before the first reading, no spinner:\n%s", view)
 	}
+	m.loads = 0
 	published := writeserverstatus.Process(m.ctx, m.db, domain.ServerStatus{Version: "v9.9.9", StartedAt: time.Now(), HeartbeatAt: time.Now(), APIAddr: "127.0.0.1:8080", MCPAddr: "127.0.0.1:8081"})
 	published.Run()
 	if published.HasErr() {
@@ -383,11 +400,11 @@ func TestServiceCursorAndSheets(t *testing.T) {
 	}
 
 	for service, want := range map[int][]string{
-		svcAPI:      {"Service api", "version", "v9.9.9", "listens", ":8080", "heartbeat", "Last errors", "GET /api/notes 500", "› Restart", "Recheck"},
-		svcMCP:      {"Service mcp", "setting", "› Turn o", "Restart", "Recheck"},
-		svcWeb:      {"Service web", "folder", "/web", "setting", "› Turn o", "Recheck"},
-		svcPostgres: {"Service postgres", "version", "database", "connections", "latency", "› Recheck"},
-		svcSilo:     {"Service silo", "endpoint", "bucket", "files", "latency", "› Recheck"},
+		svcAPI:      {"Service api", "version", "v9.9.9", "listens", ":8080", "heartbeat", "Last errors", "GET /api/notes 500", "›Restart", "Recheck"},
+		svcMCP:      {"Service mcp", "setting", "›Turn o", "Restart", "Recheck"},
+		svcWeb:      {"Service web", "folder", "/web", "setting", "›Turn o", "Recheck"},
+		svcPostgres: {"Service postgres", "version", "database", "connections", "latency", "›Recheck"},
+		svcSilo:     {"Service silo", "endpoint", "bucket", "files", "latency", "›Recheck"},
 	} {
 		m.service = service
 		typeKeys(m, "enter")
@@ -515,7 +532,7 @@ func TestMCPSheetActions(t *testing.T) {
 	if m.settings.McpEnabled == enabled || m.failed || m.message != fmt.Sprintf("mcp_enabled: %t", !enabled) {
 		t.Errorf("y: setting %t, message %q; want mcp_enabled flipped", m.settings.McpEnabled, m.message)
 	}
-	if want := map[bool]string{true: "› Turn off", false: "› Turn on"}[m.settings.McpEnabled]; !strings.Contains(text(m), want) {
+	if want := map[bool]string{true: "›Turn off", false: "›Turn on"}[m.settings.McpEnabled]; !strings.Contains(text(m), want) {
 		t.Errorf("the sheet offers the other way once changed, want %q:\n%s", want, text(m))
 	}
 
@@ -639,7 +656,7 @@ func TestAccountListScrolls(t *testing.T) {
 			t.Fatalf("step %d: %d lines for a terminal of 20:\n%s", step, lines, view)
 		}
 		row, _ := m.selected()
-		if !strings.Contains(view, "› "+row.Name[:min(len(row.Name), 8)]) {
+		if !strings.Contains(view, "›"+row.Name[:min(len(row.Name), 8)]) {
 			t.Fatalf("step %d: the cursor on %s is not in view:\n%s", step, row.Name, view)
 		}
 		typeKeys(m, "down")
@@ -675,7 +692,7 @@ func TestAccountSheet(t *testing.T) {
 	m.width, m.height = 60, 24
 
 	view := text(m)
-	for _, want := range []string{"Account " + name, "FIELD", "plan         " + row.Plan, "created", "last active", "sessions     0", "tokens       0", "› Plan", row.Plan + " ›", "  Reset password", "  Disable", "  Revoke sessions", "⏎ Choose", "⎋ Back"} {
+	for _, want := range []string{"Account " + name, "FIELD", "plan         " + row.Plan, "created", "last active", "sessions     0", "tokens       0", "›Plan", row.Plan + " ›", "  Reset password", "  Disable", "  Revoke sessions", "⏎ Choose", "⎋ Back"} {
 		if !strings.Contains(view, want) {
 			t.Errorf("the sheet lacks %q:\n%s", want, view)
 		}
@@ -838,7 +855,7 @@ func TestSettingsTab(t *testing.T) {
 	before := stored()
 
 	view := text(m)
-	for _, want := range []string{"  Server", "› mcp_enabled", "  web_enabled", "  add_user_mode", "  cli_token_lifetime", "  Maintenance", "  Rotate secret", "⏎ Change"} {
+	for _, want := range []string{"  Server", "›mcp_enabled", "  web_enabled", "  add_user_mode", "  cli_token_lifetime", "  Maintenance", "  Rotate secret", "⏎ Change"} {
 		if !strings.Contains(view, want) {
 			t.Errorf("the settings lack %q:\n%s", want, view)
 		}
@@ -884,7 +901,7 @@ func TestStorageTab(t *testing.T) {
 	m.width = 60
 	open(m, "", tabStorage)
 	view := text(m)
-	for _, want := range []string{"database", "files", "trash", "› Clean now", "⏎ Clean now", "r Recheck", "q Quit"} {
+	for _, want := range []string{"database", "files", "trash", "›Clean now", "⏎ Clean now", "r Recheck", "q Quit"} {
 		if !strings.Contains(view, want) {
 			t.Errorf("storage lacks %q:\n%s", want, view)
 		}

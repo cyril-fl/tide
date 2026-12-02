@@ -30,22 +30,31 @@ func (m *model) View() tea.View {
 	return view
 }
 
-// head is the tabs, or the account of the sheet.
+// selected is the look of the chosen row, and of the tab shown in bold: dark text on the accent.
+var selected = lipgloss.NewStyle().Background(style.ColorAccent()).Foreground(lipgloss.Color("#1C1C1E"))
+
+// head is the tabs, or the account of the sheet, with the spinner on the right while something runs, over a rule.
 func (m *model) head() string {
-	if m.tab == tabAccounts && m.view != viewList {
-		return style.Title().Render(m.clip("Account "+m.sheet, m.width))
-	}
-	if m.tab == tabStatus && m.serviceSheet {
-		return style.Title().Render("Service " + serviceNames[m.service])
-	}
-	names := make([]string, len(tabNames))
-	for i, name := range tabNames {
-		names[i] = style.Muted().Render(name)
-		if tab(i) == m.tab {
-			names[i] = style.Accent().Bold(true).Underline(true).Render(name)
+	title := style.Title().Render("Tide admin") + " "
+	switch {
+	case m.tab == tabAccounts && m.view != viewList:
+		title = style.Title().Render(m.clip("Account "+m.sheet, m.width-2))
+	case m.tab == tabStatus && m.serviceSheet:
+		title = style.Title().Render("Service " + serviceNames[m.service])
+	default:
+		for i, name := range tabNames {
+			tone := style.Muted()
+			if tab(i) == m.tab {
+				tone = selected.Bold(true)
+			}
+			title += " " + tone.Padding(0, 1).Render(name)
 		}
 	}
-	return style.Title().Render("Tide admin") + "  " + strings.Join(names, "  ")
+	width := max(m.width, lipgloss.Width(title)+2)
+	if m.working() {
+		title += strings.Repeat(" ", max(1, width-lipgloss.Width(title)-1)) + m.spin.View()
+	}
+	return title + "\n" + style.Subtle().Render(strings.Repeat("─", width))
 }
 
 func (m *model) body() string {
@@ -82,17 +91,37 @@ func (m *model) wrap(text string) string {
 	return lipgloss.NewStyle().Width(m.width).Render(text)
 }
 
-// table renders rows under a muted header, in columns, each row behind the margin of a cursor; cursor marks one of
-// rows, or none when it is negative.
-func table(header []string, rows [][]string, cursor int) string {
-	all := append([][]string{header}, rows...)
-	mark := cursor + 1
-	if cursor < 0 {
-		mark = len(all) // no row: the margin stays
+// table renders rows under a muted header, in columns behind a margin; cursor marks one of rows, or none when it is
+// negative.
+func table(header []string, cells [][]string, cursor int) string {
+	if cursor >= 0 {
+		cursor++
 	}
-	lines := strings.Split(strings.TrimRight(style.Table(all, mark, 0), "\n"), "\n")
+	lines := aligned(append([][]string{header}, cells...), cursor)
 	lines[0] = style.Muted().Render(ansi.Strip(lines[0]))
 	return strings.Join(lines, "\n")
+}
+
+// aligned lines the cells up in columns behind a margin, the row at cursor (if any) on the accent.
+func aligned(cells [][]string, cursor int) []string {
+	lines := strings.Split(strings.TrimRight(style.Table(cells, len(cells), 0), "\n"), "\n")
+	if cursor >= 0 && cursor < len(lines) {
+		lines[cursor] = highlight(ansi.Strip(lines[cursor])[2:], widest(lines)-2)
+	}
+	return lines
+}
+
+// highlight puts text on the accent, as wide as width, one column into the margin.
+func highlight(text string, width int) string {
+	return " " + selected.Render(" "+text+strings.Repeat(" ", max(0, width-lipgloss.Width(text))))
+}
+
+func widest(lines []string) int {
+	wide := 0
+	for _, line := range lines {
+		wide = max(wide, lipgloss.Width(line))
+	}
+	return wide
 }
 
 // Status
@@ -113,7 +142,7 @@ var serviceNames = []string{"api", "mcp", "web", "postgres", "silo"}
 
 func (m *model) statusView() string {
 	if !m.loaded && m.statusErr == nil {
-		return style.Empty().Render("Loading…")
+		return ""
 	}
 	services := servicesOf(m.status, m.settings, m.statusErr, time.Now())
 	cells := [][]string{{"NAME", "STATE", "VERSION", "ADDRESS", "PING"}}
@@ -121,18 +150,22 @@ func (m *model) statusView() string {
 		cells = append(cells, []string{service.name, service.state, service.version, service.address, service.ping})
 	}
 	columns := lineUp(cells, m.width)
+	wide := 0
+	for _, row := range cells {
+		wide = max(wide, lipgloss.Width(strings.Join(columns(row), "")))
+	}
 	lines := []string{"     " + style.Muted().Render(strings.Join(columns(cells[0]), "")), " " + style.Title().Render("Tide")}
 	for i, service := range services {
 		if i == tideServices {
 			lines = append(lines, "", " "+style.Title().Render("Services"))
 		}
-		mark := " "
-		if i == m.service {
-			mark = style.Accent().Bold(true).Render("›")
-		}
 		sign, tone := dot(service.level)
 		row := columns(cells[i+1])
-		lines = append(lines, " "+mark+" "+sign+" "+row[0]+tone.Render(strings.Join(row[1:], "")))
+		line := "   " + sign + " " + row[0] + tone.Render(strings.Join(row[1:], ""))
+		if i == m.service {
+			line = highlight(" "+ansi.Strip(sign)+" "+strings.Join(row, ""), wide+3)
+		}
+		lines = append(lines, line)
 	}
 	if m.statusErr != nil {
 		lines = append(lines, "", " "+style.Subtle().Render(m.statusErr.Error()))
@@ -201,7 +234,7 @@ func (m *model) serviceSheetView() string {
 	for _, action := range m.serviceActions() {
 		actions = append(actions, []string{action})
 	}
-	return m.wrap(out + "\n" + style.Table(actions, m.sheetCursor, 0))
+	return m.wrap(out + "\n" + strings.Join(aligned(actions, m.sheetCursor), "\n"))
 }
 
 // errorLines are serve's last failures, the newest first, each on one line.
@@ -315,7 +348,7 @@ func thousands(n int64) string {
 
 // room is how many accounts the list shows: what the height leaves after the lines around the table.
 func (m *model) room() int {
-	return max(1, m.height-9)
+	return max(1, m.height-10)
 }
 
 func (m *model) listView() string {
@@ -420,7 +453,7 @@ func (m *model) sheetView() string {
 		{"notes", thousands(int64(user.Notes))}, {"sessions", strconv.Itoa(user.Sessions)}, {"tokens", strconv.Itoa(user.Tokens)},
 	}
 	cells := [][]string{{"Plan", user.Plan + " ›"}, {"Reset password"}, {toggle}, {"Revoke sessions"}}
-	return m.wrap(table([]string{"FIELD", "VALUE"}, details, -1)) + "\n\n" + style.Table(cells, m.sheetCursor, 0)
+	return m.wrap(table([]string{"FIELD", "VALUE"}, details, -1)) + "\n\n" + strings.Join(aligned(cells, m.sheetCursor), "\n")
 }
 
 func (m *model) plansView() string {
@@ -459,7 +492,7 @@ func (m *model) storageView() string {
 		if m.statusErr != nil {
 			return style.Error().Render(m.statusErr.Error())
 		}
-		return style.Empty().Render("Loading…")
+		return ""
 	}
 	cells := storageCells(m.status)
 	lines := []string{table(cells[0], cells[1:], -1)}
@@ -467,7 +500,7 @@ func (m *model) storageView() string {
 	if server := m.status.Server; server != nil && !server.CleanedAt.IsZero() {
 		last = "last run " + howLong(time.Since(server.CleanedAt))
 	}
-	lines = append(lines, "", strings.TrimRight(style.Table([][]string{{"Clean now", last}}, 0, 0), "\n"))
+	lines = append(lines, "", aligned([][]string{{"Clean now", last}}, 0)[0])
 	return m.wrap(strings.Join(lines, "\n"))
 }
 

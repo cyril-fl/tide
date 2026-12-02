@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"charm.land/bubbles/v2/spinner"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/huh/v2"
 	"github.com/cyril-fl/tide/core/domain"
@@ -20,6 +21,7 @@ import (
 	"github.com/cyril-fl/tide/core/services/process/restartserver"
 	"github.com/cyril-fl/tide/core/services/process/revokesessions"
 	"github.com/cyril-fl/tide/core/services/silo"
+	"github.com/cyril-fl/tide/core/services/style"
 	"github.com/uptrace/bun"
 )
 
@@ -148,46 +150,71 @@ type model struct {
 	settings domain.ServerSettings
 	setting  int // the row selected
 
-	confirm *pending
-	busy    bool   // an action runs: only ctrl+c is heard, so none can start twice
-	focus   string // the account the cursor goes to when the list is read
-	message string // result of the last action
-	failed  bool   // message is an error
-	action  formAction
+	confirm  *pending
+	busy     bool          // an action runs: only ctrl+c is heard, so none can start twice
+	loads    int           // readings of the base under way
+	spin     spinner.Model // turns in the head while busy or loading
+	spinning bool          // a tick of spin is on its way
+	focus    string        // the account the cursor goes to when the list is read
+	message  string        // result of the last action
+	failed   bool          // message is an error
+	action   formAction
 }
 
 func newModel(ctx context.Context, db bun.IDB, connect func(context.Context) (silo.Store, error), clean func(context.Context) error) *model {
-	return &model{ctx: ctx, db: db, connect: connect, clean: clean, interval: refreshEvery, failing: map[string]time.Time{}}
+	spin := spinner.New(spinner.WithSpinner(spinner.Dot), spinner.WithStyle(style.Accent()))
+	return &model{ctx: ctx, db: db, connect: connect, clean: clean, interval: refreshEvery, failing: map[string]time.Time{}, spin: spin}
 }
 
 func (m *model) Init() tea.Cmd {
 	return tea.Batch(m.load(), m.tick())
 }
 
+// Update turns the spinner while something runs, around update.
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if tick, ok := msg.(spinner.TickMsg); ok {
+		if m.spinning = m.working(); !m.spinning {
+			return m, nil
+		}
+		var cmd tea.Cmd
+		m.spin, cmd = m.spin.Update(tick)
+		return m, cmd
+	}
+	cmd := m.update(msg)
+	if m.working() && !m.spinning {
+		m.spinning = true
+		cmd = tea.Batch(cmd, m.spin.Tick)
+	}
+	return m, cmd
+}
+
+func (m *model) working() bool { return m.busy || m.loads > 0 }
+
+func (m *model) update(msg tea.Msg) tea.Cmd {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
 	case tickMsg:
-		return m, tea.Batch(m.load(), m.tick())
+		return tea.Batch(m.load(), m.tick())
 	case loadedMsg:
+		m.loads = max(0, m.loads-1)
 		m.loadedMsg(msg)
 	case doneMsg:
 		m.busy = false
 		m.finish(msg.text, msg.err)
-		return m, m.load()
+		return m.load()
 	case tea.KeyPressMsg:
 		switch {
 		case msg.String() == "ctrl+c":
-			return m, tea.Quit
+			return tea.Quit
 		case m.busy:
-			return m, nil
+			return nil
 		case m.confirm != nil:
-			return m, m.answer(msg.String())
+			return m.answer(msg.String())
 		}
-		return m, m.keyPress(msg)
+		return m.keyPress(msg)
 	}
-	return m, nil
+	return nil
 }
 
 // finish shows the end of a form; one left unfilled says nothing.
@@ -632,6 +659,7 @@ func (m *model) tick() tea.Cmd {
 // with their settings. The storage tab reads the status, which holds its figures.
 func (m *model) load() tea.Cmd {
 	shown := m.tab
+	m.loads++
 	return func() tea.Msg {
 		msg := loadedMsg{tab: shown}
 		switch shown {

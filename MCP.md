@@ -179,6 +179,11 @@ reçoivent pas (vérifié le 2026-11-17) : les consignes demandent à l'agent pr
 | `saved_searches` | Les recherches enregistrées (dossiers intelligents) du compte, tags par nom et dossiers par chemin ; avec `search` (id, ou nom s'il est unique), les notes qu'elle trouve avec leur chemin : les 50 premières et le total, ou `limit` et `offset`. Plan Normal |
 | `save_search` | Crée une recherche enregistrée (tags par nom en `tags`, `tags_any` et `tags_not` comme `search_notes`, dossiers par chemin ou uuid en `folders` et `folders_not`, dates de création et de modification, `text`, `text_not`), ou remplace celle que `search` désigne, ou la retire avec `delete` (ses notes restent), les autres gardées ; répond cette recherche. Plan Normal |
 
+**Les skills en ressources.** Les skills livrés sont des ressources MCP `skill://tide/<nom>/SKILL.md` (`search`, `tagging`,
+`editing`, `cleanup`…, seulement ceux qui lisent pour un jeton lecture seule), ceux du compte `skill://<nom>/SKILL.md` (pas pour un
+jeton lecture seule), aux URI de l'extension Skills over MCP (SEP-2640). Ses méthodes `skills/list` et `skills/get` attendent une
+release du go-sdk qui la contient (#300).
+
 **Moins d'outils, des descriptions d'une phrase.** Chaque outil annoncé coûte du contexte à l'agent à chaque
 requête. Le test `TestToolListSize` (`cli/cmd-mcp/cmd_test.go`) le mesure : la somme, en JSON, du nom, de la
 description et du schéma d'entrée de chaque outil, ce que le client donne au modèle (pas les schémas de sortie). Il

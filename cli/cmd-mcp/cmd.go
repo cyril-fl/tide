@@ -31,8 +31,8 @@ func Serve(cobra *cobra.Command, _ []string) error {
 	return server.Run(cobra.Context(), &mcp.StdioTransport{})
 }
 
-// AddTools gives the server the tools acting through client, for the account of its session; the reading ones only
-// when readOnly.
+// AddTools gives the server the tools acting through client, for the account of its session, and the skills as
+// resources; the reading ones only when readOnly.
 func AddTools(server *mcp.Server, client *apiclient.ClientWithResponses, readOnly bool) {
 	addSearchTools(server, client, readOnly)
 	addNoteTools(server, client, readOnly)
@@ -42,4 +42,5 @@ func AddTools(server *mcp.Server, client *apiclient.ClientWithResponses, readOnl
 	addSnippetTools(server, client, readOnly)
 	addAccountSkillTools(server, client, readOnly)
 	addSavedSearchTools(server, client, readOnly)
+	addSkillResources(server, client, readOnly)
 }

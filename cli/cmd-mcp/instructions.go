@@ -15,7 +15,8 @@ func Instructions(readOnly bool) string {
 		"- Preview first: read_notes takes 50 notes, with truncate, then in full only those that need it; list_folder with tags, length or preview sorts a folder unread.\n" +
 		"- Lists give 50 items and the total: page a big folder with limit and offset, one page per subagent.\n" +
 		"- note_links without a note lists the broken links.\n" +
-		"- Subagents do not receive these instructions: put the lines they need in their prompt."
+		"- Subagents do not receive these instructions: put the lines they need in their prompt.\n" +
+		"Task recipes are skills, MCP resources: Tide's at skill://tide/<name>/SKILL.md (search, tagging, editing, cleanup...), the account's at skill://<name>/SKILL.md."
 	if !readOnly {
 		text += "\n- Never rewrite a whole note to change a part: tag_notes for tags, edit_note with old, section or title for a passage or the title.\n" +
 			"- Tag in few calls: decide a batch's tags first, then one tag_notes for the whole batch, its ops a group of notes each, or on the search filters (dry_run first, summary for counts only); " +

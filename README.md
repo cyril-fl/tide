@@ -118,7 +118,7 @@ tide add token "backup script" --expires 30d   # an API token for a script
 tide mcp    # an MCP server on stdin/stdout, acting for your `tide login` session
 ```
 
-It gives an agent (Claude Code, Codex…) 26 tools to read, write, tag, move and trash your notes, edit your snippets, your agent skills and your saved searches. An agent with a shell can script the CLI instead: every command that reads takes `--json`, and the CLI does all the MCP does, so a loop over hundreds of notes costs one script rather than hundreds of tool calls. For the Claude app on a phone or ChatGPT, the server can also serve them over HTTP with an OAuth sign-in. Setup and precautions: **[MCP.md](./MCP.md)** (in French).
+It gives an agent (Claude Code, Codex…) 26 tools to read, write, tag, move and trash your notes, edit your snippets, your agent skills and your saved searches, and serves its skills as `skill://` resources. An agent with a shell can script the CLI instead: every command that reads takes `--json`, and the CLI does all the MCP does, so a loop over hundreds of notes costs one script rather than hundreds of tool calls. For the Claude app on a phone or ChatGPT, the server can also serve them over HTTP with an OAuth sign-in. Setup and precautions: **[MCP.md](./MCP.md)** (in French).
 
 ## The API
 

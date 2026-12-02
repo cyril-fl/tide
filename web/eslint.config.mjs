@@ -12,13 +12,11 @@ const grandfathered = {
     'app/components/GraphView.vue',
     'app/components/NoteEditor.vue',
     'app/components/NoteWriter.vue',
-    'app/composables/useItems.ts',
     'app/composables/useNoteLinks.ts',
   ],
   'max-lines-per-function': [
     'app/components/AppSearch.vue',
     'app/composables/useApi.ts',
-    'app/composables/useItems.ts',
     'app/composables/useNoteLinks.ts',
   ],
   complexity: ['app/components/GraphView.vue', 'app/components/NoteEditor.vue', 'app/composables/useApi.ts'],

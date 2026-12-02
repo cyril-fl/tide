@@ -6,7 +6,7 @@ const { icons } = useIcons();
 const props = defineProps<{ folder: Item }>();
 
 const route = useRoute();
-const { itemMenu } = useItems();
+const { itemMenu } = useItemMenus();
 
 const open = useState(`open:${props.folder.id}`, () => false);
 

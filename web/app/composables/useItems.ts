@@ -1,4 +1,3 @@
-import type { ContextMenuItem } from '@nuxt/ui';
 import type { FolderPath, Item, Pinned, Tag } from '~/types/items';
 
 // The part of the API's message saying a folder name is taken (domain.ErrFolderExists).
@@ -13,14 +12,9 @@ export type MenuItem = Pick<Item, 'id' | 'kind' | 'title'> &
 /** Every change to the items: the views read again what they show afterwards. */
 export function useItems() {
   const api = useApi();
-  const { prompt, pickFolder } = useDialogs();
-  const { icons } = useIcons();
+  const { prompt } = useDialogs();
   const { t } = useI18n();
   const { forget } = useTabs();
-  const { openMenu } = useSplit();
-  const { has } = usePro();
-  const { renameTag, removeTag } = useTagChanges();
-  const { shareItem, copy, parentOf, copyMenu } = useItemCopy();
 
   // On failure the toast already told the user.
   async function act<T>(request: () => Promise<T>): Promise<T | undefined> {
@@ -134,16 +128,6 @@ export function useItems() {
     return act(() => api(`/api/notes/${item.id}`, { method: 'PATCH', body: { readonly } }));
   }
 
-  function tagMenu(value: string): ContextMenuItem[][] {
-    return [
-      [
-        { label: t('common.rename'), icon: icons.rename, onSelect: () => renameTag(value) },
-        { label: t('items.copyName'), icon: icons.copy, onSelect: () => copy(`#${value}`) },
-      ],
-      [{ label: t('common.delete'), icon: icons.delete, color: 'error' as const, onSelect: () => removeTag(value) }],
-    ];
-  }
-
   function emptyTrash() {
     return act(() => api('/api/trash', { method: 'DELETE', timeout: API_SLOW }));
   }
@@ -159,108 +143,6 @@ export function useItems() {
     window.location.assign(`${useRuntimeConfig().public.apiBase}/api/export?${query}`);
   }
 
-  /** What right-clicking the empty part of a folder's page offers; no folder at the root. */
-  function backgroundMenu(folder?: MenuItem): ContextMenuItem[][] {
-    const sort = useSort();
-    const sorts = (['title', 'created', 'updated', 'pinned'] as const).map((key) => {
-      const way = sortOf(sort.value, key);
-      return {
-        label:
-          key === 'pinned' && way
-            ? t(way === 'desc' ? 'folder.by.pinnedLast' : 'folder.by.pinnedFirst')
-            : t(`folder.by.${key}`),
-        icon: way ? (way === 'desc' ? icons.descending : icons.ascending) : undefined,
-        onSelect: (event: Event) => {
-          event.preventDefault(); // The menu stays open for the next click, like the sort button's.
-          sort.value = cycleSort(sort.value, key);
-        },
-      };
-    });
-    return [
-      [
-        { label: t('common.newNote'), icon: icons.noteAdd, onSelect: () => navigateTo(newNotePath(folder?.id)) },
-        { label: t('common.newFolder'), icon: icons.folderAdd, onSelect: () => createFolder(folder?.id) },
-      ],
-      [
-        {
-          label: t('folder.sort'),
-          icon: icons.sort,
-          children: [
-            sorts,
-            [{ label: t('folder.reset'), icon: icons.reset, disabled: !sort.value, onSelect: () => (sort.value = '') }],
-          ],
-        },
-        ...(folder ? [copyMenu(folder)] : []),
-      ],
-    ];
-  }
-
-  /** What right-clicking an item offers, the same wherever it shows. from: its folder, for ⌘Z to put it back. */
-  function itemMenu(item: MenuItem, from = async () => item.parent_id ?? parentOf(item)): ContextMenuItem[][] {
-    const move = {
-      label: t('search.moveTo'),
-      icon: icons.move,
-      onSelect: async () => {
-        const folder = await pickFolder(item.kind === 'folder' ? [item.id] : []);
-        if (folder) await moveItem(item.id, folder === ROOT ? null : folder, await from());
-      },
-    };
-    const remove = {
-      label: t('common.delete'),
-      icon: icons.delete,
-      color: 'error' as const,
-      onSelect: () => removeItem(item),
-    };
-    if (item.kind === 'note') {
-      const pinned = isPinned(item.id);
-      const pin = {
-        label: pinned ? t('items.unpin') : t('items.pin'),
-        icon: pinned ? icons.unpin : icons.pin,
-        onSelect: () => pinItem(item, !pinned),
-      };
-      const lock = {
-        label: item.readonly ? t('note.unlock') : t('note.lock'),
-        icon: item.readonly ? icons.unlock : icons.lock,
-        onSelect: () => lockItem(item, !item.readonly),
-      };
-      return [
-        ...openMenu(item.id),
-        [copyMenu(item)],
-        has('noteLock') ? [pin, lock] : [pin],
-        [
-          { label: t('items.share'), icon: icons.share, onSelect: () => shareItem(item) },
-          move,
-          { label: t('settings.export'), icon: icons.export, onSelect: () => exportItems([item.id]) },
-        ],
-        [remove],
-      ];
-    }
-
-    const favorite = isPinned(item.id);
-
-    return [
-      [
-        { label: t('items.open'), icon: icons.folder, onSelect: () => navigateTo(`/folders/${item.id}`) },
-        { label: t('common.newNote'), icon: icons.noteAdd, onSelect: () => navigateTo(newNotePath(item.id)) },
-        { label: t('common.newFolder'), icon: icons.folderAdd, onSelect: () => createFolder(item.id) },
-      ],
-      [copyMenu(item)],
-      [
-        {
-          label: favorite ? t('items.removeFavorite') : t('items.addFavorite'),
-          icon: favorite ? icons.unfavorite : icons.favorite,
-          onSelect: () => pinItem(item, !favorite),
-        },
-      ],
-      [
-        { label: t('common.rename'), icon: icons.rename, onSelect: () => renameFolder(item) },
-        move,
-        { label: t('settings.export'), icon: icons.export, onSelect: () => exportItems([item.id]) },
-      ],
-      [remove],
-    ];
-  }
-
   return {
     createFolder,
     renameFolder,
@@ -271,12 +153,10 @@ export function useItems() {
     undo: undoStep,
     redo: redoStep,
     pinItem,
+    lockItem,
     emptyTrash,
     purgeItem,
     exportItems,
-    itemMenu,
-    backgroundMenu,
-    tagMenu,
   };
 }
 
@@ -284,10 +164,6 @@ export function useItems() {
 export function usePinned() {
   const api = useApi();
   return useLazyAsyncData('pinned', () => api<Pinned[]>('/api/pinned'), { default: () => [] as Pinned[] });
-}
-
-function isPinned(id: string) {
-  return useNuxtData<Pinned[]>('pinned').data.value?.some((note) => note.id === id) ?? false;
 }
 
 /** Stands for the root in a select, which refuses '' as a value; the API takes no parent for it. */

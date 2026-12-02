@@ -11,7 +11,7 @@ const props = defineProps<{
   text?: string;
 }>();
 
-const { itemMenu } = useItems();
+const { itemMenu } = useItemMenus();
 const { has } = usePro();
 const me = useNuxtData<User>('me').data;
 // An Ultra feature the account may turn off: without it, every card shows its icon, a search's included.

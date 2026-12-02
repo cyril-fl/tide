@@ -9,7 +9,8 @@ defineProps<{ collapsed?: boolean }>();
 
 const api = useApi();
 const route = useRoute();
-const { createFolder, tagMenu, pinItem, itemMenu } = useItems();
+const { createFolder, pinItem } = useItems();
+const { tagMenu, itemMenu } = useItemMenus();
 const { addSavedSearch } = useSavedSearches();
 const { besideClick } = useSplit();
 const searchOpen = useState('search-open', () => false);

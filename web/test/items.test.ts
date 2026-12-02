@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import type { Item } from '../app/types/items.ts';
 import { tagPath, useItems } from '../app/composables/useItems.ts';
 import { useItemCopy } from '../app/composables/useItemCopy.ts';
+import { useItemMenus } from '../app/composables/useItemMenus.ts';
 import { useTagChanges } from '../app/composables/useTagChanges.ts';
 import { displayTitle } from '../app/utils/title.ts';
 import * as undo from '../app/utils/undo.ts';
@@ -30,6 +31,7 @@ function fake({
     tagPath,
     useTagChanges,
     useItemCopy,
+    useItems,
     useApi:
       () =>
       async (url: string, options: { method?: string; body?: unknown } = {}) => {
@@ -145,27 +147,27 @@ const labels = (menu: { label?: string }[][]) => menu.map((group) => group.map((
 test('a note offers to pin or unpin it, lock or unlock it, to move, share and export it, then to delete it', () => {
   const share = [['items.share', 'search.moveTo', 'settings.export'], ['common.delete']];
   fake();
-  assert.deepEqual(labels(useItems().itemMenu(note)), [['items.copy'], ['items.pin', 'note.lock'], ...share]);
+  assert.deepEqual(labels(useItemMenus().itemMenu(note)), [['items.copy'], ['items.pin', 'note.lock'], ...share]);
   fake({ pinned: ['n1'] });
-  assert.deepEqual(labels(useItems().itemMenu({ ...note, readonly: true })), [
+  assert.deepEqual(labels(useItemMenus().itemMenu({ ...note, readonly: true })), [
     ['items.copy'],
     ['items.unpin', 'note.unlock'],
     ...share,
   ]);
   fake({ split: true });
-  assert.deepEqual(labels(useItems().itemMenu(note)), [
+  assert.deepEqual(labels(useItemMenus().itemMenu(note)), [
     ['beside n1'],
     ['items.copy'],
     ['items.pin', 'note.lock'],
     ...share,
   ]);
   fake({ lock: false });
-  assert.deepEqual(labels(useItems().itemMenu(note)), [['items.copy'], ['items.pin'], ...share]);
+  assert.deepEqual(labels(useItemMenus().itemMenu(note)), [['items.copy'], ['items.pin'], ...share]);
 });
 
 test('locking from the menu patches the note, then reads again', async () => {
   const api = fake();
-  const menu = useItems().itemMenu({ ...note, readonly: true }) as {
+  const menu = useItemMenus().itemMenu({ ...note, readonly: true }) as {
     label?: string;
     onSelect?: () => Promise<void>;
   }[][];
@@ -176,7 +178,7 @@ test('locking from the menu patches the note, then reads again', async () => {
 
 test('a folder offers what goes in it, favorite, rename, move, export, then delete', () => {
   fake({ pinned: ['f1'] });
-  assert.deepEqual(labels(useItems().itemMenu(folder)), [
+  assert.deepEqual(labels(useItemMenus().itemMenu(folder)), [
     ['items.open', 'common.newNote', 'common.newFolder'],
     ['items.copy'],
     ['items.removeFavorite'],
@@ -187,7 +189,7 @@ test('a folder offers what goes in it, favorite, rename, move, export, then dele
 
 test('pinning from the menu patches the item at its route', async () => {
   const api = fake();
-  const [[pin]] = useItems().itemMenu(folder).slice(2);
+  const [[pin]] = useItemMenus().itemMenu(folder).slice(2);
   await pin!.onSelect!(new Event('select'));
   assert.deepEqual(api.calls, [{ url: '/api/folders/f1', method: 'PATCH', body: { pinned: true } }]);
 });

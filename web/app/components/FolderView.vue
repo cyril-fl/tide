@@ -6,7 +6,8 @@ const { icons } = useIcons();
 // subtitle: the folder's own path, the footer's breadcrumb leads to its parents.
 const props = defineProps<{ folderId?: string; title: string; subtitle?: string }>();
 
-const { createFolder, backgroundMenu } = useItems();
+const { createFolder } = useItems();
+const { backgroundMenu } = useItemMenus();
 const view = useView();
 const grid = computed(() => view.value === 'grid');
 // Folders or notes only, from the footer's menu, in the list and the mosaic alike.

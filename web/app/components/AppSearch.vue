@@ -11,7 +11,8 @@ const api = useApi();
 const patchMe = usePatchMe();
 const { has } = usePro();
 const route = useRoute();
-const { createFolder, itemMenu, moveItem, renameFolder } = useItems();
+const { createFolder, moveItem, renameFolder } = useItems();
+const { itemMenu } = useItemMenus();
 const { renameTag } = useTagChanges();
 const { importNotes, replaceNotes } = useDialogs();
 

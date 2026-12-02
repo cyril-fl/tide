@@ -13,7 +13,7 @@ const props = defineProps<{
   detail?: string;
 }>();
 
-const { itemMenu } = useItems();
+const { itemMenu } = useItemMenus();
 const link = useTemplateRef('link');
 const { isFolder, pinned, to, isOver, format, date } = useItemLink(link, () => props.item);
 </script>

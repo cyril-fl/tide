@@ -70,9 +70,6 @@ linters:
       - path: core/services/linediff/linediff.go
         linters: [gocognit]
         text: 'func `Lines`'
-      - path: core/services/process/replacenotes/run.go
-        linters: [gocognit]
-        text: 'func `\(\*run\)\.replace`'
       - path: core/services/process/searchnotes/run.go
         linters: [gocognit]
         text: 'func `Matches`'

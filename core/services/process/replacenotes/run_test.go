@@ -60,6 +60,21 @@ func TestHiddenTargets(t *testing.T) {
 	}
 }
 
+// A dry run lists maxMatches occurrences at most, the note that crosses it cut, the next ones left out.
+func TestListCap(t *testing.T) {
+	p := Process(context.Background(), nil, Input{Find: "foo"})
+	content := strings.Repeat("foo\n", maxMatches)
+	at := occurrences(content, "foo")
+	p.list("a", content, at[:maxMatches-1])
+	p.list("b", content, at)
+	p.list("c", content, at)
+
+	got := p.GetResult().Matches
+	if len(got) != 2 || len(got[0].Occurrences) != maxMatches-1 || len(got[1].Occurrences) != 1 {
+		t.Fatalf("matches = %d notes, want a with %d occurrences and b with 1", len(got), maxMatches-1)
+	}
+}
+
 // counts leaves out the matches, a Result with them is not comparable.
 func counts(r Result) [3]int {
 	return [3]int{r.Notes, r.Occurrences, r.Locked}

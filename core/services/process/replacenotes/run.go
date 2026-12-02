@@ -72,6 +72,7 @@ type run struct {
 
 type cache struct {
 	result Result
+	listed int // the occurrences a dry run listed so far, up to maxMatches
 }
 
 // row is a note that may hold the text.
@@ -126,16 +127,9 @@ func (p *run) replace() {
 		if err != nil {
 			return err
 		}
-		listed := 0
 		for _, r := range rows {
 			content := string(r.Content)
-			at := occurrences(content, p.input.Find)
-			if p.input.Occurrence > 0 {
-				if p.input.Occurrence > len(at) {
-					continue
-				}
-				at = at[p.input.Occurrence-1 : p.input.Occurrence]
-			}
+			at := p.pick(content)
 			if len(at) == 0 {
 				continue // one the index gave without the text
 			}
@@ -146,24 +140,50 @@ func (p *run) replace() {
 			p.cache.result.Notes++
 			p.cache.result.Occurrences += len(at)
 			if p.input.DryRun {
-				if listed < maxMatches {
-					at = at[:min(len(at), maxMatches-listed)]
-					listed += len(at)
-					p.cache.result.Matches = append(p.cache.result.Matches,
-						Match{ID: r.ID, Path: p.paths[r.ID], Occurrences: lines(content, p.input.Find, at)})
-				}
+				p.list(r.ID, content, at)
 				continue
 			}
-			content = replaceAt(content, p.input.Find, p.input.Replace, at)
-			// Restore keeps the text replaced even within a writing session: nothing else holds it.
-			patch := patchnote.Process(p.ctx, tx, patchnote.Input{ID: r.ID, Content: &content, Restore: true})
-			patch.Run()
-			if patch.HasErr() {
-				return patch.GetErr()
+			if err := p.write(tx, r.ID, content, at); err != nil {
+				return err
 			}
 		}
 		return nil
 	}))
+}
+
+// pick gives the offsets of the text in content, only the one asked when Input.Occurrence is set: none if it has fewer.
+func (p *run) pick(content string) []int {
+	at := occurrences(content, p.input.Find)
+	if p.input.Occurrence == 0 {
+		return at
+	}
+	if p.input.Occurrence > len(at) {
+		return nil
+	}
+	return at[p.input.Occurrence-1 : p.input.Occurrence]
+}
+
+// list adds a note's occurrences to a dry run's matches, until maxMatches are listed.
+func (p *run) list(id, content string, at []int) {
+	if p.cache.listed >= maxMatches {
+		return
+	}
+	at = at[:min(len(at), maxMatches-p.cache.listed)]
+	p.cache.listed += len(at)
+	p.cache.result.Matches = append(p.cache.result.Matches,
+		Match{ID: id, Path: p.paths[id], Occurrences: lines(content, p.input.Find, at)})
+}
+
+// write replaces the occurrences at in a note's content and saves it through patchnote.
+func (p *run) write(tx bun.Tx, id, content string, at []int) error {
+	content = replaceAt(content, p.input.Find, p.input.Replace, at)
+	// Restore keeps the text replaced even within a writing session: nothing else holds it.
+	patch := patchnote.Process(p.ctx, tx, patchnote.Input{ID: id, Content: &content, Restore: true})
+	patch.Run()
+	if patch.HasErr() {
+		return patch.GetErr()
+	}
+	return nil
 }
 
 // occurrences gives the offsets of the text outside the hidden targets, in order and not overlapping.

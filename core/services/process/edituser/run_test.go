@@ -45,7 +45,7 @@ func TestInvalidInput(t *testing.T) {
 		{Input{Snippets: new(make([]domain.Snippet, MaxSnippets+1))}, ErrInvalidSnippet},
 		{Input{Skills: &[]domain.Skill{{Name: "My Skill", Description: "x"}}}, ErrInvalidSkill},
 		{Input{Skills: &[]domain.Skill{{Name: "a", Description: "x"}, {Name: "a", Description: "y"}}}, ErrInvalidSkill},
-		{Input{Skills: &[]domain.Skill{{Name: "search", Description: "x"}}}, ErrInvalidSkill}, // shipped with Tide
+		{Input{Skills: &[]domain.Skill{{Name: "browse", Description: "x"}}}, ErrInvalidSkill}, // shipped with Tide
 		{Input{Skills: &[]domain.Skill{{Name: "a", Description: " "}}}, ErrInvalidSkill},
 		{Input{Skills: &[]domain.Skill{{Name: "a", Description: string(make([]rune, 1025))}}}, ErrInvalidSkill},
 		{Input{Skills: &[]domain.Skill{{Name: "a", Description: "x", Content: string(make([]byte, MaxSnippetSize+1))}}}, ErrInvalidSkill},

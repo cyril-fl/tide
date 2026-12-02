@@ -169,7 +169,7 @@ reçoivent pas (vérifié le 2026-11-17) : les consignes demandent à l'agent pr
 | `save_search` | Crée une recherche enregistrée (tags par nom en `tags`, `tags_any` et `tags_not` comme `search_notes`, dossiers par chemin ou uuid en `folders` et `folders_not`, dates de création et de modification, `text`, `text_not`), ou remplace celle que `search` désigne, ou la retire avec `delete` (ses notes restent), les autres gardées ; répond cette recherche. Plan Normal |
 
 **Les skills.** Les deux serveurs servent l'extension Skills over MCP (SEP-2640) : `skills/list` et `skills/get` annoncent
-les skills livrés, `skill://tide/<nom>/SKILL.md` (`search`, `tagging`, `editing`, `cleanup`…), et ceux du compte,
+les skills livrés, `skill://tide/<nom>/SKILL.md` (l'aide des outils par groupe, comme `tide -h` : `browse`, `notes`, `trash`, `files`, `snippets`), et ceux du compte,
 `skill://<nom>/SKILL.md` (plan Advanced) ; chaque `SKILL.md` se lit aussi comme une ressource, pour les clients sans
 l'extension. Un jeton en lecture seule n'a que les skills livrés qui ne font que lire. Le go-sdk est épinglé sur un
 commit de `main`, l'extension n'étant dans aucune release.

@@ -35,7 +35,7 @@ func TestSkillTools(t *testing.T) {
 	// A bad name, one shipped with Tide, a new one without description, an unknown one to delete: errors.
 	for _, args := range []map[string]any{
 		{"name": "My Recipes", "description": "x"},
-		{"name": "search", "description": "x"},
+		{"name": "browse", "description": "x"},
 		{"name": "other"},
 		{"name": "other", "delete": true},
 	} {
@@ -95,10 +95,10 @@ func TestSkills(t *testing.T) {
 	call(t, agent, "save_skill", map[string]any{"name": "recipes", "description": "Format: my recipes", "content": "# Recipes"}, nil)
 	shipped, _ := skills.List(false)
 	uris := listed(agent)
-	if len(uris) != len(shipped)+1 || !slices.Contains(uris, "skill://tide/search/SKILL.md") || !slices.Contains(uris, "skill://recipes/SKILL.md") {
+	if len(uris) != len(shipped)+1 || !slices.Contains(uris, "skill://tide/browse/SKILL.md") || !slices.Contains(uris, "skill://recipes/SKILL.md") {
 		t.Errorf("skills/list = %v, want the %d shipped and recipes", uris, len(shipped))
 	}
-	for _, uri := range []string{"skill://tide/search/SKILL.md", "skill://recipes/SKILL.md"} {
+	for _, uri := range []string{"skill://tide/browse/SKILL.md", "skill://recipes/SKILL.md"} {
 		got, err := skillsext.Get(ctx, agent, &skillsext.GetSkillParams{URI: uri})
 		if err != nil {
 			t.Fatalf("skills/get %s: %v", uri, err)

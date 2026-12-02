@@ -24,9 +24,7 @@ const emit = defineEmits<{ created: [id: string] }>();
 const api = useApi();
 
 const nuxtApp = useNuxtApp();
-const { prompt } = useDialogs();
 const tabs = useTabs();
-const toast = useToast();
 
 const id = ref(props.noteId);
 const parent = ref(props.parentId);
@@ -247,28 +245,8 @@ function onSource(text: string) {
   save(text.trim());
 }
 
-// The Cmd K palette renames the open note here, so the editor follows: its first heading takes the title, or one is added on top.
-// TODO: the marks and #tags of that heading are replaced too, keep them if renamed headings lose tags.
-const renaming = useState<(() => Promise<void>) | undefined>('rename-note');
-async function rename() {
-  const next = (
-    await prompt({ title: t('items.renameNote'), value: displayTitle(title.value, ''), action: t('common.rename') })
-  )?.trim();
-  if (!next || next === title.value) return;
-  if (readonly.value) return void toast.add({ title: t('note.locked'), color: 'warning' });
-  touched.value = true;
-  if (source.value !== undefined) return onSource(retitle(source.value, next));
-  const editor = editorRef.value?.editor;
-  if (!editor) return;
-  const { tr, doc, schema } = editor.state;
-  const first = outline.value[0];
-  const node = first && doc.nodeAt(first.pos);
-  if (first && node) tr.insertText(next, first.pos + 1, first.pos + node.nodeSize - 1);
-  else tr.insert(0, schema.nodes.heading!.create({ level: 1 }, schema.text(next)));
-  editor.view.dispatch(tr);
-}
-watchEffect(() => props.current && (renaming.value = rename));
-onBeforeUnmount(() => renaming.value === rename && (renaming.value = undefined));
+const { outline, words, scrollTo } = useNoteOutline(editorRef, id);
+useRenameNote({ current: () => props.current, title, readonly, touched, source, onSource, editorRef, outline });
 
 useLeaveNote({
   id,
@@ -282,47 +260,8 @@ useLeaveNote({
   created,
 });
 
-// The headings of the note, for the context panel: a click scrolls the text to one, without moving the cursor.
 const panel = useContextPanel();
 const panelDrawn = useState('context-drawn', () => false);
-const outline = ref<{ level: number; text: string; pos: number }[]>([]);
-function readOutline(editor: Editor) {
-  const headings: typeof outline.value = [];
-  editor.state.doc.forEach((node, pos) => {
-    if (node.type.name === 'heading' && node.textContent)
-      headings.push({ level: node.attrs.level, text: node.textContent, pos });
-  });
-  outline.value = headings;
-}
-const words = ref(0);
-function readText(editor: Editor) {
-  readOutline(editor);
-  if (has('wordCount')) words.value = countWords(editor.getText());
-}
-watch(
-  () => editorRef.value?.editor,
-  (editor) => {
-    if (!editor) return;
-    readText(editor);
-    editor.on('update', () => readText(editor));
-  },
-);
-function scrollTo(pos: number, behavior: ScrollBehavior = 'smooth') {
-  (editorRef.value?.editor?.view.nodeDOM(pos) as HTMLElement | null)?.scrollIntoView({ behavior, block: 'start' });
-}
-// A [[Note#Heading]] link opens /notes/<id>#<heading>: the text scrolls to it once read, a frame later, once in the page.
-// One opened beside reads it from useSplit's headingBeside.
-const route = useRoute();
-const { headingBeside } = useSplit();
-const beside = headingBeside.value?.id === id.value ? headingBeside.value?.heading : '';
-if (beside) headingBeside.value = null;
-const stopHeading = watch(outline, (headings) => {
-  // Only the note of the address or the one just opened beside: another panel's note has no heading asked for.
-  const target = beside || (route.params.id === id.value ? decodeURIComponent(route.hash.slice(1)) : '');
-  const heading = headings.find((other) => sameHeading(other.text, target));
-  if (!target || heading) stopHeading();
-  if (heading) requestAnimationFrame(() => scrollTo(heading.pos, 'instant'));
-});
 
 const status = computed(() => {
   if (failed.value) return t('note.notSaved');

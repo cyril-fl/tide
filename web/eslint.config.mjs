@@ -7,14 +7,9 @@ const size = { skipComments: true, skipBlankLines: true };
 
 // TODO: the code past these limits when the checks came in, split file by file in #273; drop each file once fixed.
 const grandfathered = {
-  'max-lines': [
-    'app/components/AppSidebar.vue',
-    'app/components/GraphView.vue',
-    'app/components/NoteEditor.vue',
-    'app/components/NoteWriter.vue',
-  ],
+  'max-lines': ['app/components/AppSidebar.vue', 'app/components/GraphView.vue', 'app/components/NoteWriter.vue'],
   'max-lines-per-function': ['app/components/AppSearch.vue'],
-  complexity: ['app/components/GraphView.vue', 'app/components/NoteEditor.vue'],
+  complexity: ['app/components/GraphView.vue'],
 };
 
 // Prettier last: it turns off the rules that only fight over formatting.

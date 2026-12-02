@@ -10,6 +10,7 @@ import (
 // change one only if it has not shipped in a tag yet: a base that ran it would never run the new text.
 var shipped = []struct{ id, sum string }{
 	{"v1.17.3-sort-neutral", "d75bcfb2c9a99a272e2a16b87a1dd95c8792696644ae04f88109f37836a4150f"},
+	{"v1.49.0-session-last-seen", "7821ffc53ed61d5856205bf79f1dda61f3ffae9d1fcc915c12dcb23abe93b204"},
 }
 
 // A migration is append only: none edited, removed or reordered once pinned, and every one pinned.

@@ -7,6 +7,7 @@ import "github.com/uptrace/bun"
 // Append only, never edit nor reorder one that has shipped: its id is how a base knows it ran.
 var migrations = []migration{
 	migrationV1_17_3,
+	migrationV1_49_0,
 }
 
 type migration struct {
@@ -44,3 +45,8 @@ func (p *run) runMigrations() {
 		}
 	})
 }
+
+// v1.49.0: sessions gained last_seen_at, default now by createschema: an existing one is given its last use as the old
+// listusers read it (expiry less the 30 days lifetime, createsession.Lifetime), else every account would look active now.
+var migrationV1_49_0 = migration{"v1.49.0-session-last-seen", `
+	UPDATE sessions SET last_seen_at = expires_at - interval '30 days'`}

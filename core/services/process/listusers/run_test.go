@@ -45,7 +45,8 @@ func TestListUsers(t *testing.T) {
 	if _, err := tx.NewUpdate().Model((*domain.Item)(nil)).Set("deleted_at = current_timestamp").Where("id = (SELECT id FROM items WHERE user_id = ? AND kind = ? LIMIT 1)", userID, domain.NOTE).Exec(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := tx.NewInsert().Model(&domain.Session{UserID: userID, TokenHash: "h-" + t.Name(), ExpiresAt: time.Now().Add(createsession.Lifetime)}).Exec(ctx); err != nil {
+	seen := time.Now().Add(-3 * time.Hour).Truncate(time.Second)
+	if _, err := tx.NewInsert().Model(&domain.Session{UserID: userID, TokenHash: "h-" + t.Name(), ExpiresAt: time.Now().Add(createsession.Lifetime), LastSeenAt: seen}).Exec(ctx); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := tx.NewUpdate().Model((*domain.User)(nil)).Set("disabled = true").Where("id = ?", userID).Exec(ctx); err != nil {
@@ -63,8 +64,8 @@ func TestListUsers(t *testing.T) {
 		t.Fatalf("the disabled account is not listed: %+v", rows)
 	}
 	row := rows[i]
-	if !row.Disabled || row.Notes != 1 || row.Sessions != 1 || row.Tokens != 0 || row.LastActive.IsZero() || row.Plan != "base" || row.Admin {
-		t.Errorf("row = %+v, want 1 live note, 1 session, no token, an activity, base plan, not admin", row)
+	if !row.Disabled || row.Notes != 1 || row.Sessions != 1 || row.Tokens != 0 || !row.LastActive.Equal(seen) || row.Plan != "base" || row.Admin {
+		t.Errorf("row = %+v, want 1 live note, 1 session, no token, the activity of the session, base plan, not admin", row)
 	}
 }
 

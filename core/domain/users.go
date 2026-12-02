@@ -210,6 +210,10 @@ var SidebarSectionIDs = []string{"favorites", "pinned", "recent", "folders", "sa
 // NeighborsLimits are the choices of User.NeighborsLimit, the first one by default; 0 shows them all.
 var NeighborsLimits = []int{50, 20, 100, 0}
 
+// SeenEvery is how often the use of a session or an API token is written down (Session.LastSeenAt,
+// APIToken.LastUsedAt): a busy client does not write at each request.
+const SeenEvery = time.Minute
+
 // Session is a login of a device: the client keeps the token, the base only its hash.
 type Session struct {
 	bun.BaseModel `bun:"table:sessions,alias:s"`
@@ -219,6 +223,8 @@ type Session struct {
 	TokenHash string    `bun:",notnull,unique"`
 	CreatedAt time.Time `bun:",notnull,default:current_timestamp"`
 	ExpiresAt time.Time `bun:",notnull"`
+	// LastSeenAt is the login, then the latest request, to the minute (SeenEvery): it tells when the account was last active.
+	LastSeenAt time.Time `bun:",notnull,default:current_timestamp"`
 }
 
 // APIToken lets a script or an agent act for the account without a login: notes, folders, tags and files, never

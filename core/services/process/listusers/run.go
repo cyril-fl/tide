@@ -6,7 +6,6 @@ import (
 
 	plumprimitive "github.com/cyril-fl/plum/primitive"
 	"github.com/cyril-fl/tide/core/domain"
-	"github.com/cyril-fl/tide/core/services/process/createsession"
 	"github.com/uptrace/bun"
 )
 
@@ -18,7 +17,7 @@ type Row struct {
 	Disabled  bool      `json:"disabled"`
 	CreatedAt time.Time `json:"created_at"`
 	// LastActive is the latest use of a session or an API token the base still holds, zero when it holds none: an
-	// expired session is purged, so a long-gone account has none.
+	// expired session is purged, so a long-gone account has none. Exact to the minute (domain.SeenEvery).
 	LastActive time.Time `json:"last_active,omitzero"`
 	Notes      int       `json:"notes"`    // live notes, the trash left out
 	Sessions   int       `json:"sessions"` // sessions not expired
@@ -57,8 +56,7 @@ func (p *run) GetResult() []Row {
 
 // Methods
 
-// loadRows counts in subqueries, so no join multiplies another's rows. A session's expiry is its last use plus its
-// lifetime (readsession starts it again at each use).
+// loadRows counts in subqueries, so no join multiplies another's rows.
 func (p *run) loadRows() {
 	var rows []Row
 	err := p.db.NewRaw(`
@@ -67,11 +65,11 @@ func (p *run) loadRows() {
 			(SELECT count(*) FROM sessions AS s WHERE s.user_id = u.id AND s.expires_at > current_timestamp) AS sessions,
 			(SELECT count(*) FROM api_tokens AS t WHERE t.user_id = u.id AND (t.expires_at IS NULL OR t.expires_at > current_timestamp)) AS tokens,
 			greatest(
-				(SELECT max(s.expires_at) FROM sessions AS s WHERE s.user_id = u.id) - make_interval(secs => ?),
+				(SELECT max(s.last_seen_at) FROM sessions AS s WHERE s.user_id = u.id),
 				(SELECT max(t.last_used_at) FROM api_tokens AS t WHERE t.user_id = u.id)
 			) AS last_active
 		FROM users AS u ORDER BY u.created_at, u.name`,
-		domain.NOTE, createsession.Lifetime.Seconds()).
+		domain.NOTE).
 		Scan(p.ctx, &rows)
 	p.cache.rows = append([]Row{}, rows...)
 	p.SetErr(err)

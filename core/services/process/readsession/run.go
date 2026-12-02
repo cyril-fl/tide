@@ -30,6 +30,7 @@ type cache struct {
 }
 
 // Process finds the account of a session token, and starts its lifetime again: a device in use stays logged in.
+// It also notes the use (last_seen_at), at most once per domain.SeenEvery.
 // It loads the key of the account: its notes open from then on. A disabled account is domain.ErrDisabled.
 func Process(ctx context.Context, db bun.IDB, token string) *run {
 	return &run{
@@ -47,10 +48,12 @@ func (p *run) Run() {
 
 	err := p.db.NewRaw(`
 		WITH session AS (
-			UPDATE sessions SET expires_at = ? WHERE token_hash = ? AND expires_at > current_timestamp RETURNING user_id
+			UPDATE sessions SET expires_at = ?,
+				last_seen_at = CASE WHEN last_seen_at < current_timestamp - make_interval(secs => ?) THEN current_timestamp ELSE last_seen_at END
+			WHERE token_hash = ? AND expires_at > current_timestamp RETURNING user_id
 		)
 		SELECT u.id, u.name, u.created_at, u.disabled FROM users AS u JOIN session ON session.user_id = u.id`,
-		time.Now().Add(createsession.Lifetime), password.TokenHash(p.token)).
+		time.Now().Add(createsession.Lifetime), domain.SeenEvery.Seconds(), password.TokenHash(p.token)).
 		Scan(p.ctx, &p.cache.user)
 	if errors.Is(err, sql.ErrNoRows) {
 		err = ErrNoSession

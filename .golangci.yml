@@ -79,9 +79,6 @@ linters:
       - path: core/api/search/route.go
         linters: [gocognit]
         text: 'func `Handler`'
-      - path: core/server/oauth/authorize.go
-        linters: [gocognit]
-        text: 'func `authorize`'
       - path: core/services/forcelayout/layout.go
         linters: [gocognit]
         text: 'func `Simulate`'
@@ -130,9 +127,6 @@ linters:
       - path: cli/cmd-read-folder/cmd.go
         linters: [funlen]
         text: "Function 'printPage'"
-      - path: core/server/oauth/authorize.go
-        linters: [funlen]
-        text: "Function 'authorize'"
       - path: core/services/forcelayout/layout.go
         linters: [funlen]
         text: "Function 'Simulate'"

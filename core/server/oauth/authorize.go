@@ -49,71 +49,88 @@ func authorize(db bun.IDB) http.HandlerFunc {
 			return
 		}
 		text := language(r)
-		params := r.Form
-		c, ok := decodeClient(params.Get("client_id"))
-		redirect := redirectOf(c, params.Get("redirect_uri"))
-		if !ok || redirect == "" {
+		req, ok := readRequest(r.Form)
+		if !ok {
 			show(w, http.StatusBadRequest, page{Text: text, Error: text.BadClient})
 			return
 		}
-		req := request{ClientID: params.Get("client_id"), RedirectURI: redirect, State: params.Get("state"), CodeChallenge: params.Get("code_challenge"), Client: c}
-		switch {
-		case params.Get("response_type") != "code":
-			back(w, r, req, url.Values{"error": {"unsupported_response_type"}})
-			return
-		case req.CodeChallenge == "" || params.Get("code_challenge_method") != "S256":
-			back(w, r, req, url.Values{"error": {"invalid_request"}, "error_description": {"PKCE with code_challenge_method=S256 is required"}})
+		if refused := refusal(r.Form, req); refused != nil {
+			back(w, r, req, refused)
 			return
 		}
 
-		target, _ := url.Parse(redirect)
+		target, _ := url.Parse(req.RedirectURI)
 		shown := page{request: req, Text: text, Host: target.Host, Loopback: loopback(target.Hostname())}
-		if r.Method == http.MethodGet {
+		switch {
+		case r.Method == http.MethodGet:
 			show(w, http.StatusOK, shown)
-			return
-		}
-		if r.PostForm.Get("decision") != "allow" {
+		case r.PostForm.Get("decision") != "allow":
 			back(w, r, req, url.Values{"error": {"access_denied"}})
-			return
+		default:
+			allow(w, r, db, failed, shown)
 		}
-
-		shown.Name, shown.ReadOnly = r.PostForm.Get("name"), r.PostForm.Get("read_only") == "on"
-		address, _, _ := net.SplitHostPort(r.RemoteAddr)
-		key := "address " + address
-		wait, err := failed.Try(r.Context(), key)
-		if err != nil {
-			log.Printf("oauth authorize: %v", err)
-			shown.Error = text.Failed
-			show(w, http.StatusInternalServerError, shown)
-			return
-		}
-		if wait > 0 {
-			w.Header().Set("Retry-After", throttle.RetryAfter(wait))
-			shown.Error = strings.ReplaceAll(text.TooMany, "{wait}", wait.Round(time.Second).String())
-			show(w, http.StatusTooManyRequests, shown)
-			return
-		}
-
-		process := createoauthcode.Process(r.Context(), db, createoauthcode.Input{
-			Name: shown.Name, Password: r.PostForm.Get("password"),
-			ClientID: req.ClientID, RedirectURI: redirect, CodeChallenge: req.CodeChallenge, ReadOnly: shown.ReadOnly,
-		})
-		process.Run()
-		if process.HasErr() {
-			if errors.Is(process.GetErr(), createsession.ErrBadCredentials) {
-				shown.Error = text.BadCredentials
-				show(w, http.StatusUnauthorized, shown)
-				return
-			}
-			failed.Forgive(r.Context(), key)
-			log.Printf("oauth authorize: %v", process.GetErr())
-			shown.Error = text.Failed
-			show(w, http.StatusInternalServerError, shown)
-			return
-		}
-		failed.Reset(r.Context(), key)
-		back(w, r, req, url.Values{"code": {process.GetResult()}})
 	}
+}
+
+// readRequest reads the client and its redirect_uri: not ok when either does not hold.
+func readRequest(params url.Values) (request, bool) {
+	c, ok := decodeClient(params.Get("client_id"))
+	redirect := redirectOf(c, params.Get("redirect_uri"))
+	if !ok || redirect == "" {
+		return request{}, false
+	}
+	return request{ClientID: params.Get("client_id"), RedirectURI: redirect, State: params.Get("state"), CodeChallenge: params.Get("code_challenge"), Client: c}, true
+}
+
+// refusal is the error sent back to the client when the request is not a PKCE code request, nil when it is.
+func refusal(params url.Values, req request) url.Values {
+	switch {
+	case params.Get("response_type") != "code":
+		return url.Values{"error": {"unsupported_response_type"}}
+	case req.CodeChallenge == "" || params.Get("code_challenge_method") != "S256":
+		return url.Values{"error": {"invalid_request"}, "error_description": {"PKCE with code_challenge_method=S256 is required"}}
+	}
+	return nil
+}
+
+// allow signs the account in and sends the client its code, or shows the page again with the error.
+func allow(w http.ResponseWriter, r *http.Request, db bun.IDB, failed *throttle.Throttle, shown page) {
+	shown.Name, shown.ReadOnly = r.PostForm.Get("name"), r.PostForm.Get("read_only") == "on"
+	address, _, _ := net.SplitHostPort(r.RemoteAddr)
+	key := "address " + address
+	wait, err := failed.Try(r.Context(), key)
+	if err != nil {
+		log.Printf("oauth authorize: %v", err)
+		shown.Error = shown.Text.Failed
+		show(w, http.StatusInternalServerError, shown)
+		return
+	}
+	if wait > 0 {
+		w.Header().Set("Retry-After", throttle.RetryAfter(wait))
+		shown.Error = strings.ReplaceAll(shown.Text.TooMany, "{wait}", wait.Round(time.Second).String())
+		show(w, http.StatusTooManyRequests, shown)
+		return
+	}
+
+	process := createoauthcode.Process(r.Context(), db, createoauthcode.Input{
+		Name: shown.Name, Password: r.PostForm.Get("password"),
+		ClientID: shown.ClientID, RedirectURI: shown.RedirectURI, CodeChallenge: shown.CodeChallenge, ReadOnly: shown.ReadOnly,
+	})
+	process.Run()
+	if process.HasErr() {
+		if errors.Is(process.GetErr(), createsession.ErrBadCredentials) {
+			shown.Error = shown.Text.BadCredentials
+			show(w, http.StatusUnauthorized, shown)
+			return
+		}
+		failed.Forgive(r.Context(), key)
+		log.Printf("oauth authorize: %v", process.GetErr())
+		shown.Error = shown.Text.Failed
+		show(w, http.StatusInternalServerError, shown)
+		return
+	}
+	failed.Reset(r.Context(), key)
+	back(w, r, shown.request, url.Values{"code": {process.GetResult()}})
 }
 
 // back sends the browser to the client with values, its state and the issuer (RFC 9207): success or error alike.

@@ -2,7 +2,6 @@ package domain
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"slices"
 	"strings"
@@ -85,39 +84,12 @@ type Snippets []Snippet
 
 // Seal gives the snippets sealed by the key of the account, as the JSON string to write.
 func (s Snippets) Seal(userID string) (string, error) {
-	if s == nil {
-		s = Snippets{}
-	}
-	data, err := json.Marshal([]Snippet(s))
-	if err != nil {
-		return "", err
-	}
-	sealed, err := secret.Seal(userID, string(data))
-	if err != nil {
-		return "", err
-	}
-	data, err = json.Marshal(sealed)
-	return string(data), err
+	return sealList([]Snippet(s), userID)
 }
 
 // Scan also reads a JSON array in clear: the column's default, [].
 func (s *Snippets) Scan(src any) error {
-	var data []byte
-	switch src := src.(type) {
-	case string:
-		data = []byte(src)
-	case []byte:
-		data = src
-	}
-	var sealed string
-	if json.Unmarshal(data, &sealed) == nil {
-		text, err := secret.Open(sealed)
-		if err != nil {
-			return err
-		}
-		data = []byte(text)
-	}
-	return json.Unmarshal(data, (*[]Snippet)(s))
+	return scanList(src, (*[]Snippet)(s))
 }
 
 // Locales are the languages of the web app, the first one by default.

@@ -1,11 +1,6 @@
 package domain
 
-import (
-	"encoding/json"
-	"time"
-
-	"github.com/cyril-fl/tide/core/services/secret"
-)
+import "time"
 
 // SavedSearch is a smart folder: the criteria are replayed by runsavedsearch, never stored as a result.
 type SavedSearch struct {
@@ -43,37 +38,10 @@ type SavedSearches []SavedSearch
 
 // Seal gives the saved searches sealed by the key of the account, as the JSON string to write.
 func (s SavedSearches) Seal(userID string) (string, error) {
-	if s == nil {
-		s = SavedSearches{}
-	}
-	data, err := json.Marshal([]SavedSearch(s))
-	if err != nil {
-		return "", err
-	}
-	sealed, err := secret.Seal(userID, string(data))
-	if err != nil {
-		return "", err
-	}
-	data, err = json.Marshal(sealed)
-	return string(data), err
+	return sealList([]SavedSearch(s), userID)
 }
 
 // Scan also reads a JSON array in clear: the column's default, [].
 func (s *SavedSearches) Scan(src any) error {
-	var data []byte
-	switch src := src.(type) {
-	case string:
-		data = []byte(src)
-	case []byte:
-		data = src
-	}
-	var sealed string
-	if json.Unmarshal(data, &sealed) == nil {
-		text, err := secret.Open(sealed)
-		if err != nil {
-			return err
-		}
-		data = []byte(text)
-	}
-	return json.Unmarshal(data, (*[]SavedSearch)(s))
+	return scanList(src, (*[]SavedSearch)(s))
 }

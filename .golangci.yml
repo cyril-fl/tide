@@ -37,9 +37,6 @@ linters:
       - path: cli/cmd-tag-notes/cmd.go
         linters: [funlen]
         text: "Function 'Tag'"
-      - path: core/services/process/readneighbors/run.go
-        linters: [funlen]
-        text: "Function 'loadMentions'"
       - path: core/services/process/searchnotes/run.go
         linters: [funlen]
         text: "Function 'loadCandidates'"

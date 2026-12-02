@@ -63,6 +63,8 @@ type run struct {
 type cache struct {
 	result Result
 	tree   domain.Tree // read once for the neighbors and the links
+	// candidates are the live notes the index gives for the title, latest edited first, but the backlinks.
+	candidates []string
 }
 
 func Process(ctx context.Context, db bun.IDB, id string) *run {
@@ -79,6 +81,7 @@ func (p *run) Run() {
 	p.loadNeighbors()
 	p.loadLinks()
 	p.loadForks()
+	p.loadCandidates()
 	p.loadMentions()
 }
 
@@ -257,12 +260,12 @@ const (
 	mentionsOpened = 500
 )
 
-// loadMentions opens the notes the index gives for the title, latest edited first, and keeps those citing it as a
-// whole word, but the note and its backlinks. None for a title under 3 letters. Empty, not null, in JSON.
+// loadCandidates reads the notes the index gives for the title, latest edited first, but the note and its
+// backlinks. None for a title under 3 letters. Mentions are empty, not null, in JSON.
 // TODO: only the mentionsOpened latest edited candidates are opened, as the grams do not keep the order of the words
 // (18,000 candidates opened in 600 ms for "Achat achat conférence soir" on the perf account); a positional index if older
 // mentions are missed.
-func (p *run) loadMentions() {
+func (p *run) loadCandidates() {
 	if p.HasErr() {
 		return
 	}
@@ -295,13 +298,21 @@ func (p *run) loadMentions() {
 	for _, l := range p.cache.result.Backlinks {
 		linked[l.ID] = true
 	}
-	var ids []string
 	for _, l := range domain.Live(p.cache.tree, rows, func(l Linked) string { return l.ID }, nil) {
 		if !linked[l.ID] {
-			ids = append(ids, l.ID)
+			p.cache.candidates = append(p.cache.candidates, l.ID)
 		}
 	}
+}
 
+// loadMentions opens the candidates and keeps those citing the title as a whole word.
+func (p *run) loadMentions() {
+	if p.HasErr() {
+		return
+	}
+
+	ids := p.cache.candidates
+	title := strings.TrimSpace(string(p.cache.result.Note.Item.Title))
 	// Opened by growing batches, as searchnotes.Matches: a title in every note fills the page with the first one.
 	for at, size := 0, 50; at < len(ids) && len(p.cache.result.Mentions) < mentionsLimit; at, size = at+size, size*4 {
 		opened := ids[at:min(at+size, len(ids))]

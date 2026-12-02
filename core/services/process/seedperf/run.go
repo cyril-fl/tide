@@ -59,6 +59,7 @@ type cache struct {
 	tags    []string        // by rank, most drawn first
 	tagIDs  map[string]string
 	notes   []note
+	links   []domain.NoteLink // inserted once every text is in
 }
 
 type note struct {
@@ -104,6 +105,7 @@ func (p *run) Run() {
 	p.makeNotes()
 	p.insertNotes()
 	p.insertContents()
+	p.insertLinks()
 	if p.HasErr() {
 		return
 	}
@@ -234,29 +236,9 @@ func (p *run) makeNotes() {
 			Kind:      domain.NOTE,
 			CreatedAt: now.Add(-time.Duration(random.Int64N(int64(3 * 365 * 24 * time.Hour)))),
 		}
-		for range 1 + random.IntN(4) {
-			tag := p.cache.tags[draw(random, weights)]
-			if !slices.Contains(n.tags, tag) {
-				n.tags = append(n.tags, tag)
-			}
-		}
-		if random.Float64() < linkShare {
-			for range 1 + random.IntN(2) {
-				if target := random.IntN(len(p.cache.notes)); target != i {
-					n.links = append(n.links, target)
-				}
-			}
-		}
-		// Log-uniform: mostly short notes, a few long ones.
-		size := minContent * math.Pow(maxContent/minContent, random.Float64())
-		var text strings.Builder
-		for text.Len() < int(size) {
-			text.WriteString(sentence(random, 6+random.IntN(9)) + ". ")
-			if random.IntN(5) == 0 {
-				text.WriteString("\n\n")
-			}
-		}
-		n.content = "# " + n.title + "\n\n" + strings.TrimSpace(text.String())
+		n.tags = drawTags(random, weights, p.cache.tags)
+		n.links = drawLinks(random, i, len(p.cache.notes))
+		n.content = "# " + n.title + "\n\n" + drawText(random)
 	}
 }
 
@@ -294,24 +276,14 @@ func (p *run) insertContents() {
 		return
 	}
 
-	var links []domain.NoteLink
 	for start := 0; start < len(p.cache.notes); start += batch {
 		notes := p.cache.notes[start:min(start+batch, len(p.cache.notes))]
 		var contents []domain.MetadataNote
 		var tags []domain.NoteTag
 		for i := range notes {
 			n := &notes[i]
-			content := n.content
-			seen := map[string]bool{}
-			for _, target := range n.links {
-				to := p.cache.notes[target]
-				if seen[to.item.ID] {
-					continue
-				}
-				seen[to.item.ID] = true
-				content += fmt.Sprintf("\n\nVoir aussi [%s](note:%s).", to.title, to.item.ID)
-				links = append(links, domain.NoteLink{SourceID: n.item.ID, TargetID: to.item.ID})
-			}
+			content, links := linkNote(*n, p.cache.notes)
+			p.cache.links = append(p.cache.links, links...)
 			sealed, err := secret.Seal(domain.UserID(p.cache.ctx), hashtag.Sync(content, n.tags))
 			if err != nil {
 				p.SetErr(err)
@@ -329,10 +301,16 @@ func (p *run) insertContents() {
 			}
 		}
 	}
+}
 
-	// Once every text is in: a link may point to a note of a later batch.
-	for start := 0; start < len(links); start += batch {
-		rows := links[start:min(start+batch, len(links))]
+// insertLinks writes the [[links]] once every text is in: a link may point to a note of a later batch.
+func (p *run) insertLinks() {
+	if p.HasErr() {
+		return
+	}
+
+	for start := 0; start < len(p.cache.links); start += batch {
+		rows := p.cache.links[start:min(start+batch, len(p.cache.links))]
 		if _, err := p.cache.tx.NewInsert().Model(&rows).Exec(p.cache.ctx); err != nil {
 			p.SetErr(err)
 			return
@@ -341,6 +319,61 @@ func (p *run) insertContents() {
 }
 
 // Helpers
+
+// drawTags draws 1 to 4 tags, by rank on the cumulated weights, each once.
+func drawTags(random *rand.Rand, weights []float64, ranked []string) []string {
+	var tags []string
+	for range 1 + random.IntN(4) {
+		tag := ranked[draw(random, weights)]
+		if !slices.Contains(tags, tag) {
+			tags = append(tags, tag)
+		}
+	}
+	return tags
+}
+
+// drawLinks draws, for linkShare of the notes, 1 or 2 other notes of the count to link to.
+func drawLinks(random *rand.Rand, self, count int) []int {
+	var links []int
+	if random.Float64() < linkShare {
+		for range 1 + random.IntN(2) {
+			if target := random.IntN(count); target != self {
+				links = append(links, target)
+			}
+		}
+	}
+	return links
+}
+
+// drawText draws sentences up to a size drawn log-uniform: mostly short notes, a few long ones.
+func drawText(random *rand.Rand) string {
+	size := minContent * math.Pow(maxContent/minContent, random.Float64())
+	var text strings.Builder
+	for text.Len() < int(size) {
+		text.WriteString(sentence(random, 6+random.IntN(9)) + ". ")
+		if random.IntN(5) == 0 {
+			text.WriteString("\n\n")
+		}
+	}
+	return strings.TrimSpace(text.String())
+}
+
+// linkNote gives the content of n with a "Voir aussi" line per note it links to, each once, and the links.
+func linkNote(n note, notes []note) (string, []domain.NoteLink) {
+	content := n.content
+	var links []domain.NoteLink
+	seen := map[string]bool{}
+	for _, target := range n.links {
+		to := notes[target]
+		if seen[to.item.ID] {
+			continue
+		}
+		seen[to.item.ID] = true
+		content += fmt.Sprintf("\n\nVoir aussi [%s](note:%s).", to.title, to.item.ID)
+		links = append(links, domain.NoteLink{SourceID: n.item.ID, TargetID: to.item.ID})
+	}
+	return content, links
+}
 
 // draw picks an index in proportion to its weight, from the cumulated weights.
 func draw(random *rand.Rand, cumulated []float64) int {

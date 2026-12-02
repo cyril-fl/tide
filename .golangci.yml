@@ -76,12 +76,6 @@ linters:
       - path: core/services/process/searchnotes/run.go
         linters: [gocognit]
         text: 'func `Matches`'
-      - path: core/services/process/seedperf/run.go
-        linters: [gocognit]
-        text: 'func `\(\*run\)\.makeNotes`'
-      - path: core/services/process/seedperf/run.go
-        linters: [gocognit]
-        text: 'func `\(\*run\)\.insertContents`'
       - path: cli/cmd-edit-note/cmd.go
         linters: [funlen]
         text: "Function 'run'"

@@ -979,7 +979,7 @@ commands:
     status:
       use: "status"
       short: "Show what the server is doing"
-      long: "Show the state the running serve publishes in the base (its version, how long it runs, the addresses it serves: API, web app and MCP), whether the base and Silo answer, and counts across every account: accounts, notes, folders, files and their size, items in the trash, active sessions and API tokens. A heartbeat older than 90 seconds means serve is stopped; an unreachable Silo is shown, not an error. --json prints the same."
+      long: "Show the state the running serve publishes in the base (its version, how long it runs, the addresses it serves: API, web app and MCP), whether the base and Silo answer, and the usage across every account: accounts and those disabled, online now (a session or API token used in the last 5 minutes) and active in the last 7 days, the size of the database, the files and their size, the size of the trash (the stored text of the trashed notes) and its purge delay. A heartbeat older than 90 seconds means serve is stopped; an unreachable Silo is shown, not an error. --json prints the same."
       example: "{name}-server status\n{name}-server status --json"
       args:
         - name: "json"
@@ -990,7 +990,7 @@ commands:
     admin:
       use: "admin"
       short: "Open the admin's screen: state, accounts and settings"
-      long: "Open a screen in the terminal with three tabs: Status (the health of serve, the base, Silo, the MCP and the web app, then the counts, refreshed every 5 seconds), Accounts (the list, filtered with /; enter opens the sheet of an account: change its plan, reset its password, disable or enable it, log it out of every device; a adds one) and Settings (mcp_enabled, add_user_mode and cli_token_lifetime, changed live; clean up now; rotate the secret, asking the old one and the word rotate). A destructive action asks to confirm. It acts on the base like the other admin commands and needs a terminal: with a container, exec it with -it."
+      long: "Open a screen in the terminal with three tabs: Status (api, mcp and web, then postgres and silo, then the usage, refreshed every 5 seconds; enter opens the details and actions of a row, the MCP's turn it on or off and restart it), Accounts (the list, filtered with /; enter opens the sheet of an account: change its plan, reset its password, disable or enable it, log it out of every device; a adds one) and Settings (mcp_enabled, add_user_mode and cli_token_lifetime, changed live; clean up now; rotate the secret, asking the old one and the word rotate). A destructive action asks to confirm. It acts on the base like the other admin commands and needs a terminal: with a container, exec it with -it."
       example: "{name}-server admin\npodman compose exec notes /{name}-server admin"
     root:
       use: "{name}-server"

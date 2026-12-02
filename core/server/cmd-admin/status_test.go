@@ -21,22 +21,34 @@ func TestPrintStatus(t *testing.T) {
 	status := readserverstatus.Status{
 		Server: &domain.ServerStatus{
 			Version: "v1.2.3", StartedAt: now.Add(-3 * time.Hour), HeartbeatAt: now.Add(-4 * time.Second),
-			APIAddr: "127.0.0.1:8080", WebAddr: "/web",
+			APIAddr: "127.0.0.1:8080", WebAddr: "/web", MCPAddr: "127.0.0.1:8081",
 		},
-		Running: true, Silo: readserverstatus.Silo{Error: "connection refused"},
-		Usage: readserverstatus.Usage{Accounts: 2, Files: 4, FilesSize: 1536 * 1024, Trash: 5},
+		Running:  true,
+		Postgres: readserverstatus.Postgres{Latency: 4 * time.Millisecond, Size: 412 << 20},
+		Silo:     readserverstatus.Silo{Error: "connection refused"},
+		Usage: readserverstatus.Usage{Accounts: 204, Disabled: 3, Online: 5, Active7d: 38, Files: 4, FilesSize: 1536 * 1024,
+			TrashSize: 2048, TrashRetentionDays: 30},
 	}
+	settings := domain.ServerSettings{McpEnabled: true}
 
 	var out bytes.Buffer
-	printStatus(&out, status, now)
-	want := `serve: running, v1.2.3, up 3h0m0s, heartbeat 4s ago
-api: 127.0.0.1:8080
-web: /web
-mcp: none
-silo: unreachable (connection refused)
-accounts: 2
-files: 4 (1.5 MB)
-trash: 5
+	printStatus(&out, status, settings, now)
+	want := `Tide
+  api       running · v1.2.3 · up 3h0m · 127.0.0.1:8080
+  mcp       serving on 127.0.0.1:8081
+  web       served by serve
+
+Services
+  postgres  healthy · 4 ms
+  silo      unreachable (connection refused)
+
+Usage
+  accounts    204 · 3 disabled
+  online now  5 (seen in the last 5 min)
+  active 7d   38
+  database    412 MB
+  files       1.5 MB · 4 files
+  trash       2.0 KB (purged after 30 d)
 `
 	if out.String() != want {
 		t.Errorf("printed:\n%s\nwant:\n%s", out.String(), want)
@@ -44,22 +56,24 @@ trash: 5
 
 	status.Running = false
 	out.Reset()
-	printStatus(&out, status, now)
-	if first, _, _ := strings.Cut(out.String(), "\n"); first != "serve: stopped (last heartbeat 4s ago), v1.2.3" || strings.Contains(out.String(), "api:") {
+	printStatus(&out, status, settings, now)
+	if !strings.Contains(out.String(), "  api       stopped 4s ago\n") || strings.Contains(out.String(), "127.0.0.1:8080") {
 		t.Errorf("stopped serve printed:\n%s", out.String())
 	}
 
 	status.Server.StoppedAt = now.Add(-7 * time.Second)
 	out.Reset()
-	printStatus(&out, status, now)
-	if first, _, _ := strings.Cut(out.String(), "\n"); first != "serve: stopped 7s ago, v1.2.3" {
+	printStatus(&out, status, settings, now)
+	if !strings.Contains(out.String(), "  api       stopped 7s ago") {
 		t.Errorf("cleanly stopped serve printed:\n%s", out.String())
 	}
 
 	out.Reset()
-	printStatus(&out, readserverstatus.Status{Silo: readserverstatus.Silo{OK: true}}, now)
-	if first, _, _ := strings.Cut(out.String(), "\n"); first != "serve: never started on this base" || !strings.Contains(out.String(), "silo: reachable") {
-		t.Errorf("no serve printed:\n%s", out.String())
+	printStatus(&out, readserverstatus.Status{Silo: readserverstatus.Silo{OK: true}}, domain.ServerSettings{}, now)
+	for _, want := range []string{"  api       never started", "  mcp       off (setting)", "  silo      healthy"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("no serve printed, lacks %q:\n%s", want, out.String())
+		}
 	}
 }
 
@@ -88,7 +102,7 @@ func TestStatusJSON(t *testing.T) {
 	if err := json.Unmarshal([]byte(printed), &got); err != nil {
 		t.Fatalf("not JSON: %v\n%s", err, printed)
 	}
-	if got.Server == nil || got.Server.Version != "v9.9.9" || !got.Running {
+	if got.Server == nil || got.Server.Version != "v9.9.9" || !got.Running || got.Postgres.Version == "" || got.Silo.Bucket == "" {
 		t.Errorf("status = %+v", got)
 	}
 }

@@ -40,7 +40,7 @@ tide-server user enable cyril           # gives a disabled account back
 tide-server user revoke cyril           # deletes all its sessions and tokens: every device logs in again
 tide-server user plan cyril ultra       # changes its plan: base, pro or ultra
 tide-server rotate-secret               # re-encrypts the accounts' keys with a new TIDE_SECRET (see Encryption)
-tide-server status                      # serve running or not, base and Silo reachable, counts over every account (--json)
+tide-server status                      # serve running or not, base and Silo reachable, usage over every account (--json)
 tide-server admin                       # the same in a terminal screen, with the accounts and settings (needs -it)
 ```
 

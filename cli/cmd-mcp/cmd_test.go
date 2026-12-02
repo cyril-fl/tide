@@ -86,8 +86,8 @@ func announced(t *testing.T, readOnly bool) ([]*mcp.Tool, string) {
 	return result.Tools, agent.InitializeResult().Instructions
 }
 
-// TestInstructions catches instructions naming a tool or an argument the server does not announce, renamed or only
-// in the writing tools: the agent would look for it in vain.
+// TestInstructions catches instructions or a shipped skill naming a tool or an argument the server does not announce,
+// renamed or only in the writing tools: the agent would look for it in vain.
 func TestInstructions(t *testing.T) {
 	for _, readOnly := range []bool{false, true} {
 		tools, instructions := announced(t, readOnly)
@@ -99,9 +99,19 @@ func TestInstructions(t *testing.T) {
 				known[name] = true
 			}
 		}
-		for _, name := range regexp.MustCompile(`\b[a-z]+(?:_[a-z]+)+\b`).FindAllString(instructions, -1) {
-			if !known[name] {
-				t.Errorf("readOnly %v: the instructions name %q, which no tool announces", readOnly, name)
+		texts := map[string]string{"Instructions()": instructions}
+		skills, err := Skills(readOnly)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, skill := range skills {
+			texts["skill "+skill.Name] = skill.Content
+		}
+		for source, text := range texts {
+			for _, name := range regexp.MustCompile(`\b[a-z]+(?:_[a-z]+)+\b`).FindAllString(text, -1) {
+				if !known[name] {
+					t.Errorf("readOnly %v: %s names %q, which no tool announces", readOnly, source, name)
+				}
 			}
 		}
 	}

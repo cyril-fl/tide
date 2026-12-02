@@ -61,6 +61,45 @@ export async function insertFiles(
 }
 
 /**
+ * The files of a note: pasted or dropped, they go to the API with upload; a click opens an image or a file in a new tab.
+ */
+function filesPlugin(editor: Editor, baseURL: string, upload: (file: File) => Promise<string | null>) {
+  const insert = (files: File[], pos?: number) => insertFiles(editor, upload, files, pos);
+
+  return new Plugin({
+    props: {
+      handlePaste(_view, event) {
+        const files = [...(event.clipboardData?.files ?? [])];
+        if (!files.length) return false;
+        insert(files);
+        return true;
+      },
+      handleDrop(view, event) {
+        const files = [...(event.dataTransfer?.files ?? [])];
+        if (!files.length) return false;
+        event.preventDefault();
+        insert(files, view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos);
+        return true;
+      },
+      handleClick(_view, _pos, event) {
+        // ProseMirror calls it on any button: a right click, or a Ctrl+click on a Mac, opens the size menu instead.
+        if (event.button !== 0 || event.ctrlKey) return false;
+        // A click opens the image, its size menu is on a right click.
+        const img = (event.target as HTMLElement).closest('img:not(.link-card-icon)')?.getAttribute('src');
+        if (img) {
+          window.open(img, '_blank', 'noopener');
+          return true;
+        }
+        const href = (event.target as HTMLElement).closest('a')?.getAttribute('href');
+        if (!isFileLink(href)) return false;
+        openFile(href!, baseURL);
+        return true;
+      },
+    },
+  });
+}
+
+/**
  * The images of a note: pasting or dropping one sends it to the API with upload, which gives what the
  * markdown cites, or null when it failed (and said so). Any other file goes the same way and becomes a link to it.
  */
@@ -99,42 +138,7 @@ export function noteImage(baseURL: string, upload: (file: File) => Promise<strin
     },
 
     addProseMirrorPlugins() {
-      const { editor } = this;
-      const insert = (files: File[], pos?: number) => insertFiles(editor, upload, files, pos);
-
-      return [
-        new Plugin({
-          props: {
-            handlePaste(_view, event) {
-              const files = [...(event.clipboardData?.files ?? [])];
-              if (!files.length) return false;
-              insert(files);
-              return true;
-            },
-            handleDrop(view, event) {
-              const files = [...(event.dataTransfer?.files ?? [])];
-              if (!files.length) return false;
-              event.preventDefault();
-              insert(files, view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos);
-              return true;
-            },
-            handleClick(_view, _pos, event) {
-              // ProseMirror calls it on any button: a right click, or a Ctrl+click on a Mac, opens the size menu instead.
-              if (event.button !== 0 || event.ctrlKey) return false;
-              // A click opens the image, its size menu is on a right click.
-              const img = (event.target as HTMLElement).closest('img:not(.link-card-icon)')?.getAttribute('src');
-              if (img) {
-                window.open(img, '_blank', 'noopener');
-                return true;
-              }
-              const href = (event.target as HTMLElement).closest('a')?.getAttribute('href');
-              if (!isFileLink(href)) return false;
-              openFile(href!, baseURL);
-              return true;
-            },
-          },
-        }),
-      ];
+      return [filesPlugin(this.editor, baseURL, upload)];
     },
   });
 }

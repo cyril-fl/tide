@@ -302,15 +302,15 @@ func TestStorageRows(t *testing.T) {
 		Usage:    readserverstatus.Usage{Files: 1840, FilesSize: 15<<30 + 300<<20, Orphans: 12, Trash: 38, TrashSize: 210 << 20, TrashRetentionDays: 30},
 	}
 	want := []storageRow{
-		{"database", "412 MB", ""},
-		{"files", "15.3 GB · 1 840 files", "12 not cited"},
-		{"trash", "210 MB · 38 items", "purged after 30 d"},
+		{"database", "412 MB", "-", ""},
+		{"files", "15.3 GB", "1 840 files", "12 not cited"},
+		{"trash", "210 MB", "38 items", "purged after 30 d"},
 	}
 	if got := storageRows(status); !slices.Equal(got, want) {
 		t.Errorf("storage = %+v, want %+v", got, want)
 	}
 	status.Usage = readserverstatus.Usage{Files: 1, Trash: 1}
-	if got := storageRows(status); got[1] != (storageRow{"files", "0 B · 1 file", ""}) || got[2].value != "0 B · 1 item" || got[2].note != "kept for ever" {
+	if got := storageRows(status); got[1] != (storageRow{"files", "0 B", "1 file", ""}) || got[2].count != "1 item" || got[2].note != "kept for ever" {
 		t.Errorf("one file, one item, kept for ever: %+v", got)
 	}
 
@@ -675,7 +675,7 @@ func TestAccountSheet(t *testing.T) {
 	m.width, m.height = 60, 24
 
 	view := text(m)
-	for _, want := range []string{"Account " + name, "plan " + row.Plan + " · created ", "0 sessions · 0 tokens", "› Plan", row.Plan + " ›", "  Reset password", "  Disable", "  Revoke sessions", "⏎ Choose", "⎋ Back"} {
+	for _, want := range []string{"Account " + name, "FIELD", "plan         " + row.Plan, "created", "last active", "sessions     0", "tokens       0", "› Plan", row.Plan + " ›", "  Reset password", "  Disable", "  Revoke sessions", "⏎ Choose", "⎋ Back"} {
 		if !strings.Contains(view, want) {
 			t.Errorf("the sheet lacks %q:\n%s", want, view)
 		}

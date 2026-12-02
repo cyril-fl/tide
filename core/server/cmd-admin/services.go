@@ -208,12 +208,11 @@ func orDash(value string) string {
 	return value
 }
 
-// storageRow is a line of the Storage tab: a figure with, sometimes, a note on it.
-type storageRow struct{ name, value, note string }
+// storageRow is a line of the Storage tab: what, its size, how many, and sometimes a note.
+type storageRow struct{ name, size, count, note string }
 
 func storageRows(status readserverstatus.Status) []storageRow {
 	usage := status.Usage
-	files := size(usage.FilesSize) + " · " + plural(usage.Files, "file")
 	orphans := ""
 	if usage.Orphans > 0 {
 		orphans = thousands(usage.Orphans) + " not cited"
@@ -223,10 +222,19 @@ func storageRows(status readserverstatus.Status) []storageRow {
 		trash = fmt.Sprintf("purged after %d d", usage.TrashRetentionDays)
 	}
 	return []storageRow{
-		{"database", size(status.Postgres.Size), ""},
-		{"files", files, orphans},
-		{"trash", size(usage.TrashSize) + " · " + plural(usage.Trash, "item"), trash},
+		{"database", size(status.Postgres.Size), "-", ""},
+		{"files", size(usage.FilesSize), plural(usage.Files, "file"), orphans},
+		{"trash", size(usage.TrashSize), plural(usage.Trash, "item"), trash},
 	}
+}
+
+// storageCells are the rows of the storage table, its header first.
+func storageCells(status readserverstatus.Status) [][]string {
+	cells := [][]string{{"WHAT", "SIZE", "COUNT", "NOTE"}}
+	for _, row := range storageRows(status) {
+		cells = append(cells, []string{row.name, row.size, row.count, row.note})
+	}
+	return cells
 }
 
 // accountsLine is the figures of the accounts: how many, disabled, online now and active in 7 days.

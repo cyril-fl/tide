@@ -82,6 +82,19 @@ func (m *model) wrap(text string) string {
 	return lipgloss.NewStyle().Width(m.width).Render(text)
 }
 
+// table renders rows under a muted header, in columns, each row behind the margin of a cursor; cursor marks one of
+// rows, or none when it is negative.
+func table(header []string, rows [][]string, cursor int) string {
+	all := append([][]string{header}, rows...)
+	mark := cursor + 1
+	if cursor < 0 {
+		mark = len(all) // no row: the margin stays
+	}
+	lines := strings.Split(strings.TrimRight(style.Table(all, mark, 0), "\n"), "\n")
+	lines[0] = style.Muted().Render(ansi.Strip(lines[0]))
+	return strings.Join(lines, "\n")
+}
+
 // Status
 
 // dot is the mark of a level, with the tone of the text next to it.
@@ -173,11 +186,8 @@ func (m *model) serviceSheetView() string {
 	if since, ok := m.failing[service.name]; ok {
 		state += " · " + howLong(now.Sub(since))
 	}
-	rows := append([][]string{{"  state", state}}, m.serviceDetails(now)...)
-	for i := 1; i < len(rows); i++ {
-		rows[i][0] = "  " + rows[i][0]
-	}
-	out := strings.TrimRight(style.Table(rows, -1, 1), "\n") + "\n"
+	rows := append([][]string{{"state", state}}, m.serviceDetails(now)...)
+	out := table([]string{"FIELD", "VALUE"}, rows, -1) + "\n"
 	if text := why(service.state); (service.level != levelOK || service.state == "no folder") && text != "" {
 		out += "\n  " + style.Error().Render(text) + "\n"
 	}
@@ -404,9 +414,12 @@ func (m *model) sheetView() string {
 	if user.Disabled {
 		toggle = "Enable"
 	}
-	detail := fmt.Sprintf("plan %s · created %s · %d sessions · %d tokens", user.Plan, date(user.CreatedAt), user.Sessions, user.Tokens)
+	details := [][]string{
+		{"plan", user.Plan}, {"status", statusWord(user)}, {"created", date(user.CreatedAt)}, {"last active", date(user.LastActive)},
+		{"notes", thousands(int64(user.Notes))}, {"sessions", strconv.Itoa(user.Sessions)}, {"tokens", strconv.Itoa(user.Tokens)},
+	}
 	cells := [][]string{{"Plan", user.Plan + " ›"}, {"Reset password"}, {toggle}, {"Revoke sessions"}}
-	return m.wrap(style.Subtle().Render(detail)) + "\n\n" + style.Table(cells, m.sheetCursor, 0)
+	return m.wrap(table([]string{"FIELD", "VALUE"}, details, -1)) + "\n\n" + style.Table(cells, m.sheetCursor, 0)
 }
 
 func (m *model) plansView() string {
@@ -425,16 +438,16 @@ func (m *model) plansView() string {
 
 func (m *model) settingsView() string {
 	cells := [][]string{
-		{"mcp_enabled", strconv.FormatBool(m.settings.McpEnabled)},
-		{"web_enabled", strconv.FormatBool(m.settings.WebEnabled)},
-		{"add_user_mode", m.settings.AddUserMode},
-		{"cli_token_lifetime", m.settings.CLITokenLifetime},
-		{"Rotate secret", "›"},
+		{"mcp_enabled", strconv.FormatBool(m.settings.McpEnabled), "MCP served on --mcp-addr"},
+		{"web_enabled", strconv.FormatBool(m.settings.WebEnabled), "web app served on --web"},
+		{"add_user_mode", m.settings.AddUserMode, "who can create an account"},
+		{"cli_token_lifetime", m.settings.CLITokenLifetime, "life of a tide login"},
+		{"Rotate secret", "›", ""},
 	}
-	rows := strings.Split(strings.TrimRight(style.Table(cells, m.setting, 0), "\n"), "\n")
+	rows := strings.Split(table([]string{"SETTING", "VALUE", "WHAT IT DOES"}, cells, m.setting), "\n")
 	section := func(name string) string { return "  " + style.Title().Render(name) }
-	out := append([]string{section("Server")}, rows[:rowRotate]...)
-	return strings.Join(append(append(out, "", section("Maintenance")), rows[rowRotate:]...), "\n")
+	out := append([]string{rows[0], section("Server")}, rows[1:rowRotate+1]...)
+	return m.wrap(strings.Join(append(append(out, "", section("Maintenance")), rows[rowRotate+1:]...), "\n"))
 }
 
 // Storage
@@ -447,25 +460,13 @@ func (m *model) storageView() string {
 		}
 		return style.Empty().Render("Loading…")
 	}
-	rows := storageRows(m.status)
-	values := 0
-	for _, row := range rows {
-		values = max(values, lipgloss.Width(row.value))
-	}
-	lines := make([]string, 0, len(rows)+2)
-	for _, row := range rows {
-		line := "   " + style.Muted().Render(fmt.Sprintf("%-10s", row.name)) + " " + row.value
-		if row.note != "" {
-			line += strings.Repeat(" ", values-lipgloss.Width(row.value)+4) + style.Subtle().Render(row.note)
-		}
-		lines = append(lines, line)
-	}
+	cells := storageCells(m.status)
+	lines := []string{table(cells[0], cells[1:], -1)}
 	last := "never run"
 	if server := m.status.Server; server != nil && !server.CleanedAt.IsZero() {
 		last = "last run " + howLong(time.Since(server.CleanedAt))
 	}
-	clean := " " + style.Accent().Bold(true).Render("›") + " Clean now"
-	lines = append(lines, "", clean+strings.Repeat(" ", max(2, 14+values-lipgloss.Width(clean)))+style.Subtle().Render(last))
+	lines = append(lines, "", strings.TrimRight(style.Table([][]string{{"Clean now", last}}, 0, 0), "\n"))
 	return m.wrap(strings.Join(lines, "\n"))
 }
 

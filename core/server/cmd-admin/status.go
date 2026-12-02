@@ -66,8 +66,10 @@ func printStatus(w io.Writer, status readserverstatus.Status, settings domain.Se
 		}
 	}
 	fmt.Fprintln(w, "\nStorage")
-	for _, row := range storageRows(status) {
-		fmt.Fprintf(w, "  %-9s %s\n", row.name, strings.TrimSpace(row.value+"  "+row.note))
+	cells = storageCells(status)
+	columns = lineUp(cells, 0)
+	for _, row := range cells {
+		fmt.Fprintln(w, strings.TrimRight("  "+strings.Join(columns(row), ""), " "))
 	}
 	usage := status.Usage
 	fmt.Fprintln(w, "\nAccounts\n  "+accountsLine(usage.Accounts, usage.Disabled, usage.Online, usage.Active7d))

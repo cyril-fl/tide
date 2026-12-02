@@ -49,9 +49,10 @@ Services
     Nothing listens there: its container is likely down.
 
 Storage
-  database  412 MB
-  files     1.5 MB · 4 files
-  trash     2.0 KB · 0 items  purged after 30 d
+  WHAT      SIZE    COUNT    NOTE
+  database  412 MB  -
+  files     1.5 MB  4 files
+  trash     2.0 KB  0 items  purged after 30 d
 
 Accounts
   204 accounts · 3 disabled · 5 online · 38 active 7d

@@ -208,6 +208,9 @@ func getTables(tx bun.Tx) []*bun.CreateTableQuery {
 			ForeignKey(`("file_id") REFERENCES "files" ("id") ON DELETE CASCADE`),
 		tx.NewCreateTable().Model((*domain.GraphLayout)(nil)).
 			ForeignKey(`("user_id") REFERENCES "users" ("id") ON DELETE CASCADE`),
+		// One row: id is always true.
+		tx.NewCreateTable().Model((*domain.ServerSettings)(nil)).
+			ColumnExpr("CONSTRAINT server_settings_single CHECK (id)"),
 	}
 }
 

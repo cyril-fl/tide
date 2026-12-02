@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { Editor } from '@tiptap/vue-3';
-import type { FetchError } from 'ofetch';
 import type { Item, ItemDetail } from '~/types/items';
 import type { Changes } from '~/utils/saver';
 
@@ -25,7 +24,7 @@ const emit = defineEmits<{ created: [id: string] }>();
 const api = useApi();
 
 const nuxtApp = useNuxtApp();
-const { confirm, prompt, resolveConflict } = useDialogs();
+const { confirm, prompt } = useDialogs();
 const { removeItem } = useItems();
 const tabs = useTabs();
 const baseURL = useRuntimeConfig().public.apiBase;
@@ -49,15 +48,12 @@ const isEmpty = ref(!props.noteId);
 // The editor can change its document while loading: only what follows a user interaction is an edit,
 // or merely opening a note would rewrite the markdown written with the CLI. Pointerdown too: a task checkbox takes no focus.
 const touched = ref(false);
-// The version the text is written over (#62): once another device changed the note, the API answers 409 and nothing more is sent.
+// The version the text is written over (#62): once another device changed the note, the API answers 409.
 let version: string | undefined;
 // The text on the API as this editor last saw it: a moved note gets a new updated_at, not a new text.
 let saved = '';
 // The version saved, for the history in the context panel to read again.
 const savedAt = ref<string>();
-let stale = false;
-// The banner of a change made elsewhere while typing here: one at a time, gone once merged.
-const CHANGED_LIVE = 'note-changed-live';
 
 const saver = createSaver(send);
 const editorRef = useTemplateRef<{ editor?: Editor }>('editor');
@@ -66,7 +62,7 @@ async function send(changes: Changes): Promise<boolean | undefined> {
   if (id.value && Object.values(changes).every((value) => value === undefined)) return;
   // The API refuses a note with no content: a new one waits for its first text.
   if (!id.value && !changes.content) return false;
-  if (stale) return false;
+  if (conflicts.stale()) return false;
 
   saving.value = true;
   try {
@@ -74,8 +70,7 @@ async function send(changes: Changes): Promise<boolean | undefined> {
     failed.value = false;
   } catch (error) {
     failed.value = true;
-    stale = (error as FetchError).status === 409;
-    if (stale && changes.content !== undefined) void mergeConflict(changes.content);
+    conflicts.refused(error, changes);
     throw error;
   } finally {
     saving.value = false;
@@ -107,44 +102,6 @@ async function patchNote(changes: Changes) {
   });
   remember(note);
   await readTags(changes, note);
-}
-
-// After a 409 (#78): the note as the API has it now, merged by lines with the text typed here, from the text both started from.
-// Changes in different places merge on their own; in the same place the conflicts dialog asks, the text typed here kept in the history first.
-// The merged text then replaces the text as if typed. A locked note or a failure: the toast offers to reload.
-async function mergeConflict(mine: string) {
-  toast.remove(CHANGED_LIVE);
-  try {
-    const note = await api<ItemDetail>(`/api/notes/${id.value}`, { quiet: true });
-    if (note.readonly) throw new Error('locked on another device');
-    const parts = merge(saved, mine, note.content ?? '');
-    let text = mergedText(parts);
-    if (parts.some((part) => !('lines' in part))) {
-      await api(`/api/notes/${id.value}/versions`, { method: 'POST', body: { content: mine }, quiet: true });
-      text = (await resolveConflict(parts)) ?? text;
-    } else toast.add({ title: t('note.merged'), color: 'success' });
-    remember(note);
-    saver.take(); // Refused, the merged text replaces it.
-    stale = false;
-    failed.value = false;
-    setText(text);
-  } catch {
-    const actions = [{ label: t('note.reload'), onClick: reloadStale }];
-    toast.add({ title: t('note.changedElsewhere'), color: 'error', duration: 0, actions });
-  }
-}
-
-// When the merge fails (#78): the text typed here is kept as a version marked conflict, then the page reads the note again from the API.
-// Not kept, nothing reloads: the text stays on screen, the toast of useApi says why.
-async function reloadStale() {
-  const content = source.value ?? cleanMarkdown(editorRef.value?.editor?.getMarkdown() ?? '');
-  try {
-    await api(`/api/notes/${id.value}/versions`, { method: 'POST', body: { content }, tooLarge: t('note.tooLarge') });
-  } catch {
-    return;
-  }
-  saver.take(); // Refused anyway: closing the page must not send it again.
-  location.reload();
 }
 
 function remember(note: ItemDetail) {
@@ -214,30 +171,18 @@ function place(note: ItemDetail) {
   path.value = note.path.slice(0, note.path.lastIndexOf('/')) || '/';
   parent.value = note.item.parent_id ?? undefined;
 }
-// The note moved from the Cmd K palette or locked from a menu: its path and lock follow when the views read again, without holding them up, and its version when its text is the one saved.
-const unhook = nuxtApp.hook('app:data:refresh', () => {
-  if (!id.value) return;
-  api<ItemDetail>(`/api/notes/${id.value}`, { quiet: true }).then(
-    (note) => {
-      place(note);
-      readonly.value = !!note.readonly;
-      if (note.content === saved) remember(note);
-      // Changed on the API (an agent, another device, a change across notes) while nothing typed here waits: the text follows, or a later edit would write the old one back.
-      else if (saver.isIdle() && !stale) showText(note);
-      // Typed meanwhile: the next save meets the 409 and merges both; the banner merges now.
-      else if (!stale)
-        toast.add({
-          id: CHANGED_LIVE,
-          title: t('note.changedLive'),
-          color: 'warning',
-          duration: 0,
-          actions: [{ label: t('note.reload'), onClick: () => void saver.flush() }],
-        });
-    },
-    () => {},
-  );
+const conflicts = useNoteConflicts({
+  id,
+  readonly,
+  failed,
+  saver,
+  saved: () => saved,
+  typed: () => source.value ?? cleanMarkdown(editorRef.value?.editor?.getMarkdown() ?? ''),
+  remember,
+  place,
+  setText,
+  showText,
 });
-onBeforeUnmount(unhook);
 
 function save(content: string) {
   isEmpty.value = !content;

@@ -152,115 +152,124 @@ func tagCounts(notes []tagged, ops int) tagResult {
 }
 
 func addTagTools(server *mcp.Server, client *apiclient.ClientWithResponses, readOnly bool) {
+	h := handlers{client}
 	addTool(server, readOnly, &mcp.Tool{
 		Name:        "tag_notes",
 		Annotations: writes(false, true),
 		Description: "Add or remove #tags in the text of notes given, found by search_notes filters or in ops; answers counts and diffs.",
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, args tagNotesArgs) (*mcp.CallToolResult, tagResult, error) {
-		adds := args.Add
-		for _, op := range args.Ops {
-			adds = append(adds[:len(adds):len(adds)], op.Add...)
-		}
-		for _, tag := range adds {
-			if !hashtag.Valid(tag) {
-				return nil, tagResult{}, fmt.Errorf("%w: %q", hashtag.ErrInvalid, tag)
-			}
-		}
-		search := apiclient.SearchFilter{Text: args.Text, NotText: args.NotText, TagsAll: args.TagsAll, TagsAny: args.TagsAny,
-			TagsNone: args.TagsNone, Folder: args.Folder, MaxLength: args.MaxLength, Untagged: args.Untagged, UpdatedBefore: args.UpdatedBefore,
-			EmptySections: args.EmptySections}
-		notes, err := apiclient.Targets(ctx, client, args.Notes, search)
-		if err != nil {
-			return nil, tagResult{}, err
-		}
-		args.Notes = notes
-		if len(args.Notes) == 0 && len(args.Ops) == 0 {
-			return nil, tagCounts([]tagged{}, 0), nil
-		}
-		ops := make([]apiclient.TagnotesOp, len(args.Ops))
-		for i, op := range args.Ops {
-			ops[i] = apiclient.TagnotesOp{Notes: op.Notes, Add: &op.Add, Remove: &op.Remove}
-		}
-		// The API's answer carries the diff of each note. Hundreds of notes take longer than Timeout.
-		ctx, cancel := apiclient.Long(ctx)
-		defer cancel()
-		out, err := apiclient.Decode[[]tagged](client.PatchApiNotesTags(ctx, apiclient.TagnotesInput{Notes: args.Notes, Add: &args.Add, Remove: &args.Remove, Ops: &ops, DryRun: &args.DryRun}))
-		for i := range out {
-			if out[i].Error == "" {
-				out[i].Note = "" // the id says which note
-			}
-		}
-		result := tagCounts(out, len(args.Ops))
-		if args.Summary {
-			result.Notes = slices.DeleteFunc(result.Notes, func(n tagged) bool { return n.Error == "" })
-		}
-		return nil, result, err
-	})
+	}, h.tagNotes)
 
 	addTool(server, readOnly, &mcp.Tool{
 		Name:        "tags",
 		Annotations: reads(),
 		Description: "Tags are #words in note text, case-insensitive. List a tag's notes and total; without one, all tags, most used first.",
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, args tagsArgs) (*mcp.CallToolResult, tags, error) {
-		if args.Tag == "" {
-			counts, err := apiclient.Decode[[]apiclient.CounttagsTagCount](client.GetApiGraph(ctx))
-			filter := apiclient.TagFilter{Prefix: args.Prefix, MinNotes: args.MinNotes}
-			counts = slices.DeleteFunc(counts, func(count apiclient.CounttagsTagCount) bool { return !filter.Keeps(count.Value, count.Notes) })
-			if args.Similar {
-				similar := hashtag.Similar(counts, func(c apiclient.CounttagsTagCount) string { return c.Value })
-				return nil, tags{Similar: &similar}, err
-			}
-			return nil, tags{Tags: counts}, err
-		}
-		limit, offset := limitOf(args.Limit), max(args.Offset, 0)
-		result, total, err := apiclient.Paged[apiclient.ReadtagResult](client.GetApiTagsValue(ctx, args.Tag, &apiclient.GetApiTagsValueParams{Limit: &limit, Offset: &offset}))
-		if err != nil {
-			return nil, tags{}, err
-		}
-		notes := make([]carrier, 0, len(result.Notes))
-		for _, found := range result.Notes {
-			read := carrier{ID: found.Id, Title: found.Title, Path: found.Path, Readonly: apiclient.Deref(found.Readonly)}
-			if args.Dates {
-				read.CreatedAt, read.UpdatedAt = found.CreatedAt, editedAt(found.UpdatedAt, found.CreatedAt)
-			}
-			notes = append(notes, read)
-		}
-		return nil, tags{Tag: result.Tag.Value, Notes: notes, Total: total}, nil
-	})
+	}, h.tags)
 
 	addTool(server, readOnly, &mcp.Tool{
 		Name:        "rename_tag",
 		Annotations: writes(false, true),
 		Description: "Rename tags, to one name, in the text of every note carrying them; a name taken refuses unless merge.",
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, args renameTagArgs) (*mcp.CallToolResult, renamedTags, error) {
-		ctx, cancel := apiclient.Long(ctx) // many notes take longer than Timeout, like delete_tag
-		defer cancel()
-		renamed, err := apiclient.Decode[[]renamedTag](client.PatchApiTags(ctx, apiclient.EdittagManyBody{Values: args.Tags, Value: args.To, Merge: &args.Merge, DryRun: &args.DryRun}))
-		for i := range renamed {
-			if args.DryRun {
-				changed := len(renamed[i].Notes)
-				renamed[i].Changed = &changed
-			}
-			if args.Summary {
-				renamed[i].Notes = nil
-			}
-		}
-		return nil, renamedTags{renamed}, err
-	})
+	}, h.renameTag)
 
 	addTool(server, readOnly, &mcp.Tool{
 		Name:        "delete_tag",
 		Annotations: writes(true, true),
 		Description: "Remove a tag from its notes' text, trashing those left empty unless keep_empty.",
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, args deleteTagArgs) (*mcp.CallToolResult, deletedTag, error) {
-		// Many notes take longer than Timeout, like tag_notes.
-		ctx, cancel := apiclient.Long(ctx)
-		defer cancel()
-		deleted, err := apiclient.Decode[apiclient.DeletetagResult](client.DeleteApiTags(ctx, apiclient.DeletetagBody{Values: args.Tags, DryRun: &args.DryRun, KeepEmpty: &args.KeepEmpty}))
-		out := deletedTag{Tags: deleted.Tags, Changed: deleted.Changed, Trashed: len(deleted.Trashed), Notes: deleted.Trashed}
-		if args.Summary {
-			out.Notes = nil
+	}, h.deleteTag)
+}
+
+func (h handlers) tagNotes(ctx context.Context, _ *mcp.CallToolRequest, args tagNotesArgs) (*mcp.CallToolResult, tagResult, error) {
+	adds := args.Add
+	for _, op := range args.Ops {
+		adds = append(adds[:len(adds):len(adds)], op.Add...)
+	}
+	for _, tag := range adds {
+		if !hashtag.Valid(tag) {
+			return nil, tagResult{}, fmt.Errorf("%w: %q", hashtag.ErrInvalid, tag)
 		}
-		return nil, out, err
-	})
+	}
+	search := apiclient.SearchFilter{Text: args.Text, NotText: args.NotText, TagsAll: args.TagsAll, TagsAny: args.TagsAny,
+		TagsNone: args.TagsNone, Folder: args.Folder, MaxLength: args.MaxLength, Untagged: args.Untagged, UpdatedBefore: args.UpdatedBefore,
+		EmptySections: args.EmptySections}
+	notes, err := apiclient.Targets(ctx, h.client, args.Notes, search)
+	if err != nil {
+		return nil, tagResult{}, err
+	}
+	args.Notes = notes
+	if len(args.Notes) == 0 && len(args.Ops) == 0 {
+		return nil, tagCounts([]tagged{}, 0), nil
+	}
+	ops := make([]apiclient.TagnotesOp, len(args.Ops))
+	for i, op := range args.Ops {
+		ops[i] = apiclient.TagnotesOp{Notes: op.Notes, Add: &op.Add, Remove: &op.Remove}
+	}
+	// The API's answer carries the diff of each note. Hundreds of notes take longer than Timeout.
+	ctx, cancel := apiclient.Long(ctx)
+	defer cancel()
+	out, err := apiclient.Decode[[]tagged](h.client.PatchApiNotesTags(ctx, apiclient.TagnotesInput{Notes: args.Notes, Add: &args.Add, Remove: &args.Remove, Ops: &ops, DryRun: &args.DryRun}))
+	for i := range out {
+		if out[i].Error == "" {
+			out[i].Note = "" // the id says which note
+		}
+	}
+	result := tagCounts(out, len(args.Ops))
+	if args.Summary {
+		result.Notes = slices.DeleteFunc(result.Notes, func(n tagged) bool { return n.Error == "" })
+	}
+	return nil, result, err
+}
+
+func (h handlers) tags(ctx context.Context, _ *mcp.CallToolRequest, args tagsArgs) (*mcp.CallToolResult, tags, error) {
+	if args.Tag == "" {
+		counts, err := apiclient.Decode[[]apiclient.CounttagsTagCount](h.client.GetApiGraph(ctx))
+		filter := apiclient.TagFilter{Prefix: args.Prefix, MinNotes: args.MinNotes}
+		counts = slices.DeleteFunc(counts, func(count apiclient.CounttagsTagCount) bool { return !filter.Keeps(count.Value, count.Notes) })
+		if args.Similar {
+			similar := hashtag.Similar(counts, func(c apiclient.CounttagsTagCount) string { return c.Value })
+			return nil, tags{Similar: &similar}, err
+		}
+		return nil, tags{Tags: counts}, err
+	}
+	limit, offset := limitOf(args.Limit), max(args.Offset, 0)
+	result, total, err := apiclient.Paged[apiclient.ReadtagResult](h.client.GetApiTagsValue(ctx, args.Tag, &apiclient.GetApiTagsValueParams{Limit: &limit, Offset: &offset}))
+	if err != nil {
+		return nil, tags{}, err
+	}
+	notes := make([]carrier, 0, len(result.Notes))
+	for _, found := range result.Notes {
+		read := carrier{ID: found.Id, Title: found.Title, Path: found.Path, Readonly: apiclient.Deref(found.Readonly)}
+		if args.Dates {
+			read.CreatedAt, read.UpdatedAt = found.CreatedAt, editedAt(found.UpdatedAt, found.CreatedAt)
+		}
+		notes = append(notes, read)
+	}
+	return nil, tags{Tag: result.Tag.Value, Notes: notes, Total: total}, nil
+}
+
+func (h handlers) renameTag(ctx context.Context, _ *mcp.CallToolRequest, args renameTagArgs) (*mcp.CallToolResult, renamedTags, error) {
+	ctx, cancel := apiclient.Long(ctx) // many notes take longer than Timeout, like delete_tag
+	defer cancel()
+	renamed, err := apiclient.Decode[[]renamedTag](h.client.PatchApiTags(ctx, apiclient.EdittagManyBody{Values: args.Tags, Value: args.To, Merge: &args.Merge, DryRun: &args.DryRun}))
+	for i := range renamed {
+		if args.DryRun {
+			changed := len(renamed[i].Notes)
+			renamed[i].Changed = &changed
+		}
+		if args.Summary {
+			renamed[i].Notes = nil
+		}
+	}
+	return nil, renamedTags{renamed}, err
+}
+
+func (h handlers) deleteTag(ctx context.Context, _ *mcp.CallToolRequest, args deleteTagArgs) (*mcp.CallToolResult, deletedTag, error) {
+	// Many notes take longer than Timeout, like tag_notes.
+	ctx, cancel := apiclient.Long(ctx)
+	defer cancel()
+	deleted, err := apiclient.Decode[apiclient.DeletetagResult](h.client.DeleteApiTags(ctx, apiclient.DeletetagBody{Values: args.Tags, DryRun: &args.DryRun, KeepEmpty: &args.KeepEmpty}))
+	out := deletedTag{Tags: deleted.Tags, Changed: deleted.Changed, Trashed: len(deleted.Trashed), Notes: deleted.Trashed}
+	if args.Summary {
+		out.Notes = nil
+	}
+	return nil, out, err
 }

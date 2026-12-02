@@ -46,9 +46,6 @@ linters:
       - path: cli/cmd-mcp/files.go
         linters: [gocognit]
         text: 'func `addFileTools`'
-      - path: cli/cmd-mcp/tags.go
-        linters: [gocognit]
-        text: 'func `addTagTools`'
       - path: cli/cmd-read-folder/cmd.go
         linters: [gocognit]
         text: 'func `printPage`'
@@ -61,9 +58,6 @@ linters:
       - path: cli/cmd-mcp/files.go
         linters: [funlen]
         text: "Function 'addFileTools'"
-      - path: cli/cmd-mcp/tags.go
-        linters: [funlen]
-        text: "Function 'addTagTools'"
       - path: cli/cmd-read-folder/cmd.go
         linters: [funlen]
         text: "Function 'printPage'"

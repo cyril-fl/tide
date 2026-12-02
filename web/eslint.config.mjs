@@ -14,12 +14,8 @@ const grandfathered = {
     'app/components/NoteWriter.vue',
     'app/composables/useNoteLinks.ts',
   ],
-  'max-lines-per-function': [
-    'app/components/AppSearch.vue',
-    'app/composables/useApi.ts',
-    'app/composables/useNoteLinks.ts',
-  ],
-  complexity: ['app/components/GraphView.vue', 'app/components/NoteEditor.vue', 'app/composables/useApi.ts'],
+  'max-lines-per-function': ['app/components/AppSearch.vue', 'app/composables/useNoteLinks.ts'],
+  complexity: ['app/components/GraphView.vue', 'app/components/NoteEditor.vue'],
 };
 
 // Prettier last: it turns off the rules that only fight over formatting.

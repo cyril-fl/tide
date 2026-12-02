@@ -42,12 +42,30 @@ export const useSlowNetwork = () => useState('slow-network', () => false);
 /** Names this tab in its writes (the Tide-Client header): the API's live stream sends them back, useLiveChanges skips its own. */
 export const CLIENT_ID = Math.random().toString(36).slice(2);
 
-/** Calls the Go API and tells the user when it fails; without a session, opens the login page. */
-export function useApi() {
+/** Tells the user a call failed, as useApi and useUpload do: the login page without a session, else a toast. */
+function useFailure() {
   const toast = useToast();
   const { t } = useI18n();
   const route = useRoute();
   const nuxtApp = useNuxtApp();
+
+  return async function fail(
+    error: FetchError,
+    { quiet, ...texts }: Pick<ApiOptions, 'conflict' | 'invalid' | 'tooLarge' | 'quiet'>,
+    toastProps?: Partial<ToastProps>,
+  ) {
+    if (error.status === 401 && route.path !== '/login') {
+      await nuxtApp.callHook('session:changed');
+      await navigateTo({ path: '/login', query: { redirect: route.fullPath } });
+    } else if (quiet !== true && !(Array.isArray(quiet) && quiet.includes(error.status ?? 0))) {
+      toast.add({ title: errorMessage(error, t, texts), color: 'error', ...toastProps });
+    }
+  };
+}
+
+/** Calls the Go API and tells the user when it fails; without a session, opens the login page. */
+export function useApi() {
+  const fail = useFailure();
   const baseURL = useRuntimeConfig().public.apiBase;
   const slow = useSlowNetwork();
 
@@ -79,15 +97,12 @@ export function useApi() {
         // Offline: the layout's badge says it once, not a toast per call; online, no answer means a slow network.
         const offline = !status && !navigator.onLine;
         if (!status && !offline) slow.value = true;
-        if (status === 401 && route.path !== '/login') {
-          await nuxtApp.callHook('session:changed');
-          await navigateTo({ path: '/login', query: { redirect: route.fullPath } });
-        } else if (!offline && quiet !== true && !(Array.isArray(quiet) && quiet.includes(status ?? 0))) {
-          toast.add({
-            title: errorMessage(error as FetchError, t, { conflict, invalid, tooLarge }),
-            color: 'error',
-            ...(status === 409 && conflictActions && { actions: conflictActions, duration: 0 }),
-          });
+        if (!offline) {
+          await fail(
+            error as FetchError,
+            { conflict, invalid, tooLarge, quiet },
+            status === 409 && conflictActions ? { actions: conflictActions, duration: 0 } : undefined,
+          );
         }
         throw error;
       }
@@ -121,8 +136,7 @@ export class UploadStopped extends Error {
 export function useUpload() {
   const toast = useToast();
   const { t } = useI18n();
-  const route = useRoute();
-  const nuxtApp = useNuxtApp();
+  const fail = useFailure();
   const baseURL = useRuntimeConfig().public.apiBase;
 
   return function upload<T>(
@@ -174,12 +188,7 @@ export function useUpload() {
         if (xhr.status < 400) return resolve(xhr.response as T);
         // Shaped like useApi's error: the caller reads its status.
         const error = Object.assign(new Error(String(xhr.status)), { status: xhr.status, data: xhr.response });
-        if (xhr.status === 401 && route.path !== '/login') {
-          await nuxtApp.callHook('session:changed');
-          await navigateTo({ path: '/login', query: { redirect: route.fullPath } });
-        } else if (quiet !== true && !(Array.isArray(quiet) && quiet.includes(xhr.status))) {
-          toast.add({ title: errorMessage(error, t, texts), color: 'error' });
-        }
+        await fail(error, { quiet, ...texts });
         reject(error);
       };
       watch();

@@ -72,115 +72,124 @@ type importFile struct {
 }
 
 func addFileTools(server *mcp.Server, client *apiclient.ClientWithResponses, readOnly bool) {
-	// Out is any: a read answers the file as content (an image the agent sees), not as JSON.
+	h := handlers{client}
 	addTool(server, readOnly, &mcp.Tool{
 		Name:        "read_file",
 		Annotations: reads(),
 		Description: "Read an image or attachment a note cites; without a file, list the files, largest first.",
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, args fileArgs) (*mcp.CallToolResult, any, error) {
-		if args.File == "" {
-			files, err := apiclient.Decode[[]apiclient.DomainFile](client.GetApiFiles(ctx))
-			return nil, struct {
-				Files []apiclient.DomainFile `json:"files"`
-			}{files}, err
-		}
-		ctx, cancel := apiclient.Long(ctx)
-		defer cancel()
-		response, err := client.GetApiFilesIdWithResponse(ctx, args.File)
-		if err != nil {
-			return nil, nil, err
-		}
-		if response.StatusCode() != http.StatusOK {
-			return nil, nil, apiclient.Fail(response.HTTPResponse, response.Body)
-		}
-		content := fileContent(args.File, response.HTTPResponse.Header.Get("Content-Type"), response.Body)
-		return &mcp.CallToolResult{Content: []mcp.Content{content}}, nil, nil
-	})
+	}, h.readFile)
 
 	addTool(server, readOnly, &mcp.Tool{
 		Name:        "attach_file",
 		Annotations: writes(false, false),
 		Description: "Store an image or attachment and answer the markdown a note cites it with.",
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, args attachArgs) (*mcp.CallToolResult, attached, error) {
-		data, err := base64.StdEncoding.DecodeString(args.Data)
-		if err != nil {
-			return nil, attached{}, fmt.Errorf("data is not base64: %w", err)
-		}
-		file, err := apiclient.Attach(ctx, client, args.Name, bytes.NewReader(data))
-		if err != nil {
-			return nil, attached{}, err
-		}
-		return nil, attached{ID: file.Id, Markdown: apiclient.Citation(file, args.Name)}, nil
-	})
+	}, h.attachFile)
 
 	addTool(server, readOnly, &mcp.Tool{
 		Name:        "export_notes",
 		Annotations: reads(),
 		Description: "Export notes as markdown files with id and last change, folders as directories.",
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, args exportArgs) (*mcp.CallToolResult, export, error) {
-		folderID, err := resolveFolder(ctx, client, args.Folder)
-		if err != nil {
-			return nil, export{}, err
-		}
-		ids := make([]string, 0, len(args.Items))
-		for _, ref := range args.Items {
-			id, err := apiclient.Resolve(ctx, client, "", ref)
-			if err != nil {
-				return nil, export{}, err
-			}
-			ids = append(ids, id)
-		}
-
-		withFiles := false // The images are only named here: their bytes would weigh down a big account's export.
-		params := apiclient.GetApiExportParams{Parent: &folderID, Files: &withFiles}
-		if len(ids) > 0 {
-			params.Id = &ids // An empty list would still send id=.
-		}
-		ctx, cancel := apiclient.Long(ctx)
-		defer cancel()
-		response, err := client.GetApiExportWithResponse(ctx, &params)
-		if err != nil {
-			return nil, export{}, err
-		}
-		if response.StatusCode() != http.StatusOK {
-			return nil, export{}, apiclient.Fail(response.HTTPResponse, response.Body)
-		}
-		archive, err := zip.NewReader(bytes.NewReader(response.Body), int64(len(response.Body)))
-		if err != nil {
-			return nil, export{}, err
-		}
-		files, err := exportedFiles(archive)
-		// TODO: the API still builds the whole export, images left out, for each page; page it on the server if a
-		// big account's export gets slow.
-		return nil, export{Files: page(files, limitOf(args.Limit), max(args.Offset, 0)), Total: len(files)}, err
-	})
+	}, h.exportNotes)
 
 	addTool(server, readOnly, &mcp.Tool{
 		Name:        "import_notes",
 		Annotations: writes(false, false),
 		Description: "Import markdown files as notes, all or nothing; a folder name already taken refuses.",
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, args importArgs) (*mcp.CallToolResult, apiclient.ImportnotesResult, error) {
-		parentID, err := resolveFolder(ctx, client, args.Folder)
+	}, h.importNotes)
+}
+
+// Out is any: a read answers the file as content (an image the agent sees), not as JSON.
+func (h handlers) readFile(ctx context.Context, _ *mcp.CallToolRequest, args fileArgs) (*mcp.CallToolResult, any, error) {
+	if args.File == "" {
+		files, err := apiclient.Decode[[]apiclient.DomainFile](h.client.GetApiFiles(ctx))
+		return nil, struct {
+			Files []apiclient.DomainFile `json:"files"`
+		}{files}, err
+	}
+	ctx, cancel := apiclient.Long(ctx)
+	defer cancel()
+	response, err := h.client.GetApiFilesIdWithResponse(ctx, args.File)
+	if err != nil {
+		return nil, nil, err
+	}
+	if response.StatusCode() != http.StatusOK {
+		return nil, nil, apiclient.Fail(response.HTTPResponse, response.Body)
+	}
+	content := fileContent(args.File, response.HTTPResponse.Header.Get("Content-Type"), response.Body)
+	return &mcp.CallToolResult{Content: []mcp.Content{content}}, nil, nil
+}
+
+func (h handlers) attachFile(ctx context.Context, _ *mcp.CallToolRequest, args attachArgs) (*mcp.CallToolResult, attached, error) {
+	data, err := base64.StdEncoding.DecodeString(args.Data)
+	if err != nil {
+		return nil, attached{}, fmt.Errorf("data is not base64: %w", err)
+	}
+	file, err := apiclient.Attach(ctx, h.client, args.Name, bytes.NewReader(data))
+	if err != nil {
+		return nil, attached{}, err
+	}
+	return nil, attached{ID: file.Id, Markdown: apiclient.Citation(file, args.Name)}, nil
+}
+
+func (h handlers) exportNotes(ctx context.Context, _ *mcp.CallToolRequest, args exportArgs) (*mcp.CallToolResult, export, error) {
+	folderID, err := resolveFolder(ctx, h.client, args.Folder)
+	if err != nil {
+		return nil, export{}, err
+	}
+	ids := make([]string, 0, len(args.Items))
+	for _, ref := range args.Items {
+		id, err := apiclient.Resolve(ctx, h.client, "", ref)
 		if err != nil {
-			return nil, apiclient.ImportnotesResult{}, err
+			return nil, export{}, err
 		}
-		dir, err := importDir(args.Files)
-		if err != nil {
-			return nil, apiclient.ImportnotesResult{}, err
-		}
-		var body bytes.Buffer
-		archive := zip.NewWriter(&body)
-		if err := archive.AddFS(dir); err != nil {
-			return nil, apiclient.ImportnotesResult{}, err
-		}
-		if err := archive.Close(); err != nil {
-			return nil, apiclient.ImportnotesResult{}, err
-		}
-		ctx, cancel := apiclient.Long(ctx)
-		defer cancel()
-		result, err := apiclient.Decode[apiclient.ImportnotesResult](client.PostApiImportWithBody(ctx, &apiclient.PostApiImportParams{Parent: &parentID}, "application/zip", &body))
-		return nil, result, err
-	})
+		ids = append(ids, id)
+	}
+
+	withFiles := false // The images are only named here: their bytes would weigh down a big account's export.
+	params := apiclient.GetApiExportParams{Parent: &folderID, Files: &withFiles}
+	if len(ids) > 0 {
+		params.Id = &ids // An empty list would still send id=.
+	}
+	ctx, cancel := apiclient.Long(ctx)
+	defer cancel()
+	response, err := h.client.GetApiExportWithResponse(ctx, &params)
+	if err != nil {
+		return nil, export{}, err
+	}
+	if response.StatusCode() != http.StatusOK {
+		return nil, export{}, apiclient.Fail(response.HTTPResponse, response.Body)
+	}
+	archive, err := zip.NewReader(bytes.NewReader(response.Body), int64(len(response.Body)))
+	if err != nil {
+		return nil, export{}, err
+	}
+	files, err := exportedFiles(archive)
+	// TODO: the API still builds the whole export, images left out, for each page; page it on the server if a
+	// big account's export gets slow.
+	return nil, export{Files: page(files, limitOf(args.Limit), max(args.Offset, 0)), Total: len(files)}, err
+}
+
+func (h handlers) importNotes(ctx context.Context, _ *mcp.CallToolRequest, args importArgs) (*mcp.CallToolResult, apiclient.ImportnotesResult, error) {
+	parentID, err := resolveFolder(ctx, h.client, args.Folder)
+	if err != nil {
+		return nil, apiclient.ImportnotesResult{}, err
+	}
+	dir, err := importDir(args.Files)
+	if err != nil {
+		return nil, apiclient.ImportnotesResult{}, err
+	}
+	var body bytes.Buffer
+	archive := zip.NewWriter(&body)
+	if err := archive.AddFS(dir); err != nil {
+		return nil, apiclient.ImportnotesResult{}, err
+	}
+	if err := archive.Close(); err != nil {
+		return nil, apiclient.ImportnotesResult{}, err
+	}
+	ctx, cancel := apiclient.Long(ctx)
+	defer cancel()
+	result, err := apiclient.Decode[apiclient.ImportnotesResult](h.client.PostApiImportWithBody(ctx, &apiclient.PostApiImportParams{Parent: &parentID}, "application/zip", &body))
+	return nil, result, err
 }
 
 // fileContent shows an image or plays an audio to the agent; anything else comes as a resource of its type.

@@ -43,9 +43,6 @@ linters:
       - path: cli/cmd-export/cmd.go
         linters: [gocognit]
         text: 'func `Export`'
-      - path: cli/cmd-mcp/files.go
-        linters: [gocognit]
-        text: 'func `addFileTools`'
       - path: cli/cmd-read-folder/cmd.go
         linters: [gocognit]
         text: 'func `printPage`'
@@ -55,9 +52,6 @@ linters:
       - path: cli/cmd-export/cmd.go
         linters: [funlen]
         text: "Function 'Export'"
-      - path: cli/cmd-mcp/files.go
-        linters: [funlen]
-        text: "Function 'addFileTools'"
       - path: cli/cmd-read-folder/cmd.go
         linters: [funlen]
         text: "Function 'printPage'"

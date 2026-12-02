@@ -2,6 +2,7 @@ package export
 
 import (
 	"archive/zip"
+	"context"
 	"io"
 	"log"
 	"net/http"
@@ -38,55 +39,66 @@ func Handler(db bun.IDB, store silo.Store) http.HandlerFunc {
 		if !respond.ValidIDs(w, append(ids, parent)...) {
 			return
 		}
-		var exported []exportnotes.File
-		if search != "" {
-			found := readsavedsearch.Process(r.Context(), db, search)
-			found.Run()
-			if found.HasErr() {
-				respond.Error(w, r, found.GetErr())
-				return
-			}
-			ids = nil
-			for _, match := range found.GetResult() {
-				ids = append(ids, match.ID)
-			}
+		exported, err := collect(r.Context(), db, parent, search, ids)
+		if err != nil {
+			respond.Error(w, r, err)
+			return
+		}
+		writeZip(w, r, store, exported, files)
+	}
+}
+
+// collect reads the files to export: the items asked, or the notes the smart folder search finds.
+func collect(ctx context.Context, db bun.IDB, parent, search string, ids []string) ([]exportnotes.File, error) {
+	if search != "" {
+		found := readsavedsearch.Process(ctx, db, search)
+		found.Run()
+		if found.HasErr() {
+			return nil, found.GetErr()
+		}
+		ids = nil
+		for _, match := range found.GetResult() {
+			ids = append(ids, match.ID)
 		}
 		// A smart folder finding nothing exports an empty zip, not every note.
-		if search == "" || len(ids) > 0 {
-			process := exportnotes.Process(r.Context(), db, parent, ids...)
-			process.Run()
-			if process.HasErr() {
-				respond.Error(w, r, process.GetErr())
-				return
-			}
-			exported = process.GetResult()
+		if len(ids) == 0 {
+			return nil, nil
 		}
+	}
+	process := exportnotes.Process(ctx, db, parent, ids...)
+	process.Run()
+	if process.HasErr() {
+		return nil, process.GetErr()
+	}
+	return process.GetResult(), nil
+}
 
-		// Every image goes out: a big account outlasts the server's 30 s.
-		_ = http.NewResponseController(w).SetWriteDeadline(time.Time{})
-		w.Header().Set("Content-Type", "application/zip")
-		w.Header().Set("Content-Disposition", `attachment; filename="notes-`+time.Now().Format("2006-01-02")+`.zip"`)
-		archive := zip.NewWriter(w)
-		for _, file := range exported {
-			name := file.Path
-			if file.Dir {
-				name += "/" // Keeps the empty folders.
-			}
-			// The comment holds the item's id, for tide mcp to give it back: unzip shows neither.
-			entry, err := archive.CreateHeader(&zip.FileHeader{Name: name, Method: zip.Deflate, Modified: file.Modified, Comment: file.ID})
-			if err == nil && (files || file.Key == "") {
-				err = write(r, store, entry, file)
-			}
-			if err != nil {
-				// The status is sent: cut the connection, or net/http ends the body cleanly and the browser keeps a
-				// broken zip as a finished download.
-				log.Printf("write export: %v", err)
-				panic(http.ErrAbortHandler)
-			}
+// writeZip streams the files as a zip download, the images from Silo unless files is false.
+func writeZip(w http.ResponseWriter, r *http.Request, store silo.Store, exported []exportnotes.File, files bool) {
+	// Every image goes out: a big account outlasts the server's 30 s.
+	_ = http.NewResponseController(w).SetWriteDeadline(time.Time{})
+	w.Header().Set("Content-Type", "application/zip")
+	w.Header().Set("Content-Disposition", `attachment; filename="notes-`+time.Now().Format("2006-01-02")+`.zip"`)
+	archive := zip.NewWriter(w)
+	for _, file := range exported {
+		name := file.Path
+		if file.Dir {
+			name += "/" // Keeps the empty folders.
 		}
-		if err := archive.Close(); err != nil {
+		// The comment holds the item's id, for tide mcp to give it back: unzip shows neither.
+		entry, err := archive.CreateHeader(&zip.FileHeader{Name: name, Method: zip.Deflate, Modified: file.Modified, Comment: file.ID})
+		if err == nil && (files || file.Key == "") {
+			err = write(r, store, entry, file)
+		}
+		if err != nil {
+			// The status is sent: cut the connection, or net/http ends the body cleanly and the browser keeps a
+			// broken zip as a finished download.
 			log.Printf("write export: %v", err)
+			panic(http.ErrAbortHandler)
 		}
+	}
+	if err := archive.Close(); err != nil {
+		log.Printf("write export: %v", err)
 	}
 }
 

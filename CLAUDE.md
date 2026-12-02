@@ -9,7 +9,7 @@ A note-taking app, Obsidian-like: one Go module at the root (`github.com/cyril-f
 - `docs/swagger.yaml`: the OpenAPI, generated. `MCP.md`: the MCP for agents (in French).
 - `../deprecated/` is not the previous code: ignore it. `../notes.wiki/` is the GitHub wiki (separate repo).
 
-Two binaries. `tide-server` (`cmd/tide-server/`, `core/server/`) is the only one on the base and Silo: the API (`tide-server serve`, `core/api/`) runs the processes of `core/services/process/` on the models of `core/domain/`, and it holds the admin's commands (`user add`, `user reset-password`, `rotate-secret`). `tide` (`cmd/tide/`, `go install github.com/cyril-fl/tide/cmd/tide@latest`), the CLI (cobra, `cmd/` + `cli/`) and the MCP server for agents (`tide mcp`, `cli/cmd-mcp/`), is a client of the API only.
+Two binaries. `tide-server` (`cmd/tide-server/`, `core/server/`) is the only one on the base and Silo: the API (`tide-server serve`, `core/api/`) runs the processes of `core/services/process/` on the models of `core/domain/`, and it holds the admin's commands (`user …`, `settings`, `status`, `rotate-secret`). `tide` (`cmd/tide/`, `go install github.com/cyril-fl/tide/cmd/tide@latest`), the CLI (cobra, `cmd/` + `cli/`) and the MCP server for agents (`tide mcp`, `cli/cmd-mcp/`), is a client of the API only.
 
 ## Run
 

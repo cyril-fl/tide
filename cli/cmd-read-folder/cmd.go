@@ -103,30 +103,12 @@ func printPage(ctx context.Context, client *apiclient.ClientWithResponses, id st
 		return err
 	}
 	out := folderPage{ReaditemResult: folder, Children: make([]child, len(items)), Total: total}
-	var notes []string // the ids of the notes, in their order among the children
-	var at []int
 	for i, item := range items {
 		out.Children[i].DomainItem = item
-		if item.Kind == apiclient.NOTE {
-			notes, at = append(notes, item.Id), append(at, i)
-		}
 	}
-	if len(notes) > 0 && (args.tags || args.length || args.preview > 0) {
-		read, err := apiclient.ReadNotes(ctx, client, notes, max(args.preview, 1)) // 0 would send every content whole
-		if err != nil {
+	if args.tags || args.length || args.preview > 0 {
+		if err := describeNotes(ctx, client, out.Children, args); err != nil {
 			return err
-		}
-		for j, r := range read {
-			c := &out.Children[at[j]]
-			if args.tags {
-				c.Tags = new(append([]string{}, apiclient.Deref(r.Tags)...))
-			}
-			if args.length {
-				c.Length = &r.Length
-			}
-			if args.preview > 0 {
-				c.Preview = r.Content
-			}
 		}
 	}
 
@@ -134,10 +116,47 @@ func printPage(ctx context.Context, client *apiclient.ClientWithResponses, id st
 		plumdebug.Json(out)
 		return nil
 	}
-	fmt.Print(style.Header(folder.Item.Title, folder.Path, fmt.Sprintf("%d of %d items", len(items), total)) + "\n")
-	if len(items) == 0 {
-		fmt.Println(style.Empty().Render(EmptyFolder))
+	printTable(out, args)
+	return nil
+}
+
+// describeNotes adds to the notes among children the tags, length or preview asked, from POST /api/notes/read.
+func describeNotes(ctx context.Context, client *apiclient.ClientWithResponses, children []child, args pageArgs) error {
+	var notes []string // the ids of the notes, in their order among the children
+	var at []int
+	for i, c := range children {
+		if c.Kind == apiclient.NOTE {
+			notes, at = append(notes, c.Id), append(at, i)
+		}
+	}
+	if len(notes) == 0 {
 		return nil
+	}
+	read, err := apiclient.ReadNotes(ctx, client, notes, max(args.preview, 1)) // 0 would send every content whole
+	if err != nil {
+		return err
+	}
+	for j, r := range read {
+		c := &children[at[j]]
+		if args.tags {
+			c.Tags = new(append([]string{}, apiclient.Deref(r.Tags)...))
+		}
+		if args.length {
+			c.Length = &r.Length
+		}
+		if args.preview > 0 {
+			c.Preview = r.Content
+		}
+	}
+	return nil
+}
+
+// printTable prints the page as the header then one row per child, with the columns asked.
+func printTable(out folderPage, args pageArgs) {
+	fmt.Print(style.Header(out.Item.Title, out.Path, fmt.Sprintf("%d of %d items", len(out.Children), out.Total)) + "\n")
+	if len(out.Children) == 0 {
+		fmt.Println(style.Empty().Render(EmptyFolder))
+		return
 	}
 	cells := make([][]string, len(out.Children))
 	for i, c := range out.Children {
@@ -154,7 +173,6 @@ func printPage(ctx context.Context, client *apiclient.ClientWithResponses, id st
 		cells[i] = append(row, c.Id)
 	}
 	fmt.Print(style.Table(cells, -1, 1))
-	return nil
 }
 
 func tagsOf(tags *[]string) string {

@@ -10,6 +10,7 @@ import (
 
 	"github.com/cyril-fl/tide/core/services/process/editserversettings"
 	"github.com/cyril-fl/tide/core/services/process/readserversettings"
+	"github.com/cyril-fl/tide/core/services/process/restartmcp"
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/driver/pgdriver"
 )
@@ -98,7 +99,8 @@ func (m *mcpSwitch) reread(ctx context.Context, db bun.IDB) {
 
 // watchSettings applies mcp_enabled until ctx ends, with no polling: Postgres tells it, through the notification
 // editserversettings sends. A notification sent while the listener is cut is lost, so the row is also read once
-// listening, at the start and after each reconnection.
+// listening, at the start and after each reconnection. The order of restartmcp stops the MCP, which the reading that
+// follows starts again when mcp_enabled is on.
 func watchSettings(ctx context.Context, db *bun.DB, mcp *mcpSwitch) {
 	listener := pgdriver.NewListener(db)
 	// Receive does not return on ctx, closing the listener does.
@@ -108,13 +110,17 @@ func watchSettings(ctx context.Context, db *bun.DB, mcp *mcpSwitch) {
 	}()
 
 	for ctx.Err() == nil {
-		err := listener.Listen(ctx, editserversettings.Channel)
+		err := listener.Listen(ctx, editserversettings.Channel, restartmcp.Channel)
 		if err != nil && ctx.Err() == nil {
 			log.Printf("listen to the server settings: %v", err)
 		}
 		for err == nil {
 			mcp.reread(ctx, db)
-			_, _, err = listener.Receive(ctx)
+			var channel, payload string
+			channel, payload, err = listener.Receive(ctx)
+			if err == nil && channel == restartmcp.Channel && payload == restartmcp.Payload {
+				mcp.set(false)
+			}
 		}
 
 		select {

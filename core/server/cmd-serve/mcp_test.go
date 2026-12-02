@@ -12,6 +12,7 @@ import (
 	"github.com/cyril-fl/tide/core/services/postgrey"
 	"github.com/cyril-fl/tide/core/services/process/createschema"
 	"github.com/cyril-fl/tide/core/services/process/editserversettings"
+	"github.com/cyril-fl/tide/core/services/process/restartmcp"
 	"github.com/uptrace/bun"
 )
 
@@ -154,4 +155,73 @@ func waitFor(t *testing.T, what string, running bool, mcp *mcpSwitch) {
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
+}
+
+// The order of restartmcp stops the MCP and starts it again with a new server, when mcp_enabled is on; one that is off
+// stays off. Another order on the channel changes nothing.
+func TestWatchRestart(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	env := postgrey.NewEnvironment()
+	env.ReadEnv()
+	db := env.Connect()
+	t.Cleanup(func() { db.Close() })
+	schema := createschema.Process(ctx, db)
+	schema.Run()
+	if schema.HasErr() {
+		t.Fatalf("create schema: %v", schema.GetErr())
+	}
+	t.Cleanup(func() { db.ExecContext(context.Background(), "DELETE FROM server_settings") })
+
+	setMcp(t, ctx, db, true)
+	mcp, _ := newSwitch(":8081")
+	watched := make(chan struct{})
+	go func() {
+		watchSettings(ctx, db, mcp)
+		close(watched)
+	}()
+	waitFor(t, "the MCP started at the start", true, mcp)
+	first := mcp.server
+
+	restart := func(payload string) {
+		t.Helper()
+		if _, err := db.ExecContext(ctx, "SELECT pg_notify(?, ?)", restartmcp.Channel, payload); err != nil {
+			t.Fatal(err)
+		}
+	}
+	restart("something else")
+	time.Sleep(200 * time.Millisecond)
+	if mcp.server != first {
+		t.Fatal("an unknown order restarted the MCP")
+	}
+
+	process := restartmcp.Process(ctx, db)
+	process.Run()
+	if process.HasErr() {
+		t.Fatalf("restart: %v", process.GetErr())
+	}
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		mcp.mu.Lock()
+		restarted := mcp.server != nil && mcp.server != first
+		mcp.mu.Unlock()
+		if restarted {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the MCP was not restarted within 10 s")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+
+	setMcp(t, ctx, db, false)
+	waitFor(t, "the MCP stopped by mcp_enabled false", false, mcp)
+	process = restartmcp.Process(ctx, db)
+	process.Run()
+	time.Sleep(200 * time.Millisecond)
+	if mcp.running() {
+		t.Fatal("a restart started an MCP that mcp_enabled turned off")
+	}
+
+	cancel()
+	<-watched
 }

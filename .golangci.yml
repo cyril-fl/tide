@@ -43,9 +43,6 @@ linters:
       - path: cli/cmd-tag-notes/cmd.go
         linters: [funlen]
         text: "Function 'Tag'"
-      - path: core/api/router.go
-        linters: [funlen]
-        text: "Function 'New'"
       - path: core/services/process/readneighbors/run.go
         linters: [funlen]
         text: "Function 'loadMentions'"

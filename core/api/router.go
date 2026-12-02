@@ -63,7 +63,22 @@ import (
 // The images of the notes are in store. addUserMode is how accounts are created, one of domain.AddUserModes.
 func New(db bun.IDB, store silo.Store, origin, addUserMode string) http.Handler {
 	mux := http.NewServeMux()
+	accountRoutes(mux, db, origin)
+	userRoutes(mux, db, store, addUserMode)
+	noteRoutes(mux, db)
+	folderRoutes(mux, db)
+	itemRoutes(mux, db)
+	tagRoutes(mux, db)
+	findRoutes(mux, db)
+	trashRoutes(mux, db)
+	transferRoutes(mux, db, store)
+	fileRoutes(mux, db, store)
 
+	return guard.New(origin, auth.New(db, events.New(compress.New(mux))))
+}
+
+// accountRoutes are the session, the account and its devices.
+func accountRoutes(mux *http.ServeMux, db bun.IDB, origin string) {
 	mux.Handle("POST /api/login", apilogin.Handler(db))
 	mux.Handle("POST /api/logout", apilogin.Logout(db))
 	mux.Handle("GET /api/me", apilogin.Me(db))
@@ -78,7 +93,10 @@ func New(db bun.IDB, store silo.Store, origin, addUserMode string) http.Handler 
 	mux.Handle("POST /api/device/code", apidevice.Code(db, origin))
 	mux.Handle("POST /api/device/token", apidevice.Token(db))
 	mux.Handle("POST /api/device/approve", apidevice.Approve(db))
+}
 
+// userRoutes are the accounts' creation and their administration.
+func userRoutes(mux *http.ServeMux, db bun.IDB, store silo.Store, addUserMode string) {
 	mux.Handle("GET /api/add-user", apiusers.Modes(db, addUserMode))
 	mux.Handle("POST /api/signup", apiusers.Signup(db, addUserMode))
 	mux.Handle("GET /api/users", apiusers.List(db))
@@ -88,7 +106,10 @@ func New(db bun.IDB, store silo.Store, origin, addUserMode string) http.Handler 
 	mux.Handle("POST /api/invites", apiusers.Invite(db))
 	mux.Handle("DELETE /api/invites/{id}", apiusers.Revoke(db))
 	mux.Handle("GET /api/version", apiusers.VersionHandler(db))
+}
 
+// noteRoutes are the notes, their versions and their forks.
+func noteRoutes(mux *http.ServeMux, db bun.IDB) {
 	mux.Handle("GET /api/notes", apireadgraph.List(db))
 	mux.Handle("POST /api/notes", apicreatenote.Handler(db))
 	mux.Handle("DELETE /api/notes", apideleteitems.Handler(db, domain.NOTE))
@@ -111,19 +132,28 @@ func New(db bun.IDB, store silo.Store, origin, addUserMode string) http.Handler 
 	mux.Handle("POST /api/notes/{id}/merge", apiforknote.Merge(db))
 	mux.Handle("POST /api/notes/{id}/unmerge", apiforknote.Unmerge(db))
 	mux.Handle("POST /api/notes/{id}/rebase", apiforknote.Rebase(db))
+}
 
+// folderRoutes are the folders.
+func folderRoutes(mux *http.ServeMux, db bun.IDB) {
 	mux.Handle("GET /api/folders", apireadfolder.List(db))
 	mux.Handle("POST /api/folders", apicreatefolder.Handler(db))
 	mux.Handle("DELETE /api/folders", apideleteitems.Handler(db, domain.FOLDER))
 	mux.Handle("GET /api/folders/{id}", apireadfolder.Handler(db))
 	mux.Handle("PATCH /api/folders/{id}", apieditfolder.Handler(db))
 	mux.Handle("DELETE /api/folders/{id}", apideletefolder.Handler(db))
+}
 
+// itemRoutes are the notes and folders alike: their events, lookup and moves.
+func itemRoutes(mux *http.ServeMux, db bun.IDB) {
 	mux.Handle("GET /api/events", events.Handler())
 	mux.Handle("GET /api/items", apireadfinder.Handler(db))
 	mux.Handle("GET /api/resolve", apireadpath.Handler(db))
 	mux.Handle("POST /api/move", apimove.Handler(db))
+}
 
+// tagRoutes are the tags.
+func tagRoutes(mux *http.ServeMux, db bun.IDB) {
 	mux.Handle("GET /api/tags", apireadtag.List(db))
 	mux.Handle("POST /api/tags", apicreatetag.Handler(db))
 	mux.Handle("DELETE /api/tags", apideletetag.Many(db))
@@ -131,7 +161,10 @@ func New(db bun.IDB, store silo.Store, origin, addUserMode string) http.Handler 
 	mux.Handle("GET /api/tags/{value}", apireadtag.Handler(db))
 	mux.Handle("PATCH /api/tags/{value}", apiedittag.Handler(db))
 	mux.Handle("DELETE /api/tags/{value}", apideletetag.Handler(db))
+}
 
+// findRoutes find notes: the graph, the links, the searches and the recent and pinned lists.
+func findRoutes(mux *http.ServeMux, db bun.IDB) {
 	mux.Handle("GET /api/graph", apireadgraph.Handler(db))
 	mux.Handle("GET /api/graph/notes", apireadgraph.Notes(db))
 	mux.Handle("GET /api/links/broken", plan.Require(db, "brokenLinks", apireadbrokenlinks.Handler(db)))
@@ -141,16 +174,25 @@ func New(db bun.IDB, store silo.Store, origin, addUserMode string) http.Handler 
 	mux.Handle("GET /api/searches/{id}", plan.Require(db, "savedSearches", apireadsearch.Handler(db)))
 	mux.Handle("GET /api/recent", apireadrecent.Handler(db))
 	mux.Handle("GET /api/pinned", apireadpinned.Handler(db))
+}
+
+// trashRoutes are the trash and its restores.
+func trashRoutes(mux *http.ServeMux, db bun.IDB) {
 	mux.Handle("GET /api/trash", apireadtrash.Handler(db))
 	mux.Handle("DELETE /api/trash", apideletetrash.Handler(db))
 	mux.Handle("DELETE /api/trash/{id}", apideletetrash.Item(db))
 	mux.Handle("POST /api/restore", apirestore.Handler(db))
+}
+
+// transferRoutes are the export and the import of the notes.
+func transferRoutes(mux *http.ServeMux, db bun.IDB, store silo.Store) {
 	mux.Handle("GET /api/export", apiexport.Handler(db, store))
 	mux.Handle("POST /api/import", apiimport.Handler(db, store))
+}
 
+// fileRoutes are the images of the notes.
+func fileRoutes(mux *http.ServeMux, db bun.IDB, store silo.Store) {
 	mux.Handle("POST /api/files", apicreatefile.Handler(db, store))
 	mux.Handle("GET /api/files", plan.Require(db, "storageUsage", apireadfiles.Handler(db)))
 	mux.Handle("GET /api/files/{id}", apireadfile.Handler(db, store))
-
-	return guard.New(origin, auth.New(db, events.New(compress.New(mux))))
 }

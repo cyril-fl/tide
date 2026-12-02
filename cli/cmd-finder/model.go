@@ -163,24 +163,28 @@ func (m *model) updateKeys(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		m.filtering = true
 		return m, m.filter.Focus()
 	case plumtypes.KEY_ESC:
-		// Esc steps back like in the note view: clears an active filter, then the clipboard, then goes up, then quits at the root.
-		if m.filter.Value() != "" {
-			m.filter.SetValue("")
-			m.cursor, m.offset = 0, 0
-			return m, nil
-		}
-		if m.clipboard != nil {
-			m.clipboard = nil
-			return m, nil
-		}
-		if m.folder.Item.Id != "" {
-			return m, m.back()
-		}
-		return m.quit(actionQuit, apiclient.DomainItem{})
+		return m.escape()
 	case plumtypes.SHORT_CTRL_Q, plumtypes.SHORT_CTRL_C:
 		return m.quit(actionQuit, apiclient.DomainItem{})
 	}
 	return m, nil
+}
+
+// escape steps back like in the note view: clears an active filter, then the clipboard, then goes up, then quits at the root.
+func (m *model) escape() (tea.Model, tea.Cmd) {
+	if m.filter.Value() != "" {
+		m.filter.SetValue("")
+		m.cursor, m.offset = 0, 0
+		return m, nil
+	}
+	if m.clipboard != nil {
+		m.clipboard = nil
+		return m, nil
+	}
+	if m.folder.Item.Id != "" {
+		return m, m.back()
+	}
+	return m.quit(actionQuit, apiclient.DomainItem{})
 }
 
 func (m *model) View() tea.View {

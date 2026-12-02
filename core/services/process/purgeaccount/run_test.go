@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/cyril-fl/tide/core/domain"
+	"github.com/cyril-fl/tide/core/services/activity"
 	"github.com/cyril-fl/tide/core/services/postgrey"
 	"github.com/cyril-fl/tide/core/services/process/createfile"
 	"github.com/cyril-fl/tide/core/services/process/createnote"
@@ -82,6 +83,11 @@ func TestPurgeAccount(t *testing.T) {
 		}
 	}
 
+	// An entry of the journal, which the purge must leave.
+	if err := activity.Write(activity.WithSource(ctx, activity.App), tx, activity.Entry{Kind: activity.Create, Title: "Live"}); err != nil {
+		t.Fatal(err)
+	}
+
 	purge := Process(ctx, tx)
 	purge.Run()
 	if purge.HasErr() {
@@ -98,7 +104,7 @@ func TestPurgeAccount(t *testing.T) {
 		table   string
 		account context.Context
 		want    int64
-	}{{"items", ctx, 0}, {"tags", ctx, 0}, {"files", ctx, 0}, {"graph_layouts", ctx, 0}, {"items", other, 1}, {"tags", other, 1}} {
+	}{{"items", ctx, 0}, {"tags", ctx, 0}, {"files", ctx, 0}, {"graph_layouts", ctx, 0}, {"activities", ctx, 1}, {"items", other, 1}, {"tags", other, 1}} {
 		count, err := tx.NewSelect().Table(c.table).Where("user_id = ?", domain.UserID(c.account)).Count(ctx)
 		if err != nil {
 			t.Fatal(err)

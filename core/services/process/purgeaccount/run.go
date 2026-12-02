@@ -16,7 +16,8 @@ type run struct {
 }
 
 // Process deletes for good every note, folder, tag and image of the account, the trash included, and empties its
-// snippets and saved searches (smart folders). The account and its settings stay.
+// snippets and saved searches (smart folders). The account and its settings stay, and so does its journal
+// (activities): it is the admin's and the server's, not the account's data; only deleting the account removes it.
 func Process(ctx context.Context, db bun.IDB) *run {
 	return &run{
 		ctx: ctx,

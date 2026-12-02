@@ -344,15 +344,17 @@ type DomainSavedSearch struct {
 	CreatedTo   *string   `json:"created_to,omitempty"`
 	EditedFrom  *string   `json:"edited_from,omitempty"`
 	EditedTo    *string   `json:"edited_to,omitempty"`
-	FolderIds   *[]string `json:"folder_ids,omitempty"`
 
-	// FolderMode "include" or "exclude", one of FolderModes
-	FolderMode *string `json:"folder_mode,omitempty"`
+	// FolderIds the notes are in one of them, their subfolders too
+	FolderIds *[]string `json:"folder_ids,omitempty"`
 
 	// Group a folder of smart folders: no criteria, only holds the ones whose parent_id is its id
 	Group *bool  `json:"group,omitempty"`
 	Id    string `json:"id"`
 	Name  string `json:"name"`
+
+	// NoFolderIds the notes are out of them and their subfolders
+	NoFolderIds *[]string `json:"no_folder_ids,omitempty"`
 
 	// NoTagIds the notes carry none of them
 	NoTagIds *[]string `json:"no_tag_ids,omitempty"`
@@ -867,8 +869,11 @@ type ReplacenotesInput struct {
 	DryRun *bool  `json:"dry_run,omitempty"`
 	Find   string `json:"find"`
 
-	// Folder a folder id: only its notes, its subfolders included
-	Folder *string `json:"folder,omitempty"`
+	// Folders folder ids: only their notes, their subfolders included
+	Folders *[]string `json:"folders,omitempty"`
+
+	// FoldersNone folder ids: their notes and subfolders' left out
+	FoldersNone *[]string `json:"folders_none,omitempty"`
 
 	// Notes note ids: only these notes
 	Notes *[]string `json:"notes,omitempty"`
@@ -1124,8 +1129,11 @@ type GetApiSearchParams struct {
 	// TagsNone only the notes carrying none of these tag ids
 	TagsNone *[]string `form:"tags_none,omitempty" json:"tags_none,omitempty"`
 
-	// Folder only the notes of this folder uuid, in its subfolders too
-	Folder *string `form:"folder,omitempty" json:"folder,omitempty"`
+	// Folders only the notes of one of these folder uuids, in their subfolders too
+	Folders *[]string `form:"folders,omitempty" json:"folders,omitempty"`
+
+	// FoldersNone only the notes out of these folder uuids and their subfolders
+	FoldersNone *[]string `form:"folders_none,omitempty" json:"folders_none,omitempty"`
 
 	// NotText only the notes whose title and content do not hold this text, whatever its case
 	NotText *string `form:"not_text,omitempty" json:"not_text,omitempty"`
@@ -6445,9 +6453,21 @@ func NewGetApiSearchRequest(server string, params *GetApiSearchParams) (*http.Re
 
 		}
 
-		if params.Folder != nil {
+		if params.Folders != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "folder", *params.Folder, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "folders", *params.Folders, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.FoldersNone != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "folders_none", *params.FoldersNone, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {

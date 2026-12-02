@@ -94,9 +94,11 @@
       "tagRemove": "Remove {tag}",
       "folders": "Folders",
       "pickFolders": "Pick folders…",
-      "folderMode": "Include or exclude",
-      "folderModeInclude": "Include",
-      "folderModeExclude": "Exclude",
+      "folderState": {
+        "in": "In {folder}: click to leave it out",
+        "out": "Out of {folder}: click to keep it"
+      },
+      "folderRemove": "Remove {folder}",
       "created": "Created",
       "edited": "Edited",
       "text": "Text",

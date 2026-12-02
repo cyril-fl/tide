@@ -19,7 +19,8 @@ type SearchFilter struct {
 	TagsAll       []string
 	TagsAny       []string
 	TagsNone      []string
-	Folder        string
+	Folders       []string
+	FoldersNone   []string
 	MaxLength     *int
 	Untagged      bool
 	UpdatedBefore string
@@ -29,10 +30,10 @@ type SearchFilter struct {
 // Filtered tells whether the filter holds a text or a filter.
 func (filter SearchFilter) Filtered() bool {
 	return filter.Text != "" || filter.NotText != "" || len(filter.TagsAll)+len(filter.TagsAny)+len(filter.TagsNone) > 0 ||
-		filter.Folder != "" || filter.MaxLength != nil || filter.Untagged || filter.UpdatedBefore != "" || filter.EmptySections
+		len(filter.Folders)+len(filter.FoldersNone) > 0 || filter.MaxLength != nil || filter.Untagged || filter.UpdatedBefore != "" || filter.EmptySections
 }
 
-// SearchParams turns the filter into the API's query, the tags and the folder by their ids, limit matches from offset
+// SearchParams turns the filter into the API's query, the tags and the folders by their ids, limit matches from offset
 // (0: all): the one path the CLI and the MCP search by.
 func SearchParams(ctx context.Context, client *ClientWithResponses, filter SearchFilter, limit, offset int) (*GetApiSearchParams, error) {
 	params := &GetApiSearchParams{Q: &filter.Text, MaxLength: filter.MaxLength, Untagged: &filter.Untagged, EmptySections: &filter.EmptySections, Limit: &limit, Offset: &offset}
@@ -42,14 +43,13 @@ func SearchParams(ctx context.Context, client *ClientWithResponses, filter Searc
 	if filter.NotText != "" {
 		params.NotText = &filter.NotText
 	}
-	if filter.Folder != "" {
-		folder, err := Resolve(ctx, client, FOLDER, filter.Folder)
-		if err != nil {
-			return nil, fmt.Errorf("folder %s: %w", filter.Folder, err)
-		}
-		params.Folder = &folder
-	}
 	var err error
+	if params.Folders, err = FolderIDs(ctx, client, filter.Folders); err != nil {
+		return nil, err
+	}
+	if params.FoldersNone, err = FolderIDs(ctx, client, filter.FoldersNone); err != nil {
+		return nil, err
+	}
 	params.TagsAll, params.TagsAny, params.TagsNone, err = TagIDs(ctx, client, filter.TagsAll, filter.TagsAny, filter.TagsNone)
 	return params, err
 }

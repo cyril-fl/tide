@@ -77,12 +77,12 @@ func TestNotes(t *testing.T) {
 			t.Errorf("search_notes %v = %+v, want Bare alone", args, short)
 		}
 	}
-	// updated_before alone gives the notes changed before it (their order is that of the test transaction's now()).
+	// edited_before alone gives the notes changed before it (their order is that of the test transaction's now()).
 	for date, want := range map[string]int{"2999-01-01": 2, "2000-01-01": 0} {
 		var stale searchPage
-		call(t, agent, "search_notes", map[string]any{"updated_before": date}, &stale)
+		call(t, agent, "search_notes", map[string]any{"edited_before": date}, &stale)
 		if len(stale.Matches) != want || stale.Total != want {
-			t.Errorf("search_notes updated_before %s = %+v, want %d notes", date, stale, want)
+			t.Errorf("search_notes edited_before %s = %+v, want %d notes", date, stale, want)
 		}
 	}
 	// The next page is empty, the total still counts Bare.
@@ -142,29 +142,29 @@ func TestNotes(t *testing.T) {
 		!strings.Contains(result.Content[0].(*mcp.TextContent).Text, "a b") {
 		t.Errorf("tag_notes ops with an invalid tag = %+v, %v", result, err)
 	}
-	// The filters of search_notes pick the notes too: tags_none and folder, dry_run first, then the call; "old" keeps Plan out.
-	call(t, agent, "tag_notes", map[string]any{"tags_none": []string{"old"}, "folder": "/Projects", "add": []string{"x"}, "dry_run": true}, &tagRes)
+	// The filters of search_notes pick the notes too: tags_not and folders, dry_run first, then the call; "old" keeps Plan out.
+	call(t, agent, "tag_notes", map[string]any{"tags_not": []string{"old"}, "folders": []string{"/Projects"}, "add": []string{"x"}, "dry_run": true}, &tagRes)
 	if len(tagRes.Notes) != 0 {
-		t.Errorf("tag_notes tags_none old = %+v, want none", tagRes.Notes)
+		t.Errorf("tag_notes tags_not old = %+v, want none", tagRes.Notes)
 	}
 	var side item
 	call(t, agent, "create_item", map[string]any{"content": "# Side", "folder": "/Projects"}, &side)
-	call(t, agent, "tag_notes", map[string]any{"tags_none": []string{"old"}, "folder": "/Projects", "add": []string{"x"}, "dry_run": true}, &tagRes)
+	call(t, agent, "tag_notes", map[string]any{"tags_not": []string{"old"}, "folders": []string{"/Projects"}, "add": []string{"x"}, "dry_run": true}, &tagRes)
 	read = readOne(t, agent, side.ID)
 	if len(tagRes.Notes) != 1 || tagRes.Notes[0].ID != side.ID || read.Content != "# Side" {
-		t.Errorf("tag_notes tags_none dry_run = %+v, then %q", tagRes.Notes, read.Content)
+		t.Errorf("tag_notes tags_not dry_run = %+v, then %q", tagRes.Notes, read.Content)
 	}
-	call(t, agent, "tag_notes", map[string]any{"tags_none": []string{"old"}, "folder": "/Projects", "add": []string{"x"}}, &tagRes)
+	call(t, agent, "tag_notes", map[string]any{"tags_not": []string{"old"}, "folders": []string{"/Projects"}, "add": []string{"x"}}, &tagRes)
 	read = readOne(t, agent, side.ID)
 	if len(tagRes.Notes) != 1 || !strings.HasPrefix(read.Content, "# Side") || !strings.Contains(read.Content, "#x") {
-		t.Errorf("tag_notes tags_none = %+v, then %q", tagRes.Notes, read.Content)
+		t.Errorf("tag_notes tags_not = %+v, then %q", tagRes.Notes, read.Content)
 	}
 	call(t, agent, "delete_item", map[string]any{"items": []string{side.ID}}, nil)
-	// updated_before alone picks the notes too: none changed before 2000.
-	call(t, agent, "tag_notes", map[string]any{"updated_before": "2000-01-01", "add": []string{"stale"}, "dry_run": true}, &tagRes)
+	// edited_before alone picks the notes too: none changed before 2000.
+	call(t, agent, "tag_notes", map[string]any{"edited_before": "2000-01-01", "add": []string{"stale"}, "dry_run": true}, &tagRes)
 	retagged = tagRes.Notes
 	if len(retagged) != 0 {
-		t.Errorf("tag_notes updated_before = %+v, want none", retagged)
+		t.Errorf("tag_notes edited_before = %+v, want none", retagged)
 	}
 
 	var matches searchPage

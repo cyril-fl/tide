@@ -83,7 +83,7 @@ func TestSearchFilters(t *testing.T) {
 		return matches, err
 	}
 
-	matches, err := search(map[string][]string{"tag": {"Idée"}, "any-tag": {"Cuisine", "#boisson"}, "not": {"étapes"}})
+	matches, err := search(map[string][]string{"tag": {"Idée"}, "tag-any": {"Cuisine", "#boisson"}, "text-not": {"étapes"}})
 	titles := map[string]bool{}
 	for _, match := range matches {
 		titles[match.Title] = true

@@ -10,7 +10,7 @@ Index resources collected in Tide notes. The subject is open: development, desig
 ## Workflow
 
 1. Inspect the requested folder (`list_folder`, then `read_notes`), subfolders included unless the user limits the scope.
-2. Apply the scope the user gives on top of the folder: required tags (`tags_all`), accepted tags (`tags_any`), excluded tags (`tags_none`), keywords, or a description of what belongs. Do not silently broaden a tag filter.
+2. Apply the scope the user gives on top of the folder: required tags (`tags`), accepted tags (`tags_any`), excluded tags (`tags_not`), keywords, or a description of what belongs. Do not silently broaden a tag filter.
 3. Use the description to judge relevance only when tags do not decide. Mention briefly a note excluded as out of scope.
 4. Extract each distinct resource: web links, repositories, books, videos, tools, recipes, people, documents. Keep the original URL, meaningful query parameters included.
 5. Deduplicate by canonical URL or another stable identifier.

@@ -124,10 +124,11 @@ type partEdit struct {
 }
 
 type replaceArgs struct {
-	Find    string `json:"find" jsonschema:"plain text, case kept"`
-	Replace string `json:"replace" jsonschema:"empty to delete it"`
-	Folder  string `json:"folder,omitempty" jsonschema:"with its subfolders; every note when empty"`
-	DryRun  bool   `json:"dry_run,omitempty" jsonschema:"only count"`
+	Find       string   `json:"find" jsonschema:"plain text, case kept"`
+	Replace    string   `json:"replace" jsonschema:"empty to delete it"`
+	Folders    []string `json:"folders,omitempty" jsonschema:"only their notes, subfolders included; every note when empty"`
+	FoldersNot []string `json:"folders_not,omitempty" jsonschema:"their notes left out, subfolders included"`
+	DryRun     bool     `json:"dry_run,omitempty" jsonschema:"only count"`
 }
 
 type historyArgs struct {
@@ -170,7 +171,7 @@ func addNoteTools(server *mcp.Server, client *apiclient.ClientWithResponses, rea
 	addTool(server, readOnly, &mcp.Tool{
 		Name:        "replace_notes",
 		Annotations: writes(true, false),
-		Description: "Replace a text in every note, or a folder's, in one transaction; Advanced plan.",
+		Description: "Replace a text in every note, or those of some folders, in one transaction; Advanced plan.",
 	}, h.replaceNotes)
 
 	addTool(server, readOnly, &mcp.Tool{
@@ -268,12 +269,12 @@ func (h handlers) editPart(ctx context.Context, id string, input apiclient.Editn
 
 func (h handlers) replaceNotes(ctx context.Context, _ *mcp.CallToolRequest, args replaceArgs) (*mcp.CallToolResult, apiclient.ReplacenotesResult, error) {
 	body := apiclient.ReplacenotesInput{Find: args.Find, Replace: args.Replace, DryRun: &args.DryRun}
-	if args.Folder != "" {
-		id, err := apiclient.Resolve(ctx, h.client, apiclient.FOLDER, args.Folder)
-		if err != nil {
-			return nil, apiclient.ReplacenotesResult{}, err
-		}
-		body.Folder = &id
+	var err error
+	if body.Folders, err = apiclient.FolderIDs(ctx, h.client, args.Folders); err != nil {
+		return nil, apiclient.ReplacenotesResult{}, err
+	}
+	if body.FoldersNone, err = apiclient.FolderIDs(ctx, h.client, args.FoldersNot); err != nil {
+		return nil, apiclient.ReplacenotesResult{}, err
 	}
 	result, err := apiclient.Decode[apiclient.ReplacenotesResult](h.client.PostApiReplace(ctx, body))
 	result.Matches = nil // the excerpts are for the app's list: the counts are enough here

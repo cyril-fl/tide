@@ -74,14 +74,15 @@ func Search(cobra *cobra.Command, args []string) error {
 func FilterOf(cobra *cobra.Command, text string) (apiclient.SearchFilter, error) {
 	flags := cobra.Flags()
 	filter := apiclient.SearchFilter{Text: text}
-	errs := make([]error, 9)
+	errs := make([]error, 10)
 	filter.TagsAll, errs[0] = flags.GetStringSlice("tag")
-	filter.TagsAny, errs[1] = flags.GetStringSlice("any-tag")
-	filter.TagsNone, errs[2] = flags.GetStringSlice("no-tag")
-	filter.Folder, errs[3] = flags.GetString("folder")
-	filter.NotText, errs[4] = flags.GetString("not")
+	filter.TagsAny, errs[1] = flags.GetStringSlice("tag-any")
+	filter.TagsNone, errs[2] = flags.GetStringSlice("tag-not")
+	filter.Folders, errs[3] = flags.GetStringSlice("folder")
+	filter.FoldersNone, errs[9] = flags.GetStringSlice("folder-not")
+	filter.NotText, errs[4] = flags.GetString("text-not")
 	filter.Untagged, errs[5] = flags.GetBool("untagged")
-	filter.UpdatedBefore, errs[6] = flags.GetString("updated-before")
+	filter.UpdatedBefore, errs[6] = flags.GetString("edited-before")
 	filter.EmptySections, errs[8] = flags.GetBool("empty-sections")
 	if maxLength, err := flags.GetInt("max-length"); err != nil || maxLength > 0 {
 		filter.MaxLength, errs[7] = &maxLength, err

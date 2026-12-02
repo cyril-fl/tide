@@ -7,6 +7,7 @@ import (
 
 	"github.com/cyril-fl/tide/cli/services/apiclient"
 	"github.com/cyril-fl/tide/core/services/hashtag"
+	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -76,23 +77,13 @@ type renamedTags struct {
 }
 
 type tagNotesArgs struct {
-	Notes []string `json:"notes,omitempty" jsonschema:"or the filters of search_notes"`
-	// The filters of search_notes, described there.
-	Text          string   `json:"text,omitempty"`
-	NotText       string   `json:"not_text,omitempty"`
-	TagsAll       []string `json:"tags_all,omitempty"`
-	TagsAny       []string `json:"tags_any,omitempty"`
-	TagsNone      []string `json:"tags_none,omitempty"`
-	Folder        string   `json:"folder,omitempty"`
-	MaxLength     *int     `json:"max_length,omitempty"`
-	Untagged      bool     `json:"untagged,omitempty"`
-	UpdatedBefore string   `json:"updated_before,omitempty"`
-	EmptySections bool     `json:"empty_sections,omitempty"`
-	DryRun        bool     `json:"dry_run,omitempty" jsonschema:"write nothing, answer the diffs"`
-	Summary       bool     `json:"summary,omitempty" jsonschema:"counts and failed notes only"`
-	Add           []string `json:"add,omitempty" jsonschema:"without the #"`
-	Remove        []string `json:"remove,omitempty" jsonschema:"without the #"`
-	Ops           []tagOp  `json:"ops,omitempty" jsonschema:"more add/remove on other notes, counted apart"`
+	Notes      []string `json:"notes,omitempty" jsonschema:"or the filters of search_notes"`
+	filterArgs          // the filters of search_notes, described there
+	DryRun     bool     `json:"dry_run,omitempty" jsonschema:"write nothing, answer the diffs"`
+	Summary    bool     `json:"summary,omitempty" jsonschema:"counts and failed notes only"`
+	Add        []string `json:"add,omitempty" jsonschema:"without the #"`
+	Remove     []string `json:"remove,omitempty" jsonschema:"without the #"`
+	Ops        []tagOp  `json:"ops,omitempty" jsonschema:"more add/remove on other notes, counted apart"`
 }
 
 type tagOp struct {
@@ -157,6 +148,7 @@ func addTagTools(server *mcp.Server, client *apiclient.ClientWithResponses, read
 		Name:        "tag_notes",
 		Annotations: writes(false, true),
 		Description: "Add or remove #tags in the text of notes given, found by search_notes filters or in ops; answers counts and diffs.",
+		InputSchema: tagNotesSchema(),
 	}, h.tagNotes)
 
 	addTool(server, readOnly, &mcp.Tool{
@@ -178,6 +170,15 @@ func addTagTools(server *mcp.Server, client *apiclient.ClientWithResponses, read
 	}, h.deleteTag)
 }
 
+// tagNotesSchema leaves the filters undescribed: search_notes describes them, and the tool list is read at every request.
+func tagNotesSchema() *jsonschema.Schema {
+	schema := schemaOf[tagNotesArgs]()
+	for name := range schemaOf[filterArgs]().Properties {
+		schema.Properties[name].Description = ""
+	}
+	return schema
+}
+
 func (h handlers) tagNotes(ctx context.Context, _ *mcp.CallToolRequest, args tagNotesArgs) (*mcp.CallToolResult, tagResult, error) {
 	adds := args.Add
 	for _, op := range args.Ops {
@@ -188,10 +189,7 @@ func (h handlers) tagNotes(ctx context.Context, _ *mcp.CallToolRequest, args tag
 			return nil, tagResult{}, fmt.Errorf("%w: %q", hashtag.ErrInvalid, tag)
 		}
 	}
-	search := apiclient.SearchFilter{Text: args.Text, NotText: args.NotText, TagsAll: args.TagsAll, TagsAny: args.TagsAny,
-		TagsNone: args.TagsNone, Folder: args.Folder, MaxLength: args.MaxLength, Untagged: args.Untagged, UpdatedBefore: args.UpdatedBefore,
-		EmptySections: args.EmptySections}
-	notes, err := apiclient.Targets(ctx, h.client, args.Notes, search)
+	notes, err := apiclient.Targets(ctx, h.client, args.Notes, args.filter())
 	if err != nil {
 		return nil, tagResult{}, err
 	}

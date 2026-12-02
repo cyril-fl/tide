@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { SavedSearch } from '../app/types/items.ts';
-import { nextTagState, reorderSearches, tagCriteria, toTagChips } from '../app/utils/savedSearches.ts';
+import {
+  folderCriteria,
+  nextTagState,
+  reorderSearches,
+  tagCriteria,
+  toFolderChips,
+  toTagChips,
+} from '../app/utils/savedSearches.ts';
 
 const search = (id: string, extra: Partial<SavedSearch> = {}) => ({ id, ...extra }) as SavedSearch;
 const ids = (searches: SavedSearch[]) => searches.map((s) => `${s.id}${s.parent_id ? `<${s.parent_id}` : ''}`);
@@ -40,4 +47,15 @@ test('tag_ids without tag_mode are one of them, the API default', () => {
 
 test('a click on a tag goes through must have, one of, without', () => {
   assert.deepEqual([nextTagState.all, nextTagState.any, nextTagState.not], ['any', 'not', 'all']);
+});
+
+test('the folders of a smart folder are kept or left out, and saved back as they were', () => {
+  const saved = { folder_ids: ['a'], no_folder_ids: ['b', 'c'] };
+  assert.deepEqual(toFolderChips(saved), [
+    { id: 'a', state: 'in' },
+    { id: 'b', state: 'out' },
+    { id: 'c', state: 'out' },
+  ]);
+  assert.deepEqual(folderCriteria(toFolderChips(saved)), saved);
+  assert.deepEqual(folderCriteria([]), { folder_ids: [], no_folder_ids: [] });
 });

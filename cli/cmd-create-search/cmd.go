@@ -47,7 +47,8 @@ func Save(cobra *cobra.Command, ref string, search apiclient.SavedSearch) error 
 // A blank value clears a criterion.
 func Criteria(flags *pflag.FlagSet, search *apiclient.SavedSearch) error {
 	var errs []error
-	lists := map[string]*[]string{"tag": &search.TagsAll, "any-tag": &search.TagsAny, "no-tag": &search.TagsNone, "folder": &search.Folders}
+	lists := map[string]*[]string{"tag": &search.TagsAll, "tag-any": &search.TagsAny, "tag-not": &search.TagsNone, "folder": &search.Folders,
+		"folder-not": &search.FoldersNone}
 	for name, to := range lists {
 		if flags.Changed(name) {
 			values, err := flags.GetStringSlice(name)
@@ -55,19 +56,12 @@ func Criteria(flags *pflag.FlagSet, search *apiclient.SavedSearch) error {
 		}
 	}
 	texts := map[string]*string{"created-from": &search.CreatedFrom, "created-to": &search.CreatedTo, "edited-from": &search.EditedFrom,
-		"edited-to": &search.EditedTo, "text": &search.Text, "not": &search.NotText}
+		"edited-to": &search.EditedTo, "text": &search.Text, "text-not": &search.NotText}
 	for name, to := range texts {
 		if flags.Changed(name) {
 			var err error
 			*to, err = flags.GetString(name)
 			errs = append(errs, err)
-		}
-	}
-	if flags.Changed("exclude-folders") {
-		exclude, err := flags.GetBool("exclude-folders")
-		search.FolderMode, errs = "include", append(errs, err)
-		if exclude {
-			search.FolderMode = "exclude"
 		}
 	}
 	return errors.Join(errs...)

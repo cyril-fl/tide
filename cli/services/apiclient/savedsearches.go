@@ -25,17 +25,17 @@ var (
 type SavedSearch struct {
 	ID          string   `json:"id"`
 	Name        string   `json:"name"`
-	TagsAll     []string `json:"tags_all,omitempty"`
+	TagsAll     []string `json:"tags,omitempty"`
 	TagsAny     []string `json:"tags_any,omitempty"`
-	TagsNone    []string `json:"tags_none,omitempty"`
+	TagsNone    []string `json:"tags_not,omitempty"`
 	Folders     []string `json:"folders,omitempty"`
-	FolderMode  string   `json:"folder_mode,omitempty"`
+	FoldersNone []string `json:"folders_not,omitempty"`
 	CreatedFrom string   `json:"created_from,omitempty"`
 	CreatedTo   string   `json:"created_to,omitempty"`
 	EditedFrom  string   `json:"edited_from,omitempty"`
 	EditedTo    string   `json:"edited_to,omitempty"`
 	Text        string   `json:"text,omitempty"`
-	NotText     string   `json:"not_text,omitempty"`
+	NotText     string   `json:"text_not,omitempty"`
 }
 
 // SavedSearches is the account's saved searches, refused to a plan without them.
@@ -160,7 +160,7 @@ func findSearch(list []DomainSavedSearch, ref string) (int, error) {
 // searchOf turns the criteria given into those the API stores: tags into their id, tags_all into tag_ids in "all"
 // mode, folders into their uuid, a day into its first or last instant in UTC, as the app's dialog does.
 func searchOf(ctx context.Context, client *ClientWithResponses, view SavedSearch) (DomainSavedSearch, error) {
-	search := DomainSavedSearch{Name: strings.TrimSpace(view.Name), FolderMode: &view.FolderMode, Text: &view.Text, NotText: &view.NotText}
+	search := DomainSavedSearch{Name: strings.TrimSpace(view.Name), Text: &view.Text, NotText: &view.NotText}
 	allNames, allIDs := staleIDs(view.TagsAll)
 	anyNames, anyIDs := staleIDs(view.TagsAny)
 	noneNames, noneIDs := staleIDs(view.TagsNone)
@@ -173,16 +173,11 @@ func searchOf(ctx context.Context, client *ClientWithResponses, view SavedSearch
 		all := "all"
 		search.TagMode = &all
 	}
-	if len(view.Folders) > 0 {
-		ids := make([]string, 0, len(view.Folders))
-		for _, ref := range view.Folders {
-			id, err := Resolve(ctx, client, FOLDER, ref)
-			if err != nil {
-				return search, fmt.Errorf("%s: %w", ref, err)
-			}
-			ids = append(ids, id)
-		}
-		search.FolderIds = &ids
+	if search.FolderIds, err = FolderIDs(ctx, client, view.Folders); err != nil {
+		return search, err
+	}
+	if search.NoFolderIds, err = FolderIDs(ctx, client, view.FoldersNone); err != nil {
+		return search, err
 	}
 	for _, date := range []struct {
 		value string
@@ -196,6 +191,22 @@ func searchOf(ctx context.Context, client *ClientWithResponses, view SavedSearch
 		*date.to = instant
 	}
 	return search, nil
+}
+
+// FolderIDs gives the uuids of the folders named by path or uuid, nil for none.
+func FolderIDs(ctx context.Context, client *ClientWithResponses, refs []string) (*[]string, error) {
+	if len(refs) == 0 {
+		return nil, nil
+	}
+	ids := make([]string, 0, len(refs))
+	for _, ref := range refs {
+		id, err := Resolve(ctx, client, FOLDER, ref)
+		if err != nil {
+			return nil, fmt.Errorf("folder %s: %w", ref, err)
+		}
+		ids = append(ids, id)
+	}
+	return &ids, nil
 }
 
 // staleIDs splits off the tags a view left as ids, the tag deleted since: saved again as they are, not refused as
@@ -283,7 +294,7 @@ func (n names) view(search DomainSavedSearch) SavedSearch {
 		TagsAny:     append(tagsAny, n.of(search.AnyTagIds)...),
 		TagsNone:    n.of(search.NoTagIds),
 		Folders:     n.of(search.FolderIds),
-		FolderMode:  Deref(search.FolderMode),
+		FoldersNone: n.of(search.NoFolderIds),
 		CreatedFrom: Deref(search.CreatedFrom),
 		CreatedTo:   Deref(search.CreatedTo),
 		EditedFrom:  Deref(search.EditedFrom),

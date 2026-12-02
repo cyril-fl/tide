@@ -97,11 +97,8 @@ func criteria(search apiclient.SavedSearch) string {
 	add("all of", search.TagsAll...)
 	add("any of", search.TagsAny...)
 	add("none of", search.TagsNone...)
-	if search.FolderMode == "exclude" {
-		add("not in", search.Folders...)
-	} else {
-		add("in", search.Folders...)
-	}
+	add("in", search.Folders...)
+	add("not in", search.FoldersNone...)
 	add("created from", search.CreatedFrom)
 	add("created to", search.CreatedTo)
 	add("edited from", search.EditedFrom)

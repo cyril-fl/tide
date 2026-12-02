@@ -16,7 +16,7 @@ Do not choose an index from its title, folder, tags or subject. If the target is
 ## Workflow
 
 1. Read the target index note before changing it. Its headings, tables, naming and layout are the model.
-2. Find the source notes with `search_notes`: required tags are `tags_all`, accepted tags `tags_any`, excluded tags `tags_none`. Use the description only to resolve semantic relevance.
+2. Find the source notes with `search_notes`: required tags are `tags`, accepted tags `tags_any`, excluded tags `tags_not`. Use the description only to resolve semantic relevance.
 3. Extract thematic entries from the source notes: a recipe, place, book, person, concept, film, tool, or anything else fitting the subject.
 4. Deduplicate entries by their Tide note, a stable identity or a normalized name. Update an existing index entry instead of adding a second one.
 5. Organize entries by the target note's subject and a useful hierarchy: headings for a parent level and a table for its children rather than one flat table. Do not impose a taxonomy from another subject.

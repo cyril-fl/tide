@@ -17,17 +17,17 @@ type saveSearchArgs struct {
 	Search      string   `json:"search,omitempty" jsonschema:"the one to replace or delete, by id or name; a new one when empty"`
 	Delete      bool     `json:"delete,omitempty" jsonschema:"remove it instead, its notes kept"`
 	Name        string   `json:"name,omitempty"`
-	TagsAll     []string `json:"tags_all,omitempty"`
+	Tags        []string `json:"tags,omitempty"`
 	TagsAny     []string `json:"tags_any,omitempty"`
-	TagsNone    []string `json:"tags_none,omitempty"`
+	TagsNot     []string `json:"tags_not,omitempty"`
 	Folders     []string `json:"folders,omitempty" jsonschema:"with their subfolders"`
-	FolderMode  string   `json:"folder_mode,omitempty" jsonschema:"include (default) or exclude the folders' notes"`
+	FoldersNot  []string `json:"folders_not,omitempty" jsonschema:"left out, with their subfolders"`
 	CreatedFrom string   `json:"created_from,omitempty" jsonschema:"a day or RFC 3339 instant, as the other dates"`
 	CreatedTo   string   `json:"created_to,omitempty"`
 	EditedFrom  string   `json:"edited_from,omitempty"`
 	EditedTo    string   `json:"edited_to,omitempty"`
 	Text        string   `json:"text,omitempty"`
-	NotText     string   `json:"not_text,omitempty"`
+	TextNot     string   `json:"text_not,omitempty"`
 }
 
 // searches is the account's saved searches, or one run with a page of its notes and their total.
@@ -63,9 +63,9 @@ func addSavedSearchTools(server *mcp.Server, client *apiclient.ClientWithRespons
 		var search *apiclient.SavedSearch // nil deletes
 		if !args.Delete {
 			search = &apiclient.SavedSearch{
-				Name: args.Name, TagsAll: args.TagsAll, TagsAny: args.TagsAny, TagsNone: args.TagsNone, Folders: args.Folders,
-				FolderMode: args.FolderMode, CreatedFrom: args.CreatedFrom, CreatedTo: args.CreatedTo, EditedFrom: args.EditedFrom,
-				EditedTo: args.EditedTo, Text: args.Text, NotText: args.NotText,
+				Name: args.Name, TagsAll: args.Tags, TagsAny: args.TagsAny, TagsNone: args.TagsNot, Folders: args.Folders,
+				FoldersNone: args.FoldersNot, CreatedFrom: args.CreatedFrom, CreatedTo: args.CreatedTo, EditedFrom: args.EditedFrom,
+				EditedTo: args.EditedTo, Text: args.Text, NotText: args.TextNot,
 			}
 		}
 		saved, err := apiclient.SaveSearch(ctx, client, args.Search, search)

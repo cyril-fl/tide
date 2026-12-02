@@ -411,6 +411,8 @@ func TestSearchScope(t *testing.T) {
 		"none":               {"", Filter{Scope: Scope{TagsNone: []string{id["recette"], id["idee"]}}}, "Bare,Loose"},
 		"folder":             {"", Filter{Scope: Scope{Folders: []string{folder.GetResult().ID}}}, "Bare,Cake,Soup"},
 		"folder and none":    {"", Filter{Scope: Scope{Folders: []string{folder.GetResult().ID}, TagsNone: []string{id["recette"]}}}, "Bare"},
+		"folder not":         {"", Filter{Scope: Scope{FoldersNone: []string{folder.GetResult().ID}}}, "Loose,Plan,Tea"},
+		"folder but sub":     {"", Filter{Scope: Scope{Folders: []string{folder.GetResult().ID}, FoldersNone: []string{sub.GetResult().ID}}}, "Soup"},
 		"untagged in folder": {"", Filter{Scope: Scope{Folders: []string{folder.GetResult().ID}}, Untagged: true}, "Bare"},
 		"short in subfolder": {"", Filter{Scope: Scope{Folders: []string{sub.GetResult().ID}}, MaxLength: 10}, "Bare"},
 		"not text":           {"", Filter{Scope: Scope{TagsAll: []string{id["recette"]}}, NotText: "étapes"}, "Cake"},

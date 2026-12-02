@@ -81,7 +81,7 @@ func (p *run) queryCandidates() {
 		WHERE i.user_id = ? AND i.kind = ? AND i.deleted_at IS NULL`
 	args := []any{domain.UserID(p.ctx), domain.NOTE}
 
-	scope := searchnotes.Scope{TagsAny: p.search.AnyTagIDs, TagsNone: p.search.NoTagIDs, Folders: p.search.FolderIDs, ExcludeFolders: p.search.FolderMode == "exclude"}
+	scope := searchnotes.Scope{TagsAny: p.search.AnyTagIDs, TagsNone: p.search.NoTagIDs, Folders: p.search.FolderIDs, FoldersNone: p.search.NoFolderIDs}
 	if p.search.TagMode == "all" {
 		scope.TagsAll = p.search.TagIDs
 	} else if len(p.search.TagIDs) > 0 { // a group of its own: edituser refuses it beside AnyTagIDs, an older search may not

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { SavedSearch } from '~/types/items';
-import type { TagChip } from '~/utils/savedSearches';
+import type { FolderChip, TagChip } from '~/utils/savedSearches';
 
 const props = defineProps<{ title: string; value?: SavedSearch }>();
 const emit = defineEmits<{ close: [value?: SavedSearch] }>();
@@ -12,10 +12,6 @@ const { data: tags } = useTags();
 const destinations = useDestinations();
 const folderOptions = computed(() => destinations.value.filter((d) => d.value !== ROOT));
 const tagOptions = computed(() => tags.value.map((tag) => ({ label: `#${tag.value}`, value: tag.id })));
-const folderModeOptions = [
-  { label: t('search.saved.folderModeInclude'), value: 'include' },
-  { label: t('search.saved.folderModeExclude'), value: 'exclude' },
-];
 
 // Date bounds are shown as a plain day (<input type="date">), sent as a day boundary in UTC.
 function toDay(iso?: string) {
@@ -42,8 +38,19 @@ const pickableTags = computed(() => tagOptions.value.filter((o) => !tagChips.val
 function addTags(ids: string[]) {
   for (const id of ids) if (!tagChips.value.some((c) => c.id === id)) tagChips.value.push({ id, state: 'all' });
 }
-const folderIds = ref(props.value?.folder_ids ?? []);
-const folderMode = ref(props.value?.folder_mode ?? 'include');
+// The folders as the tags: picked once, then a click on one keeps its notes or leaves them out.
+const folderChips = ref<FolderChip[]>(toFolderChips(props.value));
+const folderLook = {
+  in: { icon: icons.current, color: 'primary' },
+  out: { icon: icons.without, color: 'error' },
+} as const;
+const folderName = (id: string) => folderOptions.value.find((o) => o.value === id)?.label ?? '';
+const pickableFolders = computed(() =>
+  folderOptions.value.filter((o) => !folderChips.value.some((c) => c.id === o.value)),
+);
+function addFolders(ids: string[]) {
+  for (const id of ids) if (!folderChips.value.some((c) => c.id === id)) folderChips.value.push({ id, state: 'in' });
+}
 const createdFrom = ref(toDay(props.value?.created_from));
 const createdTo = ref(toDay(props.value?.created_to));
 const editedFrom = ref(toDay(props.value?.edited_from));
@@ -59,7 +66,7 @@ const shown = ref<Criterion[]>(
       ['text', text.value],
       ['notText', notText.value],
       ['tags', tagChips.value.length],
-      ['folders', folderIds.value.length],
+      ['folders', folderChips.value.length],
       ['created', createdFrom.value || createdTo.value],
       ['edited', editedFrom.value || editedTo.value],
     ] as const
@@ -86,7 +93,7 @@ function remove(criterion: Criterion) {
   if (criterion === 'text') text.value = '';
   if (criterion === 'notText') notText.value = '';
   if (criterion === 'tags') tagChips.value = [];
-  if (criterion === 'folders') folderIds.value = [];
+  if (criterion === 'folders') folderChips.value = [];
   if (criterion === 'created') createdFrom.value = createdTo.value = '';
   if (criterion === 'edited') editedFrom.value = editedTo.value = '';
 }
@@ -100,8 +107,7 @@ const criteria = computed<SavedSearch>(() =>
         name: name.value.trim(),
         parent_id: parentId || undefined,
         ...tagCriteria(tagChips.value),
-        folder_ids: folderIds.value,
-        folder_mode: folderMode.value,
+        ...folderCriteria(folderChips.value),
         created_from: fromDay(createdFrom.value, false),
         created_to: fromDay(createdTo.value, true),
         edited_from: fromDay(editedFrom.value, false),
@@ -167,21 +173,7 @@ function submit() {
               :key="criterion"
               class="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-3 sm:px-4"
             >
-              <!-- The mode sits under the label, not beside the field: the chips of the field never push it out. -->
-              <div class="flex w-28 shrink-0 flex-col items-start">
-                <p class="text-sm">{{ labels[criterion] }}</p>
-                <USelectMenu
-                  v-if="criterion === 'folders'"
-                  v-model="folderMode"
-                  :items="folderModeOptions"
-                  value-key="value"
-                  :search-input="false"
-                  size="xs"
-                  variant="ghost"
-                  class="-ms-2 text-muted"
-                  :aria-label="$t('search.saved.folderMode')"
-                />
-              </div>
+              <p class="w-28 shrink-0 text-sm">{{ labels[criterion] }}</p>
               <!-- On a phone the field goes on its own line, under the label and the remove button. -->
               <div class="min-w-0 flex-1 max-sm:order-last max-sm:basis-full">
                 <UInput
@@ -233,18 +225,42 @@ function submit() {
                     @update:model-value="addTags"
                   />
                 </div>
-                <UInputMenu
-                  v-else-if="criterion === 'folders'"
-                  v-model="folderIds"
-                  multiple
-                  open-on-click
-                  :items="folderOptions"
-                  value-key="value"
-                  class="w-full"
-                  :placeholder="$t('search.saved.pickFolders')"
-                  :aria-label="labels.folders"
-                  :ui="{ tagsItem: 'max-w-full' }"
-                />
+                <div v-else-if="criterion === 'folders'" class="flex flex-col gap-2">
+                  <div v-if="folderChips.length" class="flex flex-wrap gap-1.5">
+                    <UFieldGroup v-for="chip in folderChips" :key="chip.id" class="max-w-full">
+                      <UButton
+                        :icon="folderLook[chip.state].icon"
+                        :label="folderName(chip.id)"
+                        :color="folderLook[chip.state].color"
+                        variant="soft"
+                        size="xs"
+                        class="min-w-0"
+                        :ui="{ label: 'truncate' }"
+                        :aria-label="$t(`search.saved.folderState.${chip.state}`, { folder: folderName(chip.id) })"
+                        @click="chip.state = chip.state === 'in' ? 'out' : 'in'"
+                      />
+                      <UButton
+                        :icon="icons.close"
+                        :color="folderLook[chip.state].color"
+                        variant="soft"
+                        size="xs"
+                        :aria-label="$t('search.saved.folderRemove', { folder: folderName(chip.id) })"
+                        @click="folderChips = folderChips.filter((c) => c.id !== chip.id)"
+                      />
+                    </UFieldGroup>
+                  </div>
+                  <UInputMenu
+                    :model-value="[]"
+                    multiple
+                    open-on-click
+                    :items="pickableFolders"
+                    value-key="value"
+                    class="w-full"
+                    :placeholder="$t('search.saved.pickFolders')"
+                    :aria-label="labels.folders"
+                    @update:model-value="addFolders"
+                  />
+                </div>
                 <DateRangeInput
                   v-else-if="criterion === 'created'"
                   v-model:from="createdFrom"

@@ -61,6 +61,10 @@ func TestReplace(t *testing.T) {
 	if err != nil || printed != "{\n  \"locked\": 0,\n  \"notes\": 2,\n  \"occurrences\": 2\n}\n" {
 		t.Errorf("summary json: printed %q, err = %v", printed, err)
 	}
+	printed, err = run(map[string]string{"dry-run": "true", "summary": "true", "folder-not": "/Projects"})
+	if err != nil || !strings.Contains(printed, "1 occurrence(s) in 1 note(s)") {
+		t.Errorf("--folder-not: printed %q, err = %v; want only the note out of /Projects", printed, err)
+	}
 
 	printed, err = run(map[string]string{"folder": "/Projects"})
 	if err != nil || printed != "Successfully replaced 1 occurrence(s) in 1 note(s)\n" || content("Plan") != "# Plan\na the b" || content("Inbox") != "# Inbox\nteh" {

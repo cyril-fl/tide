@@ -78,6 +78,14 @@ func TestSearches(t *testing.T) {
 	if err != nil || edited.ID != saved.ID || edited.Name != "Golang" || edited.Text != "Old" || !slices.Equal(edited.TagsAll, []string{"go"}) || edited.CreatedFrom != saved.CreatedFrom {
 		t.Errorf("edit = %s, %v; want the name and text changed, the rest kept", printed, err)
 	}
+	// --folder-not leaves the folder's notes out: none of the two match any more.
+	printed, err = exec(commands.EditSearch.Flags, cmdeditsearch.Edit, []string{"Golang"}, "--folder", "", "--folder-not", "/Archives", "--text", "")
+	if err != nil {
+		t.Fatalf("edit --folder-not: %s, %v", printed, err)
+	}
+	if printed, err := exec(commands.ReadSearch.Flags, Read, []string{"Golang"}, "--json"); err != nil || !strings.Contains(printed, `"folders_not"`) || !strings.Contains(printed, `"total": 0`) {
+		t.Errorf("show after --folder-not = %s, %v; want /Archives left out and no note", printed, err)
+	}
 
 	if _, err := exec(commands.DeleteSearch.Flags, cmddeletesearch.Delete, []string{"Golang"}); err != nil {
 		t.Fatal(err)

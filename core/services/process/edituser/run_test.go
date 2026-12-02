@@ -45,7 +45,7 @@ func TestInvalidInput(t *testing.T) {
 		{Input{SavedSearches: &[]domain.SavedSearch{{ID: "a", Name: " "}}}, ErrInvalidSavedSearch},
 		{Input{SavedSearches: &[]domain.SavedSearch{{Name: "no id"}}}, ErrInvalidSavedSearch},
 		{Input{SavedSearches: &[]domain.SavedSearch{{ID: "a", Name: "x", TagMode: "both"}}}, ErrInvalidSavedSearch},
-		{Input{SavedSearches: &[]domain.SavedSearch{{ID: "a", Name: "x", FolderMode: "maybe"}}}, ErrInvalidSavedSearch},
+		{Input{SavedSearches: &[]domain.SavedSearch{{ID: "a", Name: "x", NoFolderIDs: make([]string, MaxSavedSearchIDs+1)}}}, ErrInvalidSavedSearch},
 		{Input{SavedSearches: &[]domain.SavedSearch{{ID: "a", Name: "x", TagIDs: []string{"t1"}, AnyTagIDs: []string{"t2"}}}}, ErrInvalidSavedSearch},
 		{Input{SavedSearches: &[]domain.SavedSearch{{ID: "a", Name: "x", ParentID: "nope"}}}, ErrInvalidSavedSearch},
 		{Input{SavedSearches: &[]domain.SavedSearch{{ID: "g", Name: "g"}, {ID: "a", Name: "x", ParentID: "g"}}}, ErrInvalidSavedSearch}, // not a group

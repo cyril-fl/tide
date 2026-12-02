@@ -2,6 +2,7 @@ package replacenotes
 
 import (
 	"net/http"
+	"slices"
 
 	"github.com/cyril-fl/tide/core/api/services/respond"
 	"github.com/cyril-fl/tide/core/services/process/replacenotes"
@@ -25,7 +26,7 @@ import (
 func Handler(db bun.IDB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var input replacenotes.Input
-		if !respond.Decode(w, r, &input) || !respond.ValidIDs(w, append([]string{input.Folder}, input.Notes...)...) {
+		if !respond.Decode(w, r, &input) || !respond.ValidIDs(w, slices.Concat(input.Folders, input.FoldersNone, input.Notes)...) {
 			return
 		}
 

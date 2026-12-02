@@ -107,14 +107,14 @@ func TestRunSavedSearch(t *testing.T) {
 	}
 
 	// Folder included: only the note inside it.
-	included := Process(ctx, tx, domain.SavedSearch{FolderIDs: []string{folderID}, FolderMode: "include"})
+	included := Process(ctx, tx, domain.SavedSearch{FolderIDs: []string{folderID}})
 	included.Run()
 	if included.HasErr() || strings.Join(titles(included.GetResult()), ",") != "In folder, tag a" {
 		t.Fatalf("included = %+v, %v; want only the note in the folder", included.GetResult(), included.GetErr())
 	}
 
 	// Folder excluded: everything but the note inside it.
-	excluded := Process(ctx, tx, domain.SavedSearch{FolderIDs: []string{folderID}, FolderMode: "exclude"})
+	excluded := Process(ctx, tx, domain.SavedSearch{NoFolderIDs: []string{folderID}})
 	excluded.Run()
 	if excluded.HasErr() || len(excluded.GetResult()) != 2 {
 		t.Fatalf("excluded = %+v, %v; want 2 matches", excluded.GetResult(), excluded.GetErr())
@@ -141,7 +141,7 @@ func TestRunSavedSearch(t *testing.T) {
 		"not text":        {domain.SavedSearch{NotText: "NEEDLE"}, "Outside, both tags,Outside, no tag"},
 		"not in title":    {domain.SavedSearch{NotText: "both"}, "In folder, tag a,Outside, no tag"},
 		"text and not":    {domain.SavedSearch{Text: "outside", NotText: "unrelated"}, "Outside, both tags"},
-		"folder and none": {domain.SavedSearch{FolderIDs: []string{folderID}, FolderMode: "exclude", NoTagIDs: []string{tagB}}, "Outside, no tag"},
+		"folder and none": {domain.SavedSearch{NoFolderIDs: []string{folderID}, NoTagIDs: []string{tagB}}, "Outside, no tag"},
 	} {
 		run := Process(ctx, tx, test.search).Page(1, 0)
 		run.Run()

@@ -14,27 +14,33 @@ var (
 	errBadList   = errors.New("list is recent, duplicates or same_path")
 )
 
-type searchArgs struct {
+// filterArgs is the filters of search_notes, which tag_notes takes too: the names of tide search's flags.
+type filterArgs struct {
 	Text          string   `json:"text,omitempty" jsonschema:"in the title or content"`
-	NotText       string   `json:"not_text,omitempty" jsonschema:"a text the title and content lack, any case"`
-	TagsAll       []string `json:"tags_all,omitempty" jsonschema:"tags the notes all carry"`
-	TagsAny       []string `json:"tags_any,omitempty" jsonschema:"tags the notes carry one of at least"`
-	TagsNone      []string `json:"tags_none,omitempty" jsonschema:"tags the notes carry none of"`
-	Folder        string   `json:"folder,omitempty" jsonschema:"a folder, its subfolders included"`
+	TextNot       string   `json:"text_not,omitempty" jsonschema:"lacking it, any case"`
+	Tags          []string `json:"tags,omitempty" jsonschema:"all of them"`
+	TagsAny       []string `json:"tags_any,omitempty" jsonschema:"one of them at least"`
+	TagsNot       []string `json:"tags_not,omitempty" jsonschema:"none of them"`
+	Folders       []string `json:"folders,omitempty" jsonschema:"subfolders included"`
+	FoldersNot    []string `json:"folders_not,omitempty" jsonschema:"left out, subfolders included"`
 	MaxLength     *int     `json:"max_length,omitempty" jsonschema:"at most N characters, title line included"`
 	Untagged      bool     `json:"untagged,omitempty"`
-	UpdatedBefore string   `json:"updated_before,omitempty" jsonschema:"changed before this day or RFC 3339 instant, oldest first"`
-	EmptySections bool     `json:"empty_sections,omitempty" jsonschema:"a heading with nothing before the next of its level or the end, listed"`
-	List          string   `json:"list,omitempty" jsonschema:"instead of a search: recent (20 last changed), duplicates (same title), same_path (same title and folder)"`
-	Limit         *int     `json:"limit,omitempty" jsonschema:"default 50, 0 for all"`
-	Offset        int      `json:"offset,omitempty"`
+	EditedBefore  string   `json:"edited_before,omitempty" jsonschema:"a day or RFC 3339 instant, oldest first"`
+	EmptySections bool     `json:"empty_sections,omitempty" jsonschema:"headings left empty, listed"`
 }
 
-// filter is the args without list and paging.
-func (args searchArgs) filter() apiclient.SearchFilter {
-	return apiclient.SearchFilter{Text: args.Text, NotText: args.NotText, TagsAll: args.TagsAll, TagsAny: args.TagsAny,
-		TagsNone: args.TagsNone, Folder: args.Folder, MaxLength: args.MaxLength, Untagged: args.Untagged, UpdatedBefore: args.UpdatedBefore,
-		EmptySections: args.EmptySections}
+type searchArgs struct {
+	filterArgs
+	List   string `json:"list,omitempty" jsonschema:"instead of a search: recent (20 last changed), duplicates (same title), same_path (same title and folder)"`
+	Limit  *int   `json:"limit,omitempty" jsonschema:"default 50, 0 for all"`
+	Offset int    `json:"offset,omitempty"`
+}
+
+// filter is the filters as the client takes them.
+func (args filterArgs) filter() apiclient.SearchFilter {
+	return apiclient.SearchFilter{Text: args.Text, NotText: args.TextNot, TagsAll: args.Tags, TagsAny: args.TagsAny,
+		TagsNone: args.TagsNot, Folders: args.Folders, FoldersNone: args.FoldersNot, MaxLength: args.MaxLength,
+		Untagged: args.Untagged, UpdatedBefore: args.EditedBefore, EmptySections: args.EmptySections}
 }
 
 // searchPage is a page of matches and their total: those read, and the notes after them that may match. With list,

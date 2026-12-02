@@ -62,12 +62,18 @@ type Filter struct {
 // Scope keeps the notes by their tags and folders, every list left empty keeping them all: Idée AND (Cuisine OR
 // Boisson) is TagsAll [Idée] and TagsAny [Cuisine, Boisson].
 type Scope struct {
-	TagsAll        []string // tag ids the notes all carry
-	TagsAny        []string // tag ids the notes carry at least one of
-	TagsNone       []string // tag ids the notes carry none of
-	Folders        []string // folder ids holding the notes, in their subfolders too
-	ExcludeFolders bool     // the notes out of Folders instead
+	TagsAll     []string // tag ids the notes all carry
+	TagsAny     []string // tag ids the notes carry at least one of
+	TagsNone    []string // tag ids the notes carry none of
+	Folders     []string // folder ids holding the notes, in their subfolders too
+	FoldersNone []string // folder ids the notes are out of, their subfolders too
 }
+
+// folderTree selects the ids of the folders (?) of the account (?) and of everything under them.
+const folderTree = `(WITH RECURSIVE tree AS (
+	SELECT id FROM items WHERE id IN (?) AND user_id = ?
+	UNION ALL SELECT child.id FROM items AS child JOIN tree ON child.parent_id = tree.id
+) SELECT id FROM tree)`
 
 // Where gives the conditions on i (items) keeping the notes of the scope, to add to a WHERE, and their arguments.
 func (s Scope) Where(ctx context.Context) (string, []any) {
@@ -87,16 +93,12 @@ func (s Scope) Where(ctx context.Context) (string, []any) {
 		args = append(args, bun.In(s.TagsNone))
 	}
 	if len(s.Folders) > 0 {
-		tree := `(WITH RECURSIVE tree AS (
-			SELECT id FROM items WHERE id IN (?) AND user_id = ?
-			UNION ALL SELECT child.id FROM items AS child JOIN tree ON child.parent_id = tree.id
-		) SELECT id FROM tree)`
-		if s.ExcludeFolders {
-			query += ` AND i.id NOT IN ` + tree
-		} else {
-			query += ` AND i.id IN ` + tree
-		}
+		query += ` AND i.id IN ` + folderTree
 		args = append(args, bun.In(s.Folders), domain.UserID(ctx))
+	}
+	if len(s.FoldersNone) > 0 {
+		query += ` AND i.id NOT IN ` + folderTree
+		args = append(args, bun.In(s.FoldersNone), domain.UserID(ctx))
 	}
 	return query, args
 }
@@ -104,7 +106,7 @@ func (s Scope) Where(ctx context.Context) (string, []any) {
 // empty is true when the filter keeps every note.
 func (f Filter) empty() bool {
 	return f.MaxLength == 0 && !f.Untagged && !f.EmptySections && f.UpdatedBefore.IsZero() && f.NotText == "" &&
-		len(f.TagsAll)+len(f.TagsAny)+len(f.TagsNone)+len(f.Folders) == 0
+		len(f.TagsAll)+len(f.TagsAny)+len(f.TagsNone)+len(f.Folders)+len(f.FoldersNone) == 0
 }
 
 // where gives the conditions on i (items) of the filters the index reads (Untagged, UpdatedBefore and the scope), to

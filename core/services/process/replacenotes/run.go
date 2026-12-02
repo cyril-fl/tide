@@ -30,12 +30,13 @@ const excerpt = 60
 // Input is a plain text, no regex, found with its case. DryRun only counts and lists the occurrences, for the
 // confirmation. Notes and Occurrence narrow it to what the list shows: a note, or one occurrence of it.
 type Input struct {
-	Find       string   `json:"find"`
-	Replace    string   `json:"replace"`
-	DryRun     bool     `json:"dry_run,omitempty" binding:"optional"`
-	Folder     string   `json:"folder,omitempty" binding:"optional"`     // a folder id: only its notes, its subfolders included
-	Notes      []string `json:"notes,omitempty" binding:"optional"`      // note ids: only these notes
-	Occurrence int      `json:"occurrence,omitempty" binding:"optional"` // with Notes: only that occurrence of each, from 1
+	Find        string   `json:"find"`
+	Replace     string   `json:"replace"`
+	DryRun      bool     `json:"dry_run,omitempty" binding:"optional"`
+	Folders     []string `json:"folders,omitempty" binding:"optional"`      // folder ids: only their notes, their subfolders included
+	FoldersNone []string `json:"folders_none,omitempty" binding:"optional"` // folder ids: their notes and subfolders' left out
+	Notes       []string `json:"notes,omitempty" binding:"optional"`        // note ids: only these notes
+	Occurrence  int      `json:"occurrence,omitempty" binding:"optional"`   // with Notes: only that occurrence of each, from 1
 }
 
 // Result counts the notes holding the text and its occurrences in them; the locked notes are left as they are.
@@ -260,14 +261,7 @@ func (p *run) loadNotes(tx bun.Tx) ([]row, error) {
 	if err != nil {
 		return nil, err
 	}
-	scope, scopeArgs := "", []any{}
-	if p.input.Folder != "" {
-		scope = ` AND i.id IN (WITH RECURSIVE sub AS (
-			SELECT id FROM items WHERE id = ? AND user_id = ?
-			UNION SELECT c.id FROM items AS c JOIN sub ON c.parent_id = sub.id WHERE c.user_id = ?
-		) SELECT id FROM sub)`
-		scopeArgs = []any{p.input.Folder, domain.UserID(p.ctx), domain.UserID(p.ctx)}
-	}
+	scope, scopeArgs := searchnotes.Scope{Folders: p.input.Folders, FoldersNone: p.input.FoldersNone}.Where(p.ctx)
 	if len(p.input.Notes) > 0 {
 		scope += ` AND i.id IN (?)`
 		scopeArgs = append(scopeArgs, bun.In(p.input.Notes))

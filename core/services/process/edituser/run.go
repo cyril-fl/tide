@@ -387,7 +387,7 @@ func validSnippets(snippets *[]domain.Snippet) bool {
 	return true
 }
 
-// validSavedSearches accepts saved searches left out, or a short list of named ones with a known tag/folder mode,
+// validSavedSearches accepts saved searches left out, or a short list of named ones with a known tag mode,
 // short enough lists of tag/folder ids, and AnyTagIDs only beside TagIDs in "all" mode.
 func validSavedSearches(searches *[]domain.SavedSearch) bool {
 	if searches == nil {
@@ -407,8 +407,6 @@ func validSavedSearches(searches *[]domain.SavedSearch) bool {
 		case strings.TrimSpace(search.ID) == "" || strings.TrimSpace(search.Name) == "":
 			return false
 		case search.TagMode != "" && !slices.Contains(domain.TagModes, search.TagMode):
-			return false
-		case search.FolderMode != "" && !slices.Contains(domain.FolderModes, search.FolderMode):
 			return false
 		case !ValidSavedSearchIDs(search):
 			return false
@@ -433,7 +431,7 @@ func validParent(search domain.SavedSearch, byID map[string]domain.SavedSearch) 
 
 // ValidSavedSearchIDs is true when each list of tag or folder ids of search is short enough.
 func ValidSavedSearchIDs(search domain.SavedSearch) bool {
-	for _, ids := range [][]string{search.TagIDs, search.AnyTagIDs, search.NoTagIDs, search.FolderIDs} {
+	for _, ids := range [][]string{search.TagIDs, search.AnyTagIDs, search.NoTagIDs, search.FolderIDs, search.NoFolderIDs} {
 		if len(ids) > MaxSavedSearchIDs {
 			return false
 		}

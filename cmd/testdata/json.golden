@@ -10,15 +10,15 @@
     "$": "object",
     "$.id": "string",
     "$.name": "string",
-    "$.tags_all": "array",
-    "$.tags_all[]": "string"
+    "$.tags": "array",
+    "$.tags[]": "string"
   },
   "edit search": {
     "$": "object",
     "$.id": "string",
     "$.name": "string",
-    "$.tags_all": "array",
-    "$.tags_all[]": "string"
+    "$.tags": "array",
+    "$.tags[]": "string"
   },
   "recent": {
     "$": "array",
@@ -183,8 +183,8 @@
     "$[]": "object",
     "$[].id": "string",
     "$[].name": "string",
-    "$[].tags_all": "array",
-    "$[].tags_all[]": "string"
+    "$[].tags": "array",
+    "$[].tags[]": "string"
   },
   "show search name": {
     "$": "object",
@@ -197,8 +197,8 @@
     "$.search": "object",
     "$.search.id": "string",
     "$.search.name": "string",
-    "$.search.tags_all": "array",
-    "$.search.tags_all[]": "string",
+    "$.search.tags": "array",
+    "$.search.tags[]": "string",
     "$.total": "number"
   },
   "show snippet": {

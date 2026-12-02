@@ -3870,8 +3870,10 @@ export interface paths {
                     tags_any?: string[];
                     /** @description only the notes carrying none of these tag ids */
                     tags_none?: string[];
-                    /** @description only the notes of this folder uuid, in its subfolders too */
-                    folder?: string;
+                    /** @description only the notes of one of these folder uuids, in their subfolders too */
+                    folders?: string[];
+                    /** @description only the notes out of these folder uuids and their subfolders */
+                    folders_none?: string[];
                     /** @description only the notes whose title and content do not hold this text, whatever its case */
                     not_text?: string;
                     /** @description matches in the page, all when left out or 0 */
@@ -5158,13 +5160,14 @@ export interface components {
             created_to?: string;
             edited_from?: string;
             edited_to?: string;
+            /** @description the notes are in one of them, their subfolders too */
             folder_ids?: string[];
-            /** @description "include" or "exclude", one of FolderModes */
-            folder_mode?: string;
             /** @description a folder of smart folders: no criteria, only holds the ones whose parent_id is its id */
             group?: boolean;
             id: string;
             name: string;
+            /** @description the notes are out of them and their subfolders */
+            no_folder_ids?: string[];
             /** @description the notes carry none of them */
             no_tag_ids?: string[];
             /** @description the title and content do not hold it, whatever its case */
@@ -5546,8 +5549,10 @@ export interface components {
         "replacenotes.Input": {
             dry_run?: boolean;
             find: string;
-            /** @description a folder id: only its notes, its subfolders included */
-            folder?: string;
+            /** @description folder ids: only their notes, their subfolders included */
+            folders?: string[];
+            /** @description folder ids: their notes and subfolders' left out */
+            folders_none?: string[];
             /** @description note ids: only these notes */
             notes?: string[];
             /** @description with Notes: only that occurrence of each, from 1 */

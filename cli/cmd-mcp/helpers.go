@@ -3,9 +3,11 @@ package cmdmcp
 import (
 	"context"
 	"fmt"
+	"reflect"
 	"strings"
 
 	"github.com/cyril-fl/tide/cli/services/apiclient"
+	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -21,10 +23,29 @@ func limitOf(asked *int) int {
 	return max(*asked, 0)
 }
 
+// argTypes leaves "null" out of the type of a list or an optional number, which an agent never sends: bytes of the
+// tool list the model reads at every request.
+var argTypes = map[reflect.Type]*jsonschema.Schema{
+	reflect.TypeFor[[]string](): {Type: "array", Items: &jsonschema.Schema{Type: "string"}},
+	reflect.TypeFor[*int]():     {Type: "integer"},
+}
+
+// schemaOf is the input schema of a tool taking In.
+func schemaOf[In any]() *jsonschema.Schema {
+	schema, err := jsonschema.For[In](&jsonschema.ForOptions{TypeSchemas: argTypes})
+	if err != nil {
+		panic(err) // a type of the code, caught by the tests
+	}
+	return schema
+}
+
 // addTool adds tool to server, unless readOnly and the tool changes something: its annotations tell it.
 func addTool[In, Out any](server *mcp.Server, readOnly bool, tool *mcp.Tool, handler mcp.ToolHandlerFor[In, Out]) {
 	if readOnly && !tool.Annotations.ReadOnlyHint {
 		return
+	}
+	if tool.InputSchema == nil {
+		tool.InputSchema = schemaOf[In]()
 	}
 	mcp.AddTool(server, tool, func(ctx context.Context, request *mcp.CallToolRequest, args In) (*mcp.CallToolResult, Out, error) {
 		result, out, err := handler(ctx, request, args)

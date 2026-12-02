@@ -9,10 +9,14 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// Replace replaces a plain text by another in every note, or the --folder's, through POST /api/replace as the MCP's
+// Replace replaces a plain text by another in every note, or those of --folder and not of --folder-not, through POST /api/replace as the MCP's
 // replace_notes does; --dry-run prints each note's occurrences and writes nothing, --summary only the counts.
 func Replace(cobra *cobra.Command, args []string) error {
-	folder, err := cobra.Flags().GetString("folder")
+	folders, err := cobra.Flags().GetStringSlice("folder")
+	if err != nil {
+		return err
+	}
+	foldersNone, err := cobra.Flags().GetStringSlice("folder-not")
 	if err != nil {
 		return err
 	}
@@ -27,12 +31,11 @@ func Replace(cobra *cobra.Command, args []string) error {
 		return err
 	}
 	body := apiclient.ReplacenotesInput{Find: args[0], Replace: args[1], DryRun: &dryRun}
-	if folder != "" {
-		id, err := apiclient.Resolve(ctx, client, apiclient.FOLDER, folder)
-		if err != nil {
-			return err
-		}
-		body.Folder = &id
+	if body.Folders, err = apiclient.FolderIDs(ctx, client, folders); err != nil {
+		return err
+	}
+	if body.FoldersNone, err = apiclient.FolderIDs(ctx, client, foldersNone); err != nil {
+		return err
 	}
 	// Every note in one transaction takes longer than Timeout.
 	ctx, cancel := apiclient.Long(ctx)

@@ -398,13 +398,11 @@ components:
         edited_to:
           type: string
         folder_ids:
+          description: the notes are in one of them, their subfolders too
           items:
             type: string
           type: array
           uniqueItems: false
-        folder_mode:
-          description: '"include" or "exclude", one of FolderModes'
-          type: string
         group:
           description: 'a folder of smart folders: no criteria, only holds the ones
             whose parent_id is its id'
@@ -413,6 +411,12 @@ components:
           type: string
         name:
           type: string
+        no_folder_ids:
+          description: the notes are out of them and their subfolders
+          items:
+            type: string
+          type: array
+          uniqueItems: false
         no_tag_ids:
           description: the notes carry none of them
           items:
@@ -1337,9 +1341,18 @@ components:
           type: boolean
         find:
           type: string
-        folder:
-          description: 'a folder id: only its notes, its subfolders included'
-          type: string
+        folders:
+          description: 'folder ids: only their notes, their subfolders included'
+          items:
+            type: string
+          type: array
+          uniqueItems: false
+        folders_none:
+          description: 'folder ids: their notes and subfolders'' left out'
+          items:
+            type: string
+          type: array
+          uniqueItems: false
         notes:
           description: 'note ids: only these notes'
           items:
@@ -4112,11 +4125,23 @@ paths:
             type: string
           type: array
         style: form
-      - description: only the notes of this folder uuid, in its subfolders too
+      - description: only the notes of one of these folder uuids, in their subfolders
+          too
         in: query
-        name: folder
+        name: folders
         schema:
-          type: string
+          items:
+            type: string
+          type: array
+        style: form
+      - description: only the notes out of these folder uuids and their subfolders
+        in: query
+        name: folders_none
+        schema:
+          items:
+            type: string
+          type: array
+        style: form
       - description: only the notes whose title and content do not hold this text,
           whatever its case
         in: query

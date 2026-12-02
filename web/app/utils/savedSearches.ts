@@ -46,3 +46,20 @@ export function tagCriteria(chips: TagChip[]) {
   const ids = (state: TagState) => chips.filter((c) => c.state === state).map((c) => c.id);
   return { tag_ids: ids('all'), tag_mode: 'all', any_tag_ids: ids('any'), no_tag_ids: ids('not') };
 }
+
+/** How a smart folder keeps a folder: its notes, or every note but its. */
+export type FolderChip = { id: string; state: 'in' | 'out' };
+
+/** The folders of a saved search, those of folder_ids kept, those of no_folder_ids left out. */
+export function toFolderChips(search?: Partial<SavedSearch>): FolderChip[] {
+  return [
+    ...(search?.folder_ids ?? []).map((id) => ({ id, state: 'in' as const })),
+    ...(search?.no_folder_ids ?? []).map((id) => ({ id, state: 'out' as const })),
+  ];
+}
+
+/** The folders as the API saves them. */
+export function folderCriteria(chips: FolderChip[]) {
+  const ids = (state: FolderChip['state']) => chips.filter((c) => c.state === state).map((c) => c.id);
+  return { folder_ids: ids('in'), no_folder_ids: ids('out') };
+}

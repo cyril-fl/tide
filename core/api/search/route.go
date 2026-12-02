@@ -14,7 +14,7 @@ import (
 )
 
 // Handler finds notes by title or content: GET /api/search?q=&max_length=&untagged=&updated_before=&tags_all=&tags_any=
-// &tags_none=&folder=&not_text=&empty_sections=&limit=&offset=, X-Total-Count counting the matches.
+// &tags_none=&folders=&folders_none=&not_text=&empty_sections=&limit=&offset=, X-Total-Count counting the matches.
 // @Summary  Find notes by title or content
 // @Description The text in the title first, then in a heading, then the notes with the most backlinks, the latest edited, by path.
 // @Tags     search
@@ -27,7 +27,8 @@ import (
 // @Param    tags_all  query []string false "only the notes carrying every one of these tag ids" collectionFormat(multi)
 // @Param    tags_any  query []string false "only the notes carrying at least one of these tag ids: Idée AND (Cuisine OR Boisson) is tags_all Idée and tags_any Cuisine, Boisson" collectionFormat(multi)
 // @Param    tags_none query []string false "only the notes carrying none of these tag ids" collectionFormat(multi)
-// @Param    folder    query string   false "only the notes of this folder uuid, in its subfolders too"
+// @Param    folders   query []string false "only the notes of one of these folder uuids, in their subfolders too" collectionFormat(multi)
+// @Param    folders_none query []string false "only the notes out of these folder uuids and their subfolders" collectionFormat(multi)
 // @Param    not_text  query string   false "only the notes whose title and content do not hold this text, whatever its case"
 // @Param    limit  query integer false "matches in the page, all when left out or 0"
 // @Param    offset query integer false "matches skipped before the page"
@@ -61,15 +62,13 @@ func Handler(db bun.IDB) http.HandlerFunc {
 // readFilter reads the search filters of the query, answering 400 to an invalid one.
 func readFilter(w http.ResponseWriter, query url.Values) (searchnotes.Filter, bool) {
 	filter := searchnotes.Filter{
-		Scope:         searchnotes.Scope{TagsAll: query["tags_all"], TagsAny: query["tags_any"], TagsNone: query["tags_none"]},
+		Scope: searchnotes.Scope{TagsAll: query["tags_all"], TagsAny: query["tags_any"], TagsNone: query["tags_none"],
+			Folders: query["folders"], FoldersNone: query["folders_none"]},
 		Untagged:      query.Get("untagged") == "true",
 		EmptySections: query.Get("empty_sections") == "true",
 		NotText:       strings.TrimSpace(query.Get("not_text")),
 	}
-	if folder := query.Get("folder"); folder != "" {
-		filter.Folders = []string{folder}
-	}
-	if !respond.ValidIDs(w, slices.Concat(filter.TagsAll, filter.TagsAny, filter.TagsNone, filter.Folders)...) {
+	if !respond.ValidIDs(w, slices.Concat(filter.TagsAll, filter.TagsAny, filter.TagsNone, filter.Folders, filter.FoldersNone)...) {
 		return filter, false
 	}
 	if value := query.Get("max_length"); value != "" {

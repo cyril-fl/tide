@@ -200,7 +200,7 @@ func TestReplace(t *testing.T) {
 		t.Fatalf("note in folder: %v", in.GetErr())
 	}
 	out := note("scoped")
-	scoped := Process(ctx, tx, Input{Find: "scoped", Replace: "done", Folder: outer})
+	scoped := Process(ctx, tx, Input{Find: "scoped", Replace: "done", Folders: []string{outer}})
 	scoped.Run()
 	if scoped.HasErr() || scoped.GetResult().Notes != 1 {
 		t.Fatalf("scoped = %+v, %v; want 1 note", scoped.GetResult(), scoped.GetErr())
@@ -210,5 +210,19 @@ func TestReplace(t *testing.T) {
 	}
 	if got := content(in.GetResult().ID); got != "done" {
 		t.Errorf("note in the subfolder = %q", got)
+	}
+
+	// A folder but one of its subfolders: the notes of the subfolder are left out.
+	top := createnote.Process(ctx, tx, createnote.Input{Content: "pair", ParentID: outer})
+	top.Run()
+	deep := createnote.Process(ctx, tx, createnote.Input{Content: "pair", ParentID: inner})
+	deep.Run()
+	if top.HasErr() || deep.HasErr() {
+		t.Fatalf("notes: %v, %v", top.GetErr(), deep.GetErr())
+	}
+	but := Process(ctx, tx, Input{Find: "pair", Replace: "one", Folders: []string{outer}, FoldersNone: []string{inner}})
+	but.Run()
+	if but.HasErr() || content(top.GetResult().ID) != "one" || content(deep.GetResult().ID) != "pair" {
+		t.Errorf("folder but subfolder = %+v, %v; want only the note out of the subfolder", but.GetResult(), but.GetErr())
 	}
 }

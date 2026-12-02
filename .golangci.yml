@@ -58,12 +58,6 @@ linters:
       - path: cli/cmd-read-folder/cmd.go
         linters: [gocognit]
         text: 'func `printPage`'
-      - path: core/services/forcelayout/layout.go
-        linters: [gocognit]
-        text: 'func `Simulate`'
-      - path: core/services/forcelayout/layout.go
-        linters: [gocognit]
-        text: 'func `fromSample`'
       - path: core/services/linediff/linediff.go
         linters: [gocognit]
         text: 'func `Lines`'
@@ -88,6 +82,3 @@ linters:
       - path: cli/cmd-read-folder/cmd.go
         linters: [funlen]
         text: "Function 'printPage'"
-      - path: core/services/forcelayout/layout.go
-        linters: [funlen]
-        text: "Function 'Simulate'"

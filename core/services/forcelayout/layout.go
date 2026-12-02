@@ -154,6 +154,40 @@ func (n *node) Mass() float64  { return 1 }
 // seed: a layout saved before; the nodes it lacks start next to a neighbor it has, and the whole only settles a little.
 // Without one, a graph past sampleLimit notes is seeded from a sample of its notes: see fromSample.
 func Simulate(notes []Note, links []Link, seed map[string]Point) (map[string]Point, error) {
+	nodes, index := nodesOf(notes)
+	edges := Edges(notes, links)
+
+	alpha, count := 1.0, ticks
+	if seed != nil {
+		alpha, count = warmAlpha, warmTicks
+	} else if len(notes) > sampleLimit {
+		var err error
+		if seed, err = fromSample(notes, links); err != nil {
+			return nil, err
+		}
+		alpha, count = sampleAlpha, sampleTicks
+	}
+	place(nodes, edges, seed)
+
+	s := simulation{nodes: nodes, edges: edges, index: index, random: 1}
+	s.gravity = math.Sqrt(10 / math.Max(float64(len(nodes)), 10))
+	s.bias()
+	for range count {
+		alpha += -alpha * alphaDecay
+		if err := s.tick(alpha); err != nil {
+			return nil, err
+		}
+	}
+
+	positions := make(map[string]Point, len(nodes))
+	for _, n := range nodes {
+		positions[n.id] = Point{n.x, n.y}
+	}
+	return positions, nil
+}
+
+// nodesOf gives a node per note, then per tag, in that order.
+func nodesOf(notes []Note) ([]*node, map[string]*node) {
 	nodes := make([]*node, 0, len(notes))
 	index := map[string]*node{}
 	add := func(id string) {
@@ -170,33 +204,13 @@ func Simulate(notes []Note, links []Link, seed map[string]Point) (map[string]Poi
 			add(TagNode(tag))
 		}
 	}
-	edges := Edges(notes, links)
-	gravity := math.Sqrt(10 / math.Max(float64(len(nodes)), 10))
+	return nodes, index
+}
 
-	alpha, count := 1.0, ticks
+// place starts the nodes at their seed, beside a seeded neighbor, or else on d3's phyllotaxis.
+func place(nodes []*node, edges []Edge, seed map[string]Point) {
 	if seed != nil {
-		alpha, count = warmAlpha, warmTicks
-	} else if len(notes) > sampleLimit {
-		var err error
-		if seed, err = fromSample(notes, links); err != nil {
-			return nil, err
-		}
-		alpha, count = sampleAlpha, sampleTicks
-	}
-	if seed != nil {
-		near := map[string]Point{}
-		for _, edge := range edges {
-			if at, ok := seed[edge.Source]; ok {
-				if _, done := near[edge.Target]; !done {
-					near[edge.Target] = at
-				}
-			}
-			if at, ok := seed[edge.Target]; ok {
-				if _, done := near[edge.Source]; !done {
-					near[edge.Source] = at
-				}
-			}
-		}
+		near := neighbors(edges, seed)
 		for i, n := range nodes {
 			if at, ok := seed[n.id]; ok {
 				n.x, n.y, n.placed = at.X, at.Y, true
@@ -215,33 +229,24 @@ func Simulate(notes []Note, links []Link, seed map[string]Point) (map[string]Poi
 			n.x, n.y = radius*math.Cos(angle), radius*math.Sin(angle)
 		}
 	}
+}
 
-	s := simulation{nodes: nodes, edges: edges, index: index, random: 1}
-	s.bias()
-	for range count {
-		alpha += -alpha * alphaDecay
-		if err := s.charge(alpha); err != nil {
-			return nil, err
+// neighbors gives each end of an edge the seed of its first seeded other end.
+func neighbors(edges []Edge, seed map[string]Point) map[string]Point {
+	near := map[string]Point{}
+	for _, edge := range edges {
+		if at, ok := seed[edge.Source]; ok {
+			if _, done := near[edge.Target]; !done {
+				near[edge.Target] = at
+			}
 		}
-		s.link(alpha)
-		if len(nodes) <= collideLimit {
-			s.collide()
-		}
-		for _, n := range nodes {
-			n.vx -= n.x * 0.04 * gravity * alpha
-			n.vy -= n.y * 0.08 * gravity * alpha
-			n.vx *= velocityDecay
-			n.vy *= velocityDecay
-			n.x += n.vx
-			n.y += n.vy
+		if at, ok := seed[edge.Target]; ok {
+			if _, done := near[edge.Source]; !done {
+				near[edge.Source] = at
+			}
 		}
 	}
-
-	positions := make(map[string]Point, len(nodes))
-	for _, n := range nodes {
-		positions[n.id] = Point{n.x, n.y}
-	}
-	return positions, nil
+	return near
 }
 
 // fromSample places about sampleSize of the notes from scratch, then each other note amid its tags placed so,
@@ -279,31 +284,38 @@ func fromSample(notes []Note, links []Link) (map[string]Point, error) {
 		if picked[note.ID] {
 			continue
 		}
-		var middle Point
-		placed, rarest := 0, 0
-		for _, tag := range note.Tags {
-			if at, ok := positions[TagNode(tag)]; ok {
-				middle.X += at.X
-				middle.Y += at.Y
-				placed++
-			}
-			if rarest == 0 || carriers[tag] < rarest {
-				rarest = carriers[tag]
-			}
-		}
 		// A note with no tag in the sample is left to Simulate, as any node the seed lacks.
-		if placed == 0 {
-			continue
-		}
-		// √ of the draw: even over the disk, not piled at its center.
-		radius := collideRadius * math.Sqrt(float64(rarest)*float64(draws[i]>>32)/(1<<32))
-		angle := float64(draws[i]&(1<<32-1)) / (1 << 32) * 2 * math.Pi
-		positions[note.ID] = Point{
-			middle.X/float64(placed) + radius*math.Cos(angle),
-			middle.Y/float64(placed) + radius*math.Sin(angle),
+		if at, ok := amidTags(note, draws[i], positions, carriers); ok {
+			positions[note.ID] = at
 		}
 	}
 	return positions, nil
+}
+
+// amidTags places a note around the middle of its tags placed, by its draw; false when none is placed.
+func amidTags(note Note, draw uint64, positions map[string]Point, carriers map[string]int) (Point, bool) {
+	var middle Point
+	placed, rarest := 0, 0
+	for _, tag := range note.Tags {
+		if at, ok := positions[TagNode(tag)]; ok {
+			middle.X += at.X
+			middle.Y += at.Y
+			placed++
+		}
+		if rarest == 0 || carriers[tag] < rarest {
+			rarest = carriers[tag]
+		}
+	}
+	if placed == 0 {
+		return Point{}, false
+	}
+	// √ of the draw: even over the disk, not piled at its center.
+	radius := collideRadius * math.Sqrt(float64(rarest)*float64(draw>>32)/(1<<32))
+	angle := float64(draw&(1<<32-1)) / (1 << 32) * 2 * math.Pi
+	return Point{
+		middle.X/float64(placed) + radius*math.Cos(angle),
+		middle.Y/float64(placed) + radius*math.Sin(angle),
+	}, true
 }
 
 // Fit scales a simulated layout into % of the view, around its center.
@@ -331,11 +343,12 @@ func Fit(positions map[string]Point) map[string]Point {
 }
 
 type simulation struct {
-	nodes  []*node
-	edges  []Edge
-	index  map[string]*node
-	biases []float64
-	random uint64
+	nodes   []*node
+	edges   []Edge
+	index   map[string]*node
+	biases  []float64
+	random  uint64
+	gravity float64
 }
 
 // jiggle is d3's tiny random nudge for two nodes at the same point, from its seeded LCG.
@@ -355,6 +368,27 @@ func (s *simulation) bias() {
 	for i, edge := range s.edges {
 		s.biases[i] = float64(count[edge.Source]) / float64(count[edge.Source]+count[edge.Target])
 	}
+}
+
+// tick is a step of the simulation: the forces add to the velocities, then the nodes move by them.
+func (s *simulation) tick(alpha float64) error {
+	if err := s.charge(alpha); err != nil {
+		return err
+	}
+	s.link(alpha)
+	if len(s.nodes) <= collideLimit {
+		s.collide()
+	}
+	for _, n := range s.nodes {
+		// The pull to the center.
+		n.vx -= n.x * 0.04 * s.gravity * alpha
+		n.vy -= n.y * 0.08 * s.gravity * alpha
+		n.vx *= velocityDecay
+		n.vy *= velocityDecay
+		n.x += n.vx
+		n.y += n.vy
+	}
+	return nil
 }
 
 // charge pushes every node away from the others, in 1/distance as d3's forceManyBody; the far ones as groups.

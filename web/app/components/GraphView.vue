@@ -37,7 +37,6 @@ function cellAt(key: string) {
 const cells = computed(() => binNotes(props.graph.notes, side.value.w, side.value.h));
 const steps = computed(() => shadeSteps([...cells.value.values()].map((list) => list.length)));
 const shade = (key: string) => SHADES[shadeOf(steps.value, cells.value.get(key)?.length ?? 1)]!;
-const legend = computed(() => shadeLegend(SHADES, steps.value));
 
 const byId = computed(() => new Map(props.graph.notes.map((note) => [note.id, note])));
 const linksOf = computed(() => {
@@ -336,27 +335,7 @@ function draw() {
       <template #content><GraphCard v-if="cardNotes" :notes="cardNotes" :links-of="linksOf" :by-id="byId" /></template>
     </UPopover>
 
-    <!-- The shades, as GitHub's contributions: a fixed width while the zoom changes what each stands for, in its tooltip. -->
-    <div
-      v-if="!mini"
-      class="absolute bottom-3 left-3 z-30 flex items-center gap-1 rounded-md bg-default/80 px-2 py-1.5 text-xs text-muted backdrop-blur"
-      data-tools
-      @pointerdown.stop
-      @click.stop
-    >
-      {{ $t('graph.fewer') }}
-      <UTooltip
-        v-for="{ amount, range } in legend"
-        :key="amount"
-        :text="range ? $t('graph.perCell', { range: range.text }, range.high) : $t('graph.unusedShade')"
-      >
-        <span
-          class="size-2.5 rounded-[3px]"
-          :style="{ background: `color-mix(in srgb, var(--ui-primary) ${amount * 100}%, var(--ui-bg))` }"
-        />
-      </UTooltip>
-      {{ $t('graph.denser') }}
-    </div>
+    <GraphLegend v-if="!mini" :shades="SHADES" :steps />
 
     <GraphZoomBar :level :min="minLevel" :max="maxLevel" :mini :selected @zoom="zoomTo" @recenter="recenter" />
   </div>

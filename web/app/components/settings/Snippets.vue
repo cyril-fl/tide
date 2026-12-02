@@ -1,13 +1,22 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui';
-import type { Snippet } from '~/types/items';
+import type { Skill, Snippet } from '~/types/items';
+
+// The account's snippets, or its agent skills (plan ultra): the same list, a skill with a description and no files.
+const props = withDefaults(defineProps<{ kind?: 'snippets' | 'skills' }>(), { kind: 'snippets' });
+const skills = computed(() => props.kind === 'skills');
+type Entry = Snippet & { description?: string };
 
 const { icons } = useIcons();
 const { t, locale } = useI18n();
 const { has } = usePro();
 const { data: me } = useMe();
-const { confirm, snippet: editSnippet } = useDialogs();
+const dialogs = useDialogs();
+const { confirm } = dialogs;
+const editSnippet = (p: { title: string; value?: Entry }) =>
+  skills.value ? dialogs.skill(p as { title: string; value?: Skill }) : dialogs.snippet(p);
 const toast = useToast();
+const list = computed<Entry[]>(() => me.value?.[props.kind] ?? []);
 
 // The order is for looking through them here only: the ;; menu keeps the list's, and nothing is saved. As the
 // folders' sort, keys the first deciding first, "-" to reverse; "" leaves the list's order (the order they came in).
@@ -15,13 +24,13 @@ const sort = ref('');
 // A snippet saved before the dates existed has none: 0, first.
 const time = (date?: string) => (date ? Date.parse(date) : 0);
 const compare = {
-  title: (a: Snippet, b: Snippet) => a.name.localeCompare(b.name, locale.value),
-  created: (a: Snippet, b: Snippet) => time(a.created_at) - time(b.created_at),
-  updated: (a: Snippet, b: Snippet) => time(a.updated_at) - time(b.updated_at),
+  title: (a: Entry, b: Entry) => a.name.localeCompare(b.name, locale.value),
+  created: (a: Entry, b: Entry) => time(a.created_at) - time(b.created_at),
+  updated: (a: Entry, b: Entry) => time(a.updated_at) - time(b.updated_at),
 };
 const keys = computed(() => (has('snippetSort') && sort.value ? sort.value.split(',') : []));
 const shown = computed(() => {
-  const snippets = me.value?.snippets ?? [];
+  const snippets = list.value;
   if (!keys.value.length) return snippets;
   return snippets.toSorted((a, b) => {
     for (const key of keys.value) {
@@ -43,16 +52,20 @@ const open = ref<string>();
 // The API takes the whole list: an edit sends it back with the one changed. change makes it from the account's, and
 // runs again on the fresh one after a 409; a snippet is found there by its name, as it has no id.
 const editMe = useEditMe();
-function saveSnippets(change: (snippets: Snippet[]) => Snippet[]) {
-  return editMe((account) => ({ snippets: change([...(account.snippets ?? [])]) }));
+function saveSnippets(change: (snippets: Entry[]) => Entry[]) {
+  return editMe((account) =>
+    skills.value
+      ? { skills: change([...(account.skills ?? [])]) as Skill[] }
+      : { snippets: change([...(account.snippets ?? [])]) },
+  );
 }
 
 async function addSnippet() {
-  const added = await editSnippet({ title: t('settings.addSnippet') });
+  const added = await editSnippet({ title: t(skills.value ? 'settings.addSkill' : 'settings.addSnippet') });
   if (added) await saveSnippets((snippets) => [...snippets, added]);
 }
 
-async function changeSnippet(old: Snippet) {
+async function changeSnippet(old: Entry) {
   const changed = await editSnippet({ title: t('settings.editSnippet'), value: old });
   if (!changed) return;
   await saveSnippets((snippets) => {
@@ -63,7 +76,7 @@ async function changeSnippet(old: Snippet) {
   });
 }
 
-async function removeSnippet(old: Snippet) {
+async function removeSnippet(old: Entry) {
   const confirmed = await confirm({
     title: t('settings.deleteSnippet', { name: old.name }),
     action: t('common.delete'),
@@ -176,18 +189,19 @@ async function importSnippets(files: File[]) {
   <ul class="divide-y divide-default rounded-lg border border-default">
     <li class="flex flex-wrap items-center gap-4 px-4 py-3">
       <div class="flex-1 basis-48">
-        <p class="text-sm">{{ $t('settings.snippets') }}</p>
-        <p class="text-xs text-muted">{{ $t('settings.snippetsDescription') }}</p>
+        <p class="text-sm">{{ $t(`settings.${kind}`) }}</p>
+        <p class="text-xs text-muted">{{ $t(`settings.${kind}Description`) }}</p>
       </div>
       <!-- One group, so on a phone the controls wrap together under the text. -->
       <div class="flex items-center gap-1">
         <SortMenu
-          v-if="has('snippetSort') && (me?.snippets.length ?? 0) > 1"
+          v-if="has('snippetSort') && list.length > 1"
           v-model="sort"
           :choices="['title', 'created', 'updated']"
           :icon="icons.filter"
         />
-        <UDropdownMenu :items="transferMenu" :content="{ align: 'end' }">
+        <!-- A skill travels as a SKILL.md with its frontmatter, not as a snippet's .md: no files for them. -->
+        <UDropdownMenu v-if="!skills" :items="transferMenu" :content="{ align: 'end' }">
           <UTooltip :text="$t('settings.snippetsTransfer')">
             <UButton
               :icon="icons.transfer"
@@ -199,7 +213,7 @@ async function importSnippets(files: File[]) {
           </UTooltip>
         </UDropdownMenu>
         <UButton
-          :label="$t('settings.addSnippet')"
+          :label="$t(skills ? 'settings.addSkill' : 'settings.addSnippet')"
           :ui="{ label: 'max-sm:sr-only' }"
           :icon="icons.noteAdd"
           color="neutral"
@@ -219,16 +233,19 @@ async function importSnippets(files: File[]) {
           @click="open = open === snippet.name ? undefined : snippet.name"
         >
           <UIcon
-            :name="icons.snippet"
+            :name="skills ? icons.skill : icons.snippet"
             class="size-4 shrink-0 transition-colors"
             :class="open === snippet.name ? 'text-primary' : 'text-muted'"
           />
-          <span class="min-w-0 flex-1 truncate text-sm">{{ snippet.name }}</span>
+          <span class="min-w-0 flex-1 truncate text-sm">
+            {{ snippet.name }}
+            <span v-if="snippet.description" class="ms-2 text-xs text-muted">{{ snippet.description }}</span>
+          </span>
           <span v-if="dateKey && snippet[`${dateKey}_at`]" class="shrink-0 text-xs text-muted max-sm:hidden">
             {{ new Date(snippet[`${dateKey}_at`]!).toLocaleDateString(locale) }}
           </span>
         </button>
-        <UTooltip :text="$t('settings.exportSnippet')">
+        <UTooltip v-if="!skills" :text="$t('settings.exportSnippet')">
           <UButton
             :icon="icons.export"
             color="neutral"
@@ -257,8 +274,8 @@ async function importSnippets(files: File[]) {
         <NoteWriter :model-value="snippet.content" readonly compact :label="snippet.name" />
       </div>
     </li>
-    <li v-if="me && !me.snippets.length" class="px-4 py-3 text-xs text-muted">
-      {{ $t('settings.snippetsEmpty') }}
+    <li v-if="me && !list.length" class="px-4 py-3 text-xs text-muted">
+      {{ $t(`settings.${kind}Empty`) }}
     </li>
   </ul>
 </template>

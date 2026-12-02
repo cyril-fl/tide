@@ -28,6 +28,7 @@ export type ApiToken = Schemas['domain.APIToken'];
 export type NewApiToken = Schemas['createapitoken.Result'];
 export type AddUserMode = Schemas['users.Mode'];
 export type Snippet = Schemas['domain.Snippet'];
+export type Skill = Schemas['domain.Skill'];
 export type SavedSearch = Schemas['domain.SavedSearch'];
 export type SavedSearchResult = Schemas['runsavedsearch.Match'];
 export type Tag = Schemas['domain.Tag'];

@@ -9,7 +9,7 @@ import {
   SavedSearchDialog,
   SnippetDialog,
 } from '#components';
-import type { SavedSearch, Snippet } from '~/types/items';
+import type { SavedSearch, Skill, Snippet } from '~/types/items';
 import type { MergePart } from '~/utils/merge';
 
 // Made once for the app (client only): overlay.create adds to a global list never emptied, and every row
@@ -51,6 +51,8 @@ function createDialogs() {
     }) => confirmDialog.open(props).result as Promise<boolean | 'alternative' | undefined>,
     snippet: (props: { title: string; value?: Snippet }) =>
       snippetDialog.open(props).result as Promise<Snippet | undefined>,
+    skill: (props: { title: string; value?: Skill }) =>
+      snippetDialog.open({ ...props, skill: true }).result as Promise<Skill | undefined>,
     savedSearch: (props: { title: string; value?: SavedSearch }) =>
       savedSearchDialog.open(props).result as Promise<SavedSearch | undefined>,
     importNotes: () => importDialog.open().result as Promise<void>,

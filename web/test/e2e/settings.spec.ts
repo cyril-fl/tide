@@ -259,6 +259,44 @@ test('snippets are exported and imported as .md files', async ({ page }) => {
   }
 });
 
+// An Ultra account makes its agent skills as its snippets, a description more; a name out of the format is refused
+// before the server. Set back to none and to base afterwards.
+test('skills are made and edited in the settings', async ({ page }) => {
+  try {
+    await box.api.patch('/api/me', { data: { plan: 'ultra', skills: [] } });
+    await page.goto('/settings/content'); // A page per section, the Pro mode's.
+    await page.getByRole('button', { name: 'Ajouter un skill' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('textbox', { name: 'Nom' }).fill('Mauvais nom');
+    await expect(dialog.getByText('Minuscules, chiffres et tirets', { exact: false })).toBeVisible();
+    await dialog.getByRole('textbox', { name: 'Nom' }).fill('e2e-skill');
+    await dialog.getByRole('textbox', { name: 'Description' }).fill('Quand un test le demande');
+    await dialog.getByRole('textbox', { name: 'Contenu' }).click();
+    await page.keyboard.type('Fais le test');
+    await dialog.getByRole('button', { name: 'Enregistrer' }).click();
+    const row = page.getByRole('listitem').filter({ hasText: 'e2e-skill' });
+    await expect(row).toContainText('Quand un test le demande');
+
+    await row.getByRole('button', { name: 'Modifier' }).click();
+    await expect(dialog.getByRole('textbox', { name: 'Nom' })).toHaveValue('e2e-skill');
+    await dialog.getByRole('textbox', { name: 'Description' }).fill('Quand un test le redemande');
+    await dialog.getByRole('button', { name: 'Enregistrer' }).click();
+    await expect(row).toContainText('Quand un test le redemande');
+    const skills = async () => (await (await box.api.get('/api/me')).json()).skills;
+    await expect.poll(skills).toEqual([
+      expect.objectContaining({
+        name: 'e2e-skill',
+        description: 'Quand un test le redemande',
+        content: 'Fais le test',
+      }),
+    ]);
+  } finally {
+    // Two edits: the skills are refused to the base plan, which would leave the account on ultra.
+    await box.api.patch('/api/me', { data: { skills: [] } });
+    await box.api.patch('/api/me', { data: { plan: 'base' } });
+  }
+});
+
 // The focus mode and the context panel are Pro features: hidden until the Pro mode is on; the focus mode then hides the sidebar and the panel.
 test('the Pro mode unlocks the focus mode and the context panel', async ({ page }) => {
   const note = await box.note(`# Focus ${box.prefix}`);

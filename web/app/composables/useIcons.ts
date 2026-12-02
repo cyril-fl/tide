@@ -70,6 +70,7 @@ export function useIcons() {
     import: 'i-reicon-download',
     transfer: 'i-lucide-folder-sync',
     snippet: 'i-reicon-text-block',
+    skill: 'i-lucide-wand-sparkles',
     appearance: 'i-reicon-palette',
     current: 'i-reicon-check',
     oneOf: 'i-lucide-circle-dashed',

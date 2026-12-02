@@ -4,15 +4,15 @@ import (
 	plumcliutilsargs "github.com/cyril-fl/plum/cli/utils/args"
 	"github.com/spf13/cobra"
 
-	cmdcreatefile "github.com/cyril-fl/tide/cli/cmd-create-file"
-	cmdcreatefolder "github.com/cyril-fl/tide/cli/cmd-create-folder"
-	cmdcreatenote "github.com/cyril-fl/tide/cli/cmd-create-note"
-	cmdcreatesearch "github.com/cyril-fl/tide/cli/cmd-create-search"
-	cmdcreateskill "github.com/cyril-fl/tide/cli/cmd-create-skill"
-	cmdcreatesnippet "github.com/cyril-fl/tide/cli/cmd-create-snippet"
-	cmdcreatetag "github.com/cyril-fl/tide/cli/cmd-create-tag"
-	cmdcreatetoken "github.com/cyril-fl/tide/cli/cmd-create-token"
-	"github.com/cyril-fl/tide/cli/services/apiclient"
+	cmdcreatefile "github.com/cyril-fl/tide/v2/cli/cmd-create-file"
+	cmdcreatefolder "github.com/cyril-fl/tide/v2/cli/cmd-create-folder"
+	cmdcreatenote "github.com/cyril-fl/tide/v2/cli/cmd-create-note"
+	cmdcreatesearch "github.com/cyril-fl/tide/v2/cli/cmd-create-search"
+	cmdcreateskill "github.com/cyril-fl/tide/v2/cli/cmd-create-skill"
+	cmdcreatesnippet "github.com/cyril-fl/tide/v2/cli/cmd-create-snippet"
+	cmdcreatetag "github.com/cyril-fl/tide/v2/cli/cmd-create-tag"
+	cmdcreatetoken "github.com/cyril-fl/tide/v2/cli/cmd-create-token"
+	"github.com/cyril-fl/tide/v2/cli/services/apiclient"
 )
 
 var cmdCreate = &cobra.Command{

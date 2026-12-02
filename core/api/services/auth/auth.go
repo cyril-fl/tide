@@ -7,14 +7,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/cyril-fl/tide/config"
-	"github.com/cyril-fl/tide/core/api/services/respond"
-	"github.com/cyril-fl/tide/core/domain"
-	"github.com/cyril-fl/tide/core/services/activity"
-	"github.com/cyril-fl/tide/core/services/process/createapitoken"
-	"github.com/cyril-fl/tide/core/services/process/createsession"
-	"github.com/cyril-fl/tide/core/services/process/readapitoken"
-	"github.com/cyril-fl/tide/core/services/process/readsession"
+	"github.com/cyril-fl/tide/v2/config"
+	"github.com/cyril-fl/tide/v2/core/api/services/respond"
+	"github.com/cyril-fl/tide/v2/core/domain"
+	"github.com/cyril-fl/tide/v2/core/services/activity"
+	"github.com/cyril-fl/tide/v2/core/services/process/createapitoken"
+	"github.com/cyril-fl/tide/v2/core/services/process/createsession"
+	"github.com/cyril-fl/tide/v2/core/services/process/readapitoken"
+	"github.com/cyril-fl/tide/v2/core/services/process/readsession"
 	"github.com/uptrace/bun"
 )
 

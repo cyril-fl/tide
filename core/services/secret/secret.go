@@ -22,7 +22,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/cyril-fl/tide/config"
+	"github.com/cyril-fl/tide/v2/config"
 	"github.com/uptrace/bun"
 )
 

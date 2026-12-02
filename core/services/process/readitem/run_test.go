@@ -4,16 +4,16 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/cyril-fl/tide/core/services/testaccount"
+	"github.com/cyril-fl/tide/v2/core/services/testaccount"
 	"testing"
 	"time"
 
-	"github.com/cyril-fl/tide/core/domain"
-	"github.com/cyril-fl/tide/core/services/postgrey"
-	"github.com/cyril-fl/tide/core/services/process/createfolder"
-	"github.com/cyril-fl/tide/core/services/process/createnote"
-	"github.com/cyril-fl/tide/core/services/process/createschema"
-	"github.com/cyril-fl/tide/core/services/process/deleteitems"
+	"github.com/cyril-fl/tide/v2/core/domain"
+	"github.com/cyril-fl/tide/v2/core/services/postgrey"
+	"github.com/cyril-fl/tide/v2/core/services/process/createfolder"
+	"github.com/cyril-fl/tide/v2/core/services/process/createnote"
+	"github.com/cyril-fl/tide/v2/core/services/process/createschema"
+	"github.com/cyril-fl/tide/v2/core/services/process/deleteitems"
 	"github.com/uptrace/bun"
 )
 

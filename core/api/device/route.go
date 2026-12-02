@@ -6,12 +6,12 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/cyril-fl/tide/core/api/services/respond"
-	"github.com/cyril-fl/tide/core/api/services/throttle"
-	"github.com/cyril-fl/tide/core/domain"
-	"github.com/cyril-fl/tide/core/services/process/approvedevicecode"
-	"github.com/cyril-fl/tide/core/services/process/createdevicecode"
-	"github.com/cyril-fl/tide/core/services/process/polldevicecode"
+	"github.com/cyril-fl/tide/v2/core/api/services/respond"
+	"github.com/cyril-fl/tide/v2/core/api/services/throttle"
+	"github.com/cyril-fl/tide/v2/core/domain"
+	"github.com/cyril-fl/tide/v2/core/services/process/approvedevicecode"
+	"github.com/cyril-fl/tide/v2/core/services/process/createdevicecode"
+	"github.com/cyril-fl/tide/v2/core/services/process/polldevicecode"
 	"github.com/uptrace/bun"
 )
 

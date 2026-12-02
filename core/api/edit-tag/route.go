@@ -3,10 +3,10 @@ package edittag
 import (
 	"net/http"
 
-	"github.com/cyril-fl/tide/core/api/services/respond"
-	"github.com/cyril-fl/tide/core/domain"
-	"github.com/cyril-fl/tide/core/services/process/edittag"
-	"github.com/cyril-fl/tide/core/services/process/edittags"
+	"github.com/cyril-fl/tide/v2/core/api/services/respond"
+	"github.com/cyril-fl/tide/v2/core/domain"
+	"github.com/cyril-fl/tide/v2/core/services/process/edittag"
+	"github.com/cyril-fl/tide/v2/core/services/process/edittags"
 	"github.com/uptrace/bun"
 )
 

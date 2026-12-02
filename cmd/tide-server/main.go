@@ -9,12 +9,12 @@ import (
 
 	"charm.land/huh/v2"
 	plumcliutilsargs "github.com/cyril-fl/plum/cli/utils/args"
-	"github.com/cyril-fl/tide/cli/services/usage"
-	"github.com/cyril-fl/tide/config"
-	cmdadmin "github.com/cyril-fl/tide/core/server/cmd-admin"
-	cmdserve "github.com/cyril-fl/tide/core/server/cmd-serve"
-	"github.com/cyril-fl/tide/core/services/postgrey"
-	"github.com/cyril-fl/tide/core/services/process/createschema"
+	"github.com/cyril-fl/tide/v2/cli/services/usage"
+	"github.com/cyril-fl/tide/v2/config"
+	cmdadmin "github.com/cyril-fl/tide/v2/core/server/cmd-admin"
+	cmdserve "github.com/cyril-fl/tide/v2/core/server/cmd-serve"
+	"github.com/cyril-fl/tide/v2/core/services/postgrey"
+	"github.com/cyril-fl/tide/v2/core/services/process/createschema"
 	"github.com/spf13/cobra"
 )
 

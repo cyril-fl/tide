@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/cyril-fl/tide/core/services/postgrey"
+	"github.com/cyril-fl/tide/v2/core/services/postgrey"
 	"github.com/uptrace/bun"
 )
 

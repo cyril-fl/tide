@@ -7,8 +7,8 @@ import (
 	"strconv"
 
 	plumprimitive "github.com/cyril-fl/plum/primitive"
-	"github.com/cyril-fl/tide/core/domain"
-	"github.com/cyril-fl/tide/core/services/process/readserversettings"
+	"github.com/cyril-fl/tide/v2/core/domain"
+	"github.com/cyril-fl/tide/v2/core/services/process/readserversettings"
 	"github.com/uptrace/bun"
 )
 

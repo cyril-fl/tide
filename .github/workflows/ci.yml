@@ -40,7 +40,7 @@ jobs:
       - name: tide links no kernel
         run: |
           go build -o /dev/null ./cmd/tide && go build -o /dev/null ./cmd/tide-server
-          ! go list -deps ./cmd/tide | grep -E 'uptrace/bun|minio|cyril-fl/tide/core/(api|domain|services/(process|postgrey|silo))'
+          ! go list -deps ./cmd/tide | grep -E 'uptrace/bun|minio|cyril-fl/tide/v2/core/(api|domain|services/(process|postgrey|silo))'
       # -p 1: the packages share the test base, see `make test`.
       - run: CONFIG_FILE=$PWD/config/config.yaml go test -p 1 ./...
 

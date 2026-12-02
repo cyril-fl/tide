@@ -5,9 +5,9 @@ import (
 	"strings"
 
 	"charm.land/huh/v2"
-	"github.com/cyril-fl/tide/cli/services/apiclient"
-	"github.com/cyril-fl/tide/core/services/hashtag"
-	"github.com/cyril-fl/tide/core/services/huhform"
+	"github.com/cyril-fl/tide/v2/cli/services/apiclient"
+	"github.com/cyril-fl/tide/v2/core/services/hashtag"
+	"github.com/cyril-fl/tide/v2/core/services/huhform"
 )
 
 var errRequired = errors.New("required")

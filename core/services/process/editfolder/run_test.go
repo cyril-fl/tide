@@ -3,13 +3,13 @@ package editfolder
 import (
 	"context"
 	"errors"
-	"github.com/cyril-fl/tide/core/services/testaccount"
+	"github.com/cyril-fl/tide/v2/core/services/testaccount"
 	"testing"
 
-	"github.com/cyril-fl/tide/core/services/postgrey"
-	"github.com/cyril-fl/tide/core/services/process/createfolder"
-	"github.com/cyril-fl/tide/core/services/process/createnote"
-	"github.com/cyril-fl/tide/core/services/process/createschema"
+	"github.com/cyril-fl/tide/v2/core/services/postgrey"
+	"github.com/cyril-fl/tide/v2/core/services/process/createfolder"
+	"github.com/cyril-fl/tide/v2/core/services/process/createnote"
+	"github.com/cyril-fl/tide/v2/core/services/process/createschema"
 )
 
 // No DB needed: makeFolder fails first and updateFolder is guarded, so a nil db is never touched.

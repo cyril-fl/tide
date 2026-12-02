@@ -3,10 +3,10 @@ package readfolder
 import (
 	"net/http"
 
-	"github.com/cyril-fl/tide/core/api/services/respond"
-	"github.com/cyril-fl/tide/core/domain"
-	"github.com/cyril-fl/tide/core/services/process/listfolders"
-	"github.com/cyril-fl/tide/core/services/process/readitem"
+	"github.com/cyril-fl/tide/v2/core/api/services/respond"
+	"github.com/cyril-fl/tide/v2/core/domain"
+	"github.com/cyril-fl/tide/v2/core/services/process/listfolders"
+	"github.com/cyril-fl/tide/v2/core/services/process/readitem"
 	"github.com/uptrace/bun"
 )
 

@@ -13,8 +13,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/cyril-fl/tide/core/api/services/respond"
-	"github.com/cyril-fl/tide/core/domain"
+	"github.com/cyril-fl/tide/v2/core/api/services/respond"
+	"github.com/cyril-fl/tide/v2/core/domain"
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/dialect/pgdialect"
 )

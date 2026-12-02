@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/cyril-fl/tide/core/domain"
-	"github.com/cyril-fl/tide/core/services/process/readserverstatus"
+	"github.com/cyril-fl/tide/v2/core/domain"
+	"github.com/cyril-fl/tide/v2/core/services/process/readserverstatus"
 )
 
 // The services of the Status tab, in the order of its rows: what tide-server runs (api, mcp, web), then the third

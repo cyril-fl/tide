@@ -14,9 +14,9 @@ import (
 
 	"charm.land/huh/v2"
 	plumdebug "github.com/cyril-fl/plum/utils/debug"
-	"github.com/cyril-fl/tide/cli/services/apiclient"
-	"github.com/cyril-fl/tide/config"
-	"github.com/cyril-fl/tide/core/services/huhform"
+	"github.com/cyril-fl/tide/v2/cli/services/apiclient"
+	"github.com/cyril-fl/tide/v2/config"
+	"github.com/cyril-fl/tide/v2/core/services/huhform"
 	"github.com/spf13/cobra"
 )
 

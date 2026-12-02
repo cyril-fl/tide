@@ -4,14 +4,14 @@ import (
 	plumcliutilsargs "github.com/cyril-fl/plum/cli/utils/args"
 	"github.com/spf13/cobra"
 
-	cmddeletefolder "github.com/cyril-fl/tide/cli/cmd-delete-folder"
-	cmddeletenote "github.com/cyril-fl/tide/cli/cmd-delete-note"
-	cmddeletesearch "github.com/cyril-fl/tide/cli/cmd-delete-search"
-	cmddeleteskill "github.com/cyril-fl/tide/cli/cmd-delete-skill"
-	cmddeletesnippet "github.com/cyril-fl/tide/cli/cmd-delete-snippet"
-	cmddeletetag "github.com/cyril-fl/tide/cli/cmd-delete-tag"
-	cmddeletetoken "github.com/cyril-fl/tide/cli/cmd-delete-token"
-	"github.com/cyril-fl/tide/cli/services/apiclient"
+	cmddeletefolder "github.com/cyril-fl/tide/v2/cli/cmd-delete-folder"
+	cmddeletenote "github.com/cyril-fl/tide/v2/cli/cmd-delete-note"
+	cmddeletesearch "github.com/cyril-fl/tide/v2/cli/cmd-delete-search"
+	cmddeleteskill "github.com/cyril-fl/tide/v2/cli/cmd-delete-skill"
+	cmddeletesnippet "github.com/cyril-fl/tide/v2/cli/cmd-delete-snippet"
+	cmddeletetag "github.com/cyril-fl/tide/v2/cli/cmd-delete-tag"
+	cmddeletetoken "github.com/cyril-fl/tide/v2/cli/cmd-delete-token"
+	"github.com/cyril-fl/tide/v2/cli/services/apiclient"
 )
 
 var cmdDelete = &cobra.Command{

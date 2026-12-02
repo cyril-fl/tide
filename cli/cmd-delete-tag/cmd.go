@@ -5,7 +5,7 @@ import (
 	plumdebug "github.com/cyril-fl/plum/utils/debug"
 
 	plumcliutilsargs "github.com/cyril-fl/plum/cli/utils/args"
-	"github.com/cyril-fl/tide/cli/services/apiclient"
+	"github.com/cyril-fl/tide/v2/cli/services/apiclient"
 	"github.com/spf13/cobra"
 )
 

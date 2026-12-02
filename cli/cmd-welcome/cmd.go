@@ -10,9 +10,9 @@ import (
 	"time"
 
 	"charm.land/lipgloss/v2"
-	"github.com/cyril-fl/tide/cli/services/apiclient"
-	"github.com/cyril-fl/tide/config"
-	"github.com/cyril-fl/tide/core/services/style"
+	"github.com/cyril-fl/tide/v2/cli/services/apiclient"
+	"github.com/cyril-fl/tide/v2/config"
+	"github.com/cyril-fl/tide/v2/core/services/style"
 	"github.com/spf13/cobra"
 )
 

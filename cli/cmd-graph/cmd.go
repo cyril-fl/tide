@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"strings"
 
-	cmdeditnote "github.com/cyril-fl/tide/cli/cmd-edit-note"
-	cmdreadnote "github.com/cyril-fl/tide/cli/cmd-read-note"
-	"github.com/cyril-fl/tide/cli/services/apiclient"
-	"github.com/cyril-fl/tide/core/services/fold"
-	"github.com/cyril-fl/tide/core/services/navigator"
+	cmdeditnote "github.com/cyril-fl/tide/v2/cli/cmd-edit-note"
+	cmdreadnote "github.com/cyril-fl/tide/v2/cli/cmd-read-note"
+	"github.com/cyril-fl/tide/v2/cli/services/apiclient"
+	"github.com/cyril-fl/tide/v2/core/services/fold"
+	"github.com/cyril-fl/tide/v2/core/services/navigator"
 	"github.com/spf13/cobra"
 )
 

@@ -2,7 +2,7 @@ package cmd
 
 import (
 	plumcliutilsargs "github.com/cyril-fl/plum/cli/utils/args"
-	cmdtagnotes "github.com/cyril-fl/tide/cli/cmd-tag-notes"
+	cmdtagnotes "github.com/cyril-fl/tide/v2/cli/cmd-tag-notes"
 	"github.com/spf13/cobra"
 )
 

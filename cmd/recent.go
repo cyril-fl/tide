@@ -2,7 +2,7 @@ package cmd
 
 import (
 	plumcliutilsargs "github.com/cyril-fl/plum/cli/utils/args"
-	cmdrecent "github.com/cyril-fl/tide/cli/cmd-recent"
+	cmdrecent "github.com/cyril-fl/tide/v2/cli/cmd-recent"
 	"github.com/spf13/cobra"
 )
 

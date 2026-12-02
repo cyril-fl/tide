@@ -4,16 +4,16 @@ import (
 	plumcliutilsargs "github.com/cyril-fl/plum/cli/utils/args"
 	"github.com/spf13/cobra"
 
-	cmdreadduplicates "github.com/cyril-fl/tide/cli/cmd-read-duplicates"
-	cmdreadfile "github.com/cyril-fl/tide/cli/cmd-read-file"
-	cmdreadfolder "github.com/cyril-fl/tide/cli/cmd-read-folder"
-	cmdreadlinks "github.com/cyril-fl/tide/cli/cmd-read-links"
-	cmdreadnote "github.com/cyril-fl/tide/cli/cmd-read-note"
-	cmdreadsearch "github.com/cyril-fl/tide/cli/cmd-read-search"
-	cmdreadskill "github.com/cyril-fl/tide/cli/cmd-read-skill"
-	cmdreadsnippet "github.com/cyril-fl/tide/cli/cmd-read-snippet"
-	cmdreadtag "github.com/cyril-fl/tide/cli/cmd-read-tag"
-	cmdreadtoken "github.com/cyril-fl/tide/cli/cmd-read-token"
+	cmdreadduplicates "github.com/cyril-fl/tide/v2/cli/cmd-read-duplicates"
+	cmdreadfile "github.com/cyril-fl/tide/v2/cli/cmd-read-file"
+	cmdreadfolder "github.com/cyril-fl/tide/v2/cli/cmd-read-folder"
+	cmdreadlinks "github.com/cyril-fl/tide/v2/cli/cmd-read-links"
+	cmdreadnote "github.com/cyril-fl/tide/v2/cli/cmd-read-note"
+	cmdreadsearch "github.com/cyril-fl/tide/v2/cli/cmd-read-search"
+	cmdreadskill "github.com/cyril-fl/tide/v2/cli/cmd-read-skill"
+	cmdreadsnippet "github.com/cyril-fl/tide/v2/cli/cmd-read-snippet"
+	cmdreadtag "github.com/cyril-fl/tide/v2/cli/cmd-read-tag"
+	cmdreadtoken "github.com/cyril-fl/tide/v2/cli/cmd-read-token"
 )
 
 var cmdRead = &cobra.Command{

@@ -6,10 +6,10 @@ import (
 	"os"
 
 	"charm.land/huh/v2"
-	cmdwelcome "github.com/cyril-fl/tide/cli/cmd-welcome"
-	"github.com/cyril-fl/tide/cli/services/usage"
-	"github.com/cyril-fl/tide/config"
-	"github.com/cyril-fl/tide/core/services/screen"
+	cmdwelcome "github.com/cyril-fl/tide/v2/cli/cmd-welcome"
+	"github.com/cyril-fl/tide/v2/cli/services/usage"
+	"github.com/cyril-fl/tide/v2/config"
+	"github.com/cyril-fl/tide/v2/core/services/screen"
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 )

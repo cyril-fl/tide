@@ -7,17 +7,17 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cyril-fl/tide/core/domain"
-	"github.com/cyril-fl/tide/core/services/password"
-	"github.com/cyril-fl/tide/core/services/postgrey"
-	"github.com/cyril-fl/tide/core/services/process/createapitoken"
-	"github.com/cyril-fl/tide/core/services/process/createschema"
-	"github.com/cyril-fl/tide/core/services/process/deleteapitoken"
-	"github.com/cyril-fl/tide/core/services/process/listapitokens"
-	"github.com/cyril-fl/tide/core/services/process/readapitoken"
-	"github.com/cyril-fl/tide/core/services/process/readsession"
-	"github.com/cyril-fl/tide/core/services/secret"
-	"github.com/cyril-fl/tide/core/services/testaccount"
+	"github.com/cyril-fl/tide/v2/core/domain"
+	"github.com/cyril-fl/tide/v2/core/services/password"
+	"github.com/cyril-fl/tide/v2/core/services/postgrey"
+	"github.com/cyril-fl/tide/v2/core/services/process/createapitoken"
+	"github.com/cyril-fl/tide/v2/core/services/process/createschema"
+	"github.com/cyril-fl/tide/v2/core/services/process/deleteapitoken"
+	"github.com/cyril-fl/tide/v2/core/services/process/listapitokens"
+	"github.com/cyril-fl/tide/v2/core/services/process/readapitoken"
+	"github.com/cyril-fl/tide/v2/core/services/process/readsession"
+	"github.com/cyril-fl/tide/v2/core/services/secret"
+	"github.com/cyril-fl/tide/v2/core/services/testaccount"
 )
 
 // A token from its creation to its revocation: read by its account, listed without its secret, refused once expired.

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/cyril-fl/tide/core/domain"
+	"github.com/cyril-fl/tide/v2/core/domain"
 )
 
 // The CLI's login from end to end: a code, the account allows it, the CLI polls its token, which acts as the account

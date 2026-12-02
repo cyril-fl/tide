@@ -5,12 +5,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cyril-fl/tide/core/domain"
-	"github.com/cyril-fl/tide/core/services/postgrey"
-	"github.com/cyril-fl/tide/core/services/process/createapitoken"
-	"github.com/cyril-fl/tide/core/services/process/createschema"
-	"github.com/cyril-fl/tide/core/services/process/readapitoken"
-	"github.com/cyril-fl/tide/core/services/testaccount"
+	"github.com/cyril-fl/tide/v2/core/domain"
+	"github.com/cyril-fl/tide/v2/core/services/postgrey"
+	"github.com/cyril-fl/tide/v2/core/services/process/createapitoken"
+	"github.com/cyril-fl/tide/v2/core/services/process/createschema"
+	"github.com/cyril-fl/tide/v2/core/services/process/readapitoken"
+	"github.com/cyril-fl/tide/v2/core/services/testaccount"
 )
 
 // A request notes the use of its token (last_used_at): the first one, or one past domain.SeenEvery, moves it to

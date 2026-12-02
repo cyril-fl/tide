@@ -7,9 +7,9 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/cyril-fl/tide/cli/cmd-mcp/skills"
-	"github.com/cyril-fl/tide/cli/services/apiclient"
-	"github.com/cyril-fl/tide/core/services/activity"
+	"github.com/cyril-fl/tide/v2/cli/cmd-mcp/skills"
+	"github.com/cyril-fl/tide/v2/cli/services/apiclient"
+	"github.com/cyril-fl/tide/v2/core/services/activity"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 

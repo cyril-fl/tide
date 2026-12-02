@@ -2,7 +2,7 @@ package cmd
 
 import (
 	plumcliutilsargs "github.com/cyril-fl/plum/cli/utils/args"
-	cmdreplace "github.com/cyril-fl/tide/cli/cmd-replace"
+	cmdreplace "github.com/cyril-fl/tide/v2/cli/cmd-replace"
 	"github.com/spf13/cobra"
 )
 

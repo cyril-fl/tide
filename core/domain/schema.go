@@ -1,7 +1,7 @@
 package domain
 
 import (
-	"github.com/cyril-fl/tide/core/services/fold"
+	"github.com/cyril-fl/tide/v2/core/services/fold"
 	"github.com/uptrace/bun"
 )
 

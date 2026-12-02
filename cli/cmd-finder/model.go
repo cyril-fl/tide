@@ -8,10 +8,10 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	plumtypes "github.com/cyril-fl/plum/types"
-	cmdreadfolder "github.com/cyril-fl/tide/cli/cmd-read-folder"
-	"github.com/cyril-fl/tide/cli/services/apiclient"
-	"github.com/cyril-fl/tide/core/services/screen"
-	"github.com/cyril-fl/tide/core/services/style"
+	cmdreadfolder "github.com/cyril-fl/tide/v2/cli/cmd-read-folder"
+	"github.com/cyril-fl/tide/v2/cli/services/apiclient"
+	"github.com/cyril-fl/tide/v2/core/services/screen"
+	"github.com/cyril-fl/tide/v2/core/services/style"
 )
 
 // headerHeight is the title, path, info and blank line above the children; footerHeight the blank and shortcut lines.

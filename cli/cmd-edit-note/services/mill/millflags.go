@@ -8,8 +8,8 @@ import (
 	"time"
 
 	plumprimitive "github.com/cyril-fl/plum/primitive"
-	"github.com/cyril-fl/tide/cli/services/apiclient"
-	"github.com/cyril-fl/tide/core/services/hashtag"
+	"github.com/cyril-fl/tide/v2/cli/services/apiclient"
+	"github.com/cyril-fl/tide/v2/core/services/hashtag"
 	"github.com/spf13/pflag"
 )
 

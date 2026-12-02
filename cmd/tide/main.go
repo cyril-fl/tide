@@ -1,7 +1,7 @@
 package main
 
 import (
-	"github.com/cyril-fl/tide/cmd"
+	"github.com/cyril-fl/tide/v2/cmd"
 )
 
 func main() {

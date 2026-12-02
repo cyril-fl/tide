@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/cyril-fl/tide/cli/cmd-mcp/skills"
-	"github.com/cyril-fl/tide/cli/services/apiclient"
-	"github.com/cyril-fl/tide/core/domain"
+	"github.com/cyril-fl/tide/v2/cli/cmd-mcp/skills"
+	"github.com/cyril-fl/tide/v2/cli/services/apiclient"
+	"github.com/cyril-fl/tide/v2/core/domain"
 	skillsext "github.com/modelcontextprotocol/go-sdk/extensions/skills"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )

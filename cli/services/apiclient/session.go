@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/cyril-fl/tide/config"
+	"github.com/cyril-fl/tide/v2/config"
 )
 
 var (

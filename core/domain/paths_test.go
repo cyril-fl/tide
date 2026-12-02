@@ -5,16 +5,16 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/cyril-fl/tide/core/domain"
-	"github.com/cyril-fl/tide/core/services/postgrey"
-	"github.com/cyril-fl/tide/core/services/process/createfolder"
-	"github.com/cyril-fl/tide/core/services/process/createnote"
-	"github.com/cyril-fl/tide/core/services/process/createschema"
-	"github.com/cyril-fl/tide/core/services/process/deleteitems"
-	"github.com/cyril-fl/tide/core/services/process/editnote"
-	"github.com/cyril-fl/tide/core/services/process/moveitems"
-	"github.com/cyril-fl/tide/core/services/process/restoreitems"
-	"github.com/cyril-fl/tide/core/services/testaccount"
+	"github.com/cyril-fl/tide/v2/core/domain"
+	"github.com/cyril-fl/tide/v2/core/services/postgrey"
+	"github.com/cyril-fl/tide/v2/core/services/process/createfolder"
+	"github.com/cyril-fl/tide/v2/core/services/process/createnote"
+	"github.com/cyril-fl/tide/v2/core/services/process/createschema"
+	"github.com/cyril-fl/tide/v2/core/services/process/deleteitems"
+	"github.com/cyril-fl/tide/v2/core/services/process/editnote"
+	"github.com/cyril-fl/tide/v2/core/services/process/moveitems"
+	"github.com/cyril-fl/tide/v2/core/services/process/restoreitems"
+	"github.com/cyril-fl/tide/v2/core/services/testaccount"
 )
 
 // The cache of Paths follows every write that changes a path, even one in plain SQL as another process would make,

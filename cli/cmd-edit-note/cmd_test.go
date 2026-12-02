@@ -5,12 +5,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/cyril-fl/tide/cli/services/apiclient/apitest"
-	"github.com/cyril-fl/tide/core/domain"
-	"github.com/cyril-fl/tide/core/services/process/createnote"
-	"github.com/cyril-fl/tide/core/services/process/listversions"
-	"github.com/cyril-fl/tide/core/services/process/patchnote"
-	"github.com/cyril-fl/tide/core/services/process/readitem"
+	"github.com/cyril-fl/tide/v2/cli/services/apiclient/apitest"
+	"github.com/cyril-fl/tide/v2/core/domain"
+	"github.com/cyril-fl/tide/v2/core/services/process/createnote"
+	"github.com/cyril-fl/tide/v2/core/services/process/listversions"
+	"github.com/cyril-fl/tide/v2/core/services/process/patchnote"
+	"github.com/cyril-fl/tide/v2/core/services/process/readitem"
 	"github.com/spf13/pflag"
 )
 

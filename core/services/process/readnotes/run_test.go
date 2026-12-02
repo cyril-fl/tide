@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/cyril-fl/tide/core/services/process/readitem"
+	"github.com/cyril-fl/tide/v2/core/services/process/readitem"
 )
 
 // No DB needed: checkInput fails first and the steps are guarded. The reads are covered by the API's TestNotes.

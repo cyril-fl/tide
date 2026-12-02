@@ -9,11 +9,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cyril-fl/tide/core/domain"
-	"github.com/cyril-fl/tide/core/services/postgrey"
-	"github.com/cyril-fl/tide/core/services/process/createschema"
-	"github.com/cyril-fl/tide/core/services/process/editserversettings"
-	"github.com/cyril-fl/tide/core/services/process/restartserver"
+	"github.com/cyril-fl/tide/v2/core/domain"
+	"github.com/cyril-fl/tide/v2/core/services/postgrey"
+	"github.com/cyril-fl/tide/v2/core/services/process/createschema"
+	"github.com/cyril-fl/tide/v2/core/services/process/editserversettings"
+	"github.com/cyril-fl/tide/v2/core/services/process/restartserver"
 	"github.com/uptrace/bun"
 )
 

@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/cyril-fl/tide/cli/services/apiclient"
+	"github.com/cyril-fl/tide/v2/cli/services/apiclient"
 	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )

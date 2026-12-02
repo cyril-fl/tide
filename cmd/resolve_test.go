@@ -5,10 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/cyril-fl/tide/cli/services/apiclient"
-	"github.com/cyril-fl/tide/cli/services/apiclient/apitest"
-	"github.com/cyril-fl/tide/core/services/process/createfolder"
-	"github.com/cyril-fl/tide/core/services/process/createnote"
+	"github.com/cyril-fl/tide/v2/cli/services/apiclient"
+	"github.com/cyril-fl/tide/v2/cli/services/apiclient/apitest"
+	"github.com/cyril-fl/tide/v2/core/services/process/createfolder"
+	"github.com/cyril-fl/tide/v2/core/services/process/createnote"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 )

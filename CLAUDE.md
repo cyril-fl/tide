@@ -1,6 +1,6 @@
 # Tide
 
-A note-taking app, Obsidian-like: one Go module at the root (`github.com/cyril-fl/tide`, CLI and HTTP API) and a Nuxt web app (`web/`) on PostgreSQL, used through Tailscale from a phone and a tablet.
+A note-taking app, Obsidian-like: one Go module at the root (`github.com/cyril-fl/tide/v2`, CLI and HTTP API) and a Nuxt web app (`web/`) on PostgreSQL, used through Tailscale from a phone and a tablet.
 
 - `cmd/`: the two binaries (`cmd/tide/`, `cmd/tide-server/`) and the cobra wiring of the CLI. `config/`: `config.yaml`, the commands, their help and flags.
 - `core/`: what runs on the server. `core/api/` (routes, see `core/api/CLAUDE.md`), `core/server/` (`serve`, the admin's commands, the MCP over HTTP and its OAuth), `core/services/process/` (the business logic, one plum Process each), `core/domain/` (the models), `core/services/` (the rest).
@@ -9,7 +9,7 @@ A note-taking app, Obsidian-like: one Go module at the root (`github.com/cyril-f
 - `docs/swagger.yaml`: the OpenAPI, generated. `MCP.md`: the MCP for agents (in French).
 - `../deprecated/` is not the previous code: ignore it. `../notes.wiki/` is the GitHub wiki (separate repo).
 
-Two binaries. `tide-server` (`cmd/tide-server/`, `core/server/`) is the only one on the base and Silo: the API (`tide-server serve`, `core/api/`) runs the processes of `core/services/process/` on the models of `core/domain/`, and it holds the admin's commands (`user …`, `settings`, `status`, `rotate-secret`) and their screen, `admin` (`core/server/cmd-admin/`: `model.go` and `view.go` are its Bubble Tea model). `tide` (`cmd/tide/`, `go install github.com/cyril-fl/tide/cmd/tide@latest`), the CLI (cobra, `cmd/` + `cli/`) and the MCP server for agents (`tide mcp`, `cli/cmd-mcp/`), is a client of the API only.
+Two binaries. `tide-server` (`cmd/tide-server/`, `core/server/`) is the only one on the base and Silo: the API (`tide-server serve`, `core/api/`) runs the processes of `core/services/process/` on the models of `core/domain/`, and it holds the admin's commands (`user …`, `settings`, `status`, `rotate-secret`) and their screen, `admin` (`core/server/cmd-admin/`: `model.go` and `view.go` are its Bubble Tea model). `tide` (`cmd/tide/`, `go install github.com/cyril-fl/tide/v2/cmd/tide@latest`), the CLI (cobra, `cmd/` + `cli/`) and the MCP server for agents (`tide mcp`, `cli/cmd-mcp/`), is a client of the API only.
 
 ## Run
 

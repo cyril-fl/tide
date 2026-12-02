@@ -4,10 +4,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/cyril-fl/tide/cli/services/apiclient/apitest"
-	"github.com/cyril-fl/tide/core/services/process/createnote"
-	"github.com/cyril-fl/tide/core/services/process/createtag"
-	"github.com/cyril-fl/tide/core/services/process/edittag"
+	"github.com/cyril-fl/tide/v2/cli/services/apiclient/apitest"
+	"github.com/cyril-fl/tide/v2/core/services/process/createnote"
+	"github.com/cyril-fl/tide/v2/core/services/process/createtag"
+	"github.com/cyril-fl/tide/v2/core/services/process/edittag"
 )
 
 // The tag is renamed through the API; --dry-run prints the lines it would change and keeps the old name, --summary

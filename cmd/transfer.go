@@ -2,8 +2,8 @@ package cmd
 
 import (
 	plumcliutilsargs "github.com/cyril-fl/plum/cli/utils/args"
-	cmdexport "github.com/cyril-fl/tide/cli/cmd-export"
-	cmdimport "github.com/cyril-fl/tide/cli/cmd-import"
+	cmdexport "github.com/cyril-fl/tide/v2/cli/cmd-export"
+	cmdimport "github.com/cyril-fl/tide/v2/cli/cmd-import"
 	"github.com/spf13/cobra"
 )
 

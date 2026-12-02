@@ -7,7 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/cyril-fl/tide/core/api/services/respond"
+	"github.com/cyril-fl/tide/v2/core/api/services/respond"
 )
 
 const web = "http://localhost:3001"

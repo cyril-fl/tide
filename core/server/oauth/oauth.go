@@ -16,11 +16,11 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/cyril-fl/tide/config"
-	"github.com/cyril-fl/tide/core/domain"
-	"github.com/cyril-fl/tide/core/services/process/createapitoken"
-	"github.com/cyril-fl/tide/core/services/process/createoauthtoken"
-	"github.com/cyril-fl/tide/core/services/process/refreshoauthtoken"
+	"github.com/cyril-fl/tide/v2/config"
+	"github.com/cyril-fl/tide/v2/core/domain"
+	"github.com/cyril-fl/tide/v2/core/services/process/createapitoken"
+	"github.com/cyril-fl/tide/v2/core/services/process/createoauthtoken"
+	"github.com/cyril-fl/tide/v2/core/services/process/refreshoauthtoken"
 	"github.com/uptrace/bun"
 )
 

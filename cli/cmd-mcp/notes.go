@@ -6,8 +6,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/cyril-fl/tide/cli/services/apiclient"
-	"github.com/cyril-fl/tide/core/services/hashtag"
+	"github.com/cyril-fl/tide/v2/cli/services/apiclient"
+	"github.com/cyril-fl/tide/v2/core/services/hashtag"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 

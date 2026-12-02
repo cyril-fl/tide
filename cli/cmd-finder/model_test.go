@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/cyril-fl/tide/cli/services/apiclient"
+	"github.com/cyril-fl/tide/v2/cli/services/apiclient"
 )
 
 // tree: root holds folder A (with note N inside) and note R.

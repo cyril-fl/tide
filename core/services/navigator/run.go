@@ -6,7 +6,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/huh/v2"
-	"github.com/cyril-fl/tide/core/services/screen"
+	"github.com/cyril-fl/tide/v2/core/services/screen"
 	"golang.org/x/term"
 )
 

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/cyril-fl/tide/core/api/services/auth"
+	"github.com/cyril-fl/tide/v2/core/api/services/auth"
 )
 
 // A read-only API token reads the notes, and every change is refused with 403, the header telling it.

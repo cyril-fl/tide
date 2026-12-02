@@ -8,11 +8,11 @@ import (
 
 	plumcliconfig "github.com/cyril-fl/plum/cli/config"
 	plumcliutilsargs "github.com/cyril-fl/plum/cli/utils/args"
-	cmdcreatesnippet "github.com/cyril-fl/tide/cli/cmd-create-snippet"
-	cmddeletesnippet "github.com/cyril-fl/tide/cli/cmd-delete-snippet"
-	"github.com/cyril-fl/tide/cli/services/apiclient"
-	"github.com/cyril-fl/tide/cli/services/apiclient/apitest"
-	"github.com/cyril-fl/tide/config"
+	cmdcreatesnippet "github.com/cyril-fl/tide/v2/cli/cmd-create-snippet"
+	cmddeletesnippet "github.com/cyril-fl/tide/v2/cli/cmd-delete-snippet"
+	"github.com/cyril-fl/tide/v2/cli/services/apiclient"
+	"github.com/cyril-fl/tide/v2/cli/services/apiclient/apitest"
+	"github.com/cyril-fl/tide/v2/config"
 	"github.com/spf13/cobra"
 )
 

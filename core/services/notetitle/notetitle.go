@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/cyril-fl/tide/core/services/hashtag"
+	"github.com/cyril-fl/tide/v2/core/services/hashtag"
 )
 
 // MaxLength is the most runes a title keeps when it comes from the first words of the text.

@@ -3,7 +3,7 @@ package domain
 import (
 	"encoding/json"
 
-	"github.com/cyril-fl/tide/core/services/secret"
+	"github.com/cyril-fl/tide/v2/core/services/secret"
 )
 
 // sealList gives the items sealed by the key of the account, as the JSON string their jsonb column holds; nil is [].

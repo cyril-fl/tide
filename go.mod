@@ -1,4 +1,4 @@
-module github.com/cyril-fl/tide
+module github.com/cyril-fl/tide/v2
 
 go 1.27.2
 

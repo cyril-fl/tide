@@ -4,12 +4,12 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/cyril-fl/tide/core/api/services/respond"
-	"github.com/cyril-fl/tide/core/services/process/forknote"
-	"github.com/cyril-fl/tide/core/services/process/mergefork"
-	"github.com/cyril-fl/tide/core/services/process/readfork"
-	"github.com/cyril-fl/tide/core/services/process/rebasefork"
-	"github.com/cyril-fl/tide/core/services/process/unmergefork"
+	"github.com/cyril-fl/tide/v2/core/api/services/respond"
+	"github.com/cyril-fl/tide/v2/core/services/process/forknote"
+	"github.com/cyril-fl/tide/v2/core/services/process/mergefork"
+	"github.com/cyril-fl/tide/v2/core/services/process/readfork"
+	"github.com/cyril-fl/tide/v2/core/services/process/rebasefork"
+	"github.com/cyril-fl/tide/v2/core/services/process/unmergefork"
 	"github.com/uptrace/bun"
 )
 

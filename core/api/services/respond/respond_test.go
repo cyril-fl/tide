@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"github.com/cyril-fl/tide/core/domain"
+	"github.com/cyril-fl/tide/v2/core/domain"
 	"log"
 	"net/http"
 	"net/http/httptest"
@@ -12,10 +12,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/cyril-fl/tide/core/services/process/createnote"
-	"github.com/cyril-fl/tide/core/services/process/edittag"
-	"github.com/cyril-fl/tide/core/services/process/moveitems"
-	"github.com/cyril-fl/tide/core/services/process/readitem"
+	"github.com/cyril-fl/tide/v2/core/services/process/createnote"
+	"github.com/cyril-fl/tide/v2/core/services/process/edittag"
+	"github.com/cyril-fl/tide/v2/core/services/process/moveitems"
+	"github.com/cyril-fl/tide/v2/core/services/process/readitem"
 )
 
 func TestError(t *testing.T) {

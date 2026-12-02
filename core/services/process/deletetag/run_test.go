@@ -4,17 +4,17 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/cyril-fl/tide/core/services/testaccount"
+	"github.com/cyril-fl/tide/v2/core/services/testaccount"
 	"testing"
 	"time"
 
-	"github.com/cyril-fl/tide/core/domain"
-	"github.com/cyril-fl/tide/core/services/postgrey"
-	"github.com/cyril-fl/tide/core/services/process/createnote"
-	"github.com/cyril-fl/tide/core/services/process/createschema"
-	"github.com/cyril-fl/tide/core/services/process/createtag"
-	"github.com/cyril-fl/tide/core/services/process/deleteitems"
-	"github.com/cyril-fl/tide/core/services/process/readitem"
+	"github.com/cyril-fl/tide/v2/core/domain"
+	"github.com/cyril-fl/tide/v2/core/services/postgrey"
+	"github.com/cyril-fl/tide/v2/core/services/process/createnote"
+	"github.com/cyril-fl/tide/v2/core/services/process/createschema"
+	"github.com/cyril-fl/tide/v2/core/services/process/createtag"
+	"github.com/cyril-fl/tide/v2/core/services/process/deleteitems"
+	"github.com/cyril-fl/tide/v2/core/services/process/readitem"
 )
 
 // No DB needed: makeValues fails first and deleteTags is guarded, so a nil db is never touched.

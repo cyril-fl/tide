@@ -8,13 +8,13 @@ import (
 
 	plumcliutilsargs "github.com/cyril-fl/plum/cli/utils/args"
 	plumdebug "github.com/cyril-fl/plum/utils/debug"
-	"github.com/cyril-fl/tide/cli/services/apiclient"
-	"github.com/cyril-fl/tide/cli/services/apiclient/apitest"
-	"github.com/cyril-fl/tide/config"
-	"github.com/cyril-fl/tide/core/domain"
-	"github.com/cyril-fl/tide/core/services/process/createnote"
-	"github.com/cyril-fl/tide/core/services/process/listtag"
-	"github.com/cyril-fl/tide/core/services/process/readtag"
+	"github.com/cyril-fl/tide/v2/cli/services/apiclient"
+	"github.com/cyril-fl/tide/v2/cli/services/apiclient/apitest"
+	"github.com/cyril-fl/tide/v2/config"
+	"github.com/cyril-fl/tide/v2/core/domain"
+	"github.com/cyril-fl/tide/v2/core/services/process/createnote"
+	"github.com/cyril-fl/tide/v2/core/services/process/listtag"
+	"github.com/cyril-fl/tide/v2/core/services/process/readtag"
 	"github.com/spf13/cobra"
 )
 

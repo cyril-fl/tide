@@ -7,15 +7,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cyril-fl/tide/core/domain"
-	"github.com/cyril-fl/tide/core/services/postgrey"
-	"github.com/cyril-fl/tide/core/services/process/adduser"
-	"github.com/cyril-fl/tide/core/services/process/createschema"
-	"github.com/cyril-fl/tide/core/services/process/createsession"
-	"github.com/cyril-fl/tide/core/services/process/deletesession"
-	"github.com/cyril-fl/tide/core/services/process/readsession"
-	"github.com/cyril-fl/tide/core/services/process/resetpassword"
-	"github.com/cyril-fl/tide/core/services/secret"
+	"github.com/cyril-fl/tide/v2/core/domain"
+	"github.com/cyril-fl/tide/v2/core/services/postgrey"
+	"github.com/cyril-fl/tide/v2/core/services/process/adduser"
+	"github.com/cyril-fl/tide/v2/core/services/process/createschema"
+	"github.com/cyril-fl/tide/v2/core/services/process/createsession"
+	"github.com/cyril-fl/tide/v2/core/services/process/deletesession"
+	"github.com/cyril-fl/tide/v2/core/services/process/readsession"
+	"github.com/cyril-fl/tide/v2/core/services/process/resetpassword"
+	"github.com/cyril-fl/tide/v2/core/services/secret"
 )
 
 // An account from its creation to a new password: log in, find the session, log out.

@@ -6,10 +6,10 @@ import (
 	"time"
 
 	plumcliutilsargs "github.com/cyril-fl/plum/cli/utils/args"
-	"github.com/cyril-fl/tide/cli/services/apiclient"
-	"github.com/cyril-fl/tide/config"
-	"github.com/cyril-fl/tide/core/services/screen"
-	"github.com/cyril-fl/tide/core/services/style"
+	"github.com/cyril-fl/tide/v2/cli/services/apiclient"
+	"github.com/cyril-fl/tide/v2/config"
+	"github.com/cyril-fl/tide/v2/core/services/screen"
+	"github.com/cyril-fl/tide/v2/core/services/style"
 	"github.com/spf13/cobra"
 )
 

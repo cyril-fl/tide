@@ -3,8 +3,8 @@ package readplans
 import (
 	"net/http"
 
-	"github.com/cyril-fl/tide/core/api/services/respond"
-	"github.com/cyril-fl/tide/core/domain"
+	"github.com/cyril-fl/tide/v2/core/api/services/respond"
+	"github.com/cyril-fl/tide/v2/core/domain"
 )
 
 // Plan is a plan and the features it comes with.

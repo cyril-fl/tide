@@ -8,11 +8,11 @@ import (
 	"strings"
 
 	plumprimitive "github.com/cyril-fl/plum/primitive"
-	"github.com/cyril-fl/tide/core/domain"
-	"github.com/cyril-fl/tide/core/services/activity"
-	"github.com/cyril-fl/tide/core/services/process/patchnote"
-	"github.com/cyril-fl/tide/core/services/process/searchnotes"
-	"github.com/cyril-fl/tide/core/services/secret"
+	"github.com/cyril-fl/tide/v2/core/domain"
+	"github.com/cyril-fl/tide/v2/core/services/activity"
+	"github.com/cyril-fl/tide/v2/core/services/process/patchnote"
+	"github.com/cyril-fl/tide/v2/core/services/process/searchnotes"
+	"github.com/cyril-fl/tide/v2/core/services/secret"
 	"github.com/uptrace/bun"
 )
 

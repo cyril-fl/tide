@@ -10,11 +10,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/cyril-fl/tide/config"
-	"github.com/cyril-fl/tide/core/api/services/throttle"
-	"github.com/cyril-fl/tide/core/domain"
-	"github.com/cyril-fl/tide/core/services/process/createoauthcode"
-	"github.com/cyril-fl/tide/core/services/process/createsession"
+	"github.com/cyril-fl/tide/v2/config"
+	"github.com/cyril-fl/tide/v2/core/api/services/throttle"
+	"github.com/cyril-fl/tide/v2/core/domain"
+	"github.com/cyril-fl/tide/v2/core/services/process/createoauthcode"
+	"github.com/cyril-fl/tide/v2/core/services/process/createsession"
 	"github.com/uptrace/bun"
 )
 

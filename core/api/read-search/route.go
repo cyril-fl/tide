@@ -4,11 +4,11 @@ package readsearch
 import (
 	"net/http"
 
-	"github.com/cyril-fl/tide/core/api/services/respond"
-	"github.com/cyril-fl/tide/core/domain"
-	"github.com/cyril-fl/tide/core/services/process/edituser"
-	"github.com/cyril-fl/tide/core/services/process/readsavedsearch"
-	"github.com/cyril-fl/tide/core/services/process/runsavedsearch"
+	"github.com/cyril-fl/tide/v2/core/api/services/respond"
+	"github.com/cyril-fl/tide/v2/core/domain"
+	"github.com/cyril-fl/tide/v2/core/services/process/edituser"
+	"github.com/cyril-fl/tide/v2/core/services/process/readsavedsearch"
+	"github.com/cyril-fl/tide/v2/core/services/process/runsavedsearch"
 	"github.com/uptrace/bun"
 )
 

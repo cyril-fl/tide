@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cyril-fl/tide/core/api/services/events"
+	"github.com/cyril-fl/tide/v2/core/api/services/events"
 )
 
 // TestEvents: a write of the account reaches its stream with the name of the app that made it; a read, or a write of

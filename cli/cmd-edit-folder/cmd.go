@@ -6,9 +6,9 @@ import (
 	plumdebug "github.com/cyril-fl/plum/utils/debug"
 
 	plumcliutilsargs "github.com/cyril-fl/plum/cli/utils/args"
-	millflagseditfolder "github.com/cyril-fl/tide/cli/cmd-edit-folder/services/mill"
-	"github.com/cyril-fl/tide/cli/services/apiclient"
-	"github.com/cyril-fl/tide/config"
+	millflagseditfolder "github.com/cyril-fl/tide/v2/cli/cmd-edit-folder/services/mill"
+	"github.com/cyril-fl/tide/v2/cli/services/apiclient"
+	"github.com/cyril-fl/tide/v2/config"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 )

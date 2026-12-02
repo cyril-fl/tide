@@ -11,11 +11,11 @@ import (
 
 	plumcliutilsargs "github.com/cyril-fl/plum/cli/utils/args"
 	plumdebug "github.com/cyril-fl/plum/utils/debug"
-	cmdedittag "github.com/cyril-fl/tide/cli/cmd-edit-tag"
-	"github.com/cyril-fl/tide/cli/services/apiclient"
-	"github.com/cyril-fl/tide/core/services/hashtag"
-	"github.com/cyril-fl/tide/core/services/screen"
-	"github.com/cyril-fl/tide/core/services/style"
+	cmdedittag "github.com/cyril-fl/tide/v2/cli/cmd-edit-tag"
+	"github.com/cyril-fl/tide/v2/cli/services/apiclient"
+	"github.com/cyril-fl/tide/v2/core/services/hashtag"
+	"github.com/cyril-fl/tide/v2/core/services/screen"
+	"github.com/cyril-fl/tide/v2/core/services/style"
 	"github.com/spf13/cobra"
 )
 

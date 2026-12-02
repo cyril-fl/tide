@@ -2,10 +2,10 @@ package cmdmove
 
 import (
 	"fmt"
-	"github.com/cyril-fl/tide/core/services/screen"
+	"github.com/cyril-fl/tide/v2/core/services/screen"
 
-	millflagsmove "github.com/cyril-fl/tide/cli/cmd-move/services/mill"
-	"github.com/cyril-fl/tide/cli/services/apiclient"
+	millflagsmove "github.com/cyril-fl/tide/v2/cli/cmd-move/services/mill"
+	"github.com/cyril-fl/tide/v2/cli/services/apiclient"
 	"github.com/spf13/cobra"
 )
 

@@ -6,11 +6,11 @@ import (
 	"time"
 
 	plumcliutilsargs "github.com/cyril-fl/plum/cli/utils/args"
-	cmdeditnote "github.com/cyril-fl/tide/cli/cmd-edit-note"
-	cmdreadnote "github.com/cyril-fl/tide/cli/cmd-read-note"
-	"github.com/cyril-fl/tide/cli/services/apiclient"
-	"github.com/cyril-fl/tide/core/services/navigator"
-	"github.com/cyril-fl/tide/core/services/screen"
+	cmdeditnote "github.com/cyril-fl/tide/v2/cli/cmd-edit-note"
+	cmdreadnote "github.com/cyril-fl/tide/v2/cli/cmd-read-note"
+	"github.com/cyril-fl/tide/v2/cli/services/apiclient"
+	"github.com/cyril-fl/tide/v2/core/services/navigator"
+	"github.com/cyril-fl/tide/v2/core/services/screen"
 	"github.com/spf13/cobra"
 )
 

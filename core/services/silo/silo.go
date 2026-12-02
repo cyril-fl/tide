@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/cyril-fl/tide/core/services/secret"
+	"github.com/cyril-fl/tide/v2/core/services/secret"
 	"github.com/minio/minio-go/v7"
 	"github.com/minio/minio-go/v7/pkg/credentials"
 )

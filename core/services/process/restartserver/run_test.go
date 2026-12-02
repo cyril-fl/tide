@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cyril-fl/tide/core/services/postgrey"
-	"github.com/cyril-fl/tide/core/services/testlisten"
+	"github.com/cyril-fl/tide/v2/core/services/postgrey"
+	"github.com/cyril-fl/tide/v2/core/services/testlisten"
 )
 
 // The order reaches a listener of the channel, with the part as its payload.

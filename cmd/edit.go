@@ -4,11 +4,11 @@ import (
 	plumcliutilsargs "github.com/cyril-fl/plum/cli/utils/args"
 	"github.com/spf13/cobra"
 
-	cmdeditfolder "github.com/cyril-fl/tide/cli/cmd-edit-folder"
-	cmdeditnote "github.com/cyril-fl/tide/cli/cmd-edit-note"
-	cmdeditsearch "github.com/cyril-fl/tide/cli/cmd-edit-search"
-	cmdedittag "github.com/cyril-fl/tide/cli/cmd-edit-tag"
-	"github.com/cyril-fl/tide/cli/services/apiclient"
+	cmdeditfolder "github.com/cyril-fl/tide/v2/cli/cmd-edit-folder"
+	cmdeditnote "github.com/cyril-fl/tide/v2/cli/cmd-edit-note"
+	cmdeditsearch "github.com/cyril-fl/tide/v2/cli/cmd-edit-search"
+	cmdedittag "github.com/cyril-fl/tide/v2/cli/cmd-edit-tag"
+	"github.com/cyril-fl/tide/v2/cli/services/apiclient"
 )
 
 var cmdEdit = &cobra.Command{

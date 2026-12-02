@@ -9,10 +9,10 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/cyril-fl/tide/core/domain"
-	"github.com/cyril-fl/tide/core/services/process/editserversettings"
-	"github.com/cyril-fl/tide/core/services/process/readserversettings"
-	"github.com/cyril-fl/tide/core/services/process/restartserver"
+	"github.com/cyril-fl/tide/v2/core/domain"
+	"github.com/cyril-fl/tide/v2/core/services/process/editserversettings"
+	"github.com/cyril-fl/tide/v2/core/services/process/readserversettings"
+	"github.com/cyril-fl/tide/v2/core/services/process/restartserver"
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/driver/pgdriver"
 )

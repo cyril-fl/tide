@@ -8,7 +8,7 @@ import (
 	"strings"
 
 	"charm.land/lipgloss/v2"
-	"github.com/cyril-fl/tide/core/services/style"
+	"github.com/cyril-fl/tide/v2/core/services/style"
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 )

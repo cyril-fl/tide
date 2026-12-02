@@ -4,11 +4,11 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/cyril-fl/tide/core/api/services/respond"
-	"github.com/cyril-fl/tide/core/domain"
-	"github.com/cyril-fl/tide/core/services/process/editfolder"
-	"github.com/cyril-fl/tide/core/services/process/pinnote"
-	"github.com/cyril-fl/tide/core/services/process/readitem"
+	"github.com/cyril-fl/tide/v2/core/api/services/respond"
+	"github.com/cyril-fl/tide/v2/core/domain"
+	"github.com/cyril-fl/tide/v2/core/services/process/editfolder"
+	"github.com/cyril-fl/tide/v2/core/services/process/pinnote"
+	"github.com/cyril-fl/tide/v2/core/services/process/readitem"
 	"github.com/uptrace/bun"
 )
 

@@ -7,11 +7,11 @@ import (
 	"strings"
 
 	plumprimitive "github.com/cyril-fl/plum/primitive"
-	"github.com/cyril-fl/tide/core/domain"
-	"github.com/cyril-fl/tide/core/services/noteindex"
-	"github.com/cyril-fl/tide/core/services/notetitle"
-	"github.com/cyril-fl/tide/core/services/secret"
-	"github.com/cyril-fl/tide/core/services/wikilink"
+	"github.com/cyril-fl/tide/v2/core/domain"
+	"github.com/cyril-fl/tide/v2/core/services/noteindex"
+	"github.com/cyril-fl/tide/v2/core/services/notetitle"
+	"github.com/cyril-fl/tide/v2/core/services/secret"
+	"github.com/cyril-fl/tide/v2/core/services/wikilink"
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/dialect/pgdialect"
 )

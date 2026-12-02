@@ -12,11 +12,11 @@ import (
 	"charm.land/huh/v2"
 	plumcliutilsargs "github.com/cyril-fl/plum/cli/utils/args"
 	plumdebug "github.com/cyril-fl/plum/utils/debug"
-	cmdeditfolder "github.com/cyril-fl/tide/cli/cmd-edit-folder"
-	"github.com/cyril-fl/tide/cli/services/apiclient"
-	"github.com/cyril-fl/tide/config"
-	"github.com/cyril-fl/tide/core/services/screen"
-	"github.com/cyril-fl/tide/core/services/style"
+	cmdeditfolder "github.com/cyril-fl/tide/v2/cli/cmd-edit-folder"
+	"github.com/cyril-fl/tide/v2/cli/services/apiclient"
+	"github.com/cyril-fl/tide/v2/config"
+	"github.com/cyril-fl/tide/v2/core/services/screen"
+	"github.com/cyril-fl/tide/v2/core/services/style"
 	"github.com/spf13/cobra"
 )
 

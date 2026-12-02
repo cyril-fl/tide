@@ -3,8 +3,8 @@ package readrecent
 import (
 	"net/http"
 
-	"github.com/cyril-fl/tide/core/api/services/respond"
-	"github.com/cyril-fl/tide/core/services/process/listrecent"
+	"github.com/cyril-fl/tide/v2/core/api/services/respond"
+	"github.com/cyril-fl/tide/v2/core/services/process/listrecent"
 	"github.com/uptrace/bun"
 )
 

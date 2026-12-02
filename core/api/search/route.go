@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/cyril-fl/tide/core/api/services/respond"
-	"github.com/cyril-fl/tide/core/services/process/searchnotes"
+	"github.com/cyril-fl/tide/v2/core/api/services/respond"
+	"github.com/cyril-fl/tide/v2/core/services/process/searchnotes"
 	"github.com/uptrace/bun"
 )
 

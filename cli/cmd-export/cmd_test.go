@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/cyril-fl/tide/cli/services/apiclient/apitest"
-	"github.com/cyril-fl/tide/core/services/process/createfolder"
-	"github.com/cyril-fl/tide/core/services/process/createnote"
+	"github.com/cyril-fl/tide/v2/cli/services/apiclient/apitest"
+	"github.com/cyril-fl/tide/v2/core/services/process/createfolder"
+	"github.com/cyril-fl/tide/v2/core/services/process/createnote"
 	"github.com/spf13/cobra"
 )
 

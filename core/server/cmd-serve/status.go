@@ -5,8 +5,8 @@ import (
 	"log"
 	"time"
 
-	"github.com/cyril-fl/tide/core/domain"
-	"github.com/cyril-fl/tide/core/services/process/writeserverstatus"
+	"github.com/cyril-fl/tide/v2/core/domain"
+	"github.com/cyril-fl/tide/v2/core/services/process/writeserverstatus"
 	"github.com/uptrace/bun"
 )
 

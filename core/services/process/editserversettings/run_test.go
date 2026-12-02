@@ -7,11 +7,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cyril-fl/tide/core/domain"
-	"github.com/cyril-fl/tide/core/services/postgrey"
-	"github.com/cyril-fl/tide/core/services/process/createschema"
-	"github.com/cyril-fl/tide/core/services/process/readserversettings"
-	"github.com/cyril-fl/tide/core/services/testlisten"
+	"github.com/cyril-fl/tide/v2/core/domain"
+	"github.com/cyril-fl/tide/v2/core/services/postgrey"
+	"github.com/cyril-fl/tide/v2/core/services/process/createschema"
+	"github.com/cyril-fl/tide/v2/core/services/process/readserversettings"
+	"github.com/cyril-fl/tide/v2/core/services/testlisten"
 	"github.com/uptrace/bun"
 )
 

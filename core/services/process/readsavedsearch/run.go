@@ -7,8 +7,8 @@ import (
 	"fmt"
 
 	plumprimitive "github.com/cyril-fl/plum/primitive"
-	"github.com/cyril-fl/tide/core/domain"
-	"github.com/cyril-fl/tide/core/services/process/runsavedsearch"
+	"github.com/cyril-fl/tide/v2/core/domain"
+	"github.com/cyril-fl/tide/v2/core/services/process/runsavedsearch"
 	"github.com/uptrace/bun"
 )
 

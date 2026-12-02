@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/cyril-fl/tide/core/services/secret"
+	"github.com/cyril-fl/tide/v2/core/services/secret"
 	"github.com/uptrace/bun"
 )
 

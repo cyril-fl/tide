@@ -1,8 +1,8 @@
 package cmd
 
 import (
-	cmdfinder "github.com/cyril-fl/tide/cli/cmd-finder"
-	"github.com/cyril-fl/tide/cli/services/apiclient"
+	cmdfinder "github.com/cyril-fl/tide/v2/cli/cmd-finder"
+	"github.com/cyril-fl/tide/v2/cli/services/apiclient"
 	"github.com/spf13/cobra"
 )
 

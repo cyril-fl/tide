@@ -8,8 +8,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/cyril-fl/tide/cli/cmd-mcp/skills"
-	"github.com/cyril-fl/tide/cli/services/apiclient"
+	"github.com/cyril-fl/tide/v2/cli/cmd-mcp/skills"
+	"github.com/cyril-fl/tide/v2/cli/services/apiclient"
 	skillsext "github.com/modelcontextprotocol/go-sdk/extensions/skills"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"gopkg.in/yaml.v3"

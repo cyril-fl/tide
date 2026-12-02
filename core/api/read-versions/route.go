@@ -3,10 +3,10 @@ package readversions
 import (
 	"net/http"
 
-	"github.com/cyril-fl/tide/core/api/services/respond"
-	"github.com/cyril-fl/tide/core/services/process/keepconflict"
-	"github.com/cyril-fl/tide/core/services/process/listversions"
-	"github.com/cyril-fl/tide/core/services/process/readversion"
+	"github.com/cyril-fl/tide/v2/core/api/services/respond"
+	"github.com/cyril-fl/tide/v2/core/services/process/keepconflict"
+	"github.com/cyril-fl/tide/v2/core/services/process/listversions"
+	"github.com/cyril-fl/tide/v2/core/services/process/readversion"
 	"github.com/uptrace/bun"
 )
 

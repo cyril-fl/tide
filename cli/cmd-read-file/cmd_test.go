@@ -12,10 +12,10 @@ import (
 
 	plumcliconfig "github.com/cyril-fl/plum/cli/config"
 	plumcliutilsargs "github.com/cyril-fl/plum/cli/utils/args"
-	cmdcreatefile "github.com/cyril-fl/tide/cli/cmd-create-file"
-	"github.com/cyril-fl/tide/cli/services/apiclient"
-	"github.com/cyril-fl/tide/cli/services/apiclient/apitest"
-	"github.com/cyril-fl/tide/config"
+	cmdcreatefile "github.com/cyril-fl/tide/v2/cli/cmd-create-file"
+	"github.com/cyril-fl/tide/v2/cli/services/apiclient"
+	"github.com/cyril-fl/tide/v2/cli/services/apiclient/apitest"
+	"github.com/cyril-fl/tide/v2/config"
 	"github.com/spf13/cobra"
 )
 

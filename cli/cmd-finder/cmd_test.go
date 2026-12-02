@@ -4,13 +4,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/cyril-fl/tide/cli/services/apiclient"
-	"github.com/cyril-fl/tide/cli/services/apiclient/apitest"
-	"github.com/cyril-fl/tide/core/services/huhform"
-	"github.com/cyril-fl/tide/core/services/process/createfolder"
-	"github.com/cyril-fl/tide/core/services/process/createnote"
-	"github.com/cyril-fl/tide/core/services/process/listtrash"
-	"github.com/cyril-fl/tide/core/services/process/moveitems"
+	"github.com/cyril-fl/tide/v2/cli/services/apiclient"
+	"github.com/cyril-fl/tide/v2/cli/services/apiclient/apitest"
+	"github.com/cyril-fl/tide/v2/core/services/huhform"
+	"github.com/cyril-fl/tide/v2/core/services/process/createfolder"
+	"github.com/cyril-fl/tide/v2/core/services/process/createnote"
+	"github.com/cyril-fl/tide/v2/core/services/process/listtrash"
+	"github.com/cyril-fl/tide/v2/core/services/process/moveitems"
 )
 
 // The root, a folder and the tags of its children come through the API, as do the cut and paste and the delete.

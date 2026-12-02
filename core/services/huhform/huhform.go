@@ -10,7 +10,7 @@ import (
 	"charm.land/huh/v2"
 	"charm.land/lipgloss/v2"
 	plumtypes "github.com/cyril-fl/plum/types"
-	"github.com/cyril-fl/tide/core/services/style"
+	"github.com/cyril-fl/tide/v2/core/services/style"
 	"golang.org/x/term"
 )
 

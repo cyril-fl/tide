@@ -8,9 +8,9 @@ import (
 	"unicode"
 
 	plumprimitive "github.com/cyril-fl/plum/primitive"
-	"github.com/cyril-fl/tide/core/domain"
-	"github.com/cyril-fl/tide/core/services/process/readitem"
-	"github.com/cyril-fl/tide/core/services/process/resolveitem"
+	"github.com/cyril-fl/tide/v2/core/domain"
+	"github.com/cyril-fl/tide/v2/core/services/process/readitem"
+	"github.com/cyril-fl/tide/v2/core/services/process/resolveitem"
 	"github.com/uptrace/bun"
 )
 

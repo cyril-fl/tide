@@ -9,8 +9,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/cyril-fl/tide/core/api/services/auth"
-	"github.com/cyril-fl/tide/core/domain"
+	"github.com/cyril-fl/tide/v2/core/api/services/auth"
+	"github.com/cyril-fl/tide/v2/core/domain"
 )
 
 // ClientHeader names the app that sent a request: its own changes come back with its name, and it skips them.

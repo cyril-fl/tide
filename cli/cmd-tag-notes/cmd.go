@@ -10,10 +10,10 @@ import (
 	plumcliconfig "github.com/cyril-fl/plum/cli/config"
 	plumcliutilsargs "github.com/cyril-fl/plum/cli/utils/args"
 	plumdebug "github.com/cyril-fl/plum/utils/debug"
-	cmdsearch "github.com/cyril-fl/tide/cli/cmd-search"
-	"github.com/cyril-fl/tide/cli/services/apiclient"
-	"github.com/cyril-fl/tide/config"
-	"github.com/cyril-fl/tide/core/services/screen"
+	cmdsearch "github.com/cyril-fl/tide/v2/cli/cmd-search"
+	"github.com/cyril-fl/tide/v2/cli/services/apiclient"
+	"github.com/cyril-fl/tide/v2/config"
+	"github.com/cyril-fl/tide/v2/core/services/screen"
 	"github.com/spf13/cobra"
 )
 

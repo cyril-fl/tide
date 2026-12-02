@@ -7,12 +7,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cyril-fl/tide/core/domain"
-	"github.com/cyril-fl/tide/core/services/postgrey"
-	"github.com/cyril-fl/tide/core/services/process/createschema"
-	"github.com/cyril-fl/tide/core/services/process/readgraph"
-	"github.com/cyril-fl/tide/core/services/process/readitem"
-	"github.com/cyril-fl/tide/core/services/secret"
+	"github.com/cyril-fl/tide/v2/core/domain"
+	"github.com/cyril-fl/tide/v2/core/services/postgrey"
+	"github.com/cyril-fl/tide/v2/core/services/process/createschema"
+	"github.com/cyril-fl/tide/v2/core/services/process/readgraph"
+	"github.com/cyril-fl/tide/v2/core/services/process/readitem"
+	"github.com/cyril-fl/tide/v2/core/services/secret"
 )
 
 func TestSeed(t *testing.T) {

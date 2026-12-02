@@ -10,14 +10,14 @@ import (
 	"time"
 
 	"charm.land/lipgloss/v2"
-	"github.com/cyril-fl/tide/config"
-	"github.com/cyril-fl/tide/core/api"
-	"github.com/cyril-fl/tide/core/domain"
-	"github.com/cyril-fl/tide/core/services/password"
-	"github.com/cyril-fl/tide/core/services/postgrey"
-	"github.com/cyril-fl/tide/core/services/process/createschema"
-	"github.com/cyril-fl/tide/core/services/silo"
-	"github.com/cyril-fl/tide/core/services/testaccount"
+	"github.com/cyril-fl/tide/v2/config"
+	"github.com/cyril-fl/tide/v2/core/api"
+	"github.com/cyril-fl/tide/v2/core/domain"
+	"github.com/cyril-fl/tide/v2/core/services/password"
+	"github.com/cyril-fl/tide/v2/core/services/postgrey"
+	"github.com/cyril-fl/tide/v2/core/services/process/createschema"
+	"github.com/cyril-fl/tide/v2/core/services/silo"
+	"github.com/cyril-fl/tide/v2/core/services/testaccount"
 	"github.com/uptrace/bun"
 )
 

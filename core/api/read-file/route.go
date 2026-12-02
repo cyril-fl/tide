@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/cyril-fl/tide/core/api/services/respond"
-	"github.com/cyril-fl/tide/core/services/process/readfile"
-	"github.com/cyril-fl/tide/core/services/silo"
+	"github.com/cyril-fl/tide/v2/core/api/services/respond"
+	"github.com/cyril-fl/tide/v2/core/services/process/readfile"
+	"github.com/cyril-fl/tide/v2/core/services/silo"
 	"github.com/uptrace/bun"
 )
 

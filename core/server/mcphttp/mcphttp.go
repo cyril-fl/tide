@@ -6,13 +6,13 @@ import (
 	"net/http/httptest"
 	"strings"
 
-	cmdmcp "github.com/cyril-fl/tide/cli/cmd-mcp"
-	"github.com/cyril-fl/tide/cli/services/apiclient"
-	"github.com/cyril-fl/tide/config"
-	"github.com/cyril-fl/tide/core/api/services/auth"
-	"github.com/cyril-fl/tide/core/server/oauth"
-	"github.com/cyril-fl/tide/core/services/activity"
-	"github.com/cyril-fl/tide/core/services/process/createapitoken"
+	cmdmcp "github.com/cyril-fl/tide/v2/cli/cmd-mcp"
+	"github.com/cyril-fl/tide/v2/cli/services/apiclient"
+	"github.com/cyril-fl/tide/v2/config"
+	"github.com/cyril-fl/tide/v2/core/api/services/auth"
+	"github.com/cyril-fl/tide/v2/core/server/oauth"
+	"github.com/cyril-fl/tide/v2/core/services/activity"
+	"github.com/cyril-fl/tide/v2/core/services/process/createapitoken"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 

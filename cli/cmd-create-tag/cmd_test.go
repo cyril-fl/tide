@@ -2,10 +2,10 @@ package cmdcreatetag
 
 import (
 	plumcliutilsargs "github.com/cyril-fl/plum/cli/utils/args"
-	"github.com/cyril-fl/tide/config"
+	"github.com/cyril-fl/tide/v2/config"
 	"testing"
 
-	"github.com/cyril-fl/tide/cli/services/apiclient/apitest"
+	"github.com/cyril-fl/tide/v2/cli/services/apiclient/apitest"
 	"github.com/spf13/cobra"
 )
 

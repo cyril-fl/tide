@@ -4,8 +4,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/cyril-fl/tide/core/api/services/respond"
-	"github.com/cyril-fl/tide/core/services/process/tagnotes"
+	"github.com/cyril-fl/tide/v2/core/api/services/respond"
+	"github.com/cyril-fl/tide/v2/core/services/process/tagnotes"
 	"github.com/uptrace/bun"
 )
 

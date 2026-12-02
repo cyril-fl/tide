@@ -1,7 +1,7 @@
 package cmd
 
 import (
-	cmdmcp "github.com/cyril-fl/tide/cli/cmd-mcp"
+	cmdmcp "github.com/cyril-fl/tide/v2/cli/cmd-mcp"
 	"github.com/spf13/cobra"
 )
 

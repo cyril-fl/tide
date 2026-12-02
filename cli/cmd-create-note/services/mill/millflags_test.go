@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	plumcliutilsargs "github.com/cyril-fl/plum/cli/utils/args"
-	"github.com/cyril-fl/tide/config"
+	"github.com/cyril-fl/tide/v2/config"
 	"github.com/spf13/cobra"
 )
 

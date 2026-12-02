@@ -10,7 +10,7 @@ import (
 	"charm.land/huh/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/cyril-fl/tide/cli/services/apiclient"
+	"github.com/cyril-fl/tide/v2/cli/services/apiclient"
 )
 
 func TestFitFillsHeight(t *testing.T) {

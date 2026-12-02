@@ -12,9 +12,9 @@ import (
 	"unicode/utf8"
 
 	plumprimitive "github.com/cyril-fl/plum/primitive"
-	agentskills "github.com/cyril-fl/tide/cli/cmd-mcp/skills"
-	"github.com/cyril-fl/tide/core/domain"
-	"github.com/cyril-fl/tide/core/services/process/adduser"
+	agentskills "github.com/cyril-fl/tide/v2/cli/cmd-mcp/skills"
+	"github.com/cyril-fl/tide/v2/core/domain"
+	"github.com/cyril-fl/tide/v2/core/services/process/adduser"
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/driver/pgdriver"
 )

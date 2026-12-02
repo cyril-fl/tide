@@ -3,7 +3,7 @@ package postgrey
 import (
 	"context"
 	"database/sql"
-	"github.com/cyril-fl/tide/config"
+	"github.com/cyril-fl/tide/v2/config"
 	"net/url"
 	"os"
 	"strings"

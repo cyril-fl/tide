@@ -10,10 +10,10 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/cyril-fl/tide/core/domain"
-	"github.com/cyril-fl/tide/core/services/process/listusers"
-	"github.com/cyril-fl/tide/core/services/process/readserverstatus"
-	"github.com/cyril-fl/tide/core/services/style"
+	"github.com/cyril-fl/tide/v2/core/domain"
+	"github.com/cyril-fl/tide/v2/core/services/process/listusers"
+	"github.com/cyril-fl/tide/v2/core/services/process/readserverstatus"
+	"github.com/cyril-fl/tide/v2/core/services/style"
 )
 
 // hint is one shortcut of the footer; without a key it is a plain note.

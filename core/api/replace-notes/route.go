@@ -4,8 +4,8 @@ import (
 	"net/http"
 	"slices"
 
-	"github.com/cyril-fl/tide/core/api/services/respond"
-	"github.com/cyril-fl/tide/core/services/process/replacenotes"
+	"github.com/cyril-fl/tide/v2/core/api/services/respond"
+	"github.com/cyril-fl/tide/v2/core/services/process/replacenotes"
 	"github.com/uptrace/bun"
 )
 

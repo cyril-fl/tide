@@ -11,10 +11,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cyril-fl/tide/cli/services/apiclient"
-	"github.com/cyril-fl/tide/core/domain"
-	"github.com/cyril-fl/tide/core/services/process/exportnotes"
-	"github.com/cyril-fl/tide/core/services/process/readnotes"
+	"github.com/cyril-fl/tide/v2/cli/services/apiclient"
+	"github.com/cyril-fl/tide/v2/core/domain"
+	"github.com/cyril-fl/tide/v2/core/services/process/exportnotes"
+	"github.com/cyril-fl/tide/v2/core/services/process/readnotes"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 

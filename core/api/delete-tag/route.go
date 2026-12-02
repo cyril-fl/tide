@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/cyril-fl/tide/core/api/services/respond"
-	"github.com/cyril-fl/tide/core/services/process/deletetag"
-	"github.com/cyril-fl/tide/core/services/process/readtag"
+	"github.com/cyril-fl/tide/v2/core/api/services/respond"
+	"github.com/cyril-fl/tide/v2/core/services/process/deletetag"
+	"github.com/cyril-fl/tide/v2/core/services/process/readtag"
 	"github.com/uptrace/bun"
 )
 

@@ -65,7 +65,7 @@ New accounts come from invitation links that the admin makes in the app's settin
 `tide` is the CLI, a client of the API that works against any Tide server:
 
 ```sh
-go install github.com/cyril-fl/tide/cmd/tide@latest
+go install github.com/cyril-fl/tide/v2/cmd/tide@latest
 tide login https://notes.example.ts.net   # prints a code to allow in the web app
 ```
 

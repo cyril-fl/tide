@@ -6,8 +6,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
-	"github.com/cyril-fl/tide/core/services/process/listactivity"
-	"github.com/cyril-fl/tide/core/services/style"
+	"github.com/cyril-fl/tide/v2/core/services/process/listactivity"
+	"github.com/cyril-fl/tide/v2/core/services/style"
 )
 
 // periodNames say the periods of listactivity in the activity tab.

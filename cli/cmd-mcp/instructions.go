@@ -3,7 +3,7 @@ package cmdmcp
 import (
 	"strings"
 
-	"github.com/cyril-fl/tide/cli/cmd-mcp/skills"
+	"github.com/cyril-fl/tide/v2/cli/cmd-mcp/skills"
 )
 
 // Instructions tells an agent the cheap way through a big account, which its client puts in its system prompt: in the

@@ -4,7 +4,7 @@ import (
 	"context"
 
 	plumprimitive "github.com/cyril-fl/plum/primitive"
-	"github.com/cyril-fl/tide/cli/services/apiclient"
+	"github.com/cyril-fl/tide/v2/cli/services/apiclient"
 	"github.com/spf13/pflag"
 )
 

@@ -2,8 +2,8 @@ package cmd
 
 import (
 	plumcliutilsargs "github.com/cyril-fl/plum/cli/utils/args"
-	cmdrestore "github.com/cyril-fl/tide/cli/cmd-restore"
-	cmdtrash "github.com/cyril-fl/tide/cli/cmd-trash"
+	cmdrestore "github.com/cyril-fl/tide/v2/cli/cmd-restore"
+	cmdtrash "github.com/cyril-fl/tide/v2/cli/cmd-trash"
 	"github.com/spf13/cobra"
 )
 

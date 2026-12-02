@@ -3,11 +3,11 @@ package readgraph
 import (
 	"net/http"
 
-	"github.com/cyril-fl/tide/core/api/services/respond"
-	"github.com/cyril-fl/tide/core/services/process/counttags"
-	"github.com/cyril-fl/tide/core/services/process/layoutgraph"
-	"github.com/cyril-fl/tide/core/services/process/readgraph"
-	"github.com/cyril-fl/tide/core/services/process/readneighbors"
+	"github.com/cyril-fl/tide/v2/core/api/services/respond"
+	"github.com/cyril-fl/tide/v2/core/services/process/counttags"
+	"github.com/cyril-fl/tide/v2/core/services/process/layoutgraph"
+	"github.com/cyril-fl/tide/v2/core/services/process/readgraph"
+	"github.com/cyril-fl/tide/v2/core/services/process/readneighbors"
 	"github.com/uptrace/bun"
 )
 

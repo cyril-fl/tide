@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/cyril-fl/tide/core/domain"
+	"github.com/cyril-fl/tide/v2/core/domain"
 )
 
 // A search saved before v2.0.0 with folder_mode "exclude" reads its folders as the ones left out; "include" or none

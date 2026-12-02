@@ -9,11 +9,11 @@ import (
 	"time"
 
 	plumcliutilsargs "github.com/cyril-fl/plum/cli/utils/args"
-	"github.com/cyril-fl/tide/core/domain"
-	"github.com/cyril-fl/tide/core/services/postgrey"
-	"github.com/cyril-fl/tide/core/services/process/readserversettings"
-	"github.com/cyril-fl/tide/core/services/process/readserverstatus"
-	"github.com/cyril-fl/tide/core/services/silo"
+	"github.com/cyril-fl/tide/v2/core/domain"
+	"github.com/cyril-fl/tide/v2/core/services/postgrey"
+	"github.com/cyril-fl/tide/v2/core/services/process/readserversettings"
+	"github.com/cyril-fl/tide/v2/core/services/process/readserverstatus"
+	"github.com/cyril-fl/tide/v2/core/services/silo"
 	"github.com/spf13/cobra"
 )
 

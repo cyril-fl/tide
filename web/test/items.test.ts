@@ -94,6 +94,46 @@ test('moving takes one id or several, the root without a parent', async () => {
   );
 });
 
+test('undoing a move sends the items back to their folder, or each to its own, then redo moves them again', async () => {
+  const api = fake();
+  const items = useItems();
+  await items.moveItem('n1', 'f1', 'f0');
+  await undo.undoStep();
+  await undo.redoStep();
+  await items.moveItem(['n1', 'n2', 'n3'], null, { n1: 'a', n2: 'b', n3: 'a' });
+  await undo.undoStep();
+  assert.deepEqual(
+    api.calls.map((call) => [call.url, call.body]),
+    [
+      ['/api/move', { ids: ['n1'], parent_id: 'f1' }],
+      ['/api/move', { ids: ['n1'], parent_id: 'f0' }],
+      ['/api/move', { ids: ['n1'], parent_id: 'f1' }],
+      ['/api/move', { ids: ['n1', 'n2', 'n3'], parent_id: undefined }],
+      ['/api/move', { ids: ['n1', 'n3'], parent_id: 'a' }],
+      ['/api/move', { ids: ['n2'], parent_id: 'b' }],
+    ],
+  );
+});
+
+test('undoing a removal restores the items, redo deletes them again', async () => {
+  const api = fake();
+  await useItems().removeItems([note, folder]);
+  await undo.undoStep();
+  await undo.redoStep();
+  assert.deepEqual(
+    api.calls.map((call) => `${call.method} ${call.url}`),
+    [
+      'DELETE /api/notes/n1',
+      'DELETE /api/folders/f1',
+      'POST /api/restore',
+      'DELETE /api/notes/n1',
+      'DELETE /api/folders/f1',
+    ],
+  );
+  assert.deepEqual(api.calls[2]!.body, { ids: ['n1', 'f1'] });
+  await undo.undoStep(); // leaves no step for the next tests
+});
+
 test('the trash restores, purges one removal or empties', async () => {
   const api = fake();
   const items = useItems();

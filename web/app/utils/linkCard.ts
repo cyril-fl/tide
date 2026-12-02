@@ -1,6 +1,7 @@
 import type { Component } from 'vue';
 import { Plugin } from '@tiptap/pm/state';
 import { mergeAttributes, Node, VueNodeViewRenderer } from '@tiptap/vue-3';
+import { markdownAtom } from './markdownAtom';
 
 export type CardSize = 'mini' | 'large';
 export type LinkSize = CardSize | 'hyperlink';
@@ -69,16 +70,13 @@ export function linkContent(href: string, text: string, size: LinkSize = DEFAULT
  */
 export function linkCard(view: Component) {
   return Node.create({
-    name: 'linkCard',
-    group: 'inline',
-    inline: true,
-    atom: true,
-    // Before the link mark's paste handler, which would make a hyperlink of a pasted address.
-    priority: 1000,
-
-    addAttributes() {
-      return { href: { default: '' }, text: { default: '' }, size: { default: 'mini' } };
-    },
+    ...markdownAtom(
+      'linkCard',
+      { href: '', text: '', size: 'mini' },
+      (src) => src.indexOf('['),
+      readLinkCard,
+      ({ href, text, size }) => writeLinkCard(text ?? '', href ?? '', size as CardSize),
+    ),
 
     parseHTML() {
       return [
@@ -97,10 +95,6 @@ export function linkCard(view: Component) {
     renderHTML({ node, HTMLAttributes }) {
       const attrs = { href: node.attrs.href, 'data-link-card': node.attrs.size };
       return ['a', mergeAttributes(HTMLAttributes, attrs), node.attrs.text || node.attrs.href];
-    },
-
-    renderText({ node }) {
-      return writeLinkCard(node.attrs.text, node.attrs.href, node.attrs.size);
     },
 
     // A pasted address or email becomes a link in the default size, on the selected text if any.
@@ -130,16 +124,5 @@ export function linkCard(view: Component) {
     addNodeView() {
       return VueNodeViewRenderer(view);
     },
-
-    markdownTokenName: 'linkCard',
-    markdownTokenizer: {
-      name: 'linkCard',
-      level: 'inline',
-      start: (src) => src.indexOf('['),
-      tokenize: (src) => readLinkCard(src),
-    },
-    parseMarkdown: (token, helpers) =>
-      helpers.createNode('linkCard', { href: token.href, text: token.text, size: token.size }),
-    renderMarkdown: (node) => writeLinkCard(node.attrs?.text ?? '', node.attrs?.href ?? '', node.attrs?.size ?? 'mini'),
   });
 }

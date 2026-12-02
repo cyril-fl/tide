@@ -1,6 +1,7 @@
 import type { Component } from 'vue';
 import { mergeAttributes, Node, nodeInputRule, nodePasteRule, VueNodeViewRenderer } from '@tiptap/vue-3';
 import { readWikiLink, sameHeading, writeWikiLink } from './wikiLink';
+import { markdownAtom } from './markdownAtom';
 
 const EMBED = /!\[\[([^[\]\n]+)\]\]/;
 
@@ -38,16 +39,13 @@ export function sectionOf(markdown: string, heading: string) {
  */
 export function noteEmbed(view?: Component) {
   return Node.create({
-    name: 'noteEmbed',
-    group: 'inline',
-    inline: true,
-    atom: true,
-    // Before the [[link]] rules, which would take the [[Title]] after the !.
-    priority: 1000,
-
-    addAttributes() {
-      return { target: { default: '' }, id: { default: null }, heading: { default: null } };
-    },
+    ...markdownAtom(
+      'noteEmbed',
+      { target: '', id: null, heading: null },
+      (src) => src.indexOf('!['),
+      readNoteEmbed,
+      ({ target, id, heading }) => writeNoteEmbed(target ?? '', id ?? null, heading ?? null),
+    ),
 
     parseHTML() {
       return [
@@ -74,22 +72,7 @@ export function noteEmbed(view?: Component) {
       return ['a', mergeAttributes(HTMLAttributes, attrs), node.attrs.target];
     },
 
-    renderText({ node }) {
-      return writeNoteEmbed(node.attrs.target, node.attrs.id, node.attrs.heading);
-    },
-
     ...(view && { addNodeView: () => VueNodeViewRenderer(view) }),
-
-    markdownTokenName: 'noteEmbed',
-    markdownTokenizer: {
-      name: 'noteEmbed',
-      level: 'inline',
-      start: (src) => src.indexOf('!['),
-      tokenize: (src) => readNoteEmbed(src),
-    },
-    parseMarkdown: (token, helpers) =>
-      helpers.createNode('noteEmbed', { target: token.target, id: token.id, heading: token.heading }),
-    renderMarkdown: (node) => writeNoteEmbed(node.attrs?.target, node.attrs?.id ?? null, node.attrs?.heading ?? null),
 
     addInputRules() {
       return [

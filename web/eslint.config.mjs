@@ -20,8 +20,6 @@ const grandfathered = {
     'app/composables/useApi.ts',
     'app/composables/useItems.ts',
     'app/composables/useNoteLinks.ts',
-    'app/utils/linkCard.ts',
-    'app/utils/noteEmbed.ts',
   ],
   complexity: ['app/components/GraphView.vue', 'app/components/NoteEditor.vue', 'app/composables/useApi.ts'],
 };

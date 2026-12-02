@@ -40,7 +40,7 @@ func TestResolve(t *testing.T) {
 	// Last: an unknown id fails before any form.
 	missing := New(Template{Ctx: ctx, Client: client, Flags: cmd.Flags(), ID: "00000000-0000-0000-0000-000000000000"})
 	missing.Resolve()
-	if missing.GetErr() == nil || !strings.HasPrefix(missing.GetErr().Error(), readitem.ErrNotFound.Error()) {
+	if !missing.HasErr() || !strings.HasPrefix(missing.GetErr().Error(), readitem.ErrNotFound.Error()) {
 		t.Errorf("err = %v, want %v", missing.GetErr(), readitem.ErrNotFound)
 	}
 }

@@ -18,5 +18,7 @@ rule '\.go$' '(RETURNING|returning) \*|Returning\("\*"\)' \
 	'RETURNING lists the columns ("?Columns"), never *: an old column left in a base must not break a scan.' "$@"
 rule '\.(go|ts|vue|js|mjs|css)$' '(//|#|/\*|<!--) *shortcut:' \
 	'Known limits are "TODO: <the limit>, <when to fix it>" comments, not "shortcut:".' "$@"
+rule '\.go$' 'GetErr\(\)( *[!=]= *nil|; *[A-Za-z_]+ *[!=]= *nil)' \
+	'A plum Process is checked with HasErr(), then GetErr() reads the error: never GetErr() != nil nor err := p.GetErr(); err != nil.' "$@"
 
 exit $fail

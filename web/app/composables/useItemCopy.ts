@@ -51,6 +51,7 @@ export function useItemCopy() {
   }
 
   /** The item's path from the root, /Folder/Note, the way the MCP and the CLI name it. */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- kept for the hidden Path entry of copyMenu
   async function pathOf(item: MenuItem) {
     if (item.path) return item.path;
     const folders = useNuxtData<FolderPath[]>('folder-paths').data.value ?? (await api<FolderPath[]>('/api/folders'));
@@ -69,9 +70,10 @@ export function useItemCopy() {
       children: [
         { label: t('items.copyLink'), onSelect: () => copy(`${location.origin}/${item.kind}s/${item.id}`) },
         { label: t('items.copyId'), onSelect: () => copy(item.id) },
-        { label: t('items.copyPath'), onSelect: () => copy(pathOf(item)) },
+        // Hidden: the user found the path and the wiki link useless in the menu. Uncomment to bring them back.
+        // { label: t('items.copyPath'), onSelect: () => copy(pathOf(item)) },
         { label: t(note ? 'items.copyTitle' : 'items.copyName'), onSelect: () => copy(title) },
-        ...(note ? [{ label: t('items.copyWikiLink'), onSelect: () => copy(`[[${title}]]`) }] : []),
+        // ...(note ? [{ label: t('items.copyWikiLink'), onSelect: () => copy(`[[${title}]]`) }] : []),
       ],
     };
   }

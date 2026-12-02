@@ -2,15 +2,13 @@
 import type { Editor } from '@tiptap/vue-3';
 import type { FetchError } from 'ofetch';
 import type { DropdownMenuItem } from '@nuxt/ui';
-import type { ForkOrigin, Item, ItemDetail, Pinned, User } from '~/types/items';
+import type { ForkOrigin, Item, ItemDetail, User } from '~/types/items';
 import type { Changes } from '~/utils/saver';
 
 const { icons } = useIcons();
-const { shortcuts } = useShortcuts();
 const { has, ready } = usePro();
 // A merge's toast names the history only to the plans that show it.
 const keptIn = (key: string) => (has('noteHistory') ? key : `${key}NoHistory`);
-const focus = useState('focus', () => false);
 const { locale, t } = useI18n();
 
 // start: the starting text of a new note, saved only once typed in. note: the note already read by the page, shown at once.
@@ -32,9 +30,7 @@ const api = useApi();
 const patchMe = usePatchMe();
 const nuxtApp = useNuxtApp();
 const { confirm, confirmMerge, prompt, resolveConflict } = useDialogs();
-const { removeItem, pinItem } = useItems();
-const pins = useNuxtData<Pinned[]>('pinned').data;
-const pinned = computed(() => !!pins.value?.some((note) => note.id === id.value));
+const { removeItem } = useItems();
 const tabs = useTabs();
 const baseURL = useRuntimeConfig().public.apiBase;
 const toast = useToast();
@@ -53,11 +49,11 @@ const readonly = ref(false);
 // The forks of the note, merged from here like a merge request, and the one whose merge can be undone (#177).
 const { data: neighbors } = useNeighbors(id);
 // The history and the branch actions in one menu, the footer is short on a phone; the history is there without the panel.
-const history = useTemplateRef<{ show: () => void }>('history');
+const footer = useTemplateRef<{ showHistory: () => void }>('footer');
 const branchMenu = computed<DropdownMenuItem[][]>(() => [
   [
     ...(has('noteHistory') && !panel.value
-      ? [{ label: t('history.title'), icon: icons.history, onSelect: () => history.value?.show() }]
+      ? [{ label: t('history.title'), icon: icons.history, onSelect: () => footer.value?.showHistory() }]
       : []),
     { label: t('fork.create'), icon: icons.fork, onSelect: () => void fork() },
     ...(neighbors.value?.merged
@@ -693,79 +689,20 @@ const status = computed(() => {
       </template>
     </NoteWriter>
 
-    <footer class="shrink-0 border-t border-default px-8">
-      <RelatedNotes v-if="id && !panel" :key="id" :note-id="id" />
-      <div class="flex h-9 items-center gap-2 text-xs text-muted">
-        <PathNav :path="path" />
-        <span class="ml-auto shrink-0" :class="{ 'text-error': failed }" role="status">{{ status }}</span>
-        <!-- The word count and the outline belong to the editor: hidden in the source mode. Dropping `source === undefined` shows the count, which follows the text; the outline would also need its headings read from the text. -->
-        <span v-if="has('wordCount') && source === undefined" class="shrink-0 tabular-nums">{{
-          $t('note.words', words)
-        }}</span>
-        <UTooltip v-if="id && has('noteLock')" :text="readonly ? $t('note.unlock') : $t('note.lock')">
-          <UButton
-            :icon="readonly ? icons.lock : icons.unlock"
-            color="neutral"
-            variant="ghost"
-            size="xs"
-            :aria-label="$t('note.lock')"
-            :aria-pressed="readonly"
-            @click="toggleLock"
-          />
-        </UTooltip>
-        <UTooltip v-if="id" :text="pinned ? $t('items.unpin') : $t('items.pin')">
-          <UButton
-            :icon="pinned ? icons.pin : icons.unpin"
-            color="neutral"
-            variant="ghost"
-            size="xs"
-            :aria-label="$t('items.pin')"
-            :aria-pressed="pinned"
-            @click="pinItem({ id, kind: 'note' }, !pinned)"
-          />
-        </UTooltip>
-        <NoteHistory
-          v-if="id && has('noteHistory') && !panel"
-          ref="history"
-          menu
-          :note-id="id"
-          :readonly="readonly"
-          @restore="restoreVersion"
-        />
-        <UDropdownMenu v-if="id" :items="branchMenu" :ui="{ content: 'max-w-72' }">
-          <UTooltip :text="$t('fork.menu')">
-            <UButton :icon="icons.fork" color="neutral" variant="ghost" size="xs" :aria-label="$t('fork.menu')" />
-          </UTooltip>
-        </UDropdownMenu>
-        <UTooltip v-if="has('sourceMode')" :text="source === undefined ? $t('note.source') : $t('note.editor')">
-          <UButton
-            :icon="source === undefined ? icons.source : icons.editor"
-            color="neutral"
-            variant="ghost"
-            size="xs"
-            :aria-label="$t('note.source')"
-            :aria-pressed="source !== undefined"
-            @click="toggleSource"
-          />
-        </UTooltip>
-        <UTooltip
-          v-if="has('focusMode')"
-          :text="focus ? $t('note.unfocus') : $t('note.focus')"
-          :kbds="shortcuts.focusMode"
-        >
-          <UButton
-            :icon="focus ? icons.unfocus : icons.focus"
-            color="neutral"
-            variant="ghost"
-            size="xs"
-            :aria-label="focus ? $t('note.unfocus') : $t('note.focus')"
-            :aria-pressed="focus"
-            class="hidden lg:inline-flex"
-            @click="focus = !focus"
-          />
-        </UTooltip>
-      </div>
-    </footer>
+    <NoteFooter
+      ref="footer"
+      :note-id="id"
+      :path="path"
+      :status="status"
+      :failed="failed"
+      :words="words"
+      :readonly="readonly"
+      :source-mode="source !== undefined"
+      :branch-menu="branchMenu"
+      @lock="toggleLock"
+      @restore="restoreVersion"
+      @source="toggleSource"
+    />
 
     <!-- Drawn by the layout beside the note, like the sidebar. -->
     <Teleport v-if="panel && panelDrawn" to="#context-panel" defer>

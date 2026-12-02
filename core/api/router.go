@@ -50,6 +50,7 @@ import (
 	"github.com/cyril-fl/tide/core/api/services/guard"
 	"github.com/cyril-fl/tide/core/api/services/plan"
 	apitagnotes "github.com/cyril-fl/tide/core/api/tag-notes"
+	apitokens "github.com/cyril-fl/tide/core/api/tokens"
 	apiusers "github.com/cyril-fl/tide/core/api/users"
 	"github.com/cyril-fl/tide/core/domain"
 	"github.com/cyril-fl/tide/core/services/silo"
@@ -87,9 +88,9 @@ func accountRoutes(mux *http.ServeMux, db bun.IDB, origin string) {
 	mux.Handle("GET /api/plans", apireadplans.Handler())
 	mux.Handle("DELETE /api/me/data", apilogin.DeleteData(db))
 	mux.Handle("PATCH /api/me/password", apilogin.EditPassword(db))
-	mux.Handle("GET /api/me/tokens", apilogin.Tokens(db))
-	mux.Handle("POST /api/me/tokens", apilogin.AddToken(db))
-	mux.Handle("DELETE /api/me/tokens/{id}", apilogin.RevokeToken(db))
+	mux.Handle("GET /api/me/tokens", apitokens.List(db))
+	mux.Handle("POST /api/me/tokens", apitokens.Add(db))
+	mux.Handle("DELETE /api/me/tokens/{id}", apitokens.Revoke(db))
 	mux.Handle("POST /api/device/code", apidevice.Code(db, origin))
 	mux.Handle("POST /api/device/token", apidevice.Token(db))
 	mux.Handle("POST /api/device/approve", apidevice.Approve(db))

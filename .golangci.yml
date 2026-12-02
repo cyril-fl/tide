@@ -25,8 +25,6 @@ linters:
       - path: _test\.go
         linters: [funlen, dupl, gocognit]
       # TODO: the functions past these limits when the checks came in, split file by file in #272; drop each line once fixed.
-      - path: core/api/login/route.go
-        linters: [dupl]
       - path: core/domain/savedsearches.go
         linters: [dupl]
       - path: core/domain/users.go

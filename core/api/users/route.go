@@ -1,5 +1,5 @@
 // Package users is the account routes an admin uses, and the self-service sign-up: the rest of an account's own
-// routes are in login/.
+// routes are in login/ and tokens/.
 package users
 
 import (

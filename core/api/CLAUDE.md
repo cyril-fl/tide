@@ -1,6 +1,6 @@
 # API
 
-- One folder per route, `core/api/<verb>-<noun>/route.go`, wired in `router.go`; an account's own routes in `login/`, the admin's and the sign-up in `users/`.
+- One folder per route, `core/api/<verb>-<noun>/route.go`, wired in `router.go`; an account's own routes in `login/`, its API tokens in `tokens/`, the admin's and the sign-up in `users/`.
 - `router.go` wraps the mux in `guard` (Origin check against `--origin`) then `auth` (session cookie `tide_session`, the account into the ctx). Only the routes of `auth`'s `public` map work without a session: the login, the sign-up and the mode it reads. An admin-only route checks the flag itself (`users.isAdmin`), the middleware knows nothing of it.
 - A handler decodes with `respond.Decode` (unknown fields refused, 10 MiB max), runs the process with `r.Context()`, then `respond.Error(w, r, process.GetErr())` or `respond.JSON`/`respond.List`.
 - A new sentinel error of a process goes into the `statuses` table of `services/respond/respond.go`, or it answers 500.

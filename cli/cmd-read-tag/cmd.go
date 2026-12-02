@@ -29,10 +29,10 @@ type tagPage struct {
 }
 
 // Read shows one tag and its notes (as JSON with --json), or without one lists the tags, one value per line, or as
-// YAML/JSON with --yaml/--json; --prefix and --min-notes keep some tags of the list and --similar, as the MCP's tags.
+// JSON with --json; --prefix and --min-notes keep some tags of the list and --similar, as the MCP's tags.
 func Read(cobra *cobra.Command, args []string) error {
-	var similar, asYAML, asJSON bool
-	if err := plumcliutilsargs.GetBoolFlags(cobra, map[string]*bool{"similar": &similar, "yaml": &asYAML, "json": &asJSON}); err != nil {
+	var similar, asJSON bool
+	if err := plumcliutilsargs.GetBoolFlags(cobra, map[string]*bool{"similar": &similar, "json": &asJSON}); err != nil {
 		return err
 	}
 	flags := cobra.Flags()
@@ -52,9 +52,9 @@ func Read(cobra *cobra.Command, args []string) error {
 
 	switch {
 	case similar:
-		return listSimilar(cobra, filter, asYAML, asJSON)
+		return listSimilar(cobra, filter, asJSON)
 	case len(args) == 0:
-		return listTags(cobra, filter, asYAML, asJSON)
+		return listTags(cobra, filter, asJSON)
 	case asJSON:
 		return printTag(cobra, args[0], at)
 	default:
@@ -124,7 +124,7 @@ func loadTag(ctx context.Context, client *apiclient.ClientWithResponses, value s
 	return header + style.Table(cells, -1, 0), nil
 }
 
-func listTags(cobra *cobra.Command, filter apiclient.TagFilter, asYAML bool, asJSON bool) error {
+func listTags(cobra *cobra.Command, filter apiclient.TagFilter, asJSON bool) error {
 	ctx := cobra.Context()
 	client, err := apiclient.Read().Client()
 	if err != nil {
@@ -150,12 +150,12 @@ func listTags(cobra *cobra.Command, filter apiclient.TagFilter, asYAML bool, asJ
 			return !filter.Keeps(tag.Value, counts[strings.ToLower(tag.Value)])
 		})
 	}
-	printTags(tags, asYAML, asJSON)
+	printTags(tags, asJSON)
 	return nil
 }
 
-// listSimilar prints the groups of close tags, one per line as "value (notes)" pairs, or as YAML/JSON.
-func listSimilar(cobra *cobra.Command, filter apiclient.TagFilter, asYAML bool, asJSON bool) error {
+// listSimilar prints the groups of close tags, one per line as "value (notes)" pairs, or as JSON.
+func listSimilar(cobra *cobra.Command, filter apiclient.TagFilter, asJSON bool) error {
 	client, err := apiclient.Read().Client()
 	if err != nil {
 		return err
@@ -172,8 +172,6 @@ func listSimilar(cobra *cobra.Command, filter apiclient.TagFilter, asYAML bool, 
 	switch {
 	case asJSON:
 		plumdebug.Json(groups)
-	case asYAML:
-		plumdebug.Yaml(groups)
 	default:
 		for _, group := range groups {
 			pairs := make([]string, len(group))
@@ -186,16 +184,13 @@ func listSimilar(cobra *cobra.Command, filter apiclient.TagFilter, asYAML bool, 
 	return nil
 }
 
-// printTags keeps the plain output to values only: ids are for scripts, through --yaml/--json.
-func printTags(tags []apiclient.DomainTag, asYAML bool, asJSON bool) {
-	switch {
-	case asJSON:
+// printTags keeps the plain output to values only: ids are for scripts, through --json.
+func printTags(tags []apiclient.DomainTag, asJSON bool) {
+	if asJSON {
 		plumdebug.Json(tags)
-	case asYAML:
-		plumdebug.Yaml(tags)
-	default:
-		for _, tag := range tags {
-			fmt.Println(tag.Value)
-		}
+		return
+	}
+	for _, tag := range tags {
+		fmt.Println(tag.Value)
 	}
 }

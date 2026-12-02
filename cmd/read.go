@@ -105,9 +105,7 @@ var cmdReadDuplicates = &cobra.Command{
 
 func init() {
 	plumcliutilsargs.Makeflags(cmdReadToken, cmd.ReadToken.Flags)
-	cmdReadToken.MarkFlagsMutuallyExclusive("yaml", "json")
 	plumcliutilsargs.Makeflags(cmdReadTag, cmd.ReadTag.Flags)
-	cmdReadTag.MarkFlagsMutuallyExclusive("yaml", "json")
 	plumcliutilsargs.Makeflags(cmdReadFloder, cmd.ReadFolder.Flags)
 	plumcliutilsargs.Makeflags(cmdReadLinks, cmd.ReadLinks.Flags)
 	plumcliutilsargs.Makeflags(cmdReadNote, cmd.ReadNote.Flags)

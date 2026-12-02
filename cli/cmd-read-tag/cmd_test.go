@@ -19,16 +19,13 @@ import (
 )
 
 // printKernel is printTags on the kernel's type: the generated one must print the same.
-func printKernel(tags []domain.Tag, asYAML bool, asJSON bool) {
-	switch {
-	case asJSON:
+func printKernel(tags []domain.Tag, asJSON bool) {
+	if asJSON {
 		plumdebug.Json(tags)
-	case asYAML:
-		plumdebug.Yaml(tags)
-	default:
-		for _, tag := range tags {
-			fmt.Println(tag.Value)
-		}
+		return
+	}
+	for _, tag := range tags {
+		fmt.Println(tag.Value)
 	}
 }
 
@@ -54,13 +51,13 @@ func TestListTags(t *testing.T) {
 		if listed == nil {
 			listed = []domain.Tag{}
 		}
-		for _, format := range []struct{ yaml, json bool }{{}, {yaml: true}, {json: true}} {
-			want, _ := apitest.Stdout(t, func() error { printKernel(listed, format.yaml, format.json); return nil })
+		for _, asJSON := range []bool{false, true} {
+			want, _ := apitest.Stdout(t, func() error { printKernel(listed, asJSON); return nil })
 			command := &cobra.Command{}
 			command.SetContext(ctx)
-			got, err := apitest.Stdout(t, func() error { return listTags(command, apiclient.TagFilter{}, format.yaml, format.json) })
+			got, err := apitest.Stdout(t, func() error { return listTags(command, apiclient.TagFilter{}, asJSON) })
 			if err != nil || got != want {
-				t.Errorf("%v %+v: printed %q, err = %v; want %q", tags, format, got, err, want)
+				t.Errorf("%v json %v: printed %q, err = %v; want %q", tags, asJSON, got, err, want)
 			}
 		}
 	}
@@ -104,11 +101,11 @@ func TestListSimilar(t *testing.T) {
 	}
 	command := &cobra.Command{}
 	command.SetContext(ctx)
-	got, err := apitest.Stdout(t, func() error { return listSimilar(command, apiclient.TagFilter{}, false, false) })
+	got, err := apitest.Stdout(t, func() error { return listSimilar(command, apiclient.TagFilter{}, false) })
 	if err != nil || got != "Emploi (1), Emploie (1)\n" {
 		t.Errorf("printed %q, err = %v", got, err)
 	}
-	got, err = apitest.Stdout(t, func() error { return listSimilar(command, apiclient.TagFilter{}, false, true) })
+	got, err = apitest.Stdout(t, func() error { return listSimilar(command, apiclient.TagFilter{}, true) })
 	if err != nil || !strings.Contains(got, `"value": "Emploie"`) {
 		t.Errorf("JSON %q, err = %v", got, err)
 	}
@@ -132,7 +129,7 @@ func TestTagFilterAndPage(t *testing.T) {
 		{MinNotes: 2}:                  "cuisine\n",
 		{Prefix: "cuiss", MinNotes: 1}: "Cuisson\nCuissons\n",
 	} {
-		got, err := apitest.Stdout(t, func() error { return listTags(command, filter, false, false) })
+		got, err := apitest.Stdout(t, func() error { return listTags(command, filter, false) })
 		lines := strings.Split(strings.TrimSpace(got), "\n")
 		slices.Sort(lines)
 		wanted := strings.Split(strings.TrimSpace(want), "\n")
@@ -151,7 +148,7 @@ func TestTagFilterAndPage(t *testing.T) {
 	if got, err := apitest.Stdout(t, func() error { return Read(shown, nil) }); err != nil || got != "cuisine\n" {
 		t.Errorf("show tag --min-notes 2 = %q, err = %v; want cuisine", got, err)
 	}
-	if got, err := apitest.Stdout(t, func() error { return listSimilar(command, apiclient.TagFilter{Prefix: "go"}, false, false) }); err != nil || got != "" {
+	if got, err := apitest.Stdout(t, func() error { return listSimilar(command, apiclient.TagFilter{Prefix: "go"}, false) }); err != nil || got != "" {
 		t.Errorf("--similar --prefix go = %q, err = %v; want no group", got, err)
 	}
 

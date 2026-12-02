@@ -4,17 +4,16 @@ import (
 	"fmt"
 	"time"
 
-	plumcliutilsargs "github.com/cyril-fl/plum/cli/utils/args"
 	plumdebug "github.com/cyril-fl/plum/utils/debug"
 	"github.com/cyril-fl/tide/cli/services/apiclient"
 	"github.com/cyril-fl/tide/core/services/style"
 	"github.com/spf13/cobra"
 )
 
-// Read lists the API tokens of the account through GET /api/me/tokens, as a table or as YAML/JSON.
+// Read lists the API tokens of the account through GET /api/me/tokens, as a table or as JSON.
 func Read(cobra *cobra.Command, args []string) error {
-	var asYAML, asJSON bool
-	if err := plumcliutilsargs.GetBoolFlags(cobra, map[string]*bool{"yaml": &asYAML, "json": &asJSON}); err != nil {
+	asJSON, err := cobra.Flags().GetBool("json")
+	if err != nil {
 		return err
 	}
 	client, err := apiclient.Read().Client()
@@ -33,8 +32,6 @@ func Read(cobra *cobra.Command, args []string) error {
 	switch {
 	case asJSON:
 		plumdebug.Json(tokens)
-	case asYAML:
-		plumdebug.Yaml(tokens)
 	case len(tokens) == 0:
 		fmt.Println(style.Empty().Render("No API token"))
 	default:

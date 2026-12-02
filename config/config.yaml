@@ -254,7 +254,7 @@ commands:
     read-tag:
       use: "tag [<value>]"
       short: "List the tags, or show one"
-      long: "List every tag with its note count, or show a tag and the notes carrying it, or with --similar the groups of tags that differ by a typo, case, accents or a plural, with their note count, to merge with edit tag --merge (--yaml applies to the list and --similar, --json to the three). --prefix and --min-notes keep some tags of the list and --similar; --limit and --offset page the notes of a tag, the total said."
+      long: "List every tag with its note count, or show a tag and the notes carrying it, or with --similar the groups of tags that differ by a typo, case, accents or a plural, with their note count, to merge with edit tag --merge (--json for the three). --prefix and --min-notes keep some tags of the list and --similar; --limit and --offset page the notes of a tag, the total said."
       example: "{name} show tag\n{name} show tag --json\n{name} show tag go\n{name} show tag go --json\n{name} show tag --similar\n{name} show tag --prefix cui --min-notes 3 --json\n{name} show tag go --limit 50 --offset 50 --json"
       args:
         - name: "similar"
@@ -282,11 +282,6 @@ commands:
           value: "0"
           usage: "Notes of the tag skipped before the first shown"
           type: "int"
-        - name: "yaml"
-          shorthand: ""
-          value: ""
-          usage: "Display the result as YAML"
-          type: "bool"
         - name: "json"
           shorthand: ""
           value: ""
@@ -362,11 +357,6 @@ commands:
       long: "List the API tokens of the account: name, uuid, creation, last use and expiry. The tokens themselves are never shown again."
       example: "{name} show token\n{name} show token --json"
       args:
-        - name: "yaml"
-          shorthand: ""
-          value: ""
-          usage: "Display the result as YAML"
-          type: "bool"
         - name: "json"
           shorthand: ""
           value: ""

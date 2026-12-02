@@ -2,20 +2,41 @@ package domain
 
 import (
 	"context"
-	"sync"
 
+	"github.com/dgraph-io/ristretto/v2"
+	"github.com/eko/gocache/lib/v4/cache"
+	"github.com/eko/gocache/lib/v4/store"
+	ristretto_store "github.com/eko/gocache/store/ristretto/v4"
 	"github.com/uptrace/bun"
 )
 
+// cachedAccounts bounds each Versioned: the least used accounts leave the memory first.
+// TODO: one account costs 1 whatever its size (a 50,000-note tree weighs MB), cost by items if memory gets tight.
+const cachedAccounts = 100
+
 // Versioned keeps one value per account while its users.items_version stays the same: built again after a write that
-// adds, removes, renames, moves, trashes or restores an item, whoever made it. In memory only, never written.
+// adds, removes, renames, moves, trashes or restores an item, whoever made it. In memory (gocache over ristretto), so
+// a shared store (Redis, memcached) can take its place when several servers run; values are Go values, not encoded.
 type Versioned[T any] struct {
-	accounts sync.Map // by account id
+	accounts *cache.Cache[versioned[T]] // by account id
 }
 
 type versioned[T any] struct {
 	version int64
 	value   T
+}
+
+// NewVersioned makes an empty Versioned holding at most cachedAccounts accounts.
+func NewVersioned[T any]() *Versioned[T] {
+	client, err := ristretto.NewCache(&ristretto.Config[string, versioned[T]]{
+		NumCounters: 10 * cachedAccounts, MaxCost: cachedAccounts, BufferItems: 64, IgnoreInternalCost: true,
+	})
+	if err != nil {
+		panic(err) // only on an invalid Config, fixed above
+	}
+	// Synchronous: a Set is read back at once, the next request finds it.
+	store := ristretto_store.NewRistretto(client, store.WithCost(1), store.WithSynchronousSet())
+	return &Versioned[T]{cache.New[versioned[T]](store)}
 }
 
 // Load gives the value of the account of ctx, built when its items changed since the last call.
@@ -27,15 +48,16 @@ func (c *Versioned[T]) Load(ctx context.Context, db bun.IDB, build func() (T, er
 		var none T
 		return none, err
 	}
-	if cached, ok := c.accounts.Load(userID); ok && cached.(versioned[T]).version == version {
-		return cached.(versioned[T]).value, nil
+	if cached, err := c.accounts.Get(ctx, userID); err == nil && cached.version == version {
+		return cached.value, nil
 	}
 
 	value, err := build()
 	if err != nil {
 		return value, err
 	}
-	c.accounts.Store(userID, versioned[T]{version, value})
+	// A refused Set (ristretto's admission, a full buffer) only makes the next call build again.
+	_ = c.accounts.Set(ctx, userID, versioned[T]{version, value})
 	return value, nil
 }
 
@@ -47,7 +69,7 @@ type Tree struct {
 }
 
 // trees keeps the Tree of each account. Titles in clear: in memory only.
-var trees Versioned[Tree]
+var trees = NewVersioned[Tree]()
 
 // LoadTree gives the Tree of the account of ctx. Titles are sealed: paths are made here, not in SQL.
 // Cached (one query, not 75 ms of decryption at 50,000 items): reading it opens nothing.

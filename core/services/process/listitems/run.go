@@ -250,7 +250,7 @@ func (p *run) children(query *bun.SelectQuery) *bun.SelectQuery {
 
 // orders keeps, by account, the sorted children ids of the folders listed since its items last changed: a change
 // drops them all, so an account holds at most about twice its items. Ids only, no title.
-var orders domain.Versioned[*cachedOrders]
+var orders = domain.NewVersioned[*cachedOrders]()
 
 type cachedOrders struct {
 	mu  sync.Mutex

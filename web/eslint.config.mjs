@@ -6,9 +6,7 @@ import withNuxt from './.nuxt/eslint.config.mjs';
 const size = { skipComments: true, skipBlankLines: true };
 
 // TODO: the code past these limits when the checks came in, split file by file in #273; drop each file once fixed.
-const grandfathered = {
-  'max-lines': ['app/components/NoteWriter.vue'],
-};
+const grandfathered = {};
 
 // Prettier last: it turns off the rules that only fight over formatting.
 export default withNuxt(

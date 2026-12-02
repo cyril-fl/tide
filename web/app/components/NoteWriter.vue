@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import type { DropdownMenuItem, EditorSuggestionMenuItem, EditorToolbarItem } from '@nuxt/ui';
-import { createHandlers } from '@nuxt/ui/runtime/utils/editor.js';
-import type { Range } from '@tiptap/core';
+import type { DropdownMenuItem, EditorToolbarItem } from '@nuxt/ui';
 import type { Editor } from '@tiptap/vue-3';
 import type { EditorBubble } from '~/utils/editorModule';
 
@@ -50,6 +48,10 @@ function touchAndUpload(file: File) {
 }
 
 const { open: searchOpen, module: searchModule } = useNoteSearch();
+const { slashAt, slashMenu, openSlash, slashOpen } = useSlashMenu(
+  () => editorRef.value?.editor,
+  () => parts.value,
+);
 // Merged once the account is known: UEditor reads its extensions when created, so it waits for ready.
 const modules = [
   useNoteFormatting(),
@@ -69,55 +71,6 @@ const modules = [
 ];
 const parts = computed(() => mergeModules(modules, has));
 
-// The / menu, its items of a same group (headings, lists, callouts) in a submenu; opened where the / was typed, the / goes away with the pick.
-const slashAt = ref<{ range: Range; left: number; top: number } | null>(null);
-const slashMenu = computed(() => {
-  const editor = editorRef.value?.editor;
-  const slash = parts.value.menus.find((menu) => menu.pluginKey === 'slashMenu');
-  if (!editor || !slash) return [];
-  const handlers = { ...createHandlers(), ...parts.value.handlers };
-  const items: DropdownMenuItem[] = [];
-  for (const item of toValue(slash.items) as (EditorSuggestionMenuItem & { kind: string; group?: string })[]) {
-    const entry = {
-      label: item.label,
-      icon: item.icon,
-      onSelect: () => {
-        if (slashAt.value) editor.chain().focus().deleteRange(slashAt.value.range).run();
-        handlers[item.kind]?.execute(editor, item).run();
-      },
-    };
-    if (!item.group) items.push(entry);
-    else {
-      const group = items.find((other) => other.label === item.group && other.children);
-      if (group) (group.children as DropdownMenuItem[]).push(entry);
-      else items.push({ label: item.group, icon: item.icon, children: [entry] });
-    }
-  }
-  return items;
-});
-function openSlash(range: Range, rect: DOMRect | null) {
-  if (rect && slashMenu.value.length) slashAt.value = { range, left: rect.left, top: rect.bottom };
-}
-const slashOpen = computed({
-  get: () => !!slashAt.value,
-  set: (open) => {
-    if (open) return;
-    slashAt.value = null;
-    editorRef.value?.editor?.commands.focus();
-  },
-});
-// The menu has the focus: a backspace there takes back the / and closes it, a second / is written (//), as in the text.
-function slashKey(event: KeyboardEvent) {
-  const editor = editorRef.value?.editor;
-  if (!editor || !slashAt.value || (event.key !== 'Backspace' && event.key !== '/')) return;
-  // chain().focus() focuses the editor as soon as it is built, run or not: only for these two keys.
-  const chain = editor.chain().focus();
-  if (event.key === 'Backspace') chain.deleteRange(slashAt.value.range).run();
-  else chain.insertContent('/').run();
-  event.preventDefault();
-  slashAt.value = null;
-}
-useEventListener(window, 'keydown', slashKey);
 // The same menu on a right click or a long press.
 // Not on a touch screen: a long press sends contextmenu, the menu would take the place of the native copy and paste one.
 const touch = useMediaQuery('(pointer: coarse)');

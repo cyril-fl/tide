@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import type { Item } from '../app/types/items.ts';
 import { useItems } from '../app/composables/useItems.ts';
 import { displayTitle } from '../app/utils/title.ts';
+import * as undo from '../app/utils/undo.ts';
 
 type Call = { url: string; method?: string; body?: unknown };
 
@@ -23,6 +24,7 @@ function fake({
   Object.assign(globalThis, {
     API_SLOW: 60_000,
     displayTitle,
+    ...undo,
     useApi:
       () =>
       async (url: string, options: { method?: string; body?: unknown } = {}) => {

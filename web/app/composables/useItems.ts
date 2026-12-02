@@ -6,19 +6,6 @@ const TAKEN = 'already exists here';
 // The part of the API's message saying the parent folder is gone or in the trash (ErrParentNotFound).
 export const NO_PARENT = 'parent folder not found';
 
-/** A change that can be undone, then done again: each returns undefined when it fails. */
-type Step = { undo: () => Promise<unknown>; redo: () => Promise<unknown> };
-// The moves and deletions of this tab, for ⌘Z and ⌘Y: a new one forgets what was undone.
-const done: Step[] = [];
-let undone: Step[] = [];
-// They run one after the other: a ⌘Z pressed once the list changed, but before its step is recorded, waits for it.
-let queue: Promise<unknown> = Promise.resolve();
-function inTurn<T>(change: () => Promise<T>): Promise<T> {
-  const next = queue.then(change);
-  queue = next.catch(() => {});
-  return next;
-}
-
 /** What a menu needs of an item: a list's row has it all, the sidebar and the tabs less. path: from the root. */
 export type MenuItem = Pick<Item, 'id' | 'kind' | 'title'> &
   Partial<Pick<Item, 'parent_id' | 'readonly'>> & { path?: string };
@@ -73,29 +60,6 @@ export function useItems() {
     );
   }
 
-  function record<T>(result: T, step: Step) {
-    if (result === undefined) return result;
-    done.push(step);
-    done.splice(0, done.length - 50);
-    undone = [];
-    return result;
-  }
-
-  /** Takes back the last move or deletion; a failed one is dropped, the toast told why. */
-  function undo() {
-    return inTurn(async () => {
-      const step = done.pop();
-      if (step && (await step.undo()) !== undefined) undone.push(step);
-    });
-  }
-
-  function redo() {
-    return inTurn(async () => {
-      const step = undone.pop();
-      if (step && (await step.redo()) !== undefined) done.push(step);
-    });
-  }
-
   function removeItem(item: Pick<Item, 'id' | 'kind'>) {
     return removeItems([item]);
   }
@@ -116,7 +80,7 @@ export function useItems() {
 
   function removeItems(items: Pick<Item, 'id' | 'kind'>[]) {
     const ids = items.map((item) => item.id);
-    return inTurn(async () => record(await remove(items), { undo: () => restore(ids), redo: () => remove(items) }));
+    return inTurn(async () => recordStep(await remove(items), { undo: () => restore(ids), redo: () => remove(items) }));
   }
 
   function move(ids: string[], parentId: string | null) {
@@ -143,7 +107,7 @@ export function useItems() {
       for (const [parent, group] of groups) if (!(await move(group, parent))) return undefined;
       return true;
     };
-    return inTurn(async () => record(await move(list, parentId), { undo: back, redo: () => move(list, parentId) }));
+    return inTurn(async () => recordStep(await move(list, parentId), { undo: back, redo: () => move(list, parentId) }));
   }
 
   function restore(ids: string[]) {
@@ -399,8 +363,8 @@ export function useItems() {
     removeItems,
     moveItem,
     restoreItem,
-    undo,
-    redo,
+    undo: undoStep,
+    redo: redoStep,
     pinItem,
     emptyTrash,
     purgeItem,

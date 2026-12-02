@@ -37,18 +37,12 @@ linters:
       - path: cli/cmd-tag-notes/cmd.go
         linters: [funlen]
         text: "Function 'Tag'"
-      - path: cli/cmd-edit-note/cmd.go
-        linters: [gocognit]
-        text: 'func `run`'
       - path: cli/cmd-export/cmd.go
         linters: [gocognit]
         text: 'func `Export`'
       - path: cli/cmd-read-folder/cmd.go
         linters: [gocognit]
         text: 'func `printPage`'
-      - path: cli/cmd-edit-note/cmd.go
-        linters: [funlen]
-        text: "Function 'run'"
       - path: cli/cmd-export/cmd.go
         linters: [funlen]
         text: "Function 'Export'"

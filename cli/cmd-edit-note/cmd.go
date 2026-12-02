@@ -35,15 +35,7 @@ func run(ctx context.Context, id string, flags *pflag.FlagSet) error {
 	if err != nil {
 		return err
 	}
-	var input apiclient.EditnoteBody
-	if flags.Changed("pin") || flags.Changed("unpin") {
-		pinned := flags.Changed("pin")
-		input.Pinned = &pinned
-	}
-	if flags.Changed("lock") || flags.Changed("unlock") {
-		readonly := flags.Changed("lock")
-		input.Readonly = &readonly
-	}
+	input := pinLockInput(flags)
 	textChanged := flags.Changed("content") || flags.Changed("tag") || flags.Changed("untag") || flags.Changed("tag-from-list")
 	part, err := partInput(flags)
 	if err != nil {
@@ -66,6 +58,34 @@ func run(ctx context.Context, id string, flags *pflag.FlagSet) error {
 	if part != nil && input.Pinned == nil && input.Readonly == nil {
 		return nil
 	}
+	if err := textInput(ctx, client, flags, id, restoreID, textChanged, &input); err != nil {
+		return err
+	}
+	if err := save(ctx, client, id, restoreID, input); err != nil {
+		return err
+	}
+	if part != nil && unlockFirst {
+		return editPart(ctx, client, id, *part)
+	}
+	return nil
+}
+
+// pinLockInput reads --pin, --unpin, --lock and --unlock, nil fields when not given.
+func pinLockInput(flags *pflag.FlagSet) apiclient.EditnoteBody {
+	var input apiclient.EditnoteBody
+	if flags.Changed("pin") || flags.Changed("unpin") {
+		pinned := flags.Changed("pin")
+		input.Pinned = &pinned
+	}
+	if flags.Changed("lock") || flags.Changed("unlock") {
+		readonly := flags.Changed("lock")
+		input.Readonly = &readonly
+	}
+	return input
+}
+
+// textInput sets the text to save: the version to restore, or the note the mill makes from the flags or the form.
+func textInput(ctx context.Context, client *apiclient.ClientWithResponses, flags *pflag.FlagSet, id, restoreID string, textChanged bool, input *apiclient.EditnoteBody) error {
 	if restoreID != "" {
 		// Saved as a restore, like the web app's: the API keeps the text it replaces in the history.
 		version, err := apiclient.Version(ctx, client, id, restoreID)
@@ -84,7 +104,11 @@ func run(ctx context.Context, id string, flags *pflag.FlagSet) error {
 		version := resolver.Version().Format(time.RFC3339Nano)
 		input.Content, input.Tags, input.UpdatedAt = &note.Content, &note.Tags, &version
 	}
+	return nil
+}
 
+// save sends the edit through PATCH /api/notes/{id}, then says what changed.
+func save(ctx context.Context, client *apiclient.ClientWithResponses, id, restoreID string, input apiclient.EditnoteBody) error {
 	response, err := client.PatchApiNotesIdWithResponse(ctx, id, input)
 	if err != nil {
 		return err
@@ -111,9 +135,6 @@ func run(ctx context.Context, id string, flags *pflag.FlagSet) error {
 		fmt.Printf("Successfully locked note %s\n", id)
 	} else if input.Readonly != nil {
 		fmt.Printf("Successfully unlocked note %s\n", id)
-	}
-	if part != nil && unlockFirst {
-		return editPart(ctx, client, id, *part)
 	}
 	return nil
 }

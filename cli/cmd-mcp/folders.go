@@ -87,168 +87,187 @@ type trashedArgs struct {
 }
 
 func addFolderTools(server *mcp.Server, client *apiclient.ClientWithResponses, readOnly bool) {
+	h := handlers{client}
 	addTool(server, readOnly, &mcp.Tool{
 		Name:        "list_folder",
 		Annotations: reads(),
 		Description: "List a folder's notes and folders, folders first, with total; or the trash.",
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, args listFolderArgs) (*mcp.CallToolResult, folderPage, error) {
-		if args.Trash {
-			if args.Folder != "" {
-				return nil, folderPage{}, errTrashAlone
-			}
-			trash, err := apiclient.Decode[[]apiclient.ListtrashTrashed](client.GetApiTrash(ctx))
-			return nil, folderPage{Trash: trash, Total: len(trash)}, err
-		}
-		parentID, err := resolveFolder(ctx, client, args.Folder)
-		if err != nil {
-			return nil, folderPage{}, err
-		}
-		limit, offset := limitOf(args.Limit), max(args.Offset, 0)
-		found, total, err := apiclient.Paged[[]apiclient.DomainItem](client.GetApiItems(ctx, &apiclient.GetApiItemsParams{Parent: &parentID, Limit: &limit, Offset: &offset}))
-		_, page, err := made(found, err)
-		items := page.Items
-		if !args.Dates {
-			for i := range items {
-				items[i].CreatedAt, items[i].UpdatedAt = "", ""
-			}
-		}
-		if err == nil && (args.Tags || args.Length || args.Preview > 0) {
-			err = describe(ctx, client, items, args)
-		}
-		return nil, folderPage{Items: items, Total: total, HasMore: offset+len(items) < total}, err
-	})
+	}, h.listFolder)
 
-	// Out is any: a note is answered with its path and tags, a folder as an item.
 	addTool(server, readOnly, &mcp.Tool{
 		Name:        "create_item",
 		Annotations: writes(false, false),
 		Description: "Create a note from content, several from notes, or a folder from title.",
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, args createArgs) (*mcp.CallToolResult, any, error) {
-		if len(slices.DeleteFunc([]bool{args.Content != "", len(args.Notes) > 0, args.Title != ""}, func(set bool) bool { return !set })) != 1 {
-			return nil, nil, errCreateMode
-		}
-		if args.Title != "" && (args.Pin || args.Lock) {
-			return nil, nil, errCreatePin
-		}
-		if args.Content != "" {
-			args.Notes = []string{args.Content}
-		}
-		parentID, err := resolveFolder(ctx, client, args.Folder)
-		if err != nil {
-			return nil, nil, err
-		}
-		if args.Title != "" {
-			created, err := apiclient.Decode[apiclient.DomainItem](client.PostApiFolders(ctx, apiclient.CreatefolderInput{Title: args.Title, ParentId: &parentID}))
-			if err != nil {
-				return nil, nil, err
-			}
-			return nil, one(created), nil
-		}
-		read := make([]note, 0, len(args.Notes))
-		for _, content := range args.Notes {
-			created, err := apiclient.Decode[apiclient.DomainItem](client.PostApiNotes(ctx, apiclient.CreatenoteInput{Content: content, ParentId: &parentID, Tags: &args.Tags}))
-			if err == nil && (args.Pin || args.Lock) {
-				// Then pinned and locked through PATCH, as add note --pin --lock does: the API creates without them.
-				input := apiclient.EditnoteBody{}
-				if args.Pin {
-					input.Pinned = &args.Pin
-				}
-				if args.Lock {
-					input.Readonly = &args.Lock
-				}
-				if _, err = apiclient.Decode[apiclient.ReaditemResult](client.PatchApiNotesId(ctx, created.Id, input)); err != nil {
-					err = fmt.Errorf("created as %s but not pinned or locked: %w", created.Id, err)
-				}
-			}
-			if err == nil {
-				// Read back: the API answers the item alone, without the path nor the tags it parsed.
-				var got note
-				if got, err = readNote(apiclient.Decode[apiclient.ReaditemResult](client.GetApiNotesId(ctx, created.Id))); err == nil {
-					read = append(read, got)
-					continue
-				}
-			}
-			// No batch endpoint: the notes made before the failure stay, say which.
-			made := make([]string, len(read))
-			for i, n := range read {
-				made[i] = n.Path
-			}
-			return nil, nil, fmt.Errorf("note %d of %d: %w (created before it: %v)", len(read)+1, len(args.Notes), err, made)
-		}
-		if args.Content != "" {
-			return nil, read[0], nil
-		}
-		return nil, factor(read), nil
-	})
+	}, h.createItem)
 
 	addTool(server, readOnly, &mcp.Tool{
 		Name:        "rename_folder",
 		Annotations: writes(false, true),
 		Description: "Change the title of a folder.",
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, args renameFolderArgs) (*mcp.CallToolResult, item, error) {
-		id, err := apiclient.Resolve(ctx, client, apiclient.FOLDER, args.Folder)
-		if err != nil {
-			return nil, item{}, err
-		}
-		renamed, err := apiclient.Decode[apiclient.DomainItem](client.PatchApiFoldersId(ctx, id, apiclient.EditfolderBody{Title: &args.Title}))
-		return nil, one(renamed), err
-	})
+	}, h.renameFolder)
 
 	addTool(server, readOnly, &mcp.Tool{
 		Name:        "move_item",
 		Annotations: writes(false, true),
 		Description: "Move notes or folders, with their content, into another folder.",
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, args moveArgs) (*mcp.CallToolResult, changed, error) {
-		ids := make([]string, len(args.Items))
-		for i, it := range args.Items {
-			id, err := apiclient.Resolve(ctx, client, "", it)
-			if err != nil {
-				return nil, changed{}, err
-			}
-			ids[i] = id
-		}
-		parentID, err := resolveFolder(ctx, client, args.Folder)
-		if err != nil {
-			return nil, changed{}, err
-		}
-		return made(apiclient.Decode[[]apiclient.DomainItem](client.PostApiMove(ctx, apiclient.MoveitemsInput{Ids: ids, ParentId: &parentID})))
-	})
+	}, h.moveItem)
 
-	// A folder needs recursive: a folder's path given for a note must not send a whole subtree to the trash.
 	addTool(server, readOnly, &mcp.Tool{
 		Name:        "delete_item",
 		Annotations: writes(true, true),
 		Description: "Trash notes, or with recursive folders and content.",
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, args deleteArgs) (*mcp.CallToolResult, changed, error) {
-		kind, other, hint := apiclient.NOTE, "is a folder, not a note", "give recursive to trash it with its content"
-		if args.Recursive {
-			kind, other, hint = apiclient.FOLDER, "is a note, not a folder", "leave out recursive"
-		}
-		ids := make([]string, len(args.Items))
-		for i, it := range args.Items {
-			id, err := apiclient.Resolve(ctx, client, kind, it)
-			if err != nil {
-				if strings.HasSuffix(err.Error(), other) {
-					return nil, changed{}, fmt.Errorf("%w: %s", err, hint)
-				}
-				return nil, changed{}, err
-			}
-			ids[i] = id
-		}
-		if args.Recursive {
-			return made(apiclient.Decode[[]apiclient.DomainItem](client.DeleteApiFolders(ctx, apiclient.DeleteApiFoldersJSONRequestBody{Ids: ids})))
-		}
-		return made(apiclient.Decode[[]apiclient.DomainItem](client.DeleteApiNotes(ctx, apiclient.DeleteApiNotesJSONRequestBody{Ids: ids})))
-	})
+	}, h.deleteItem)
 
 	addTool(server, readOnly, &mcp.Tool{
 		Name:        "restore_item",
 		Annotations: writes(false, true),
 		Description: "Take notes or folders out of the trash, with what was trashed with them.",
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, args trashedArgs) (*mcp.CallToolResult, changed, error) {
-		// No resolve: a trashed item has no path to look up.
-		return made(apiclient.Decode[[]apiclient.DomainItem](client.PostApiRestore(ctx, apiclient.RestoreBody{Ids: args.Items})))
-	})
+	}, h.restoreItem)
+}
+
+func (h handlers) listFolder(ctx context.Context, _ *mcp.CallToolRequest, args listFolderArgs) (*mcp.CallToolResult, folderPage, error) {
+	if args.Trash {
+		if args.Folder != "" {
+			return nil, folderPage{}, errTrashAlone
+		}
+		trash, err := apiclient.Decode[[]apiclient.ListtrashTrashed](h.client.GetApiTrash(ctx))
+		return nil, folderPage{Trash: trash, Total: len(trash)}, err
+	}
+	parentID, err := resolveFolder(ctx, h.client, args.Folder)
+	if err != nil {
+		return nil, folderPage{}, err
+	}
+	limit, offset := limitOf(args.Limit), max(args.Offset, 0)
+	found, total, err := apiclient.Paged[[]apiclient.DomainItem](h.client.GetApiItems(ctx, &apiclient.GetApiItemsParams{Parent: &parentID, Limit: &limit, Offset: &offset}))
+	_, page, err := made(found, err)
+	items := page.Items
+	if !args.Dates {
+		for i := range items {
+			items[i].CreatedAt, items[i].UpdatedAt = "", ""
+		}
+	}
+	if err == nil && (args.Tags || args.Length || args.Preview > 0) {
+		err = describe(ctx, h.client, items, args)
+	}
+	return nil, folderPage{Items: items, Total: total, HasMore: offset+len(items) < total}, err
+}
+
+// Out is any: a note is answered with its path and tags, a folder as an item.
+func (h handlers) createItem(ctx context.Context, _ *mcp.CallToolRequest, args createArgs) (*mcp.CallToolResult, any, error) {
+	if len(slices.DeleteFunc([]bool{args.Content != "", len(args.Notes) > 0, args.Title != ""}, func(set bool) bool { return !set })) != 1 {
+		return nil, nil, errCreateMode
+	}
+	if args.Title != "" && (args.Pin || args.Lock) {
+		return nil, nil, errCreatePin
+	}
+	if args.Content != "" {
+		args.Notes = []string{args.Content}
+	}
+	parentID, err := resolveFolder(ctx, h.client, args.Folder)
+	if err != nil {
+		return nil, nil, err
+	}
+	if args.Title != "" {
+		created, err := apiclient.Decode[apiclient.DomainItem](h.client.PostApiFolders(ctx, apiclient.CreatefolderInput{Title: args.Title, ParentId: &parentID}))
+		if err != nil {
+			return nil, nil, err
+		}
+		return nil, one(created), nil
+	}
+	read := make([]note, 0, len(args.Notes))
+	for _, content := range args.Notes {
+		got, err := h.createNote(ctx, content, parentID, args)
+		if err == nil {
+			read = append(read, got)
+			continue
+		}
+		// No batch endpoint: the notes made before the failure stay, say which.
+		made := make([]string, len(read))
+		for i, n := range read {
+			made[i] = n.Path
+		}
+		return nil, nil, fmt.Errorf("note %d of %d: %w (created before it: %v)", len(read)+1, len(args.Notes), err, made)
+	}
+	if args.Content != "" {
+		return nil, read[0], nil
+	}
+	return nil, factor(read), nil
+}
+
+// createNote creates a note of content in parentID, pinned and locked as args asks, and reads it back.
+func (h handlers) createNote(ctx context.Context, content, parentID string, args createArgs) (note, error) {
+	created, err := apiclient.Decode[apiclient.DomainItem](h.client.PostApiNotes(ctx, apiclient.CreatenoteInput{Content: content, ParentId: &parentID, Tags: &args.Tags}))
+	if err != nil {
+		return note{}, err
+	}
+	if args.Pin || args.Lock {
+		// Then pinned and locked through PATCH, as add note --pin --lock does: the API creates without them.
+		input := apiclient.EditnoteBody{}
+		if args.Pin {
+			input.Pinned = &args.Pin
+		}
+		if args.Lock {
+			input.Readonly = &args.Lock
+		}
+		if _, err = apiclient.Decode[apiclient.ReaditemResult](h.client.PatchApiNotesId(ctx, created.Id, input)); err != nil {
+			return note{}, fmt.Errorf("created as %s but not pinned or locked: %w", created.Id, err)
+		}
+	}
+	// Read back: the API answers the item alone, without the path nor the tags it parsed.
+	return readNote(apiclient.Decode[apiclient.ReaditemResult](h.client.GetApiNotesId(ctx, created.Id)))
+}
+
+func (h handlers) renameFolder(ctx context.Context, _ *mcp.CallToolRequest, args renameFolderArgs) (*mcp.CallToolResult, item, error) {
+	id, err := apiclient.Resolve(ctx, h.client, apiclient.FOLDER, args.Folder)
+	if err != nil {
+		return nil, item{}, err
+	}
+	renamed, err := apiclient.Decode[apiclient.DomainItem](h.client.PatchApiFoldersId(ctx, id, apiclient.EditfolderBody{Title: &args.Title}))
+	return nil, one(renamed), err
+}
+
+func (h handlers) moveItem(ctx context.Context, _ *mcp.CallToolRequest, args moveArgs) (*mcp.CallToolResult, changed, error) {
+	ids := make([]string, len(args.Items))
+	for i, it := range args.Items {
+		id, err := apiclient.Resolve(ctx, h.client, "", it)
+		if err != nil {
+			return nil, changed{}, err
+		}
+		ids[i] = id
+	}
+	parentID, err := resolveFolder(ctx, h.client, args.Folder)
+	if err != nil {
+		return nil, changed{}, err
+	}
+	return made(apiclient.Decode[[]apiclient.DomainItem](h.client.PostApiMove(ctx, apiclient.MoveitemsInput{Ids: ids, ParentId: &parentID})))
+}
+
+// A folder needs recursive: a folder's path given for a note must not send a whole subtree to the trash.
+func (h handlers) deleteItem(ctx context.Context, _ *mcp.CallToolRequest, args deleteArgs) (*mcp.CallToolResult, changed, error) {
+	kind, other, hint := apiclient.NOTE, "is a folder, not a note", "give recursive to trash it with its content"
+	if args.Recursive {
+		kind, other, hint = apiclient.FOLDER, "is a note, not a folder", "leave out recursive"
+	}
+	ids := make([]string, len(args.Items))
+	for i, it := range args.Items {
+		id, err := apiclient.Resolve(ctx, h.client, kind, it)
+		if err != nil {
+			if strings.HasSuffix(err.Error(), other) {
+				return nil, changed{}, fmt.Errorf("%w: %s", err, hint)
+			}
+			return nil, changed{}, err
+		}
+		ids[i] = id
+	}
+	if args.Recursive {
+		return made(apiclient.Decode[[]apiclient.DomainItem](h.client.DeleteApiFolders(ctx, apiclient.DeleteApiFoldersJSONRequestBody{Ids: ids})))
+	}
+	return made(apiclient.Decode[[]apiclient.DomainItem](h.client.DeleteApiNotes(ctx, apiclient.DeleteApiNotesJSONRequestBody{Ids: ids})))
+}
+
+func (h handlers) restoreItem(ctx context.Context, _ *mcp.CallToolRequest, args trashedArgs) (*mcp.CallToolResult, changed, error) {
+	// No resolve: a trashed item has no path to look up.
+	return made(apiclient.Decode[[]apiclient.DomainItem](h.client.PostApiRestore(ctx, apiclient.RestoreBody{Ids: args.Items})))
 }
 
 // one turns an item the API answers into what the agent reads.

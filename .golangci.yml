@@ -46,9 +46,6 @@ linters:
       - path: cli/cmd-mcp/files.go
         linters: [gocognit]
         text: 'func `addFileTools`'
-      - path: cli/cmd-mcp/folders.go
-        linters: [gocognit]
-        text: 'func `addFolderTools`'
       - path: cli/cmd-mcp/notes.go
         linters: [gocognit]
         text: 'func `addNoteTools`'
@@ -67,9 +64,6 @@ linters:
       - path: cli/cmd-mcp/files.go
         linters: [funlen]
         text: "Function 'addFileTools'"
-      - path: cli/cmd-mcp/folders.go
-        linters: [funlen]
-        text: "Function 'addFolderTools'"
       - path: cli/cmd-mcp/notes.go
         linters: [funlen]
         text: "Function 'addNoteTools'"

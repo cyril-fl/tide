@@ -32,6 +32,11 @@ func addTool[In, Out any](server *mcp.Server, readOnly bool, tool *mcp.Tool, han
 	})
 }
 
+// handlers are the tools' handlers, acting through the client of the session.
+type handlers struct {
+	client *apiclient.ClientWithResponses
+}
+
 // kindHint names the tool for a path of the other kind, which the API only tells as text: without it an agent takes
 // the path for wrong and searches for it.
 func kindHint(err error) error {

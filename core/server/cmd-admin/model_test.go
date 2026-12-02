@@ -450,6 +450,10 @@ func TestSheetOfAFailingServiceTellsTheHostCommand(t *testing.T) {
 	if actions := m.serviceActions(); !slices.Equal(actions, []string{"Recheck"}) {
 		t.Errorf("api stopped offers %v, want Recheck only", actions)
 	}
+	m.service, m.status.Running = svcWeb, true
+	if actions := m.serviceActions(); !slices.Equal(actions, []string{"Recheck"}) || !strings.Contains(text(m), "serve runs without --web") {
+		t.Errorf("web without a folder offers %v, want Recheck only and why:\n%s", actions, text(m))
+	}
 	m.statusErr = errors.New("connection refused")
 	m.service = svcPostgres
 	if got := m.restartCommand(); got != "make restart S=postgres" {
@@ -461,7 +465,7 @@ func TestSheetOfAFailingServiceTellsTheHostCommand(t *testing.T) {
 func TestWebAndAPISheetActions(t *testing.T) {
 	m, _, _ := adminModel(t)
 	m.width = 60
-	published := writeserverstatus.Process(m.ctx, m.db, domain.ServerStatus{Version: "v9.9.9", StartedAt: time.Now(), HeartbeatAt: time.Now(), APIAddr: "127.0.0.1:8080"})
+	published := writeserverstatus.Process(m.ctx, m.db, domain.ServerStatus{Version: "v9.9.9", StartedAt: time.Now(), HeartbeatAt: time.Now(), APIAddr: "127.0.0.1:8080", WebAddr: "/web"})
 	published.Run()
 	settle(m, m.Init())
 	enabled := m.settings.WebEnabled

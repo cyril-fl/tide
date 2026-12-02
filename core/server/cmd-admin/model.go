@@ -411,7 +411,10 @@ func (m *model) serviceActions() []string {
 	case svcMCP:
 		return []string{toggle(m.settings.McpEnabled), "Restart", "Recheck"}
 	case svcWeb:
-		return []string{toggle(m.settings.WebEnabled), "Recheck"}
+		// Without a --web folder there is nothing to turn on or off.
+		if server := m.status.Server; server != nil && server.WebAddr != "" {
+			return []string{toggle(m.settings.WebEnabled), "Recheck"}
+		}
 	}
 	return []string{"Recheck"}
 }

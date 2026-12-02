@@ -178,7 +178,7 @@ func (m *model) serviceSheetView() string {
 		rows[i][0] = "  " + rows[i][0]
 	}
 	out := strings.TrimRight(style.Table(rows, -1, 1), "\n") + "\n"
-	if text := why(service.state); service.level != levelOK && text != "" {
+	if text := why(service.state); (service.level != levelOK || service.state == "no folder") && text != "" {
 		out += "\n  " + style.Error().Render(text) + "\n"
 	}
 	if command := m.restartCommand(); command != "" {

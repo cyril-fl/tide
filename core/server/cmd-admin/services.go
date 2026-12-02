@@ -170,6 +170,7 @@ func why(state string) string {
 		"not found":   "It answers, but not with the page: check the --web folder.",
 		"no answer":   "It did not answer.",
 		"error":       "It answered with an error: see below.",
+		"no folder":   "serve runs without --web: it has no web app to serve (in dev, Nuxt serves it on its own port).",
 		"not serving": "serve has the setting on but does not serve it: see the api's errors.",
 		"stopped":     "serve is not running.",
 		"never run":   "No serve has ever run on this base.",

@@ -75,7 +75,8 @@ export function useNoteConflicts(note: SharedNote) {
     } catch {
       return;
     }
-    saver.take(); // Refused anyway: closing the page must not send it again.
+    saver.take(); // Refused anyway: closing the page must not send it again, nor the next opening.
+    if (id.value) keepDraft(id.value, null);
     location.reload();
   }
 

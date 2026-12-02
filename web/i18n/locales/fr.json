@@ -298,6 +298,7 @@
     },
     "foldCallout": "Replier ou déplier",
     "words": "aucun mot | {n} mot | {n} mots",
+    "draftKept": "Note introuvable : le texte non envoyé reste gardé sur cet appareil.",
     "notSaved": "Non enregistré",
     "emptyWillTrash": "Vide : ira à la corbeille en la quittant",
     "saving": "Enregistrement…",

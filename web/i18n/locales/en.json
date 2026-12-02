@@ -298,6 +298,7 @@
     },
     "foldCallout": "Fold or unfold",
     "words": "no words | {n} word | {n} words",
+    "draftKept": "Note not found: the text not sent stays kept on this device.",
     "notSaved": "Not saved",
     "emptyWillTrash": "Empty: goes to the trash when you leave it",
     "saving": "Saving…",

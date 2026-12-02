@@ -128,3 +128,50 @@ test('idle only once nothing waits nor goes', async () => {
 
   assert.equal(saver.isIdle(), true);
 });
+
+// #265: what is not sent yet is heard, to be kept beyond a reload; null once all went.
+test('unsent hears the changes waiting or going, then null once sent', async () => {
+  const heard: (Changes | null)[] = [];
+  let fail = true;
+  const saver = createSaver(
+    async () => {
+      if (fail) throw new Error('down');
+    },
+    60_000,
+    (changes) => heard.push(changes),
+  );
+
+  saver.push({ content: 'a' });
+  await saver.flush();
+  assert.deepEqual(heard, [{ content: 'a' }]); // A failure keeps the copy as it was.
+
+  saver.take(); // Left as heard: the page closing may not send it.
+  assert.deepEqual(heard, [{ content: 'a' }]);
+
+  fail = false;
+  saver.push({ content: 'ab' });
+  await saver.flush();
+  assert.deepEqual(heard, [{ content: 'a' }, { content: 'ab' }, null]);
+});
+
+test('an edit during a send is heard with the changes going', async () => {
+  const heard: (Changes | null)[] = [];
+  let release = () => {};
+  const saver = createSaver(
+    () => new Promise<undefined>((resolve) => (release = () => resolve(undefined))),
+    60_000,
+    (changes) => heard.push(changes),
+  );
+
+  saver.push({ restore: true, content: 'a' });
+  const sending = saver.flush();
+  saver.push({ content: 'ab' });
+  assert.deepEqual(heard.at(-1), { restore: true, content: 'ab' });
+
+  release();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(heard.at(-1), { content: 'ab' }); // The first went, the second waits.
+  release();
+  await sending;
+  assert.equal(heard.at(-1), null);
+});

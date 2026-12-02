@@ -51,7 +51,8 @@ let saved = '';
 // The version saved, for the history in the context panel to read again.
 const savedAt = ref<string>();
 
-const saver = createSaver(send);
+const draft = useNoteDraft(id);
+const saver = createSaver(send, undefined, (changes) => draft.keep(changes, version, saved));
 const editorRef = useTemplateRef<{ editor?: Editor }>('editor');
 
 async function send(changes: Changes): Promise<boolean | undefined> {
@@ -137,7 +138,11 @@ async function load() {
     remember(note);
     place(note);
     isEmpty.value = false;
+    const unsent = draft.unsent(note); // Over the version it was typed on: changed meanwhile, the 409 merges both.
+    if (unsent) [version, saved, initialContent.value] = [unsent.version, unsent.base, unsent.content ?? ''];
+    if (unsent) saver.push({ content: unsent.content, restore: unsent.restore }); // Not flushed: the setup is not over.
   } catch {
+    draft.lost(props.noteId);
     notFound.value = true;
     tabs.drop(props.noteId);
   } finally {
@@ -177,16 +182,7 @@ function onContent(markdown: string) {
   if (touched.value && !readonly.value) save(markdown);
 }
 
-// What is typed before goes first: the API refuses it once locked.
-async function toggleLock() {
-  await saver.flush();
-  const note = await api<ItemDetail>(`/api/notes/${id.value}`, {
-    method: 'PATCH',
-    body: { readonly: !readonly.value },
-  });
-  readonly.value = !!note.readonly;
-  await nuxtApp.callHook('note:changed', id.value);
-}
+const toggleLock = useNoteLock(id, readonly, saver);
 // A version from the history (#61) replaces the text as if typed: saved by the usual PATCH, undone by Cmd Z.
 // What is typed before is saved first: the restore then replaces the text as saved, which the API keeps (#94).
 async function restoreVersion(content: string) {

@@ -558,6 +558,39 @@ test('a save that fails while offline goes once the network is back, without typ
   await expect.poll(() => box.content(note.id)).toContain('retrouvé');
 });
 
+// The phone kills the tab offline: the text typed was refused, and the send of the page leaving fails too (its keepalive
+// goes from the browser once the page is closed, past the routes: fetch fails here instead). The PATCHes stay cut, the
+// reads load again (no service worker in this suite).
+test('a text unsent survives a tab killed and goes once the network is back (#265)', async ({ page, context }) => {
+  const note = await box.note(`# ${box.prefix} rechargée`);
+  const cut = (route: Route) => (route.request().method() === 'PATCH' ? route.abort() : route.fallback());
+  await context.route('**/api/notes/*', cut);
+  await page.goto(`/notes/${note.id}`);
+  let text = page.locator('.ProseMirror');
+  await expect(text).toContainText('rechargée');
+  await cursorAtEnd(text);
+  const failed = page.waitForEvent('requestfailed', (request) => request.method() === 'PATCH');
+  await text.pressSequentially(' gardé');
+  await failed;
+  await page.evaluate(() => (window.fetch = () => Promise.reject(new TypeError('offline'))));
+  await page.close();
+
+  const again = await context.newPage();
+  await again.goto(`/notes/${note.id}`);
+  text = again.locator('.ProseMirror');
+  await expect(text).toContainText('gardé');
+  await expect(again.getByText('Non enregistré')).toBeVisible(); // Sent again at the opening, refused again.
+  expect(await box.content(note.id)).not.toContain('gardé');
+
+  await context.unroute('**/api/notes/*', cut);
+  await context.setOffline(true);
+  await context.setOffline(false);
+  await expect.poll(() => box.content(note.id)).toContain('gardé');
+  await expect
+    .poll(() => again.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('draft:'))))
+    .toEqual([]);
+});
+
 test('a note over 64 KiB still sends its last words when hidden (keepalive limit)', async ({ page }) => {
   const note = await box.note(`# ${box.prefix} longue\n\n${'mot '.repeat(20_000)}fin`);
   await page.clock.install();

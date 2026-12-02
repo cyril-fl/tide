@@ -21,6 +21,8 @@ import (
 	"github.com/cyril-fl/tide/core/services/process/editserversettings"
 	"github.com/cyril-fl/tide/core/services/process/edituser"
 	"github.com/cyril-fl/tide/core/services/process/resetpassword"
+	"github.com/cyril-fl/tide/core/services/process/restartserver"
+	"github.com/cyril-fl/tide/core/services/testlisten"
 	"github.com/spf13/cobra"
 )
 
@@ -338,5 +340,26 @@ func TestSettingsSetRefusesInvalid(t *testing.T) {
 	}
 	if stored, _ := postgrey.GetDb().NewSelect().Model((*domain.ServerSettings)(nil)).Exists(ctx); stored {
 		t.Error("a refused value stored a row")
+	}
+}
+
+// The command names the part as the admin types it; serve hears the order of restartserver.
+func TestRestart(t *testing.T) {
+	ctx := setup(t)
+	heard := testlisten.Listen(t, ctx, postgrey.GetDb(), restartserver.Channel)
+
+	for arg, want := range map[string]string{"api": restartserver.API, "mcp": restartserver.MCP} {
+		printed, err := run(t, ctx, Restart, "", arg)
+		if err != nil || !strings.HasPrefix(printed, "Asked serve to restart the "+strings.ToUpper(arg)) {
+			t.Fatalf("restart %s: printed %q, err = %v", arg, printed, err)
+		}
+		select {
+		case notification := <-heard:
+			if notification.Payload != want {
+				t.Fatalf("restart %s: heard %q, want %q", arg, notification.Payload, want)
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatalf("restart %s: nothing heard", arg)
+		}
 	}
 }

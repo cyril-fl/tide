@@ -17,6 +17,7 @@ import (
 	plumdebug "github.com/cyril-fl/plum/utils/debug"
 	"github.com/cyril-fl/tide/config"
 	"github.com/cyril-fl/tide/core/domain"
+	cmdserve "github.com/cyril-fl/tide/core/server/cmd-serve"
 	"github.com/cyril-fl/tide/core/services/huhform"
 	"github.com/cyril-fl/tide/core/services/postgrey"
 	"github.com/cyril-fl/tide/core/services/process/adduser"
@@ -27,9 +28,11 @@ import (
 	"github.com/cyril-fl/tide/core/services/process/listusers"
 	"github.com/cyril-fl/tide/core/services/process/readserversettings"
 	"github.com/cyril-fl/tide/core/services/process/resetpassword"
+	"github.com/cyril-fl/tide/core/services/process/restartserver"
 	"github.com/cyril-fl/tide/core/services/process/revokesessions"
 	"github.com/cyril-fl/tide/core/services/process/rotatesecret"
 	"github.com/cyril-fl/tide/core/services/process/seedperf"
+	"github.com/cyril-fl/tide/core/services/silo"
 	"github.com/cyril-fl/tide/core/services/style"
 	"github.com/spf13/cobra"
 	"github.com/uptrace/bun"
@@ -286,4 +289,31 @@ func passwordFields(password, again *string) []huh.Field {
 				return nil
 			}),
 	}
+}
+
+// Restart asks the running serve to restart a part of it, args[0] api or mcp, in the same process. The MCP comes back
+// only while mcp_enabled is on.
+func Restart(cobra *cobra.Command, args []string) error {
+	part := map[string]string{"api": restartserver.API, "mcp": restartserver.MCP}[args[0]]
+	process := restartserver.Process(cobra.Context(), postgrey.GetDb(), part)
+	process.Run()
+	if process.HasErr() {
+		return process.GetErr()
+	}
+	fmt.Printf("Asked serve to restart the %s: nothing happens if serve is not running (%s-server status tells)\n", strings.ToUpper(args[0]), config.Current.Name)
+	return nil
+}
+
+// Cleanup runs serve's hourly round now: index the notes left unindexed, purge what expired.
+func Cleanup(cobra *cobra.Command, args []string) error {
+	ctx := cobra.Context()
+	store, err := silo.New(ctx)
+	if err != nil {
+		return err
+	}
+	if err := cmdserve.Cleanup(ctx, postgrey.GetDb(), store); err != nil {
+		return err
+	}
+	fmt.Println("Successfully cleaned up")
+	return nil
 }

@@ -987,6 +987,16 @@ commands:
           value: ""
           usage: "Display the result as JSON"
           type: "bool"
+    restart:
+      use: "restart <api|mcp>"
+      short: "Restart the API or the MCP of the running serve"
+      long: "Ask the running serve to stop the API or the MCP and start it again in the same process, through Postgres: the container stays up. The MCP comes back only while the mcp_enabled setting is true. Nothing happens when no serve runs ({name}-server status tells)."
+      example: "{name}-server restart api\n{name}-server restart mcp"
+    cleanup:
+      use: "cleanup"
+      short: "Run the hourly clean up of serve now"
+      long: "Index the notes left unindexed, then purge the trash past its delay, the files no note cites any more, the expired sessions, tokens and invitations: the round serve runs at its start and every hour. Each step runs even when one fails; the failures are listed."
+      example: "{name}-server cleanup"
     admin:
       use: "admin"
       short: "Open the admin's screen: state, accounts and settings"

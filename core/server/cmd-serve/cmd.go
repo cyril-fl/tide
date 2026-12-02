@@ -81,7 +81,11 @@ func Serve(cobra *cobra.Command, args []string) error {
 	defer status.stop()
 	// At startup, then every hour: a server runs for weeks.
 	go func() {
-		task := func() { cleanup(ctx, db, store) }
+		task := func() {
+			if err := Cleanup(ctx, db, store); err != nil && ctx.Err() == nil {
+				log.Print(err)
+			}
+		}
 		task()
 		every(ctx, purgeInterval, task)
 	}()
@@ -159,30 +163,33 @@ func readOptions(cobra *cobra.Command) (options, error) {
 	return opts, nil
 }
 
-// cleanup indexes the notes left unindexed and purges what expired. The files after the items: a note purged now
-// frees its images in the same round.
-func cleanup(ctx context.Context, db *bun.DB, store silo.Store) {
-	fillIndexes(ctx, db)
-	purge := purgeitems.Process(ctx, db)
-	purge.Run()
-	if purge.HasErr() && ctx.Err() == nil {
-		log.Printf("purge: %v", purge.GetErr())
+// Cleanup indexes the notes left unindexed and purges what expired, each step even when one fails: serve's hourly
+// round, and the admin's "clean now". The files after the items: a note purged now frees its images in the same round.
+// It returns the failures, joined.
+func Cleanup(ctx context.Context, db *bun.DB, store silo.Store) error {
+	errs := []error{}
+	if err := noteindex.FillAll(ctx, db); err != nil {
+		errs = append(errs, fmt.Errorf("index notes: %w", err))
 	}
-	files := purgefiles.Process(ctx, db, store)
-	files.Run()
-	if files.HasErr() && ctx.Err() == nil {
-		log.Printf("purge files: %v", files.GetErr())
+	for _, step := range []struct {
+		name    string
+		process interface {
+			Run()
+			HasErr() bool
+			GetErr() error
+		}
+	}{
+		{"purge", purgeitems.Process(ctx, db)},
+		{"purge files", purgefiles.Process(ctx, db, store)},
+		{"purge sessions and API tokens", purgesessions.Process(ctx, db)},
+		{"purge invites", purgeinvites.Process(ctx, db)},
+	} {
+		step.process.Run()
+		if step.process.HasErr() {
+			errs = append(errs, fmt.Errorf("%s: %w", step.name, step.process.GetErr()))
+		}
 	}
-	sessions := purgesessions.Process(ctx, db)
-	sessions.Run()
-	if sessions.HasErr() && ctx.Err() == nil {
-		log.Printf("purge sessions and API tokens: %v", sessions.GetErr())
-	}
-	invites := purgeinvites.Process(ctx, db)
-	invites.Run()
-	if invites.HasErr() && ctx.Err() == nil {
-		log.Printf("purge invites: %v", invites.GetErr())
-	}
+	return errors.Join(errs...)
 }
 
 // apiServer serves the API on opts.addr, with the web app of opts.web if any.
@@ -259,13 +266,6 @@ func addHost(ctx context.Context, db bun.IDB) error {
 	}
 	log.Printf("created the first account, %s: it manages the others", process.GetResult().Name)
 	return nil
-}
-
-// fillIndexes indexes the notes no search or edit has indexed yet (noteindex.FillAll): the first time, every note.
-func fillIndexes(ctx context.Context, db *bun.DB) {
-	if err := noteindex.FillAll(ctx, db); err != nil && ctx.Err() == nil {
-		log.Printf("index notes: %v", err)
-	}
 }
 
 // every runs task at each interval until ctx ends.

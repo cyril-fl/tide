@@ -79,7 +79,7 @@ cat ideas.md | tide edit note /Projects/Ideas --content -
 tide edit note /Projects/Ideas --replace teh --with the   # or --title, --section <heading> --with
 tide show note /Projects/Ideas --json                     # by path or by UUID; tags, dates and lock
 tide show note /Projects/Ideas --history                  # its versions; --version <uuid> shows one, edit note --restore-version brings it back
-tide show note /Inbox/A /Inbox/B --max-chars 300 --json   # several notes in one request, only the start of each
+tide show note /Inbox/A /Inbox/B --truncate 300 --json   # several notes in one request, only the start of each
 tide show folder /Inbox --tags --length --preview 80 --limit 100 --json   # a page of a folder, the root without one
 tide move /Projects/Ideas --parent /Archives
 tide search recipe --limit 50 --offset 50 --json | jq -r '.[].id'

@@ -25,7 +25,7 @@ var errOneNote = errors.New("--history and --version take one note")
 
 // Read shows the note path, its tags and dates, then its content rendered as markdown; ctrl+e edits it, then shows it
 // again; --history lists its versions, --version shows one; --json prints them for scripts. Several notes, or
-// --max-chars, are printed one after the other, without the screen.
+// --truncate, are printed one after the other, without the screen.
 func Read(cobra *cobra.Command, args []string) error {
 	var asJSON, asHistory bool
 	if err := plumcliutilsargs.GetBoolFlags(cobra, map[string]*bool{"json": &asJSON, "history": &asHistory}); err != nil {
@@ -35,7 +35,7 @@ func Read(cobra *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	maxChars, err := cobra.Flags().GetInt("max-chars")
+	maxChars, err := cobra.Flags().GetInt("truncate")
 	if err != nil {
 		return err
 	}
@@ -80,8 +80,8 @@ type noteJSON struct {
 	Readonly  bool     `json:"readonly"`
 	CreatedAt string   `json:"created_at"`
 	UpdatedAt *string  `json:"updated_at"`
-	Length    *int     `json:"length,omitempty"`    // the whole content's characters, under --max-chars
-	Truncated *bool    `json:"truncated,omitempty"` // a pointer: false is said too, under --max-chars
+	Length    *int     `json:"length,omitempty"`    // the whole content's characters, under --truncate
+	Truncated *bool    `json:"truncated,omitempty"` // a pointer: false is said too, under --truncate
 }
 
 func toJSON(note apiclient.ReaditemResult) noteJSON {

@@ -10,7 +10,7 @@ A list note stays a list. This skill only makes the entries that have a note cli
 ## Workflow, one note at a time
 
 1. Read the note in full. Its headings, order, wording and tags are the model.
-2. For each entry, look for its note: `search_notes` on the entry's key words, then `read_notes` with `max_chars 300` on the candidates to check it is the same thing. When two copies exist, ask, or take the most recently updated outside archive and trash folders.
+2. For each entry, look for its note: `search_notes` on the entry's key words, then `read_notes` with `truncate 300` on the candidates to check it is the same thing. When two copies exist, ask, or take the most recently updated outside archive and trash folders.
 3. Show the user the changed lines only (before → after), then the report. Write nothing before the user agrees.
 4. Write each change with `edit_note` `old`/`new` on the line, never a whole-note rewrite.
 5. Next note only after the user checks this one.

@@ -12,7 +12,7 @@ func Instructions(readOnly bool) string {
 		"- Find the candidates on the server: the filters of search_notes all hold at once, with or without a text: " +
 		"tags, tags_any, tags_not (Idée AND (Cuisine OR Boisson) is tags [Idée], tags_any [Cuisine, Boisson]), folders, folders_not, " +
 		"text_not (the notes lacking a text), untagged, max_length (empty or title-only notes), edited_before (stale notes), empty_sections (headings left empty).\n" +
-		"- Preview first: read_notes takes 50 notes, with max_chars, then in full only those that need it; list_folder with tags, length or preview sorts a folder unread.\n" +
+		"- Preview first: read_notes takes 50 notes, with truncate, then in full only those that need it; list_folder with tags, length or preview sorts a folder unread.\n" +
 		"- Lists give 50 items and the total: page a big folder with limit and offset, one page per subagent.\n" +
 		"- note_links without a note lists the broken links.\n" +
 		"- Subagents do not receive these instructions: put the lines they need in their prompt."

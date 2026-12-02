@@ -61,12 +61,12 @@ func TestNotes(t *testing.T) {
 	if len(dated) != 1 || dated[0].UpdatedAt == "" || dated[0].UpdatedAt != dated[0].CreatedAt {
 		t.Errorf("read_notes = %+v, want updated_at = created_at", dated)
 	}
-	// max_chars gives the start of each content and its whole length; a short one is left whole.
-	call(t, agent, "read_notes", map[string]any{"notes": []string{"/Bare", created.ID}, "max_chars": 7}, &batched)
+	// truncate gives the start of each content and its whole length; a short one is left whole.
+	call(t, agent, "read_notes", map[string]any{"notes": []string{"/Bare", created.ID}, "truncate": 7}, &batched)
 	both = batched.Notes
 	if len(both) != 2 || both[0].Truncated == nil || *both[0].Truncated || both[0].Content != "# Bare" || both[0].Length == nil || *both[0].Length != 6 ||
 		both[1].Truncated == nil || !*both[1].Truncated || both[1].Content != "# Plan" || both[1].Length == nil || *both[1].Length != 25 {
-		t.Errorf("read_notes max_chars = %+v", both)
+		t.Errorf("read_notes truncate = %+v", both)
 	}
 	// Without a text, the filters alone keep the untagged, the short notes and those with an empty section: Bare each
 	// time, Plan neither.

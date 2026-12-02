@@ -98,7 +98,7 @@ func factor(read []note) batch {
 
 type notesArgs struct {
 	Notes    []string `json:"notes" jsonschema:"50 at most"`
-	MaxChars int      `json:"max_chars,omitempty" jsonschema:"only the start of each, cut at a line or word end; truncated says so"`
+	Truncate int      `json:"truncate,omitempty" jsonschema:"only the start of each, cut at a line or word end; truncated says so"`
 }
 
 type editArgs struct {
@@ -189,7 +189,7 @@ func addNoteTools(server *mcp.Server, client *apiclient.ClientWithResponses, rea
 
 func (h handlers) readNotes(ctx context.Context, _ *mcp.CallToolRequest, args notesArgs) (*mcp.CallToolResult, batch, error) {
 	// One request for the batch, the preview cut on the server: the agent may be far over Tailscale (#210).
-	found, err := apiclient.Decode[[]apiclient.ReadnotesNote](h.client.PostApiNotesRead(ctx, apiclient.ReadnotesBody{Notes: args.Notes, MaxChars: &args.MaxChars}))
+	found, err := apiclient.Decode[[]apiclient.ReadnotesNote](h.client.PostApiNotesRead(ctx, apiclient.ReadnotesBody{Notes: args.Notes, MaxChars: &args.Truncate}))
 	if err != nil {
 		return nil, batch{}, err
 	}

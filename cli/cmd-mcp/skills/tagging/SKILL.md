@@ -8,7 +8,7 @@ description: Tag many Tide notes in few calls - decide a batch's tags, then one 
 Never read a note in full nor rewrite it to change its tags.
 
 1. Call `tags` once: reuse the existing spelling (a case variant merges with the existing tag). Tags are named without the `#`.
-2. Find the notes with the filters of `search_notes` (see the `search` skill) and preview them with `read_notes` `max_chars`.
+2. Find the notes with the filters of `search_notes` (see the `search` skill) and preview them with `read_notes` `truncate`.
 3. Decide the tags of the whole batch first, then one `tag_notes`: its ops a group of notes each, or on the search filters directly. Run it with `dry_run` first, `summary` for counts only.
 4. It answers counts and each note's diff: no need to read the notes back.
 

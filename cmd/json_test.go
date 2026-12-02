@@ -84,7 +84,7 @@ func TestJSONContract(t *testing.T) {
 		{"add search", []string{"add", "search", "Cooking", "--tag", "go"}},
 		{"edit search", []string{"edit", "search", "Cooking", "--name", "Cuisine"}},
 		{"show note", []string{"show", "note", "/Work/Plan"}},
-		{"show note several", []string{"show", "note", "/Work/Plan", "/Other", "--max-chars", "3"}},
+		{"show note several", []string{"show", "note", "/Work/Plan", "/Other", "--truncate", "3"}},
 		{"show note --history", []string{"show", "note", "/Work/Plan", "--history"}},
 		{"show note --version", []string{"show", "note", "/Work/Plan", "--version", versions[0].Id}},
 		{"show folder", []string{"show", "folder"}},

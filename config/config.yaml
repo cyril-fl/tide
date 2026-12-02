@@ -181,8 +181,8 @@ commands:
     read-note:
       use: "note <uuid|path>..."
       short: "Show existing notes"
-      long: "Show the path of a note, its tags, its creation and last change dates and its lock, then its content rendered as markdown; several notes are printed one after the other. --max-chars keeps only the start of each content, cut at a line or word end. --json prints its id, title, path, content, tags, readonly, created_at and updated_at, with length and truncated under --max-chars; several notes give an array. --history lists the versions of its text, latest first, and --version shows one; edit note --restore-version brings one back (the noteHistory feature of the plan)."
-      example: "{name} show note <uuid>\n{name} show note /Projects/Go/Ideas --json\n{name} show note /Inbox/A /Inbox/B --max-chars 300 --json\n{name} show note /Projects/Go/Ideas --history\n{name} show note /Projects/Go/Ideas --version <version-uuid>"
+      long: "Show the path of a note, its tags, its creation and last change dates and its lock, then its content rendered as markdown; several notes are printed one after the other. --truncate keeps only the start of each content, cut at a line or word end. --json prints its id, title, path, content, tags, readonly, created_at and updated_at, with length and truncated under --truncate; several notes give an array. --history lists the versions of its text, latest first, and --version shows one; edit note --restore-version brings one back (the noteHistory feature of the plan)."
+      example: "{name} show note <uuid>\n{name} show note /Projects/Go/Ideas --json\n{name} show note /Inbox/A /Inbox/B --truncate 300 --json\n{name} show note /Projects/Go/Ideas --history\n{name} show note /Projects/Go/Ideas --version <version-uuid>"
       args:
         - name: "history"
           shorthand: ""
@@ -194,7 +194,7 @@ commands:
           value: ""
           usage: "Show the text of a version, by its uuid from --history"
           type: "string"
-        - name: "max-chars"
+        - name: "truncate"
           shorthand: ""
           value: "0"
           usage: "Only the start of each content, that many characters at most, 0 for all of it"

@@ -1001,11 +1001,11 @@ func TestViewsFitNarrow(t *testing.T) {
 	check("settings, error")
 	m.message = ""
 	open(m, name, tabAccounts)
-	check("accounts", "⏎ Open", "/ Filter", "a Add", "q Quit")
+	check("accounts", "⏎ Open", "/ Filter", "a Add", "q Quit", "NAME", "LAST ACT.")
 	typeKeys(m, "enter")
 	check("sheet", "⏎ Choose", "⎋ Back")
 	typeKeys(m, "enter")
-	check("plans", "⏎ Choose", "⎋ Back")
+	check("plans", "⏎ Choose", "⎋ Back", "PLAN")
 	typeKeys(m, "esc", "esc", "/")
 	check("filter", "⏎ Keep", "⎋ Clear")
 }

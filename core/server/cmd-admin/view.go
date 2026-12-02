@@ -332,7 +332,8 @@ func (m *model) listView() string {
 		room = m.room()
 		first = min(max(0, m.cursor-room/2), len(rows)-room)
 	}
-	return out + style.Table(m.accountCells(rows[first:first+room]), m.cursor-first+1, 0)
+	cells := m.accountCells(rows[first : first+room])
+	return out + table(cells[0], cells[1:], m.cursor-first)
 }
 
 // accountCells are the rows of the table, the names cut so that the line fits the width of the terminal.
@@ -341,7 +342,7 @@ func (m *model) accountCells(rows []listusers.Row) [][]string {
 	for _, row := range rows {
 		notes = max(notes, len(strconv.Itoa(row.Notes)))
 	}
-	cells := [][]string{{"Name", "Plan", "Status", fmt.Sprintf("%*s", notes, "Notes"), "Created", "Last act."}}
+	cells := [][]string{{"NAME", "PLAN", "STATUS", fmt.Sprintf("%*s", notes, "NOTES"), "CREATED", "LAST ACT."}}
 	for _, row := range rows {
 		cells = append(cells, []string{row.Name, row.Plan, statusWord(row), fmt.Sprintf("%*d", notes, row.Notes), date(row.CreatedAt), date(row.LastActive)})
 	}
@@ -426,12 +427,12 @@ func (m *model) plansView() string {
 	user, _ := m.sheetRow()
 	cells := make([][]string, len(domain.Plans))
 	for i, plan := range domain.Plans {
-		cells[i] = []string{plan}
+		cells[i] = []string{plan, ""}
 		if plan == user.Plan {
-			cells[i] = append(cells[i], "current")
+			cells[i][1] = "current"
 		}
 	}
-	return style.Subtle().Render("Choose the plan") + "\n\n" + style.Table(cells, m.planCursor, 0)
+	return table([]string{"PLAN", ""}, cells, m.planCursor)
 }
 
 // Settings

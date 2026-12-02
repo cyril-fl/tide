@@ -22,6 +22,7 @@ func TestNeedsDb(t *testing.T) {
 		"serve":            {cmdServe, true},
 		"user add":         {cmdUserAdd, true},
 		"rotate-secret":    {cmdRotateSecret, true},
+		"settings set":     {cmdSettingsSet, true},
 		"completion":       {completion, false},
 		"completion zsh":   {zsh, false},
 		"shell __complete": {request, false},

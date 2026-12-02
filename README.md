@@ -137,11 +137,20 @@ The variables of `tide-server` (the CLI needs none, its session comes from `tide
 | `S3_BUCKET` | Bucket for images, created at first launch | |
 | `S3_SECURE` | `true` to talk to Silo over HTTPS | no |
 | `TIDE_SECRET` | Encryption key of the notes, 32 bytes in base64 | none: required to write |
-| `TIDE_ADD_USER_MODE` | Who creates an account: `invitation` or `public` | `invitation` |
-| `TIDE_CLI_TOKEN_LIFETIME` | How long the token of a `tide login` works: `7d`, `30d`, `90d`, `1y` or `never` | `90d` |
+| `TIDE_ADD_USER_MODE` | Initial value of the `add_user_mode` setting: `invitation` or `public` | `invitation` |
+| `TIDE_CLI_TOKEN_LIFETIME` | Initial value of the `cli_token_lifetime` setting, how long the token of a `tide login` works: `7d`, `30d`, `90d`, `1y` or `never` | `90d` |
 | `TIDE_HOST_NAME`, `TIDE_HOST_PASSWORD` | Create the first account at startup, then empty them | |
 | `WEB_ORIGIN` | Origin of the web app | none |
 | `CONFIG_FILE` | Replaces the embedded configuration | `config/config.yaml`, built into the binary |
+
+Three settings live in the database, not in the variables, and change on a running server without a restart: `mcp_enabled` (the MCP over HTTP is served or not, on the address of `--mcp-addr`), `add_user_mode` and `cli_token_lifetime`. The first start stores the flags of `serve` (the two variables above) as their initial values, then the database decides.
+
+```sh
+tide-server settings                        # mcp_enabled: true, add_user_mode: invitation, cli_token_lifetime: 90d
+tide-server settings set mcp_enabled false  # a running server applies it at once
+```
+
+The addresses (`--addr`, `--mcp-addr`, `--published`, `--mcp-published`), `--origin`, `--web`, the secrets and `TIDE_HOST_*` stay in the flags and the compose file: they need a restart.
 
 The commands, their help texts and their flags are defined in `config/config.yaml`, built in at compile time: rebuild after changing it, or point `CONFIG_FILE` to your file.
 

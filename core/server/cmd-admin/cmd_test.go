@@ -18,6 +18,7 @@ import (
 	"github.com/cyril-fl/tide/core/services/process/adduser"
 	"github.com/cyril-fl/tide/core/services/process/createschema"
 	"github.com/cyril-fl/tide/core/services/process/createsession"
+	"github.com/cyril-fl/tide/core/services/process/editserversettings"
 	"github.com/cyril-fl/tide/core/services/process/resetpassword"
 	"github.com/spf13/cobra"
 )
@@ -194,5 +195,66 @@ func TestRotateSecret(t *testing.T) {
 	}
 	if printed, err := run(t, ctx, RotateSecret, ""); err == nil || printed != "" {
 		t.Errorf("printed %q, err = %v; want the broken key to stop the rotation", printed, err)
+	}
+}
+
+// clearSettings empties the one row before the test and after it, so each test starts on a server that has none.
+func clearSettings(t *testing.T, ctx context.Context) {
+	t.Helper()
+	clear := func() {
+		if _, err := postgrey.GetDb().NewDelete().Model((*domain.ServerSettings)(nil)).Where("true").Exec(ctx); err != nil {
+			t.Errorf("clear the settings: %v", err)
+		}
+	}
+	clear()
+	t.Cleanup(clear)
+}
+
+func TestSettings(t *testing.T) {
+	ctx := setup(t)
+	clearSettings(t, ctx)
+
+	defaults := "mcp_enabled: true\nadd_user_mode: invitation\ncli_token_lifetime: 90d\n"
+	if printed, err := run(t, ctx, Settings, ""); err != nil || printed != defaults {
+		t.Fatalf("no row: printed %q, err = %v; want the defaults %q", printed, err, defaults)
+	}
+	if stored, _ := postgrey.GetDb().NewSelect().Model((*domain.ServerSettings)(nil)).Exists(ctx); stored {
+		t.Error("showing the settings stored a row")
+	}
+
+	printed, err := run(t, ctx, SettingsSet, "", "mcp_enabled", "false")
+	want := "mcp_enabled: false\nadd_user_mode: invitation\ncli_token_lifetime: 90d\nSuccessfully changed the setting: a running server applies it now\n"
+	if err != nil || printed != want {
+		t.Fatalf("set: printed %q, err = %v; want %q", printed, err, want)
+	}
+	if _, err := run(t, ctx, SettingsSet, "", "add_user_mode", "public"); err != nil {
+		t.Fatal(err)
+	}
+	shown := "mcp_enabled: false\nadd_user_mode: public\ncli_token_lifetime: 90d\n"
+	if printed, err := run(t, ctx, Settings, ""); err != nil || printed != shown {
+		t.Errorf("after the sets: printed %q, err = %v; want %q", printed, err, shown)
+	}
+}
+
+func TestSettingsSetRefusesInvalid(t *testing.T) {
+	ctx := setup(t)
+	clearSettings(t, ctx)
+
+	for label, test := range map[string]struct {
+		key, value string
+		want       error
+	}{
+		"unknown key":   {"colour", "red", editserversettings.ErrUnknownKey},
+		"not a bool":    {"mcp_enabled", "maybe", editserversettings.ErrInvalidBool},
+		"unknown mode":  {"add_user_mode", "anyone", editserversettings.ErrInvalidAddUserMode},
+		"unknown delay": {"cli_token_lifetime", "2d", editserversettings.ErrInvalidLifetime},
+	} {
+		printed, err := run(t, ctx, SettingsSet, "", test.key, test.value)
+		if !errors.Is(err, test.want) || printed != "" {
+			t.Errorf("%s: printed %q, err = %v; want %v", label, printed, err, test.want)
+		}
+	}
+	if stored, _ := postgrey.GetDb().NewSelect().Model((*domain.ServerSettings)(nil)).Exists(ctx); stored {
+		t.Error("a refused value stored a row")
 	}
 }

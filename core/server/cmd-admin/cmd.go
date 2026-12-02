@@ -1,5 +1,5 @@
 // Package cmdadmin holds the commands of the server's admin, on the base: create accounts, reset their password and
-// change the server's secret.
+// change the server's secret and its settings.
 package cmdadmin
 
 import (
@@ -12,9 +12,12 @@ import (
 
 	"charm.land/huh/v2"
 	"github.com/cyril-fl/tide/config"
+	"github.com/cyril-fl/tide/core/domain"
 	"github.com/cyril-fl/tide/core/services/huhform"
 	"github.com/cyril-fl/tide/core/services/postgrey"
 	"github.com/cyril-fl/tide/core/services/process/adduser"
+	"github.com/cyril-fl/tide/core/services/process/editserversettings"
+	"github.com/cyril-fl/tide/core/services/process/readserversettings"
 	"github.com/cyril-fl/tide/core/services/process/resetpassword"
 	"github.com/cyril-fl/tide/core/services/process/rotatesecret"
 	"github.com/cyril-fl/tide/core/services/process/seedperf"
@@ -89,6 +92,48 @@ func RotateSecret(cobra *cobra.Command, args []string) error {
 	}
 	fmt.Printf("Successfully sealed %d account keys by the new %s: put it in .env.docker too, then make api\n", process.GetResult(), config.Env("SECRET"))
 	return nil
+}
+
+// Settings prints the settings of the server, one key: value per line. With no row yet they are the defaults, said on
+// stderr so stdout stays the settings.
+func Settings(cobra *cobra.Command, args []string) error {
+	ctx, db := cobra.Context(), postgrey.GetDb()
+	stored, err := db.NewSelect().Model((*domain.ServerSettings)(nil)).Exists(ctx)
+	if err != nil {
+		return err
+	}
+
+	process := readserversettings.Process(ctx, db, nil)
+	process.Run()
+	if process.HasErr() {
+		return process.GetErr()
+	}
+	printSettings(process.GetResult())
+	if !stored {
+		fmt.Fprintln(os.Stderr, "No settings stored yet: these are the defaults, the first serve stores its flags.")
+	}
+	return nil
+}
+
+// SettingsSet changes one setting, args[0] its key and args[1] its value; a running server applies it at once.
+func SettingsSet(cobra *cobra.Command, args []string) error {
+	input, err := editserversettings.ParseInput(args[0], args[1])
+	if err != nil {
+		return err
+	}
+
+	process := editserversettings.Process(cobra.Context(), postgrey.GetDb(), input)
+	process.Run()
+	if process.HasErr() {
+		return process.GetErr()
+	}
+	printSettings(process.GetResult())
+	fmt.Println("Successfully changed the setting: a running server applies it now")
+	return nil
+}
+
+func printSettings(settings domain.ServerSettings) {
+	fmt.Printf("mcp_enabled: %t\nadd_user_mode: %s\ncli_token_lifetime: %s\n", settings.McpEnabled, settings.AddUserMode, settings.CLITokenLifetime)
 }
 
 // newPassword reads it from stdin with --password-stdin (scripts), else asks it twice.

@@ -103,6 +103,8 @@ type commands struct {
 	UserPerf          plumcliconfig.Cmdparams `yaml:"user-perf"`
 	UserResetPassword plumcliconfig.Cmdparams `yaml:"user-reset-password"`
 	RotateSecret      plumcliconfig.Cmdparams `yaml:"rotate-secret"`
+	Settings          plumcliconfig.Cmdparams `yaml:"settings"`
+	SettingsSet       plumcliconfig.Cmdparams `yaml:"settings-set"`
 	Account           plumcliconfig.Cmdparams `yaml:"account"`
 	AccountPurge      plumcliconfig.Cmdparams `yaml:"account-purge"`
 	Root              plumcliconfig.Cmdparams `yaml:"root"`

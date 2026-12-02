@@ -24,7 +24,7 @@ The first account in the database is admin. Only it invites, lists and deletes t
 - if `TIDE_HOST_NAME` and `TIDE_HOST_PASSWORD` are set in the `.env`, Tide creates it at startup; those two lines should then be emptied;
 - `tide-server user add <name>` works in every case, whatever the server's mode.
 
-After that, `TIDE_ADD_USER_MODE` decides who can create an account:
+After that, the server's `add_user_mode` decides who can create an account (`TIDE_ADD_USER_MODE` is its value at the first start, then `tide-server settings set add_user_mode <mode>` changes it on the running server):
 
 - `invitation` (default): the admin creates an invitation link in the settings and sends it. The link works once and expires after 7 days. The invitee chooses their own name and password. Without an invitation, the account creation page is closed.
 - `public`: anyone who can reach the app can create an account. Reserve this mode for a trusted network (Tailscale), since nothing limits the number of creations.
@@ -92,7 +92,7 @@ Pasting or dragging an image into the app's editor sends it to the API, which st
 
 ## CLI sessions and API tokens
 
-**CLI session.** `tide login <url>` works like `gh auth login`: it prints a code and the web app's page where the account allows it (`/device`, opened in the browser when there is one), waits for the answer, then keeps the server URL and a CLI token (`tide_cli_`, valid one year, listed with the API tokens in the app's settings) in `~/.config/tide/session.json`, readable by the user only. `tide login` alone logs in again to the saved server. `tide logout` revokes the token and removes it from the file, keeping the server; a token the server refuses (revoked or expired) is removed the same way, and the command says to run `tide login`. `TIDE_URL` and `TIDE_SESSION`, if set, take precedence over this file: an agent that cannot log in where it runs takes an API token made in the app's settings (see [`MCP.md`](../MCP.md)); `tide logout` with the variable only ends that token, and a refused one leaves the file alone. The token opens the account: it goes in no versioned file.
+**CLI session.** `tide login <url>` works like `gh auth login`: it prints a code and the web app's page where the account allows it (`/device`, opened in the browser when there is one), waits for the answer, then keeps the server URL and a CLI token (`tide_cli_`, valid for the server's `cli_token_lifetime`, 90 days by default, listed with the API tokens in the app's settings) in `~/.config/tide/session.json`, readable by the user only. `tide login` alone logs in again to the saved server. `tide logout` revokes the token and removes it from the file, keeping the server; a token the server refuses (revoked or expired) is removed the same way, and the command says to run `tide login`. `TIDE_URL` and `TIDE_SESSION`, if set, take precedence over this file: an agent that cannot log in where it runs takes an API token made in the app's settings (see [`MCP.md`](../MCP.md)); `tide logout` with the variable only ends that token, and a refused one leaves the file alone. The token opens the account: it goes in no versioned file.
 
 **API tokens.** An API token (`notes_…`, from `tide add token` or Settings > Account) is sent as `Authorization: Bearer <token>`. It does everything the account does on notes, folders, tags and files, but does not manage the account: its tokens, its password, its settings, the purge, the logout and the admin routes answer 403. A `--read-only` token reads and changes nothing. The database only keeps its fingerprint (SHA-256). Once expired, it is refused (401) then purged by the server's hourly cleanup.
 
@@ -121,9 +121,10 @@ The flags of `tide-server serve`:
 | `--addr` | Listening address, `127.0.0.1:8080` by default |
 | `--origin` | The allowed origin of the web app |
 | `--web` | A folder of the generated app (`bun run generate`), served at the same address as the API |
-| `--add-user-mode` | Who creates an account from the app: `invitation` (default) or `public` |
+| `--add-user-mode` | Initial value of `add_user_mode`, stored at the first start: `invitation` (default) or `public` |
+| `--cli-token-lifetime` | Initial value of `cli_token_lifetime`, the lifetime of a `tide login` token: `7d`, `30d`, `90d` (default), `1y` or `never` |
 | `--published` | In a container, the address published on the machine side (`TIDE_LISTEN`), instead of `--addr` |
-| `--mcp-addr` | Also serves the MCP tools over HTTP at `/mcp` on that address, with its OAuth (none by default) |
+| `--mcp-addr` | The address of the MCP tools over HTTP at `/mcp`, with its OAuth (none by default); `mcp_enabled` switches it on or off live |
 | `--mcp-published` | The MCP's address on the machine side (`TIDE_MCP_LISTEN`) |
 
 When the API (or the MCP) is only reachable from the machine (`127.0.0.1`), it takes each device's address from the proxy's `X-Forwarded-For` (`tailscale serve`), so that the delay after wrong passwords only blocks the faulty device.

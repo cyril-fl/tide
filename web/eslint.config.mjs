@@ -5,9 +5,6 @@ import withNuxt from './.nuxt/eslint.config.mjs';
 // KISS as checks, like .golangci.yml for the Go: long functions, tangled functions, big files.
 const size = { skipComments: true, skipBlankLines: true };
 
-// TODO: the code past these limits when the checks came in, split file by file in #273; drop each file once fixed.
-const grandfathered = {};
-
 // Prettier last: it turns off the rules that only fight over formatting.
 export default withNuxt(
   prettier,
@@ -31,5 +28,4 @@ export default withNuxt(
     files: ['app/types/api.d.ts', 'test/**'],
     rules: { 'max-lines': 'off', 'max-lines-per-function': 'off', complexity: 'off' },
   },
-  ...Object.entries(grandfathered).map(([rule, files]) => ({ files, rules: { [rule]: /** @type {const} */ ('off') } })),
 );

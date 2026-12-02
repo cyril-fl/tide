@@ -53,7 +53,7 @@
     "$[].title": "string",
     "$[].updated_at": "string"
   },
-  "search --duplicates": {
+  "show duplicates": {
     "$": "array",
     "$[]": "object",
     "$[].key": "string",

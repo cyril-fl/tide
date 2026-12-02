@@ -103,7 +103,7 @@ func TestJSONContract(t *testing.T) {
 		{"trash", []string{"trash"}},
 		{"replace", []string{"replace", "shipped", "done", "--dry-run"}},
 		{"search", []string{"search", "go"}},
-		{"search --duplicates", []string{"search", "--duplicates"}},
+		{"show duplicates", []string{"show", "duplicates"}},
 		{"tag notes", []string{"tag", "notes", "/Other", "--add", "x", "--dry-run"}},
 		{"recent", []string{"recent"}},
 		{"whoami", []string{"whoami"}},

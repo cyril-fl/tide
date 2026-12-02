@@ -4,6 +4,7 @@ import (
 	plumcliutilsargs "github.com/cyril-fl/plum/cli/utils/args"
 	"github.com/spf13/cobra"
 
+	cmdreadduplicates "github.com/cyril-fl/tide/cli/cmd-read-duplicates"
 	cmdreadfile "github.com/cyril-fl/tide/cli/cmd-read-file"
 	cmdreadfolder "github.com/cyril-fl/tide/cli/cmd-read-folder"
 	cmdreadlinks "github.com/cyril-fl/tide/cli/cmd-read-links"
@@ -93,6 +94,15 @@ var cmdReadSearch = &cobra.Command{
 	RunE:    cmdreadsearch.Read,
 }
 
+var cmdReadDuplicates = &cobra.Command{
+	Use:     cmd.ReadDuplicates.Use,
+	Short:   cmd.ReadDuplicates.Short,
+	Long:    cmd.ReadDuplicates.Long,
+	Example: cmd.ReadDuplicates.Example,
+	Args:    cobra.NoArgs,
+	RunE:    cmdreadduplicates.Read,
+}
+
 func init() {
 	plumcliutilsargs.Makeflags(cmdReadToken, cmd.ReadToken.Flags)
 	cmdReadToken.MarkFlagsMutuallyExclusive("yaml", "json")
@@ -108,7 +118,8 @@ func init() {
 	cmdReadFile.MarkFlagsMutuallyExclusive("output", "json")
 	plumcliutilsargs.Makeflags(cmdReadSnippet, cmd.ReadSnippet.Flags)
 	plumcliutilsargs.Makeflags(cmdReadSearch, cmd.ReadSearch.Flags)
+	plumcliutilsargs.Makeflags(cmdReadDuplicates, cmd.ReadDuplicates.Flags)
 
-	cmdRead.AddCommand(cmdReadNote, cmdReadFloder, cmdReadTag, cmdReadLinks, cmdReadFile, cmdReadSnippet, cmdReadSearch, cmdReadToken)
+	cmdRead.AddCommand(cmdReadNote, cmdReadFloder, cmdReadTag, cmdReadLinks, cmdReadFile, cmdReadSnippet, cmdReadSearch, cmdReadDuplicates, cmdReadToken)
 	cmdRoot.AddCommand(cmdRead)
 }

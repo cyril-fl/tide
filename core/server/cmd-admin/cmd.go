@@ -25,6 +25,7 @@ import (
 	"github.com/cyril-fl/tide/core/services/process/editserversettings"
 	"github.com/cyril-fl/tide/core/services/process/edituser"
 	"github.com/cyril-fl/tide/core/services/process/enableuser"
+	"github.com/cyril-fl/tide/core/services/process/listactivity"
 	"github.com/cyril-fl/tide/core/services/process/listusers"
 	"github.com/cyril-fl/tide/core/services/process/readserversettings"
 	"github.com/cyril-fl/tide/core/services/process/resetpassword"
@@ -316,4 +317,52 @@ func Cleanup(cobra *cobra.Command, args []string) error {
 	}
 	fmt.Println("Successfully cleaned up")
 	return nil
+}
+
+// Activity prints the journal of every account, or of args[0], the newest first, or as JSON with --json.
+func Activity(cobra *cobra.Command, args []string) error {
+	var asJSON bool
+	if err := plumcliutilsargs.GetBoolFlags(cobra, map[string]*bool{"json": &asJSON}); err != nil {
+		return err
+	}
+	input := listactivity.Input{}
+	input.Period, _ = cobra.Flags().GetString("period")
+	input.Kind, _ = cobra.Flags().GetString("kind")
+	input.Limit, _ = cobra.Flags().GetInt("limit")
+	if len(args) == 1 {
+		input.Name = args[0]
+	}
+
+	process := listactivity.Process(cobra.Context(), postgrey.GetDb(), input)
+	process.Run()
+	if process.HasErr() {
+		return process.GetErr()
+	}
+	if asJSON {
+		plumdebug.Json(process.GetResult())
+		return nil
+	}
+	if len(process.GetResult()) == 0 {
+		fmt.Println("Nothing in this period")
+		return nil
+	}
+	fmt.Print(style.Table(activityCells(process.GetResult(), "2006-01-02 15:04"), -1, 0))
+	return nil
+}
+
+// activityCells are the entries under a header, their time in layout: what the command and the screen show.
+func activityCells(rows []listactivity.Row, layout string) [][]string {
+	cells := [][]string{{"When", "Account", "Action", "Title", "From"}}
+	for _, row := range rows {
+		cells = append(cells, []string{row.At.Local().Format(layout), row.Account, action(row), orDash(row.Title), row.Source})
+	}
+	return cells
+}
+
+// action is the kind, with how many notes a batch touched.
+func action(row listactivity.Row) string {
+	if row.Count > 0 {
+		return fmt.Sprintf("%s (%s)", row.Kind, plural(int64(row.Count), "note"))
+	}
+	return row.Kind
 }

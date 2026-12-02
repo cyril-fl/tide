@@ -20,6 +20,7 @@ import (
 	"github.com/cyril-fl/tide/core/services/process/createsession"
 	"github.com/cyril-fl/tide/core/services/process/editserversettings"
 	"github.com/cyril-fl/tide/core/services/process/edituser"
+	"github.com/cyril-fl/tide/core/services/process/listactivity"
 	"github.com/cyril-fl/tide/core/services/process/resetpassword"
 	"github.com/cyril-fl/tide/core/services/process/restartserver"
 	"github.com/cyril-fl/tide/core/services/testlisten"
@@ -361,5 +362,20 @@ func TestRestart(t *testing.T) {
 		case <-time.After(5 * time.Second):
 			t.Fatalf("restart %s: nothing heard", arg)
 		}
+	}
+}
+
+// A batch says how many notes it touched; an untitled item shows a dash.
+func TestActivityCells(t *testing.T) {
+	at := time.Date(2026, 12, 2, 9, 5, 0, 0, time.Local)
+	cells := activityCells([]listactivity.Row{
+		{At: at, Account: "cyril", Kind: "import", Count: 12, Source: "mcp"},
+		{At: at, Account: "cyril", Kind: "login", Source: "app"},
+	}, "2006-01-02 15:04")
+	want := [][]string{{"When", "Account", "Action", "Title", "From"},
+		{"2026-12-02 09:05", "cyril", "import (12 notes)", "-", "mcp"},
+		{"2026-12-02 09:05", "cyril", "login", "-", "app"}}
+	if fmt.Sprint(cells) != fmt.Sprint(want) {
+		t.Errorf("cells = %v, want %v", cells, want)
 	}
 }

@@ -13,6 +13,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/cyril-fl/tide/core/domain"
+	"github.com/cyril-fl/tide/core/services/activity"
 	"github.com/cyril-fl/tide/core/services/postgrey"
 	"github.com/cyril-fl/tide/core/services/process/createsession"
 	"github.com/cyril-fl/tide/core/services/process/disableuser"
@@ -164,17 +165,17 @@ func TestNavigate(t *testing.T) {
 	if m.tab != tabAccounts {
 		t.Errorf("tab = %d after tab, want accounts", m.tab)
 	}
-	typeKeys(m, "tab", "tab", "tab")
+	typeKeys(m, "tab", "tab", "tab", "tab")
 	if m.tab != tabStatus {
-		t.Errorf("tab = %d after four tabs, want the first again", m.tab)
+		t.Errorf("tab = %d after five tabs, want the first again", m.tab)
 	}
 	typeKeys(m, "shift+tab")
-	if m.tab != tabSettings {
+	if m.tab != tabActivity {
 		t.Errorf("tab = %d after shift+tab, want the last", m.tab)
 	}
 	typeKeys(m, "left")
-	if m.tab != tabStorage {
-		t.Errorf("tab = %d after left, want storage", m.tab)
+	if m.tab != tabSettings {
+		t.Errorf("tab = %d after left, want settings", m.tab)
 	}
 	typeKeys(m, "4", "2")
 	if m.tab != tabAccounts || len(m.users) == 0 {
@@ -1025,6 +1026,61 @@ func TestViewsFitNarrow(t *testing.T) {
 	check("plans", "⏎ Choose", "⎋ Back", "PLAN")
 	typeKeys(m, "esc", "esc", "/")
 	check("filter", "⏎ Keep", "⎋ Clear")
+	typeKeys(m, "esc")
+	write := activity.WithSource(m.ctx, activity.MCP)
+	if err := activity.Write(write, m.db, activity.Entry{Kind: activity.Edit, Title: strings.Repeat("a very long title ", 6)}); err != nil {
+		t.Fatal(err)
+	}
+	open(m, name, tabActivity)
+	check("activity", "p Period", "/ Filter", "q Quit", "WHEN", "FROM")
+}
+
+// The journal of an account, opened from its sheet: by period, filtered, then of every account.
+func TestActivityTab(t *testing.T) {
+	m, name, _ := adminModel(t)
+	m.width, m.height = 80, 24
+	app, cli := activity.WithSource(m.ctx, activity.App), activity.WithSource(m.ctx, activity.CLI)
+	if err := activity.Write(app, m.db, activity.Entry{Kind: activity.Create, Title: "Groceries"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := activity.Write(cli, m.db, activity.Entry{Kind: activity.Import, Count: 4}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.db.NewRaw("UPDATE activities SET at = at - interval '10 days' WHERE user_id = ? AND kind = ?", domain.UserID(m.ctx), activity.Import).Exec(m.ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	sheetOf(t, m, name)
+	if view := text(m); !strings.Contains(view, "Activity ›") {
+		t.Errorf("the sheet lacks Activity:\n%s", view)
+	}
+	pick(m, sheetActivity)
+	if m.tab != tabActivity || m.activityName != name || len(m.activity) != 1 {
+		t.Fatalf("tab %d, account %q, %d entries; want the activity of %s over 7 days: the create only", m.tab, m.activityName, len(m.activity), name)
+	}
+	view := text(m)
+	for _, want := range []string{name + " · last 7 days · 1 entries", "create", "Groceries", "app", "⎋ All accounts"} {
+		if !strings.Contains(view, want) {
+			t.Errorf("the tab lacks %q:\n%s", want, view)
+		}
+	}
+
+	typeKeys(m, "p")
+	if m.period != "30d" || len(m.activity) != 2 || !strings.Contains(text(m), "import (4 notes)") {
+		t.Errorf("p: period %s, %d entries; want 30d and the import too:\n%s", m.period, len(m.activity), text(m))
+	}
+	typeKeys(m, "/", "g", "r", "o", "enter")
+	if rows := m.visibleActivity(); len(rows) != 1 || rows[0].Title != "Groceries" {
+		t.Errorf("filter gro: %+v, want Groceries only", rows)
+	}
+	typeKeys(m, "esc")
+	if m.activityFilter != "" || m.activityName != name {
+		t.Errorf("esc: filter %q, account %q; want the filter cleared, the account kept", m.activityFilter, m.activityName)
+	}
+	typeKeys(m, "esc")
+	if m.activityName != "" || len(m.activity) < 2 {
+		t.Errorf("esc again: account %q, %d entries; want every account", m.activityName, len(m.activity))
+	}
 }
 
 // While an action runs, only ctrl+c is heard: a second clean or rotate cannot start.

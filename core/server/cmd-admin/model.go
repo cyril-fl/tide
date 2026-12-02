@@ -15,6 +15,7 @@ import (
 	"github.com/cyril-fl/tide/core/services/process/disableuser"
 	"github.com/cyril-fl/tide/core/services/process/editserversettings"
 	"github.com/cyril-fl/tide/core/services/process/enableuser"
+	"github.com/cyril-fl/tide/core/services/process/listactivity"
 	"github.com/cyril-fl/tide/core/services/process/listusers"
 	"github.com/cyril-fl/tide/core/services/process/readserversettings"
 	"github.com/cyril-fl/tide/core/services/process/readserverstatus"
@@ -44,9 +45,13 @@ const (
 	tabAccounts
 	tabStorage
 	tabSettings
+	tabActivity
 )
 
-var tabNames = []string{"Status", "Accounts", "Storage", "Settings"}
+var tabNames = []string{"Status", "Accounts", "Storage", "Settings", "Activity"}
+
+// activityLimit is how many entries the activity tab reads, the newest: enough to scroll, light every refresh.
+const activityLimit = 500
 
 // accountView is what the accounts tab shows: the list, the sheet of one account, or the plans to choose from.
 type accountView int
@@ -72,6 +77,7 @@ const (
 	sheetReset
 	sheetToggle
 	sheetRevoke
+	sheetActivity
 	sheetRows
 )
 
@@ -103,6 +109,7 @@ type loadedMsg struct {
 	tab      tab
 	status   readserverstatus.Status
 	users    []listusers.Row
+	activity []listactivity.Row
 	settings domain.ServerSettings
 	err      error
 }
@@ -150,6 +157,12 @@ type model struct {
 	settings domain.ServerSettings
 	setting  int // the row selected
 
+	activity       []listactivity.Row
+	period         string // of listactivity.Periods
+	activityName   string // the account whose journal is shown, all when empty
+	activityFilter string // the entries shown are those holding it
+	activityCursor int
+
 	confirm  *pending
 	busy     bool          // an action runs: only ctrl+c is heard, so none can start twice
 	loads    int           // readings of the base under way
@@ -163,7 +176,7 @@ type model struct {
 
 func newModel(ctx context.Context, db bun.IDB, connect func(context.Context) (silo.Store, error), clean func(context.Context) error) *model {
 	spin := spinner.New(spinner.WithSpinner(spinner.Dot), spinner.WithStyle(style.Accent()))
-	return &model{ctx: ctx, db: db, connect: connect, clean: clean, interval: refreshEvery, failing: map[string]time.Time{}, spin: spin}
+	return &model{ctx: ctx, db: db, connect: connect, clean: clean, interval: refreshEvery, failing: map[string]time.Time{}, spin: spin, period: "7d"}
 }
 
 func (m *model) Init() tea.Cmd {
@@ -241,6 +254,9 @@ func (m *model) loadedMsg(msg loadedMsg) {
 		m.message, m.failed = msg.err.Error(), true
 	case msg.tab == tabAccounts:
 		m.setUsers(msg.users)
+	case msg.tab == tabActivity:
+		m.activity = msg.activity
+		m.activityCursor = min(m.activityCursor, max(0, len(m.visibleActivity())-1))
 	default:
 		m.settings = msg.settings
 	}
@@ -308,6 +324,8 @@ func (m *model) keyPress(msg tea.KeyPressMsg) tea.Cmd {
 	switch {
 	case m.tab == tabAccounts && m.filtering:
 		return m.filterKey(msg)
+	case m.tab == tabActivity && m.filtering:
+		return m.activityFilterKey(msg)
 	case key == "q":
 		return tea.Quit
 	case m.tab == tabAccounts && m.view == viewSheet:
@@ -322,7 +340,7 @@ func (m *model) keyPress(msg tea.KeyPressMsg) tea.Cmd {
 		return m.show((m.tab + 1) % tab(len(tabNames)))
 	case "shift+tab", "left":
 		return m.show((m.tab + tab(len(tabNames)) - 1) % tab(len(tabNames)))
-	case "1", "2", "3", "4":
+	case "1", "2", "3", "4", "5":
 		return m.show(tab(key[0] - '1'))
 	}
 	switch m.tab {
@@ -334,6 +352,8 @@ func (m *model) keyPress(msg tea.KeyPressMsg) tea.Cmd {
 		return m.storageKey(key)
 	case tabSettings:
 		return m.settingKey(key)
+	case tabActivity:
+		return m.activityKey(key)
 	}
 	return nil
 }
@@ -537,8 +557,11 @@ func (m *model) choose() tea.Cmd {
 		return m.ask(fmt.Sprintf("Disable %s?", user.Name), func() tea.Cmd {
 			return m.do("Disabled "+user.Name, disableuser.Process(m.ctx, m.db, user.Name))
 		})
-	default:
+	case sheetRevoke:
 		return m.ask(fmt.Sprintf("Log %s out of every device?", user.Name), func() tea.Cmd { return m.revoke(user.Name) })
+	default:
+		m.view, m.activityName, m.activityFilter, m.activityCursor = viewList, user.Name, "", 0
+		return m.show(tabActivity)
 	}
 	return nil
 }
@@ -658,7 +681,7 @@ func (m *model) tick() tea.Cmd {
 // load reads what the tab shown needs. The status tab holds the settings too: the MCP and the web app are compared
 // with their settings. The storage tab reads the status, which holds its figures.
 func (m *model) load() tea.Cmd {
-	shown := m.tab
+	shown, activity := m.tab, listactivity.Input{Name: m.activityName, Period: m.period, Limit: activityLimit}
 	m.loads++
 	return func() tea.Msg {
 		msg := loadedMsg{tab: shown}
@@ -674,6 +697,10 @@ func (m *model) load() tea.Cmd {
 			users := listusers.Process(m.ctx, m.db)
 			users.Run()
 			msg.users, msg.err = users.GetResult(), errOf(users)
+		case tabActivity:
+			entries := listactivity.Process(m.ctx, m.db, activity)
+			entries.Run()
+			msg.activity, msg.err = entries.GetResult(), errOf(entries)
 		default:
 			msg.settings, msg.err = m.readSettings()
 		}

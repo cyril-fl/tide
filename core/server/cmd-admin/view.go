@@ -43,13 +43,19 @@ func (m *model) head() string {
 	case m.tab == tabStatus && m.serviceSheet:
 		title = style.Title().Render("Service " + serviceNames[m.service])
 	default:
+		tabs := ""
 		for i, name := range tabNames {
 			tone := style.Muted()
 			if tab(i) == m.tab {
 				tone = selected.Bold(true)
 			}
-			title += " " + tone.Padding(0, 1).Render(name)
+			tabs += " " + tone.Padding(0, 1).Render(name)
 		}
+		// A narrow terminal keeps the tabs, the name of the screen goes; the spinner needs 2 columns more.
+		if m.width > 0 && lipgloss.Width(title+tabs)+2 > m.width {
+			title = ""
+		}
+		title += tabs
 	}
 	if m.working() {
 		title += strings.Repeat(" ", max(1, m.width-lipgloss.Width(title)-1)) + m.spin.View()
@@ -63,6 +69,8 @@ func (m *model) body() string {
 		return "\n" + m.settingsView()
 	case m.tab == tabStorage:
 		return "\n" + m.storageView()
+	case m.tab == tabActivity:
+		return m.activityView()
 	case m.tab == tabStatus && m.serviceSheet:
 		return m.serviceSheetView()
 	case m.tab != tabAccounts:
@@ -364,20 +372,59 @@ func (m *model) room() int {
 
 func (m *model) listView() string {
 	rows := m.visible()
-	out := m.filterLine() + "\n\n"
+	return m.scrolled(m.filterLine(), scroll{total: len(m.users), shown: len(rows), cursor: m.cursor,
+		empty: "No accounts", none: "No account matches"}, func(first, last int) [][]string { return m.accountCells(rows[first:last]) })
+}
+
+// scroll is a list of rows: how many there are, how many the filter shows, the cursor among those, the column that
+// takes the width left, and what is said with none at all or none shown.
+type scroll struct {
+	total, shown, cursor, flex int
+	empty, none                string
+}
+
+// scrolled is line, then the table of the rows of list the height leaves room for, cellsOf giving their cells.
+func (m *model) scrolled(line string, list scroll, cellsOf func(first, last int) [][]string) string {
+	out := line + "\n\n"
 	switch {
-	case len(m.users) == 0:
-		return out + style.Empty().Render("No accounts")
-	case len(rows) == 0:
-		return out + style.Empty().Render("No account matches")
+	case list.total == 0:
+		return out + style.Empty().Render(list.empty)
+	case list.shown == 0:
+		return out + style.Empty().Render(list.none)
 	}
-	first, room := 0, len(rows)
-	if m.height > 0 && m.room() < len(rows) {
-		room = m.room()
-		first = min(max(0, m.cursor-room/2), len(rows)-room)
+	first, room := m.window(list.shown, list.cursor)
+	cells := cellsOf(first, first+room)
+	return out + m.table(cells[0], cells[1:], list.cursor-first, list.flex)
+}
+
+// window is the first of n rows shown and how many, the cursor kept in the middle when they do not all fit.
+func (m *model) window(n, cursor int) (int, int) {
+	if m.height <= 0 || m.room() >= n {
+		return 0, n
 	}
-	cells := m.accountCells(rows[first : first+room])
-	return out + m.table(cells[0], cells[1:], m.cursor-first, 0)
+	room := m.room()
+	return min(max(0, cursor-room/2), n-room), room
+}
+
+// fit cuts the column col of cells so that the line fits the width of the terminal, the cursor's margin counted.
+func (m *model) fit(cells [][]string, col int) {
+	if m.width <= 0 {
+		return
+	}
+	others := 2
+	for c := range cells[0] {
+		if c == col {
+			continue
+		}
+		wide := 0
+		for _, cell := range cells {
+			wide = max(wide, lipgloss.Width(cell[c]))
+		}
+		others += 2 + wide
+	}
+	for _, cell := range cells {
+		cell[col] = ansi.Truncate(cell[col], max(4, m.width-others), "…")
+	}
 }
 
 // accountCells are the rows of the table, the names cut so that the line fits the width of the terminal.
@@ -390,19 +437,7 @@ func (m *model) accountCells(rows []listusers.Row) [][]string {
 	for _, row := range rows {
 		cells = append(cells, []string{row.Name, row.Plan, statusWord(row), fmt.Sprintf("%*d", notes, row.Notes), date(row.CreatedAt), date(row.LastActive)})
 	}
-	if m.width > 0 {
-		others := 2 // the margin of the cursor
-		for col := 1; col < len(cells[0]); col++ {
-			wide := 0
-			for _, cell := range cells {
-				wide = max(wide, lipgloss.Width(cell[col]))
-			}
-			others += 2 + wide
-		}
-		for _, cell := range cells {
-			cell[0] = ansi.Truncate(cell[0], max(4, m.width-others), "…")
-		}
-	}
+	m.fit(cells, 0)
 	return cells
 }
 
@@ -463,7 +498,7 @@ func (m *model) sheetView() string {
 		{"plan", user.Plan}, {"status", statusWord(user)}, {"created", date(user.CreatedAt)}, {"last active", date(user.LastActive)},
 		{"notes", thousands(int64(user.Notes))}, {"sessions", strconv.Itoa(user.Sessions)}, {"tokens", strconv.Itoa(user.Tokens)},
 	}
-	cells := [][]string{{"Plan", user.Plan + " ›"}, {"Reset password"}, {toggle}, {"Revoke sessions"}}
+	cells := [][]string{{"Plan", user.Plan + " ›"}, {"Reset password"}, {toggle}, {"Revoke sessions"}, {"Activity ›"}}
 	return m.wrap(m.table([]string{"FIELD", "VALUE"}, details, -1, 1)) + "\n\n" + strings.Join(m.aligned(cells, m.sheetCursor, 1), "\n")
 }
 
@@ -532,7 +567,7 @@ func (m *model) hints() []hint {
 	switch {
 	case m.confirm != nil:
 		return []hint{{"y", "Yes"}, {"⎋", "Cancel"}}
-	case m.tab == tabAccounts && m.filtering:
+	case (m.tab == tabAccounts || m.tab == tabActivity) && m.filtering:
 		return []hint{{"⏎", "Keep"}, {"⎋", "Clear"}}
 	case m.tab == tabAccounts && m.view != viewList, m.tab == tabStatus && m.serviceSheet:
 		return []hint{{"↑↓", "Move"}, {"⏎", "Choose"}, {"⎋", "Back"}}
@@ -543,6 +578,12 @@ func (m *model) hints() []hint {
 		return append([]hint{{"", "checked " + howLong(time.Since(m.refreshedAt))}, {"↑↓", "Move"}, {"⏎", "Open"}, {"r", "Recheck"}}, tabs...)
 	case tabStorage:
 		return append([]hint{{"⏎", "Clean now"}, {"r", "Recheck"}}, tabs...)
+	case tabActivity:
+		hints := []hint{{"↑↓", "Move"}, {"p", "Period"}, {"/", "Filter"}}
+		if m.activityName != "" && m.activityFilter == "" {
+			hints = append(hints, hint{"⎋", "All accounts"})
+		}
+		return append(hints, tabs...)
 	}
 	if m.tab == tabAccounts {
 		return append([]hint{{"↑↓", "Move"}, {"⏎", "Open"}, {"/", "Filter"}, {"a", "Add"}}, tabs...)

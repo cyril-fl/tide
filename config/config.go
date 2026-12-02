@@ -126,6 +126,7 @@ type serverCommands struct {
 	Status            plumcliconfig.Cmdparams `yaml:"status"`
 	Restart           plumcliconfig.Cmdparams `yaml:"restart"`
 	Cleanup           plumcliconfig.Cmdparams `yaml:"cleanup"`
+	Activity          plumcliconfig.Cmdparams `yaml:"activity"`
 	Root              plumcliconfig.Cmdparams `yaml:"root"`
 }
 

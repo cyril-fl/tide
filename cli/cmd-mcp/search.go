@@ -58,7 +58,7 @@ func addSearchTools(server *mcp.Server, client *apiclient.ClientWithResponses, r
 		switch args.List {
 		case "":
 		case "recent":
-			recent, err := apiclient.Decode[[]apiclient.ListrecentRecent](client.GetApiRecent(ctx))
+			recent, err := apiclient.Decode[[]apiclient.ListrecentRecent](client.GetApiRecent(ctx, nil))
 			return nil, searchPage{Recent: recent, Total: len(recent)}, err
 		case "duplicates", "same_path":
 			groups, err := apiclient.Duplicates(ctx, client, args.List == "same_path")

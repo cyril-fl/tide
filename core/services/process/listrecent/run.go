@@ -11,8 +11,11 @@ import (
 	"github.com/uptrace/bun"
 )
 
-// limit is how many notes the list shows.
-const limit = 20
+// limit is how many notes the list shows by default, maxLimit the most a caller may ask (the app's offline preload).
+const (
+	limit    = 20
+	maxLimit = 200
+)
 
 // Recent is a note and when it last changed.
 type Recent struct {
@@ -27,8 +30,9 @@ type run struct {
 	plumprimitive.Process
 	cache
 
-	ctx context.Context
-	db  bun.IDB // *bun.DB or bun.Tx: tests run inside a rolled-back transaction
+	ctx   context.Context
+	db    bun.IDB // *bun.DB or bun.Tx: tests run inside a rolled-back transaction
+	limit int
 }
 
 type cache struct {
@@ -37,9 +41,18 @@ type cache struct {
 
 func Process(ctx context.Context, db bun.IDB) *run {
 	return &run{
-		ctx: ctx,
-		db:  db,
+		ctx:   ctx,
+		db:    db,
+		limit: limit,
 	}
+}
+
+// Limit lists n notes: 0 keeps the default, more than maxLimit gives maxLimit.
+func (p *run) Limit(n int) *run {
+	if n > 0 {
+		p.limit = min(n, maxLimit)
+	}
+	return p
 }
 
 func (p *run) Run() {
@@ -64,7 +77,7 @@ func (p *run) loadNotes() {
 		return
 	}
 
-	for read := limit; ; read *= 4 {
+	for read := p.limit; ; read *= 4 {
 		var rows []Recent
 		err := p.db.NewRaw(`
 			SELECT i.id, coalesce(i.updated_at, i.created_at) AS updated_at, mn.readonly
@@ -80,8 +93,8 @@ func (p *run) loadNotes() {
 			return
 		}
 		live := domain.Live(tree, rows, func(r Recent) string { return r.ID }, func(a, b Recent) int { return b.UpdatedAt.Compare(a.UpdatedAt) })
-		if len(live) >= limit || len(rows) < read {
-			p.cache.result = domain.Page(live, limit, 0)
+		if len(live) >= p.limit || len(rows) < read {
+			p.cache.result = domain.Page(live, p.limit, 0)
 			break
 		}
 	}

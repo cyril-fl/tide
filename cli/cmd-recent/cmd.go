@@ -44,7 +44,7 @@ func fetch(ctx context.Context) ([]apiclient.ListrecentRecent, error) {
 	if err != nil {
 		return nil, err
 	}
-	response, err := client.GetApiRecentWithResponse(ctx)
+	response, err := client.GetApiRecentWithResponse(ctx, nil)
 	if err != nil {
 		return nil, err
 	}

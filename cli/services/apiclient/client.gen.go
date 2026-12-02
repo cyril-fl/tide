@@ -1083,6 +1083,12 @@ type GetApiNotesDuplicatesParams struct {
 	SamePath *bool `form:"same_path,omitempty" json:"same_path,omitempty"`
 }
 
+// GetApiRecentParams defines parameters for GetApiRecent.
+type GetApiRecentParams struct {
+	// Limit how many notes, 20 by default, 200 at most
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // GetApiResolveParams defines parameters for GetApiResolve.
 type GetApiResolveParams struct {
 	// Path path from the root, /Projects/Ideas
@@ -1844,7 +1850,7 @@ type ClientInterface interface {
 	// GetApiRecent List the last changed notes
 	//
 	// Corresponds with GET /api/recent (the `GetApiRecent` operationId).
-	GetApiRecent(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+	GetApiRecent(ctx context.Context, params *GetApiRecentParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// PostApiReplaceWithBody Replace a text in every note, or count it with dry_run
 	//
@@ -3340,8 +3346,8 @@ func (c *Client) GetApiPlans(ctx context.Context, reqEditors ...RequestEditorFn)
 // GetApiRecent List the last changed notes
 //
 // Corresponds with GET /api/recent (the `GetApiRecent` operationId).
-func (c *Client) GetApiRecent(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetApiRecentRequest(c.Server)
+func (c *Client) GetApiRecent(ctx context.Context, params *GetApiRecentParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetApiRecentRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -6120,7 +6126,7 @@ func NewGetApiPlansRequest(server string) (*http.Request, error) {
 }
 
 // NewGetApiRecentRequest constructs an http.Request for the GetApiRecent method
-func NewGetApiRecentRequest(server string) (*http.Request, error) {
+func NewGetApiRecentRequest(server string, params *GetApiRecentParams) (*http.Request, error) {
 	var err error
 
 	serverURL, err := url.Parse(server)
@@ -6136,6 +6142,33 @@ func NewGetApiRecentRequest(server string) (*http.Request, error) {
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -7832,7 +7865,7 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with GET /api/recent (the `GetApiRecent` operationId).
-	GetApiRecentWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetApiRecentResponse, error)
+	GetApiRecentWithResponse(ctx context.Context, params *GetApiRecentParams, reqEditors ...RequestEditorFn) (*GetApiRecentResponse, error)
 
 	// PostApiReplaceWithBodyWithResponse Replace a text in every note, or count it with dry_run
 	//
@@ -11425,6 +11458,8 @@ type GetApiRecentResponse struct {
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *[]ListrecentRecent
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *RespondFailure
 	// JSON500 the response for an HTTP 500 `application/json` response
 	JSON500 *RespondFailure
 }
@@ -11432,6 +11467,11 @@ type GetApiRecentResponse struct {
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
 func (r GetApiRecentResponse) GetJSON200() *[]ListrecentRecent {
 	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetApiRecentResponse) GetJSON400() *RespondFailure {
+	return r.JSON400
 }
 
 // GetJSON500 returns the response for an HTTP 500 `application/json` response
@@ -13849,8 +13889,8 @@ func (c *ClientWithResponses) GetApiPlansWithResponse(ctx context.Context, reqEd
 // Returns a wrapper object for the known response body format(s).
 //
 // Corresponds with GET /api/recent (the `GetApiRecent` operationId).
-func (c *ClientWithResponses) GetApiRecentWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetApiRecentResponse, error) {
-	rsp, err := c.GetApiRecent(ctx, reqEditors...)
+func (c *ClientWithResponses) GetApiRecentWithResponse(ctx context.Context, params *GetApiRecentParams, reqEditors ...RequestEditorFn) (*GetApiRecentResponse, error) {
+	rsp, err := c.GetApiRecent(ctx, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -16799,6 +16839,13 @@ func ParseGetApiRecentResponse(rsp *http.Response) (*GetApiRecentResponse, error
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest RespondFailure
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
 		var dest RespondFailure

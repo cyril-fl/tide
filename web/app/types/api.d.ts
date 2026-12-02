@@ -3571,7 +3571,10 @@ export interface paths {
         /** List the last changed notes */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description how many notes, 20 by default, 200 at most */
+                    limit?: number;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -3585,6 +3588,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["listrecent.Recent"][];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["respond.Failure"];
                     };
                 };
                 /** @description Internal Server Error */

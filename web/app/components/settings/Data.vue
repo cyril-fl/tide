@@ -24,6 +24,15 @@ async function changeRetention(next: number) {
   await patchMe({ trash_retention_days: next });
 }
 
+// This device's, not the account's: kept in localStorage, the preload reads it at the next start.
+const offlineNotes = useOfflineNotes();
+const offlineChoices = computed(() =>
+  offlineNoteChoices.map((n) => ({
+    label: n ? t('settings.offlineNotesCount', n) : t('settings.offlineNotesOff'),
+    value: n,
+  })),
+);
+
 // Read only where the section shows, which alone mounts this component.
 const { data: files } = useLazyAsyncData('files', () => api<NoteFile[]>('/api/files'));
 const { data: stats } = useLazyAsyncData('note-stats', () => api<NoteStats>('/api/me/stats'));
@@ -139,6 +148,20 @@ async function deleteData() {
           :aria-label="$t('settings.retention')"
           class="w-56"
           @update:model-value="changeRetention"
+        />
+      </li>
+      <li class="flex flex-wrap items-center gap-4 px-4 py-3">
+        <div class="flex-1 basis-48">
+          <p class="text-sm">{{ $t('settings.offlineNotes') }}</p>
+          <p class="text-xs text-muted">{{ $t('settings.offlineNotesDescription') }}</p>
+        </div>
+        <USelectMenu
+          v-model="offlineNotes"
+          :items="offlineChoices"
+          value-key="value"
+          :search-input="false"
+          :aria-label="$t('settings.offlineNotes')"
+          class="w-56"
         />
       </li>
     </ul>

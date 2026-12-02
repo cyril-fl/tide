@@ -73,7 +73,7 @@ func load(ctx context.Context, client *apiclient.ClientWithResponses) (string, [
 	if me.JSON200 == nil {
 		return "", nil, apiclient.Fail(me.HTTPResponse, me.Body)
 	}
-	recent, err := client.GetApiRecentWithResponse(ctx)
+	recent, err := client.GetApiRecentWithResponse(ctx, nil)
 	if err != nil {
 		return "", nil, err
 	}

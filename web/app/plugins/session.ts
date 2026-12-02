@@ -6,10 +6,15 @@ declare module '#app' {
 }
 
 export default defineNuxtPlugin((nuxtApp) => {
+  const baseURL = useRuntimeConfig().public.apiBase;
+  const slow = useSlowNetwork();
   nuxtApp.hook('session:changed', async () => {
     clearNuxtData();
     // The graph's layout, kept in the browser before the server laid it out (#153): it names the account's notes and tags.
     indexedDB.deleteDatabase('notes-graph');
-    await globalThis.caches?.delete('files'); // The images the service worker kept (#263); the app's shell stays.
+    // The images and the API's reads the service worker kept (#263, #264); the app's shell stays.
+    await Promise.all(['files', 'api'].map((name) => globalThis.caches?.delete(name)));
+    // Once emptied: a login preloads the new account's notes (#264), a logout reads nothing.
+    void preloadNotes(baseURL, useOfflineNotes().value, () => slow.value);
   });
 });

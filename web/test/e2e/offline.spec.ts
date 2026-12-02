@@ -12,7 +12,7 @@ test.afterEach(async () => box.dispose());
 
 const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
-test('offline, the app opens from the service worker with the images seen, and the API is never served stale', async ({
+test('offline, the app opens from the service worker with the images seen, and the API only gives back what it read', async ({
   page,
   context,
 }) => {
@@ -45,5 +45,32 @@ test('offline, the app opens from the service worker with the images seen, and t
     );
   expect(await status(src)).toBe(200);
   expect(await status('/api/files/3f2a0000-0000-0000-0000-00000000abcd')).toBe('failed');
-  expect(await status(`/api/notes/${note.id}`)).toBe('failed');
+  // The API's reads: the last answer of what was read, nothing else, and never the search.
+  expect(await status(`/api/notes/${note.id}`)).toBe(200);
+  expect(await status('/api/notes/3f2a0000-0000-0000-0000-00000000abcd')).toBe('failed');
+  expect(await status('/api/search?q=photo')).toBe('failed');
+});
+
+test('offline, a recent note never opened, a pinned one and the sidebar read from what the app preloaded', async ({
+  page,
+  context,
+}) => {
+  const recent = await box.note(`# ${box.prefix} recent\n\nread later`);
+  const pinned = await box.note(`# ${box.prefix} pinned\n\nkept`);
+  await box.api.patch(`/api/notes/${pinned.id}`, { data: { pinned: true } });
+
+  // The preload reads both once the service worker controls the page, which its first visit installs.
+  const preloaded = (id: string) =>
+    page.waitForResponse((response) => response.url().endsWith(`/api/notes/${id}`) && response.ok());
+  const both = Promise.all([preloaded(recent.id), preloaded(pinned.id)]);
+  await page.goto('/');
+  await both;
+
+  await context.setOffline(true);
+  await page.goto(`/notes/${recent.id}`);
+  await expect(page.locator('.ProseMirror')).toContainText('read later');
+  const link = page.getByRole('link', { name: `${box.prefix} pinned` }).first();
+  await expect(link).toBeVisible();
+  await link.click();
+  await expect(page.locator('.ProseMirror')).toContainText('kept');
 });

@@ -3890,6 +3890,12 @@ paths:
       - account
   /api/recent:
     get:
+      parameters:
+      - description: how many notes, 20 by default, 200 at most
+        in: query
+        name: limit
+        schema:
+          type: integer
       responses:
         "200":
           content:
@@ -3899,6 +3905,12 @@ paths:
                   $ref: '#/components/schemas/listrecent.Recent'
                 type: array
           description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/respond.Failure'
+          description: Bad Request
         "500":
           content:
             application/json:

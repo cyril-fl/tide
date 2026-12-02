@@ -89,4 +89,14 @@ func TestListRecent(t *testing.T) {
 	if !result[0].Readonly {
 		t.Errorf("readonly = false, want true for edited")
 	}
+
+	// The newest 3 when asked; a limit past the cap is cut to it.
+	three := Process(ctx, tx).Limit(3)
+	three.Run()
+	if three.HasErr() || len(three.GetResult()) != 3 || three.GetResult()[0].Title != "edited" {
+		t.Errorf("limit 3 = %v, %v", three.GetResult(), three.GetErr())
+	}
+	if capped := Process(ctx, tx).Limit(maxLimit + 1); capped.limit != maxLimit {
+		t.Errorf("limit %d = %d, want %d", maxLimit+1, capped.limit, maxLimit)
+	}
 }

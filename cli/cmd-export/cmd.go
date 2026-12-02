@@ -70,33 +70,41 @@ func Export(cobra *cobra.Command, args []string) error {
 		return err
 	}
 
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	notes, err := unpack(files, dir)
+	if err != nil {
 		return err
+	}
+	fmt.Printf("Successfully exported %d note(s) to %s\n", notes, dir)
+	return nil
+}
+
+// unpack writes the folders and files of the zip into dir and counts the notes.
+func unpack(files *zip.Reader, dir string) (int, error) {
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return 0, err
 	}
 	notes := 0
 	for _, file := range files.File {
 		name := strings.TrimSuffix(file.Name, "/")
 		if !filepath.IsLocal(filepath.FromSlash(name)) {
-			return fmt.Errorf("%w: %s", ErrBadEntry, file.Name)
+			return notes, fmt.Errorf("%w: %s", ErrBadEntry, file.Name)
 		}
 		target := filepath.Join(dir, filepath.FromSlash(name))
 		if strings.HasSuffix(file.Name, "/") {
 			if err := os.Mkdir(target, 0o755); err != nil {
-				return err
+				return notes, err
 			}
 			continue
 		}
 		if err := write(file, target); err != nil {
-			return err
+			return notes, err
 		}
 		// The images are named by their type's extension, never .md.
 		if strings.HasSuffix(name, ".md") {
 			notes++
 		}
 	}
-
-	fmt.Printf("Successfully exported %d note(s) to %s\n", notes, dir)
-	return nil
+	return notes, nil
 }
 
 // write copies an entry of the zip into target.

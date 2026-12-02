@@ -154,145 +154,162 @@ type links struct {
 }
 
 func addNoteTools(server *mcp.Server, client *apiclient.ClientWithResponses, readOnly bool) {
+	h := handlers{client}
 	addTool(server, readOnly, &mcp.Tool{
 		Name:        "read_notes",
 		Annotations: reads(),
 		Description: "Read notes in the order asked, with tags and length, what they share said once.",
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, args notesArgs) (*mcp.CallToolResult, batch, error) {
-		// One request for the batch, the preview cut on the server: the agent may be far over Tailscale (#210).
-		found, err := apiclient.Decode[[]apiclient.ReadnotesNote](client.PostApiNotesRead(ctx, apiclient.ReadnotesBody{Notes: args.Notes, MaxChars: &args.MaxChars}))
-		if err != nil {
-			return nil, batch{}, err
-		}
-		read := make([]note, 0, len(found))
-		for _, f := range found {
-			n, _ := readNote(apiclient.ReaditemResult{Item: f.Item, Path: f.Path, Content: f.Content, Readonly: f.Readonly, Tags: f.Tags}, nil)
-			n.Length, n.Truncated = &f.Length, &f.Truncated
-			read = append(read, n)
-		}
-		return nil, factor(read), nil
-	})
+	}, h.readNotes)
 
 	addTool(server, readOnly, &mcp.Tool{
 		Name:        "edit_note",
 		Annotations: writes(true, false),
 		Description: "Change a note's whole content, a passage (old or section), title, pin or lock, or restore a version; answers it without content.",
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, args editArgs) (*mcp.CallToolResult, partEdit, error) {
-		part := args.Title+args.Old+args.Section != ""
-		modes := len(slices.DeleteFunc([]bool{args.Content != "", part, args.RestoreVersion != ""}, func(set bool) bool { return !set }))
-		// The server refuses more than one of title, old and section.
-		if modes > 1 || modes == 0 && args.Pin == nil && args.Lock == nil {
-			return nil, partEdit{}, errEditMode
-		}
-		if args.Content == "" && len(args.Tags) > 0 {
-			return nil, partEdit{}, errEditTags
-		}
-		id, err := apiclient.Resolve(ctx, client, apiclient.NOTE, args.Note)
-		if err != nil {
-			return nil, partEdit{}, err
-		}
-		// Pin and lock go in the same PATCH as the content, which the API saves in one transaction, as edit note does.
-		input := apiclient.EditnoteBody{Pinned: args.Pin, Readonly: args.Lock}
-		if part {
-			// A passage goes after an unlock and before a lock, so a lock given with it does not refuse it.
-			if args.Lock != nil && !*args.Lock {
-				if _, err := apiclient.Decode[apiclient.ReaditemResult](client.PatchApiNotesId(ctx, id, input)); err != nil {
-					return nil, partEdit{}, err
-				}
-				input = apiclient.EditnoteBody{}
-			}
-			given := func(value string) *string {
-				if value == "" {
-					return nil
-				}
-				return &value
-			}
-			edited, err := editText(ctx, client, id, apiclient.EditnotetextInput{Title: given(args.Title), Old: given(args.Old), Section: given(args.Section), New: given(args.New), All: &args.All})
-			if err != nil || input.Pinned == nil && input.Readonly == nil {
-				return nil, edited, err
-			}
-			edited.note, err = readNote(apiclient.Decode[apiclient.ReaditemResult](client.PatchApiNotesId(ctx, id, input)))
-			edited.Content = ""
-			return nil, edited, err
-		}
-		switch {
-		case args.RestoreVersion != "":
-			version, err := apiclient.Version(ctx, client, id, args.RestoreVersion)
-			if err != nil {
-				return nil, partEdit{}, err
-			}
-			content, restore := apiclient.Deref(version.Content), true
-			input.Content, input.Restore = &content, &restore
-		case args.Content != "":
-			input.Content = &args.Content
-			// PATCH makes the tags exactly those given, the content's #tags kept with them: tags add, as in create_item.
-			if len(args.Tags) > 0 {
-				tags := append(hashtag.Parse(args.Content), args.Tags...)
-				input.Tags = &tags
-			}
-		}
-		edited, err := readNote(apiclient.Decode[apiclient.ReaditemResult](client.PatchApiNotesId(ctx, id, input)))
-		edited.Content = "" // the agent has just sent it, or it asked a version it read
-		return nil, partEdit{note: edited}, err
-	})
+	}, h.editNote)
 
 	addTool(server, readOnly, &mcp.Tool{
 		Name:        "replace_notes",
 		Annotations: writes(true, false),
 		Description: "Replace a text in every note, or a folder's, in one transaction; Advanced plan.",
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, args replaceArgs) (*mcp.CallToolResult, apiclient.ReplacenotesResult, error) {
-		body := apiclient.ReplacenotesInput{Find: args.Find, Replace: args.Replace, DryRun: &args.DryRun}
-		if args.Folder != "" {
-			id, err := apiclient.Resolve(ctx, client, apiclient.FOLDER, args.Folder)
-			if err != nil {
-				return nil, apiclient.ReplacenotesResult{}, err
-			}
-			body.Folder = &id
-		}
-		result, err := apiclient.Decode[apiclient.ReplacenotesResult](client.PostApiReplace(ctx, body))
-		result.Matches = nil // the excerpts are for the app's list: the counts are enough here
-		return nil, result, err
-	})
+	}, h.replaceNotes)
 
 	addTool(server, readOnly, &mcp.Tool{
 		Name:        "note_history",
 		Annotations: reads(),
 		Description: "List a note's earlier texts, newest first, or read one.",
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, args historyArgs) (*mcp.CallToolResult, history, error) {
-		id, err := apiclient.Resolve(ctx, client, apiclient.NOTE, args.Note)
-		if err != nil {
-			return nil, history{}, err
-		}
-		if args.Version == "" {
-			versions, err := apiclient.Decode[[]apiclient.DomainNoteVersion](client.GetApiNotesIdVersions(ctx, id))
-			return nil, history{Versions: versions}, err
-		}
-		version, err := apiclient.Decode[apiclient.DomainNoteVersion](client.GetApiNotesIdVersionsVersion(ctx, id, args.Version))
-		if err != nil {
-			return nil, history{}, err
-		}
-		return nil, history{Version: &version}, nil
-	})
+	}, h.noteHistory)
 
 	addTool(server, readOnly, &mcp.Tool{
 		Name:        "note_links",
 		Annotations: reads(),
 		Description: "List a note's links, backlinks and the notes sharing its tags; without a note, the broken links.",
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, args linksArgs) (*mcp.CallToolResult, links, error) {
-		if args.Note == "" {
-			broken, err := apiclient.Decode[[]apiclient.ListbrokenlinksLink](client.GetApiLinksBroken(ctx))
-			return nil, links{Broken: broken}, err
-		}
-		id, err := apiclient.Resolve(ctx, client, apiclient.NOTE, args.Note)
+	}, h.noteLinks)
+}
+
+func (h handlers) readNotes(ctx context.Context, _ *mcp.CallToolRequest, args notesArgs) (*mcp.CallToolResult, batch, error) {
+	// One request for the batch, the preview cut on the server: the agent may be far over Tailscale (#210).
+	found, err := apiclient.Decode[[]apiclient.ReadnotesNote](h.client.PostApiNotesRead(ctx, apiclient.ReadnotesBody{Notes: args.Notes, MaxChars: &args.MaxChars}))
+	if err != nil {
+		return nil, batch{}, err
+	}
+	read := make([]note, 0, len(found))
+	for _, f := range found {
+		n, _ := readNote(apiclient.ReaditemResult{Item: f.Item, Path: f.Path, Content: f.Content, Readonly: f.Readonly, Tags: f.Tags}, nil)
+		n.Length, n.Truncated = &f.Length, &f.Truncated
+		read = append(read, n)
+	}
+	return nil, factor(read), nil
+}
+
+func (h handlers) editNote(ctx context.Context, _ *mcp.CallToolRequest, args editArgs) (*mcp.CallToolResult, partEdit, error) {
+	part := args.Title+args.Old+args.Section != ""
+	modes := len(slices.DeleteFunc([]bool{args.Content != "", part, args.RestoreVersion != ""}, func(set bool) bool { return !set }))
+	// The server refuses more than one of title, old and section.
+	if modes > 1 || modes == 0 && args.Pin == nil && args.Lock == nil {
+		return nil, partEdit{}, errEditMode
+	}
+	if args.Content == "" && len(args.Tags) > 0 {
+		return nil, partEdit{}, errEditTags
+	}
+	id, err := apiclient.Resolve(ctx, h.client, apiclient.NOTE, args.Note)
+	if err != nil {
+		return nil, partEdit{}, err
+	}
+	// Pin and lock go in the same PATCH as the content, which the API saves in one transaction, as edit note does.
+	input := apiclient.EditnoteBody{Pinned: args.Pin, Readonly: args.Lock}
+	if part {
+		edited, err := h.editPart(ctx, id, input, args)
+		return nil, edited, err
+	}
+	switch {
+	case args.RestoreVersion != "":
+		version, err := apiclient.Version(ctx, h.client, id, args.RestoreVersion)
 		if err != nil {
-			return nil, links{}, err
+			return nil, partEdit{}, err
 		}
-		result, err := apiclient.Decode[apiclient.ReadneighborsResult](client.GetApiNotesIdNeighbors(ctx, id))
+		content, restore := apiclient.Deref(version.Content), true
+		input.Content, input.Restore = &content, &restore
+	case args.Content != "":
+		input.Content = &args.Content
+		// PATCH makes the tags exactly those given, the content's #tags kept with them: tags add, as in create_item.
+		if len(args.Tags) > 0 {
+			tags := append(hashtag.Parse(args.Content), args.Tags...)
+			input.Tags = &tags
+		}
+	}
+	edited, err := readNote(apiclient.Decode[apiclient.ReaditemResult](h.client.PatchApiNotesId(ctx, id, input)))
+	edited.Content = "" // the agent has just sent it, or it asked a version it read
+	return nil, partEdit{note: edited}, err
+}
+
+// editPart changes a passage of note id, its title, old or section, then its pin and lock in input.
+func (h handlers) editPart(ctx context.Context, id string, input apiclient.EditnoteBody, args editArgs) (partEdit, error) {
+	// A passage goes after an unlock and before a lock, so a lock given with it does not refuse it.
+	if args.Lock != nil && !*args.Lock {
+		if _, err := apiclient.Decode[apiclient.ReaditemResult](h.client.PatchApiNotesId(ctx, id, input)); err != nil {
+			return partEdit{}, err
+		}
+		input = apiclient.EditnoteBody{}
+	}
+	given := func(value string) *string {
+		if value == "" {
+			return nil
+		}
+		return &value
+	}
+	edited, err := editText(ctx, h.client, id, apiclient.EditnotetextInput{Title: given(args.Title), Old: given(args.Old), Section: given(args.Section), New: given(args.New), All: &args.All})
+	if err != nil || input.Pinned == nil && input.Readonly == nil {
+		return edited, err
+	}
+	edited.note, err = readNote(apiclient.Decode[apiclient.ReaditemResult](h.client.PatchApiNotesId(ctx, id, input)))
+	edited.Content = ""
+	return edited, err
+}
+
+func (h handlers) replaceNotes(ctx context.Context, _ *mcp.CallToolRequest, args replaceArgs) (*mcp.CallToolResult, apiclient.ReplacenotesResult, error) {
+	body := apiclient.ReplacenotesInput{Find: args.Find, Replace: args.Replace, DryRun: &args.DryRun}
+	if args.Folder != "" {
+		id, err := apiclient.Resolve(ctx, h.client, apiclient.FOLDER, args.Folder)
 		if err != nil {
-			return nil, links{}, err
+			return nil, apiclient.ReplacenotesResult{}, err
 		}
-		return nil, links{Links: result.Links, Backlinks: result.Backlinks, Neighbors: result.Neighbors}, nil
-	})
+		body.Folder = &id
+	}
+	result, err := apiclient.Decode[apiclient.ReplacenotesResult](h.client.PostApiReplace(ctx, body))
+	result.Matches = nil // the excerpts are for the app's list: the counts are enough here
+	return nil, result, err
+}
+
+func (h handlers) noteHistory(ctx context.Context, _ *mcp.CallToolRequest, args historyArgs) (*mcp.CallToolResult, history, error) {
+	id, err := apiclient.Resolve(ctx, h.client, apiclient.NOTE, args.Note)
+	if err != nil {
+		return nil, history{}, err
+	}
+	if args.Version == "" {
+		versions, err := apiclient.Decode[[]apiclient.DomainNoteVersion](h.client.GetApiNotesIdVersions(ctx, id))
+		return nil, history{Versions: versions}, err
+	}
+	version, err := apiclient.Decode[apiclient.DomainNoteVersion](h.client.GetApiNotesIdVersionsVersion(ctx, id, args.Version))
+	if err != nil {
+		return nil, history{}, err
+	}
+	return nil, history{Version: &version}, nil
+}
+
+func (h handlers) noteLinks(ctx context.Context, _ *mcp.CallToolRequest, args linksArgs) (*mcp.CallToolResult, links, error) {
+	if args.Note == "" {
+		broken, err := apiclient.Decode[[]apiclient.ListbrokenlinksLink](h.client.GetApiLinksBroken(ctx))
+		return nil, links{Broken: broken}, err
+	}
+	id, err := apiclient.Resolve(ctx, h.client, apiclient.NOTE, args.Note)
+	if err != nil {
+		return nil, links{}, err
+	}
+	result, err := apiclient.Decode[apiclient.ReadneighborsResult](h.client.GetApiNotesIdNeighbors(ctx, id))
+	if err != nil {
+		return nil, links{}, err
+	}
+	return nil, links{Links: result.Links, Backlinks: result.Backlinks, Neighbors: result.Neighbors}, nil
 }
 
 // editText changes a part of the text of a note, answered without its content.

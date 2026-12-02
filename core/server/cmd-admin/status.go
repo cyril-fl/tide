@@ -50,13 +50,13 @@ func printStatus(w io.Writer, status readserverstatus.Status, now time.Time) {
 	if server := status.Server; server != nil && status.Running {
 		fmt.Fprintf(w, "api: %s\nweb: %s\nmcp: %s\n", server.APIAddr, orNone(server.WebAddr), orNone(server.MCPAddr))
 	}
-	if status.SiloOK {
+	if status.Silo.OK {
 		fmt.Fprintln(w, "silo: reachable")
 	} else {
-		fmt.Fprintf(w, "silo: unreachable (%s)\n", status.SiloError)
+		fmt.Fprintf(w, "silo: unreachable (%s)\n", status.Silo.Error)
 	}
-	fmt.Fprintf(w, "accounts: %d\nnotes: %d\nfolders: %d\nfiles: %d (%s)\ntrash: %d\nsessions: %d\napi tokens: %d\n",
-		status.Accounts, status.Notes, status.Folders, status.Files, size(status.FilesSize), status.Trash, status.Sessions, status.APITokens)
+	usage := status.Usage
+	fmt.Fprintf(w, "accounts: %d\nfiles: %d (%s)\ntrash: %d\n", usage.Accounts, usage.Files, size(usage.FilesSize), usage.Trash)
 }
 
 func orNone(value string) string {

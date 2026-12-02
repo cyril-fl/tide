@@ -23,8 +23,8 @@ func TestPrintStatus(t *testing.T) {
 			Version: "v1.2.3", StartedAt: now.Add(-3 * time.Hour), HeartbeatAt: now.Add(-4 * time.Second),
 			APIAddr: "127.0.0.1:8080", WebAddr: "/web",
 		},
-		Running: true, SiloError: "connection refused",
-		Accounts: 2, Notes: 120, Folders: 9, Files: 4, FilesSize: 1536 * 1024, Trash: 5, Sessions: 6, APITokens: 1,
+		Running: true, Silo: readserverstatus.Silo{Error: "connection refused"},
+		Usage: readserverstatus.Usage{Accounts: 2, Files: 4, FilesSize: 1536 * 1024, Trash: 5},
 	}
 
 	var out bytes.Buffer
@@ -35,12 +35,8 @@ web: /web
 mcp: none
 silo: unreachable (connection refused)
 accounts: 2
-notes: 120
-folders: 9
 files: 4 (1.5 MB)
 trash: 5
-sessions: 6
-api tokens: 1
 `
 	if out.String() != want {
 		t.Errorf("printed:\n%s\nwant:\n%s", out.String(), want)
@@ -61,7 +57,7 @@ api tokens: 1
 	}
 
 	out.Reset()
-	printStatus(&out, readserverstatus.Status{SiloOK: true}, now)
+	printStatus(&out, readserverstatus.Status{Silo: readserverstatus.Silo{OK: true}}, now)
 	if first, _, _ := strings.Cut(out.String(), "\n"); first != "serve: never started on this base" || !strings.Contains(out.String(), "silo: reachable") {
 		t.Errorf("no serve printed:\n%s", out.String())
 	}

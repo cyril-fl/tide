@@ -189,7 +189,7 @@ func TestNavigate(t *testing.T) {
 func TestHealthLines(t *testing.T) {
 	now := time.Now()
 	running := &domain.ServerStatus{Version: "v1.49.0", StartedAt: now.Add(-3*time.Hour - 12*time.Minute), MCPAddr: "127.0.0.1:8081"}
-	healthy := readserverstatus.Status{Server: running, Running: true, SiloOK: true, DatabaseLatency: 4 * time.Millisecond, SiloLatency: 11 * time.Millisecond}
+	healthy := readserverstatus.Status{Server: running, Running: true, Postgres: readserverstatus.Postgres{Latency: 4 * time.Millisecond}, Silo: readserverstatus.Silo{OK: true, Latency: 11 * time.Millisecond}}
 	with := func(change func(*readserverstatus.Status, *domain.ServerSettings)) (readserverstatus.Status, domain.ServerSettings) {
 		status, settings := healthy, domain.ServerSettings{McpEnabled: true}
 		server := *running
@@ -209,7 +209,7 @@ func TestHealthLines(t *testing.T) {
 		"web served": {func(s *readserverstatus.Status, _ *domain.ServerSettings) { s.Server.WebAddr = "/web" }, nil, []string{"● web       served by serve"}},
 		"base unreachable": {func(s *readserverstatus.Status, _ *domain.ServerSettings) { s.Server = nil }, errors.New("connection refused"), []string{
 			"○ serve     unknown", "✕ database  unreachable", "● silo      healthy · 11 ms", "○ mcp       unknown"}},
-		"silo down": {func(s *readserverstatus.Status, _ *domain.ServerSettings) { s.SiloOK = false }, nil, []string{
+		"silo down": {func(s *readserverstatus.Status, _ *domain.ServerSettings) { s.Silo.OK = false }, nil, []string{
 			"● database  healthy · 4 ms", "✕ silo      unreachable"}},
 		"mcp off":                     {func(s *readserverstatus.Status, c *domain.ServerSettings) { s.Server.MCPAddr, c.McpEnabled = "", false }, nil, []string{"○ mcp       off (setting)"}},
 		"mcp enabled but not serving": {func(s *readserverstatus.Status, _ *domain.ServerSettings) { s.Server.MCPAddr = "" }, nil, []string{"✕ mcp       enabled but not serving"}},
@@ -252,7 +252,7 @@ func TestStatusTab(t *testing.T) {
 	}
 	settle(m, m.Init())
 	view := text(m)
-	for _, want := range []string{"Health", "● serve     running · v9.9.9", "● silo      healthy", "● mcp       serving on 127.0.0.1:8081", "Data", "accounts", "api tokens", "refreshed just now"} {
+	for _, want := range []string{"Health", "● serve     running · v9.9.9", "● silo      healthy", "● mcp       serving on 127.0.0.1:8081", "Data", "accounts", "files", "refreshed just now"} {
 		if !strings.Contains(view, want) {
 			t.Errorf("status missing %q:\n%s", want, view)
 		}

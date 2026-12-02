@@ -112,9 +112,9 @@ func (m *model) statusView() string {
 // known of serve and what it serves.
 func (m *model) healthLines(now time.Time) []string {
 	status := m.status
-	database := health(levelOK, "database", "healthy · "+latency(status.DatabaseLatency))
-	silo := health(levelOK, "silo", "healthy · "+latency(status.SiloLatency))
-	if !status.SiloOK {
+	database := health(levelOK, "database", "healthy · "+latency(status.Postgres.Latency))
+	silo := health(levelOK, "silo", "healthy · "+latency(status.Silo.Latency))
+	if !status.Silo.OK {
 		silo = health(levelBad, "silo", "unreachable")
 	}
 	if m.statusErr != nil {
@@ -167,23 +167,10 @@ func (m *model) webLine() string {
 
 // dataLines are the counts in two columns, the files on a line of their own.
 func (m *model) dataLines() string {
-	s := m.status
-	pairs := [][4]string{
-		{"accounts", thousands(s.Accounts), "sessions", thousands(s.Sessions)},
-		{"notes", thousands(s.Notes), "api tokens", thousands(s.APITokens)},
-		{"folders", thousands(s.Folders), "trash", thousands(s.Trash)},
-	}
-	var labels, values, labels2 int
-	for _, pair := range pairs {
-		labels, values, labels2 = max(labels, len(pair[0])), max(values, len(pair[1])), max(labels2, len(pair[2]))
-	}
-	var lines []string
-	for _, pair := range pairs {
-		lines = append(lines, style.Muted().Render(fmt.Sprintf("%-*s", labels+3, pair[0]))+fmt.Sprintf("%-*s", values+3, pair[1])+
-			style.Muted().Render(fmt.Sprintf("%-*s", labels2+2, pair[2]))+pair[3])
-	}
-	files := style.Muted().Render(fmt.Sprintf("%-*s", labels+3, "files")) + thousands(s.Files) + " · " + size(s.FilesSize)
-	return strings.Join(append(lines, files), "\n")
+	s := m.status.Usage
+	label := func(name string) string { return style.Muted().Render(fmt.Sprintf("%-10s", name)) }
+	return label("accounts") + thousands(s.Accounts) + "\n" + label("files") + thousands(s.Files) + " · " + size(s.FilesSize) +
+		"\n" + label("trash") + thousands(s.Trash)
 }
 
 // latency is the time of a query or a ping in milliseconds.

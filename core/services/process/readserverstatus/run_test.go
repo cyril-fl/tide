@@ -75,8 +75,8 @@ func TestNoServe(t *testing.T) {
 	if got.Server != nil || got.Running {
 		t.Fatalf("no serve ever ran, got server %+v, running %t", got.Server, got.Running)
 	}
-	if !got.SiloOK || got.SiloError != "" {
-		t.Fatalf("silo = %t %q, want reachable", got.SiloOK, got.SiloError)
+	if !got.Silo.OK || got.Silo.Error != "" {
+		t.Fatalf("silo = %t %q, want reachable", got.Silo.OK, got.Silo.Error)
 	}
 }
 
@@ -130,7 +130,7 @@ func TestCleanStopIsStopped(t *testing.T) {
 // The counts cross the accounts: the base of the test may hold others' rows, so they are read as a difference.
 func TestCountsCrossAccounts(t *testing.T) {
 	ctx, tx := newTx(t)
-	before := read(t, ctx, tx, memory)
+	before := read(t, ctx, tx, memory).Usage
 	store := silo.NewMemory()
 
 	ctxA, txA := testaccount.New(t, ctx, tx)
@@ -166,37 +166,53 @@ func TestCountsCrossAccounts(t *testing.T) {
 	if trash.HasErr() {
 		t.Fatal(trash.GetErr())
 	}
-	// Sessions and API tokens: one alive, one expired, and a token that never expires.
+	// Who was seen when: A uses a session now, B an API token two days ago, and a third account has been seen by nobody.
 	userA, userB := domain.UserID(ctxA), domain.UserID(ctxB)
 	for _, row := range []struct {
 		ctx context.Context
 		row any
 	}{
-		{ctx, &domain.Session{UserID: userA, TokenHash: "s-live-" + userA, ExpiresAt: time.Now().Add(time.Hour)}},
-		{ctx, &domain.Session{UserID: userB, TokenHash: "s-gone-" + userB, ExpiresAt: time.Now().Add(-time.Hour)}},
-		{ctxA, &domain.APIToken{UserID: userA, Name: sealed(t, ctxA, "live"), TokenHash: "t-live-" + userA, ExpiresAt: time.Now().Add(time.Hour)}},
-		{ctxB, &domain.APIToken{UserID: userB, Name: sealed(t, ctxB, "never"), TokenHash: "t-never-" + userB}},
-		{ctxB, &domain.APIToken{UserID: userB, Name: sealed(t, ctxB, "gone"), TokenHash: "t-gone-" + userB, ExpiresAt: time.Now().Add(-time.Hour)}},
+		{ctx, &domain.Session{UserID: userA, TokenHash: "s-" + userA, ExpiresAt: time.Now().Add(time.Hour), LastSeenAt: time.Now().Add(-time.Minute)}},
+		{ctxB, &domain.APIToken{UserID: userB, Name: sealed(t, ctxB, "old"), TokenHash: "t-" + userB, LastUsedAt: time.Now().Add(-48 * time.Hour)}},
 	} {
 		if _, err := tx.NewInsert().Model(row.row).Exec(row.ctx); err != nil {
 			t.Fatalf("%T: %v", row.row, err)
 		}
 	}
+	if _, err := tx.NewUpdate().Model((*domain.User)(nil)).Set("disabled = true").Where("id = ?", userB).Exec(ctx); err != nil {
+		t.Fatal(err)
+	}
 
-	after := read(t, ctx, tx, memory)
+	after := read(t, ctx, tx, memory).Usage
 	for name, want := range map[string][2]int64{
 		"accounts":   {after.Accounts - before.Accounts, 2},
-		"notes":      {after.Notes - before.Notes, 2},
-		"folders":    {after.Folders - before.Folders, 2},
+		"disabled":   {after.Disabled - before.Disabled, 1},
+		"online":     {after.Online - before.Online, 1},
+		"active 7d":  {after.Active7d - before.Active7d, 2},
 		"files":      {after.Files - before.Files, 2},
 		"files size": {after.FilesSize - before.FilesSize, 16},
 		"trash":      {after.Trash - before.Trash, 1},
-		"sessions":   {after.Sessions - before.Sessions, 1},
-		"api tokens": {after.APITokens - before.APITokens, 2},
 	} {
 		if want[0] != want[1] {
 			t.Errorf("%s: +%d, want +%d", name, want[0], want[1])
 		}
+	}
+	if after.TrashSize <= before.TrashSize || after.TrashRetentionDays != 30 {
+		t.Errorf("trash size %d -> %d, retention %d d; want the trashed note counted, 30 days", before.TrashSize, after.TrashSize, after.TrashRetentionDays)
+	}
+}
+
+// The base and Silo are described: the figures are real ones, not zeros.
+func TestServiceDetails(t *testing.T) {
+	ctx, tx := newTx(t)
+	t.Setenv("S3_BUCKET", " tide-test ")
+
+	got := read(t, ctx, tx, memory)
+	if got.Postgres.Version == "" || got.Postgres.Size <= 0 || got.Postgres.Connections < 1 {
+		t.Errorf("postgres = %+v, want its version, size and at least this connection", got.Postgres)
+	}
+	if got.Silo.Bucket != "tide-test" {
+		t.Errorf("bucket = %q, want the trimmed S3_BUCKET", got.Silo.Bucket)
 	}
 }
 
@@ -222,8 +238,8 @@ func TestUnreachableSiloIsReported(t *testing.T) {
 		"connect": func(context.Context) (silo.Store, error) { return nil, errors.New("connection refused") },
 	} {
 		got := read(t, ctx, tx, connect)
-		if got.SiloOK || got.SiloError != "connection refused" {
-			t.Errorf("%s: silo = %t %q, want the error", name, got.SiloOK, got.SiloError)
+		if got.Silo.OK || got.Silo.Error != "connection refused" {
+			t.Errorf("%s: silo = %t %q, want the error", name, got.Silo.OK, got.Silo.Error)
 		}
 		// The rest is read all the same.
 		if got.Server == nil || !got.Running {
@@ -241,8 +257,8 @@ func TestSiloTimeout(t *testing.T) {
 
 	start := time.Now()
 	got := read(t, ctx, tx, hang)
-	if got.SiloOK || got.SiloError == "" {
-		t.Fatalf("silo = %t %q, want a timeout reported", got.SiloOK, got.SiloError)
+	if got.Silo.OK || got.Silo.Error == "" {
+		t.Fatalf("silo = %t %q, want a timeout reported", got.Silo.OK, got.Silo.Error)
 	}
 	if took := time.Since(start); took > SiloTimeout+2*time.Second {
 		t.Fatalf("took %s, the check must stop at %s", took, SiloTimeout)
@@ -253,12 +269,12 @@ func TestLatencies(t *testing.T) {
 	ctx, tx := newTx(t)
 
 	got := read(t, ctx, tx, memory)
-	if got.DatabaseLatency <= 0 || got.SiloLatency <= 0 {
-		t.Errorf("latencies = %s, %s; want both measured", got.DatabaseLatency, got.SiloLatency)
+	if got.Postgres.Latency <= 0 || got.Silo.Latency <= 0 {
+		t.Errorf("latencies = %s, %s; want both measured", got.Postgres.Latency, got.Silo.Latency)
 	}
 	got = read(t, ctx, tx, func(context.Context) (silo.Store, error) { return nil, errors.New("connection refused") })
-	if got.SiloLatency != 0 {
-		t.Errorf("silo latency = %s, want none for a Silo that does not answer", got.SiloLatency)
+	if got.Silo.Latency != 0 {
+		t.Errorf("silo latency = %s, want none for a Silo that does not answer", got.Silo.Latency)
 	}
 }
 
@@ -273,7 +289,7 @@ func TestUnreachableBaseStillChecksSilo(t *testing.T) {
 	if !process.HasErr() {
 		t.Fatal("no error for a base that does not answer")
 	}
-	if got := process.GetResult(); !got.SiloOK || got.Server != nil {
-		t.Errorf("silo = %t, server %+v; want Silo read and no serve row", got.SiloOK, got.Server)
+	if got := process.GetResult(); !got.Silo.OK || got.Server != nil {
+		t.Errorf("silo = %t, server %+v; want Silo read and no serve row", got.Silo.OK, got.Server)
 	}
 }

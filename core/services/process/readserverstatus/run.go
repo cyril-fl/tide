@@ -4,6 +4,8 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"os"
+	"strings"
 	"time"
 
 	plumprimitive "github.com/cyril-fl/plum/primitive"
@@ -15,24 +17,54 @@ import (
 // SiloTimeout is how long the Silo check waits: an unreachable Silo is reported, it must not stall the command.
 const SiloTimeout = 3 * time.Second
 
-// Status is what the admin sees of the server: the row serve publishes, and counts made at the reading.
-type Status struct {
-	Server  *domain.ServerStatus `json:"server"`  // nil when no serve ever ran on this base
-	Running bool                 `json:"running"` // its heartbeat is younger than domain.ServerStaleAfter
-	// DatabaseLatency and SiloLatency are the time one query and one Ping took, in nanoseconds in JSON.
-	DatabaseLatency time.Duration `json:"database_latency_ns"`
-	SiloOK          bool          `json:"silo_ok"`
-	SiloLatency     time.Duration `json:"silo_latency_ns"` // zero when Silo does not answer
-	SiloError       string        `json:"silo_error,omitempty"`
+// OnlineWindow and ActiveWindow are how recent the use of a session or an API token is for an account to count as
+// online now and as active.
+const (
+	OnlineWindow = 5 * time.Minute
+	ActiveWindow = 7 * 24 * time.Hour
+)
 
-	Accounts  int64 `json:"accounts"`
-	Notes     int64 `json:"notes"`
-	Folders   int64 `json:"folders"`
+// Status is what the admin sees of the server: the row serve publishes, the third parties it relies on and the usage
+// of the base, made at the reading.
+type Status struct {
+	Server   *domain.ServerStatus `json:"server"`  // nil when no serve ever ran on this base
+	Running  bool                 `json:"running"` // its heartbeat is younger than domain.ServerStaleAfter
+	Postgres Postgres             `json:"postgres"`
+	Silo     Silo                 `json:"silo"`
+	Usage    Usage                `json:"usage"`
+}
+
+// Postgres is the base as the connection sees it.
+type Postgres struct {
+	Latency     time.Duration `json:"latency_ns"` // one query, in nanoseconds in JSON
+	Version     string        `json:"version"`
+	Size        int64         `json:"size"`        // bytes, the whole database
+	Connections int64         `json:"connections"` // open ones on this database, this one included
+}
+
+// Silo is the storage of the files: whether it answers, and the bucket it should hold.
+type Silo struct {
+	OK      bool          `json:"ok"`
+	Latency time.Duration `json:"latency_ns"` // one Ping, zero when Silo does not answer
+	Error   string        `json:"error,omitempty"`
+	Bucket  string        `json:"bucket"`
+}
+
+// Usage is what the accounts hold, across all of them.
+type Usage struct {
+	Accounts int64 `json:"accounts"`
+	Disabled int64 `json:"disabled"`
+	// Online and Active7d count the accounts with a session or an API token used within OnlineWindow and ActiveWindow.
+	Online    int64 `json:"online"`
+	Active7d  int64 `json:"active_7d" bun:"active_7d"`
 	Files     int64 `json:"files"`
 	FilesSize int64 `json:"files_size"` // bytes
 	Trash     int64 `json:"trash"`      // items in the trash, notes and folders
-	Sessions  int64 `json:"sessions"`
-	APITokens int64 `json:"api_tokens"`
+	// TrashSize is the stored text of the trashed notes, sealed: the files they cite are not counted, only the notes
+	// themselves say which they are, and they are sealed.
+	TrashSize int64 `json:"trash_size"`
+	// TrashRetentionDays is the retention most accounts have (it is a setting of each account), 0 when they keep it forever.
+	TrashRetentionDays int `json:"trash_retention_days"`
 }
 
 type run struct {
@@ -64,8 +96,8 @@ func Process(ctx context.Context, db bun.IDB, connect func(context.Context) (sil
 func (p *run) Run() {
 	p.pingDatabase()
 	p.loadServer()
-	p.countItems()
-	p.countOthers()
+	p.readPostgres()
+	p.readUsage()
 	p.pingSilo()
 }
 
@@ -81,7 +113,7 @@ func (p *run) pingDatabase() {
 	start := time.Now()
 	var one int
 	p.SetErr(p.db.NewSelect().ColumnExpr("1").Scan(p.ctx, &one))
-	p.cache.result.DatabaseLatency = time.Since(start)
+	p.cache.result.Postgres.Latency = time.Since(start)
 }
 
 func (p *run) loadServer() {
@@ -100,28 +132,38 @@ func (p *run) loadServer() {
 	}
 }
 
-func (p *run) countItems() {
-	result := &p.cache.result
-	result.Notes = p.count((*domain.Item)(nil), "kind = ?", domain.NOTE)
-	result.Folders = p.count((*domain.Item)(nil), "kind = ?", domain.FOLDER)
+func (p *run) readPostgres() {
 	if p.HasErr() {
 		return
 	}
-	trash, err := p.db.NewSelect().Model((*domain.Item)(nil)).WhereDeleted().Count(p.ctx)
-	result.Trash = trash
-	p.SetErr(err)
+	p.SetErr(p.db.NewRaw(`SELECT current_setting('server_version') AS version, pg_database_size(current_database()) AS size,
+		(SELECT count(*) FROM pg_stat_activity WHERE datname = current_database()) AS connections`).
+		Scan(p.ctx, &p.cache.result.Postgres.Version, &p.cache.result.Postgres.Size, &p.cache.result.Postgres.Connections))
 }
 
-func (p *run) countOthers() {
-	result := &p.cache.result
-	result.Accounts = p.count((*domain.User)(nil), "TRUE")
-	result.Files = p.count((*domain.File)(nil), "TRUE")
-	result.Sessions = p.count((*domain.Session)(nil), "expires_at > current_timestamp")
-	result.APITokens = p.count((*domain.APIToken)(nil), "expires_at IS NULL OR expires_at > current_timestamp")
+// readUsage counts in one query: the figures cross the accounts, which no API route does.
+func (p *run) readUsage() {
 	if p.HasErr() {
 		return
 	}
-	p.SetErr(p.db.NewSelect().Model((*domain.File)(nil)).ColumnExpr("coalesce(sum(size), 0)").Scan(p.ctx, &result.FilesSize))
+	p.SetErr(p.db.NewRaw(`
+		SELECT
+			(SELECT count(*) FROM users) AS accounts,
+			(SELECT count(*) FROM users WHERE disabled) AS disabled,
+			(SELECT count(DISTINCT user_id) FROM (
+				SELECT user_id FROM sessions WHERE last_seen_at > current_timestamp - make_interval(secs => ?)
+				UNION ALL SELECT user_id FROM api_tokens WHERE last_used_at > current_timestamp - make_interval(secs => ?)) AS seen) AS online,
+			(SELECT count(DISTINCT user_id) FROM (
+				SELECT user_id FROM sessions WHERE last_seen_at > current_timestamp - make_interval(secs => ?)
+				UNION ALL SELECT user_id FROM api_tokens WHERE last_used_at > current_timestamp - make_interval(secs => ?)) AS seen) AS active_7d,
+			(SELECT count(*) FROM files) AS files,
+			(SELECT coalesce(sum(size), 0) FROM files) AS files_size,
+			(SELECT count(*) FROM items WHERE deleted_at IS NOT NULL) AS trash,
+			(SELECT coalesce(sum(octet_length(mn.content)), 0) FROM metadata_notes AS mn JOIN items AS i ON i.id = mn.item_id
+				WHERE i.deleted_at IS NOT NULL) AS trash_size,
+			coalesce((SELECT mode() WITHIN GROUP (ORDER BY trash_retention_days) FROM users), 0) AS trash_retention_days`,
+		OnlineWindow.Seconds(), OnlineWindow.Seconds(), ActiveWindow.Seconds(), ActiveWindow.Seconds()).
+		Scan(p.ctx, &p.cache.result.Usage))
 }
 
 // pingSilo runs whatever the base says: the two are independent.
@@ -133,22 +175,12 @@ func (p *run) pingSilo() {
 	if err == nil {
 		err = store.Ping(ctx)
 	}
-	p.cache.result.SiloOK = err == nil
+	result := &p.cache.result.Silo
+	result.Bucket = strings.TrimSpace(os.Getenv("S3_BUCKET"))
+	result.OK = err == nil
 	if err != nil {
-		p.cache.result.SiloError = err.Error()
+		result.Error = err.Error()
 		return
 	}
-	p.cache.result.SiloLatency = time.Since(start)
-}
-
-// Helpers
-
-// count is 0 once an error is recorded.
-func (p *run) count(model any, where string, args ...any) int64 {
-	if p.HasErr() {
-		return 0
-	}
-	count, err := p.db.NewSelect().Model(model).Where(where, args...).Count(p.ctx)
-	p.SetErr(err)
-	return count
+	result.Latency = time.Since(start)
 }

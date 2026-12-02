@@ -25,9 +25,6 @@ linters:
       - path: _test\.go
         linters: [funlen, dupl, gocognit]
       # TODO: the functions past these limits when the checks came in, split file by file in #272; drop each line once fixed.
-      - path: cli/cmd-read-file/cmd.go
-        linters: [funlen]
-        text: "Function 'Read'"
       - path: cli/cmd-read-search/cmd.go
         linters: [funlen]
         text: "Function 'Read'"

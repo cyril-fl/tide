@@ -1,6 +1,7 @@
 package cmdreadfile
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -37,22 +38,7 @@ func Read(cobra *cobra.Command, args []string) error {
 	}
 
 	if len(args) == 0 {
-		files, err := apiclient.Decode[[]apiclient.DomainFile](client.GetApiFiles(cobra.Context()))
-		switch {
-		case err != nil:
-			return err
-		case asJSON:
-			plumdebug.Json(append([]apiclient.DomainFile{}, files...))
-		case len(files) == 0:
-			fmt.Println(style.Empty().Render("No file"))
-		default:
-			cells := [][]string{{"Name", "Type", "Size", "Id"}}
-			for _, file := range files {
-				cells = append(cells, []string{file.Name, file.ContentType, strconv.Itoa(file.Size), file.Id})
-			}
-			fmt.Print(style.Table(cells, -1, 0))
-		}
-		return nil
+		return list(cobra.Context(), client, asJSON)
 	}
 
 	if asJSON {
@@ -61,9 +47,34 @@ func Read(cobra *cobra.Command, args []string) error {
 	if output == "" && term.IsTerminal(int(os.Stdout.Fd())) {
 		return errTerminal
 	}
-	ctx, cancel := apiclient.Long(cobra.Context())
+	return download(cobra.Context(), client, args[0], output)
+}
+
+// list prints the files of the account, largest first.
+func list(ctx context.Context, client *apiclient.ClientWithResponses, asJSON bool) error {
+	files, err := apiclient.Decode[[]apiclient.DomainFile](client.GetApiFiles(ctx))
+	switch {
+	case err != nil:
+		return err
+	case asJSON:
+		plumdebug.Json(append([]apiclient.DomainFile{}, files...))
+	case len(files) == 0:
+		fmt.Println(style.Empty().Render("No file"))
+	default:
+		cells := [][]string{{"Name", "Type", "Size", "Id"}}
+		for _, file := range files {
+			cells = append(cells, []string{file.Name, file.ContentType, strconv.Itoa(file.Size), file.Id})
+		}
+		fmt.Print(style.Table(cells, -1, 0))
+	}
+	return nil
+}
+
+// download writes the bytes of the file to output, or stdout without it.
+func download(ctx context.Context, client *apiclient.ClientWithResponses, id, output string) error {
+	ctx, cancel := apiclient.Long(ctx)
 	defer cancel()
-	response, err := client.GetApiFilesIdWithResponse(ctx, args[0])
+	response, err := client.GetApiFilesIdWithResponse(ctx, id)
 	if err != nil {
 		return err
 	}

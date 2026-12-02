@@ -16,8 +16,8 @@ import (
 const Channel = "server_settings"
 
 var (
-	ErrUnknownKey         = errors.New("the key must be one of mcp_enabled, add_user_mode, cli_token_lifetime")
-	ErrInvalidBool        = errors.New("mcp_enabled must be true or false")
+	ErrUnknownKey         = errors.New("the key must be one of mcp_enabled, web_enabled, add_user_mode, cli_token_lifetime")
+	ErrInvalidBool        = errors.New("mcp_enabled and web_enabled must be true or false")
 	ErrNothingToChange    = errors.New("no setting to change")
 	ErrInvalidAddUserMode = readserversettings.ErrInvalidAddUserMode
 	ErrInvalidLifetime    = readserversettings.ErrInvalidLifetime
@@ -26,6 +26,7 @@ var (
 // Input holds the settings to change: a nil field stays as it is.
 type Input struct {
 	McpEnabled       *bool
+	WebEnabled       *bool
 	AddUserMode      *string
 	CLITokenLifetime *string
 }
@@ -33,10 +34,13 @@ type Input struct {
 // ParseInput makes the Input of `tide-server settings set <key> <value>`.
 func ParseInput(key, value string) (Input, error) {
 	switch key {
-	case "mcp_enabled":
+	case "mcp_enabled", "web_enabled":
 		enabled, err := strconv.ParseBool(value)
 		if err != nil {
 			return Input{}, fmt.Errorf("%w: %q", ErrInvalidBool, value)
+		}
+		if key == "web_enabled" {
+			return Input{WebEnabled: &enabled}, nil
 		}
 		return Input{McpEnabled: &enabled}, nil
 	case "add_user_mode":
@@ -125,6 +129,9 @@ func (p *run) applyInput() {
 	if p.input.McpEnabled != nil {
 		settings.McpEnabled = *p.input.McpEnabled
 	}
+	if p.input.WebEnabled != nil {
+		settings.WebEnabled = *p.input.WebEnabled
+	}
 	if p.input.AddUserMode != nil {
 		settings.AddUserMode = *p.input.AddUserMode
 	}
@@ -139,7 +146,7 @@ func (p *run) save(tx bun.Tx) {
 		return
 	}
 
-	_, err := tx.NewUpdate().Model(&p.cache.settings).Column("mcp_enabled", "add_user_mode", "cli_token_lifetime").Where("id").Exec(p.ctx)
+	_, err := tx.NewUpdate().Model(&p.cache.settings).Column("mcp_enabled", "web_enabled", "add_user_mode", "cli_token_lifetime").Where("id").Exec(p.ctx)
 	p.SetErr(err)
 }
 

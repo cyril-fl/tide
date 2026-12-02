@@ -11,6 +11,7 @@ type ServerSettings struct {
 
 	ID               bool   `bun:"id,pk" json:"-"`
 	McpEnabled       bool   `bun:"mcp_enabled,notnull" json:"mcp_enabled"`
+	WebEnabled       bool   `bun:"web_enabled,notnull,default:true" json:"web_enabled"`                // serve serves its --web folder
 	AddUserMode      string `bun:"add_user_mode,notnull,default:'invitation'" json:"add_user_mode"`    // one of AddUserModes
 	CLITokenLifetime string `bun:"cli_token_lifetime,notnull,default:'90d'" json:"cli_token_lifetime"` // a key of createapitoken.Lifetimes
 }

@@ -867,7 +867,7 @@ commands:
         - name: "web"
           shorthand: ""
           value: ""
-          usage: "Folder of the generated web app, served on the same address as the API (none when empty)"
+          usage: "Folder of the generated web app, served on the same address as the API (none when empty) while the web_enabled setting is true ({name}-server settings set web_enabled switches it live)"
           type: "string"
         - name: "published"
           shorthand: ""
@@ -969,12 +969,12 @@ commands:
     settings:
       use: "settings"
       short: "Show the settings of the server"
-      long: "Show the settings stored in the base, one key: value per line: mcp_enabled (the MCP is served on --mcp-addr or not), add_user_mode (invitation or public) and cli_token_lifetime (7d, 30d, 90d, 1y or never). The first serve stores its flags as the initial values, then the base decides. With none stored yet, the defaults are shown."
+      long: "Show the settings stored in the base, one key: value per line: mcp_enabled (the MCP is served on --mcp-addr or not), web_enabled (the web app of --web is served or not), add_user_mode (invitation or public) and cli_token_lifetime (7d, 30d, 90d, 1y or never). The first serve stores its flags as the initial values, then the base decides. With none stored yet, the defaults are shown."
       example: "{name}-server settings"
     settings-set:
       use: "set <key> <value>"
       short: "Change a setting of the server"
-      long: "Change mcp_enabled (true or false), add_user_mode (invitation or public) or cli_token_lifetime (7d, 30d, 90d, 1y or never). A running server applies it at once, without a restart. Before the first serve, the other settings are stored at their defaults."
+      long: "Change mcp_enabled or web_enabled (true or false), add_user_mode (invitation or public) or cli_token_lifetime (7d, 30d, 90d, 1y or never). A running server applies it at once, without a restart. Before the first serve, the other settings are stored at their defaults."
       example: "{name}-server settings set mcp_enabled false\n{name}-server settings set add_user_mode public"
     status:
       use: "status"

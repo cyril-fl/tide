@@ -9,21 +9,22 @@ import (
 	"testing"
 	"time"
 
+	"github.com/cyril-fl/tide/core/domain"
 	"github.com/cyril-fl/tide/core/services/postgrey"
 	"github.com/cyril-fl/tide/core/services/process/createschema"
 	"github.com/cyril-fl/tide/core/services/process/editserversettings"
-	"github.com/cyril-fl/tide/core/services/process/restartmcp"
+	"github.com/cyril-fl/tide/core/services/process/restartserver"
 	"github.com/uptrace/bun"
 )
 
-func newSwitch(addr string) (*mcpSwitch, chan error) {
+func newSwitch(addr string) (*serverSwitch, chan error) {
 	failed := make(chan error, 1)
-	return &mcpSwitch{addr: addr, failed: failed, build: func() *http.Server {
+	return &serverSwitch{name: "MCP", addr: addr, failed: failed, build: func() *http.Server {
 		return &http.Server{Addr: "127.0.0.1:0", Handler: http.NotFoundHandler()}
 	}}, failed
 }
 
-func (m *mcpSwitch) running() bool {
+func (m *serverSwitch) running() bool {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	return m.server != nil
@@ -85,7 +86,7 @@ func TestMcpSwitchWithoutAddress(t *testing.T) {
 	if mcp.running() {
 		t.Fatal("the MCP started with no --mcp-addr")
 	}
-	if got := bytes.Count(logs.Bytes(), []byte("--mcp-addr is empty")); got != 1 {
+	if got := bytes.Count(logs.Bytes(), []byte("its address is empty")); got != 1 {
 		t.Errorf("logged the ignored setting %d times, want once: %q", got, logs.String())
 	}
 }
@@ -111,7 +112,7 @@ func TestWatchSettings(t *testing.T) {
 	mcp, _ := newSwitch(":8081")
 	watched := make(chan struct{})
 	go func() {
-		watchSettings(ctx, db, mcp)
+		watchSettings(ctx, db, &controls{mcp: mcp})
 		close(watched)
 	}()
 
@@ -146,7 +147,7 @@ func setMcp(t *testing.T, ctx context.Context, db bun.IDB, enabled bool) {
 	}
 }
 
-func waitFor(t *testing.T, what string, running bool, mcp *mcpSwitch) {
+func waitFor(t *testing.T, what string, running bool, mcp *serverSwitch) {
 	t.Helper()
 	deadline := time.Now().Add(10 * time.Second)
 	for mcp.running() != running {
@@ -157,7 +158,7 @@ func waitFor(t *testing.T, what string, running bool, mcp *mcpSwitch) {
 	}
 }
 
-// The order of restartmcp stops the MCP and starts it again with a new server, when mcp_enabled is on; one that is off
+// The order of restartserver stops the MCP and starts it again with a new server, when mcp_enabled is on; one that is off
 // stays off. Another order on the channel changes nothing.
 func TestWatchRestart(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
@@ -176,7 +177,7 @@ func TestWatchRestart(t *testing.T) {
 	mcp, _ := newSwitch(":8081")
 	watched := make(chan struct{})
 	go func() {
-		watchSettings(ctx, db, mcp)
+		watchSettings(ctx, db, &controls{mcp: mcp})
 		close(watched)
 	}()
 	waitFor(t, "the MCP started at the start", true, mcp)
@@ -184,7 +185,7 @@ func TestWatchRestart(t *testing.T) {
 
 	restart := func(payload string) {
 		t.Helper()
-		if _, err := db.ExecContext(ctx, "SELECT pg_notify(?, ?)", restartmcp.Channel, payload); err != nil {
+		if _, err := db.ExecContext(ctx, "SELECT pg_notify(?, ?)", restartserver.Channel, payload); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -194,7 +195,7 @@ func TestWatchRestart(t *testing.T) {
 		t.Fatal("an unknown order restarted the MCP")
 	}
 
-	process := restartmcp.Process(ctx, db)
+	process := restartserver.Process(ctx, db, restartserver.MCP)
 	process.Run()
 	if process.HasErr() {
 		t.Fatalf("restart: %v", process.GetErr())
@@ -215,7 +216,7 @@ func TestWatchRestart(t *testing.T) {
 
 	setMcp(t, ctx, db, false)
 	waitFor(t, "the MCP stopped by mcp_enabled false", false, mcp)
-	process = restartmcp.Process(ctx, db)
+	process = restartserver.Process(ctx, db, restartserver.MCP)
 	process.Run()
 	time.Sleep(200 * time.Millisecond)
 	if mcp.running() {
@@ -224,4 +225,41 @@ func TestWatchRestart(t *testing.T) {
 
 	cancel()
 	<-watched
+}
+
+// The API restarts with a new server; the web app follows web_enabled only when there is a --web folder, and each
+// change of it is told.
+func TestControls(t *testing.T) {
+	mcp, _ := newSwitch(":8081")
+	api, _ := newSwitch(":8080")
+	c := &controls{mcp: mcp, api: api, hasWeb: true}
+	changes := 0
+	c.changed = func() { changes++ }
+
+	api.set(true)
+	first := api.server
+	c.restart(restartserver.API)
+	if !api.running() || api.server == first {
+		t.Fatal("the API did not restart with a new server")
+	}
+	c.restart("something else")
+	if !api.running() {
+		t.Fatal("an unknown order stopped the API")
+	}
+
+	c.apply(domain.ServerSettings{WebEnabled: true})
+	c.apply(domain.ServerSettings{WebEnabled: true})
+	if !c.web.Load() || changes != 1 {
+		t.Fatalf("web = %t after %d changes, want on after one", c.web.Load(), changes)
+	}
+	c.apply(domain.ServerSettings{WebEnabled: false})
+	if c.web.Load() || changes != 2 {
+		t.Fatalf("web = %t after %d changes, want off after two", c.web.Load(), changes)
+	}
+	c.hasWeb = false
+	c.apply(domain.ServerSettings{WebEnabled: true})
+	if c.web.Load() {
+		t.Fatal("the web app is on with no --web folder")
+	}
+	api.set(false)
 }

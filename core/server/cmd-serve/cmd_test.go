@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -61,7 +62,9 @@ func TestWithWeb(t *testing.T) {
 		}
 	}
 	api := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("api")) })
-	handler := withWeb(dir, api)
+	var on atomic.Bool
+	on.Store(true)
+	handler := withWeb(dir, api, &on)
 
 	for path, want := range map[string]string{
 		"/api/me":         "api",
@@ -76,6 +79,16 @@ func TestWithWeb(t *testing.T) {
 		handler.ServeHTTP(w, httptest.NewRequest(http.MethodGet, path, nil))
 		if got := strings.TrimSpace(w.Body.String()); got != want {
 			t.Errorf("%s: body = %q, want %q", path, got, want)
+		}
+	}
+
+	// web_enabled off: the pages are gone, the API stays.
+	on.Store(false)
+	for path, want := range map[string]int{"/api/me": http.StatusOK, "/": http.StatusNotFound, "/app.js": http.StatusNotFound} {
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, httptest.NewRequest(http.MethodGet, path, nil))
+		if w.Code != want {
+			t.Errorf("web off, %s: status %d, want %d", path, w.Code, want)
 		}
 	}
 }
@@ -148,12 +161,33 @@ func TestWithLog(t *testing.T) {
 		"normal": {"/fine", ""},
 	}
 
+	recent = errorLog{}
+	t.Cleanup(func() { recent = errorLog{} })
 	for name, test := range tests {
 		logs.Reset()
 		handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, test.path, nil))
 		if test.want == "" && logs.Len() > 0 || !strings.Contains(logs.String(), test.want) {
 			t.Errorf("%s: logged %q, want %q", name, logs.String(), test.want)
 		}
+	}
+	// Only the failure is kept for the status row, not the slow request.
+	if kept := recent.list(); len(kept) != 1 || !strings.HasPrefix(kept[0].Text, "GET /fail 500 ") {
+		t.Errorf("kept %+v, want the failed request only", kept)
+	}
+}
+
+// The log keeps the last keptErrors failures, the oldest first.
+func TestErrorLog(t *testing.T) {
+	var errs errorLog
+	if got := errs.list(); got == nil || len(got) != 0 {
+		t.Fatalf("empty list = %#v, want empty and not nil", got)
+	}
+	for i := range keptErrors + 5 {
+		errs.add(time.Now(), strconv.Itoa(i))
+	}
+	got := errs.list()
+	if len(got) != keptErrors || got[0].Text != "5" || got[len(got)-1].Text != strconv.Itoa(keptErrors+4) {
+		t.Fatalf("kept %d, first %q, last %q", len(got), got[0].Text, got[len(got)-1].Text)
 	}
 }
 
@@ -174,7 +208,7 @@ func TestReadOptionsInitialSettings(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := (domain.ServerSettings{McpEnabled: true, AddUserMode: "public", CLITokenLifetime: "7d"}); opts.initial != want {
+	if want := (domain.ServerSettings{McpEnabled: true, WebEnabled: true, AddUserMode: "public", CLITokenLifetime: "7d"}); opts.initial != want {
 		t.Errorf("initial = %+v, want %+v", opts.initial, want)
 	}
 	if opts, _ = readOptions(command("", "invitation", "never")); opts.initial.McpEnabled {

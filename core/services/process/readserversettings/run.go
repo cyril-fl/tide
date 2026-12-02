@@ -22,6 +22,7 @@ func Defaults() domain.ServerSettings {
 	return domain.ServerSettings{
 		ID:               true,
 		McpEnabled:       true,
+		WebEnabled:       true,
 		AddUserMode:      domain.AddUserModes[0],
 		CLITokenLifetime: createapitoken.DefaultLifetime,
 	}

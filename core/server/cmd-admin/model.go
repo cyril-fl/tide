@@ -17,7 +17,7 @@ import (
 	"github.com/cyril-fl/tide/core/services/process/listusers"
 	"github.com/cyril-fl/tide/core/services/process/readserversettings"
 	"github.com/cyril-fl/tide/core/services/process/readserverstatus"
-	"github.com/cyril-fl/tide/core/services/process/restartmcp"
+	"github.com/cyril-fl/tide/core/services/process/restartserver"
 	"github.com/cyril-fl/tide/core/services/process/revokesessions"
 	"github.com/cyril-fl/tide/core/services/silo"
 	"github.com/uptrace/bun"
@@ -421,7 +421,7 @@ func (m *model) serviceAction() tea.Cmd {
 			return nil
 		}
 		return m.ask("Restart the MCP?", func() tea.Cmd {
-			return m.do("Asked serve to restart the MCP", restartmcp.Process(m.ctx, m.db))
+			return m.do("Asked serve to restart the MCP", restartserver.Process(m.ctx, m.db, restartserver.MCP))
 		})
 	}
 	return m.recheck()

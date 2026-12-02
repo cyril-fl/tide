@@ -11,6 +11,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -71,10 +72,14 @@ func Serve(cobra *cobra.Command, args []string) error {
 		return err
 	}
 	failed := make(chan error, 2)
-	mcp := &mcpSwitch{addr: opts.mcpAddr, published: opts.mcpPublished, failed: failed, build: func() *http.Server {
+	c := &controls{hasWeb: opts.web != ""}
+	c.mcp = &serverSwitch{name: "MCP", addr: opts.mcpAddr, published: opts.mcpPublished, failed: failed, build: func() *http.Server {
 		return mcpServer(opts, db, store, cobra.Root().Version)
 	}}
-	status, err := startStatus(ctx, db, mcp, opts, cobra.Root().Version)
+	c.api = &serverSwitch{name: "API", addr: opts.addr, published: opts.published, failed: failed, build: func() *http.Server {
+		return apiServer(opts, db, store, &c.web)
+	}}
+	status, err := startStatus(ctx, db, c, opts, cobra.Root().Version)
 	if err != nil {
 		return err
 	}
@@ -83,19 +88,17 @@ func Serve(cobra *cobra.Command, args []string) error {
 	go func() {
 		task := func() {
 			if err := Cleanup(ctx, db, store); err != nil && ctx.Err() == nil {
-				log.Print(err)
+				report("cleanup: %v", err)
 			}
 		}
 		task()
 		every(ctx, purgeInterval, task)
 	}()
 
-	front := apiServer(opts, db, store)
-	go func() { failed <- front.ListenAndServe() }()
-	log.Printf("listening on %s", opts.addr)
+	c.api.set(true)
 	watched := make(chan struct{})
 	go func() {
-		watchSettings(ctx, db, mcp)
+		watchSettings(ctx, db, c)
 		close(watched)
 	}()
 
@@ -104,10 +107,12 @@ func Serve(cobra *cobra.Command, args []string) error {
 		return err
 	case <-ctx.Done():
 	}
-	// The watcher first: it must not start the MCP once it is stopped.
+	// The watcher first: it must not start a server once they are stopped.
 	<-watched
-	mcp.set(false)
-	return shutdown([]*http.Server{front})
+	c.mcp.set(false)
+	c.api.set(false)
+	log.Print("stopped")
+	return nil
 }
 
 // readSettings stores the flags' values as the settings of a server that has none yet, so a server that already ran
@@ -157,6 +162,7 @@ func readOptions(cobra *cobra.Command) (options, error) {
 		return opts, err
 	}
 	opts.initial.McpEnabled = opts.mcpAddr != ""
+	opts.initial.WebEnabled = true
 	if err := readserversettings.Check(opts.initial); err != nil {
 		return opts, fmt.Errorf("--add-user-mode or --cli-token-lifetime: %w", err)
 	}
@@ -165,7 +171,7 @@ func readOptions(cobra *cobra.Command) (options, error) {
 
 // Cleanup indexes the notes left unindexed and purges what expired, each step even when one fails: serve's hourly
 // round, and the admin's "clean now". The files after the items: a note purged now frees its images in the same round.
-// It returns the failures, joined.
+// It returns the failures, joined, and notes when it ended in the server status, for the admin.
 func Cleanup(ctx context.Context, db *bun.DB, store silo.Store) error {
 	errs := []error{}
 	if err := noteindex.FillAll(ctx, db); err != nil {
@@ -189,14 +195,18 @@ func Cleanup(ctx context.Context, db *bun.DB, store silo.Store) error {
 			errs = append(errs, fmt.Errorf("%s: %w", step.name, step.process.GetErr()))
 		}
 	}
+	// No row before the first serve: nothing to note then.
+	if _, err := db.NewUpdate().Model((*domain.ServerStatus)(nil)).Set("cleaned_at = current_timestamp").Where("id").Exec(ctx); err != nil {
+		errs = append(errs, fmt.Errorf("note the cleanup: %w", err))
+	}
 	return errors.Join(errs...)
 }
 
-// apiServer serves the API on opts.addr, with the web app of opts.web if any.
-func apiServer(opts options, db *bun.DB, store silo.Store) *http.Server {
+// apiServer serves the API on opts.addr, with the web app of opts.web if any, while web is on.
+func apiServer(opts options, db *bun.DB, store silo.Store, web *atomic.Bool) *http.Server {
 	handler := api.New(db, store, opts.origin)
 	if opts.web != "" {
-		handler = withWeb(opts.web, handler)
+		handler = withWeb(opts.web, handler, web)
 	}
 	if onLoopback(opts.published) {
 		handler = withProxy(handler)
@@ -231,20 +241,6 @@ func mcpServer(opts options, db *bun.DB, store silo.Store, version string) *http
 		WriteTimeout: 5 * time.Minute,
 		IdleTimeout:  time.Minute,
 	}
-}
-
-// shutdown stops the servers, letting the requests in progress finish within shutdownTimeout.
-func shutdown(servers []*http.Server) error {
-	// Not the serve ctx: it is already canceled, and requests in progress need time to finish.
-	ctx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
-	defer cancel()
-	for _, server := range servers {
-		if err := server.Shutdown(ctx); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			return err
-		}
-	}
-	log.Print("stopped")
-	return nil
 }
 
 // addHost creates the account of TIDE_HOST_NAME and TIDE_HOST_PASSWORD on a base with no account yet: a server
@@ -314,13 +310,17 @@ func withProxy(next http.Handler) http.Handler {
 }
 
 // withLog logs the method, path, status and duration of the requests that fail (>= 500) or take slowRequest or more:
-// one line per request would drown the logs, the app makes many.
+// one line per request would drown the logs, the app makes many. The failures are also kept for the status row.
 func withLog(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
 		recorder := &statusWriter{ResponseWriter: w, status: http.StatusOK}
 		next.ServeHTTP(recorder, r)
-		if took := time.Since(start); recorder.status >= 500 || took >= slowRequest {
+		took := time.Since(start)
+		switch {
+		case recorder.status >= 500:
+			report("%s %s %d %s", r.Method, r.URL.Path, recorder.status, took.Round(time.Millisecond))
+		case took >= slowRequest:
 			log.Printf("%s %s %d %s", r.Method, r.URL.Path, recorder.status, took.Round(time.Millisecond))
 		}
 	})
@@ -344,12 +344,17 @@ func (w *statusWriter) Unwrap() http.ResponseWriter {
 
 // withWeb serves the web app of dir next to the API, so both share one origin. A path that is no file is a page of
 // the app: 200.html, the fallback `nuxt generate` writes, lets its router show it. A directory is never listed: only
-// its index.html counts as a file, so /_nuxt/ gets the app, not the build's file list.
-func withWeb(dir string, api http.Handler) http.Handler {
+// its index.html counts as a file, so /_nuxt/ gets the app, not the build's file list. While on is off (web_enabled),
+// the pages answer 404 (not a failure for the logs) and the API still works.
+func withWeb(dir string, api http.Handler, on *atomic.Bool) http.Handler {
 	files := http.FileServer(http.Dir(dir))
 	mux := http.NewServeMux()
 	mux.Handle("/api/", api)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if !on.Load() {
+			http.Error(w, "the web app is off: web_enabled is false", http.StatusNotFound)
+			return
+		}
 		name := r.URL.Path
 		if strings.HasSuffix(name, "/") {
 			name += "index.html"

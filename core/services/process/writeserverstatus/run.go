@@ -18,7 +18,7 @@ type run struct {
 }
 
 // Process publishes the status of the running serve: it creates the single row, or replaces it, so the start and each
-// heartbeat are the same call. A zero HeartbeatAt is now.
+// heartbeat are the same call. A zero HeartbeatAt is now. CleanedAt is left as it is: Cleanup writes it.
 func Process(ctx context.Context, db bun.IDB, status domain.ServerStatus) *run {
 	return &run{
 		ctx:    ctx,
@@ -55,6 +55,10 @@ func (p *run) saveStatus() {
 		Set("api_addr = EXCLUDED.api_addr").
 		Set("web_addr = EXCLUDED.web_addr").
 		Set("mcp_addr = EXCLUDED.mcp_addr").
+		Set("api_listen = EXCLUDED.api_listen").
+		Set("mcp_listen = EXCLUDED.mcp_listen").
+		Set("web_on = EXCLUDED.web_on").
+		Set("errors = EXCLUDED.errors").
 		Exec(p.ctx)
 	p.SetErr(err)
 }

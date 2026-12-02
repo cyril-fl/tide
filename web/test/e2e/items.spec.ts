@@ -250,7 +250,8 @@ test('the list headers sort and the menu filters by kind', async ({ page }) => {
 test.describe('copy', () => {
   test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
 
-  test("a note's right-click menu copies its path from the root, the way the MCP names it", async ({ page }) => {
+  // Skipped while the Copy menu hides the path (useItemCopy.ts, commented out to come back): unskip with it.
+  test.skip("a note's right-click menu copies its path from the root, the way the MCP names it", async ({ page }) => {
     await box.note('# Chemin');
     await page.goto(`/folders/${box.folder.id}`);
 

@@ -9,20 +9,10 @@ const maxCells = 4_000_000
 // Lines returns the lines of old gone as "- line" and those of next new as "+ line", in text order; the lines both
 // keep are left out. Equal texts give nil.
 func Lines(old, next string) []string {
-	a, b := strings.Split(old, "\n"), strings.Split(next, "\n")
-	head := 0
-	for head < len(a) && head < len(b) && a[head] == b[head] {
-		head++
-	}
-	tail := 0
-	for tail < len(a)-head && tail < len(b)-head && a[len(a)-1-tail] == b[len(b)-1-tail] {
-		tail++
-	}
-	a, b = a[head:len(a)-tail], b[head:len(b)-tail]
-
-	var out []string
+	a, b := trim(strings.Split(old, "\n"), strings.Split(next, "\n"))
 	if (len(a)+1)*(len(b)+1) > maxCells {
 		// TODO: no alignment on a huge change, every line of the region is listed; align it if it is ever needed.
+		var out []string
 		for _, l := range a {
 			out = append(out, "- "+l)
 		}
@@ -31,7 +21,24 @@ func Lines(old, next string) []string {
 		}
 		return out
 	}
+	return aligned(a, b)
+}
 
+// trim cuts the head and the tail a and b share.
+func trim(a, b []string) ([]string, []string) {
+	head := 0
+	for head < len(a) && head < len(b) && a[head] == b[head] {
+		head++
+	}
+	tail := 0
+	for tail < len(a)-head && tail < len(b)-head && a[len(a)-1-tail] == b[len(b)-1-tail] {
+		tail++
+	}
+	return a[head : len(a)-tail], b[head : len(b)-tail]
+}
+
+// aligned lists the lines of a and b off their longest common run.
+func aligned(a, b []string) []string {
 	// lcs[i][j]: the longest common run of a[i:] and b[j:].
 	lcs := make([][]int, len(a)+1)
 	for i := range lcs {
@@ -46,6 +53,7 @@ func Lines(old, next string) []string {
 			}
 		}
 	}
+	var out []string
 	i, j := 0, 0
 	for i < len(a) || j < len(b) {
 		switch {

@@ -58,9 +58,6 @@ linters:
       - path: cli/cmd-read-folder/cmd.go
         linters: [gocognit]
         text: 'func `printPage`'
-      - path: core/services/linediff/linediff.go
-        linters: [gocognit]
-        text: 'func `Lines`'
       - path: cli/cmd-edit-note/cmd.go
         linters: [funlen]
         text: "Function 'run'"

@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { binNotes, cellNear, linkTargets, shadeOf, shadeSteps } from '../app/utils/graph.ts';
+import {
+  binNotes,
+  cellNear,
+  countTags,
+  linkTargets,
+  placeTagLabels,
+  shadeLegend,
+  shadeOf,
+  shadeSteps,
+} from '../app/utils/graph.ts';
 
 test('the [[ menu offers the other named notes, the closest ones first for a Pro account', () => {
   const notes = [
@@ -76,4 +85,56 @@ test('the pointer reaches the nearest square holding notes, the current one held
   assert.equal(near(26, 6, '0,0'), '2,0'); // 14 px against 2: let go
   assert.equal(near(22, 6, '0,0'), '0,0'); // 10 px against 6: held
   assert.equal(near(22, 6, '5,5'), '2,0'); // a current square without notes is not held
+});
+
+test('the graph counts the notes carrying each tag, and its legend tells what each shade stands for', () => {
+  assert.deepEqual(
+    [...countTags([{ tags: ['a', 'b'] }, { tags: ['a'] }, {}])],
+    [
+      ['a', 2],
+      ['b', 1],
+    ],
+  );
+  const shades = [0.25, 0.5, 0.75, 1];
+  assert.deepEqual(
+    shadeLegend(shades, [1, 3, 9, 40]).map(({ range }) => range?.text),
+    ['1', '2–3', '4–9', '10–40'],
+  );
+  // Fewer steps than shades: the lighter shades stand for nothing, the darkest for the most notes.
+  assert.deepEqual(shadeLegend(shades, [2, 5]), [
+    { amount: 0.25, range: undefined },
+    { amount: 0.5, range: undefined },
+    { amount: 0.75, range: { text: '1–2', high: 2 } },
+    { amount: 1, range: { text: '3–5', high: 5 } },
+  ]);
+});
+
+test('the graph labels the most carried tags on screen, one per region when spread', () => {
+  const counts = new Map([
+    ['few', 1],
+    ['most', 5],
+    ['near', 3],
+    ['far', 2],
+    ['lost', 4],
+    ['edge', 4],
+    ['right', 4],
+  ]);
+  const places: Record<string, { x: number; y: number }> = {
+    most: { x: 100, y: 100 },
+    near: { x: 150, y: 110 }, // in the region of "most"
+    far: { x: 300, y: 100 },
+    few: { x: 100, y: 200 },
+    edge: { x: 10, y: 100 }, // too close to the left edge
+    right: { x: 390, y: 200 }, // and to the right one
+  };
+  const box = { width: 400, height: 300 };
+  const labels = (spread: boolean, max = 18) =>
+    placeTagLabels(counts, (tag) => places[tag], box, { spread, max }).map(({ tag }) => tag);
+  assert.deepEqual(labels(true), ['most', 'far', 'few']);
+  assert.deepEqual(labels(false), ['most', 'near', 'far', 'few']);
+  assert.deepEqual(labels(false, 2), ['most', 'near']);
+  assert.deepEqual(
+    placeTagLabels(new Map([['most', 1]]), (tag) => places[tag], box, { spread: true, max: 1 }),
+    [{ tag: 'most', x: 100, y: 100 }],
+  );
 });

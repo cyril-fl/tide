@@ -956,6 +956,11 @@ commands:
       short: "Log an account out of every device"
       long: "Delete all the sessions and all the tokens (API, CLI and OAuth) of an account, and of no other: every device must log in again, the password stays."
       example: "{name}-server user revoke cyril"
+    user-plan:
+      use: "plan <name> <plan>"
+      short: "Change the plan of an account"
+      long: "Change the plan of an account: base, pro or ultra. The features of the new plan apply at its next request; nothing is deleted when the plan goes down."
+      example: "{name}-server user plan cyril ultra"
     rotate-secret:
       use: "rotate-secret"
       short: "Seal the keys of the accounts by a new {NAME}_SECRET"

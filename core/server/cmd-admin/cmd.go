@@ -4,6 +4,8 @@ package cmdadmin
 
 import (
 	"bufio"
+	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"os"
@@ -20,6 +22,7 @@ import (
 	"github.com/cyril-fl/tide/core/services/process/adduser"
 	"github.com/cyril-fl/tide/core/services/process/disableuser"
 	"github.com/cyril-fl/tide/core/services/process/editserversettings"
+	"github.com/cyril-fl/tide/core/services/process/edituser"
 	"github.com/cyril-fl/tide/core/services/process/enableuser"
 	"github.com/cyril-fl/tide/core/services/process/listusers"
 	"github.com/cyril-fl/tide/core/services/process/readserversettings"
@@ -29,8 +32,12 @@ import (
 	"github.com/cyril-fl/tide/core/services/process/seedperf"
 	"github.com/cyril-fl/tide/core/services/style"
 	"github.com/spf13/cobra"
+	"github.com/uptrace/bun"
 	"time"
 )
+
+// ErrNotFound is an account name that matches none.
+var ErrNotFound = errors.New("account not found")
 
 // AddUser creates an account.
 func AddUser(cobra *cobra.Command, args []string) error {
@@ -179,6 +186,35 @@ func RevokeSessions(cobra *cobra.Command, args []string) error {
 	result := process.GetResult()
 	fmt.Printf("Successfully revoked %d sessions and %d tokens of %s\n", result.Sessions, result.Tokens, args[0])
 	return nil
+}
+
+// SetPlan changes the plan of an account, args[0] its name and args[1] the plan.
+func SetPlan(cobra *cobra.Command, args []string) error {
+	plan, err := setPlan(cobra.Context(), postgrey.GetDb(), args[0], args[1])
+	if err != nil {
+		return err
+	}
+	fmt.Printf("Successfully changed the plan of %s to %s\n", args[0], plan)
+	return nil
+}
+
+// setPlan acts as the account named: edituser changes the account of the context, so the name is resolved to it first.
+func setPlan(ctx context.Context, db bun.IDB, name, plan string) (string, error) {
+	var id string
+	err := db.NewSelect().Model((*domain.User)(nil)).Column("id").Where("lower(name) = lower(?)", strings.TrimSpace(name)).Scan(ctx, &id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", fmt.Errorf("%w: %q", ErrNotFound, name)
+	}
+	if err != nil {
+		return "", err
+	}
+
+	edit := edituser.Process(domain.WithUser(ctx, id), db, edituser.Input{Plan: &plan})
+	edit.Run()
+	if edit.HasErr() {
+		return "", edit.GetErr()
+	}
+	return edit.GetResult().Plan, nil
 }
 
 // Settings prints the settings of the server, one key: value per line. With no row yet they are the defaults, said on

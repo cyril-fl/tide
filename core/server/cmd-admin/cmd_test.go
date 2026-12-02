@@ -19,6 +19,7 @@ import (
 	"github.com/cyril-fl/tide/core/services/process/createschema"
 	"github.com/cyril-fl/tide/core/services/process/createsession"
 	"github.com/cyril-fl/tide/core/services/process/editserversettings"
+	"github.com/cyril-fl/tide/core/services/process/edituser"
 	"github.com/cyril-fl/tide/core/services/process/resetpassword"
 	"github.com/spf13/cobra"
 )
@@ -230,6 +231,32 @@ func TestManageAccounts(t *testing.T) {
 	}
 	if _, err := run(t, ctx, DisableUser, "", "nobody-"+name); err == nil {
 		t.Error("disable of an unknown account: no error")
+	}
+}
+
+func TestSetPlan(t *testing.T) {
+	ctx := setup(t)
+	name := account(t, ctx)
+	if _, err := run(t, ctx, AddUser, "a password\n", name); err != nil {
+		t.Fatal(err)
+	}
+	planOf := func() string {
+		var plan string
+		if err := postgrey.GetDb().NewSelect().Model((*domain.User)(nil)).Column("plan").Where("name = ?", name).Scan(ctx, &plan); err != nil {
+			t.Fatal(err)
+		}
+		return plan
+	}
+
+	printed, err := run(t, ctx, SetPlan, "", strings.ToUpper(name), "ultra")
+	if err != nil || printed != "Successfully changed the plan of "+strings.ToUpper(name)+" to ultra\n" || planOf() != "ultra" {
+		t.Fatalf("printed %q, err = %v, plan %q; want ultra, the name found whatever its case", printed, err, planOf())
+	}
+	if _, err := run(t, ctx, SetPlan, "", name, "gold"); !errors.Is(err, edituser.ErrInvalidPlan) || planOf() != "ultra" {
+		t.Errorf("unknown plan: err = %v, plan %q; want it refused and kept", err, planOf())
+	}
+	if _, err := run(t, ctx, SetPlan, "", "nobody-"+name, "base"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("unknown account: err = %v, want %v", err, ErrNotFound)
 	}
 }
 

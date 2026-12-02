@@ -118,6 +118,7 @@ type serverCommands struct {
 	UserDisable       plumcliconfig.Cmdparams `yaml:"user-disable"`
 	UserEnable        plumcliconfig.Cmdparams `yaml:"user-enable"`
 	UserRevoke        plumcliconfig.Cmdparams `yaml:"user-revoke"`
+	UserPlan          plumcliconfig.Cmdparams `yaml:"user-plan"`
 	RotateSecret      plumcliconfig.Cmdparams `yaml:"rotate-secret"`
 	Admin             plumcliconfig.Cmdparams `yaml:"admin"`
 	Settings          plumcliconfig.Cmdparams `yaml:"settings"`

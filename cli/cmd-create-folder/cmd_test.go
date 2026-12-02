@@ -25,7 +25,7 @@ func TestCreate(t *testing.T) {
 
 	create := func() (string, error) {
 		command := &cobra.Command{}
-		plumcliutilsargs.Makeflags(command, config.Current.Commands.CreateFolder.Flags)
+		plumcliutilsargs.Makeflags(command, config.Current.Commands.CLI.CreateFolder.Flags)
 		command.SetContext(ctx)
 		if err := command.ParseFlags([]string{"--title", "Go", "--parent", parent.GetResult().ID}); err != nil {
 			t.Fatal(err)

@@ -15,7 +15,7 @@ import (
 func resolve(t *testing.T, args ...string) (*mill, Input) {
 	t.Helper()
 	cmd := &cobra.Command{}
-	plumcliutilsargs.Makeflags(cmd, config.Current.Commands.CreateNote.Flags)
+	plumcliutilsargs.Makeflags(cmd, config.Current.Commands.CLI.CreateNote.Flags)
 	if err := cmd.ParseFlags(args); err != nil {
 		t.Fatalf("ParseFlags() error = %v", err)
 	}

@@ -191,6 +191,6 @@ func editPart(ctx context.Context, client *apiclient.ClientWithResponses, id str
 // noFlags declares the edit flags without setting any: the mill reads them all and sees no change.
 func noFlags() *pflag.FlagSet {
 	cmd := &cobra.Command{}
-	plumcliutilsargs.Makeflags(cmd, config.Current.Commands.EditNote.Flags)
+	plumcliutilsargs.Makeflags(cmd, config.Current.Commands.CLI.EditNote.Flags)
 	return cmd.Flags()
 }

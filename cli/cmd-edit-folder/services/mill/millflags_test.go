@@ -27,7 +27,7 @@ func TestResolve(t *testing.T) {
 	}
 
 	cmd := &cobra.Command{}
-	plumcliutilsargs.Makeflags(cmd, config.Current.Commands.EditFolder.Flags)
+	plumcliutilsargs.Makeflags(cmd, config.Current.Commands.CLI.EditFolder.Flags)
 	if err := cmd.ParseFlags([]string{"--title", "New"}); err != nil {
 		t.Fatalf("ParseFlags() error = %v", err)
 	}

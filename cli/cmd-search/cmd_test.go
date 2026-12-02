@@ -29,7 +29,7 @@ func TestSearch(t *testing.T) {
 	}
 
 	command := &cobra.Command{}
-	plumcliutilsargs.Makeflags(command, config.Current.Commands.Search.Flags)
+	plumcliutilsargs.Makeflags(command, config.Current.Commands.CLI.Search.Flags)
 	command.SetContext(ctx)
 	if err := command.Flags().Set("json", "true"); err != nil {
 		t.Fatal(err)
@@ -65,7 +65,7 @@ func TestSearchFilters(t *testing.T) {
 
 	search := func(flags map[string][]string, args ...string) ([]searchnotes.Match, error) {
 		command := &cobra.Command{}
-		plumcliutilsargs.Makeflags(command, config.Current.Commands.Search.Flags)
+		plumcliutilsargs.Makeflags(command, config.Current.Commands.CLI.Search.Flags)
 		command.SetContext(ctx)
 		flags["json"] = []string{"true"}
 		for name, values := range flags {
@@ -125,7 +125,7 @@ func TestSearchDuplicates(t *testing.T) {
 
 	list := func(args []string, flags ...string) (string, error) {
 		command := &cobra.Command{}
-		plumcliutilsargs.Makeflags(command, config.Current.Commands.Search.Flags)
+		plumcliutilsargs.Makeflags(command, config.Current.Commands.CLI.Search.Flags)
 		command.SetContext(ctx)
 		for i := 0; i < len(flags); i += 2 {
 			if err := command.Flags().Set(flags[i], flags[i+1]); err != nil {

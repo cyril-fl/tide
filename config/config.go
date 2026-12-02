@@ -50,54 +50,66 @@ type config struct {
 	Commands commands `yaml:"commands"`
 }
 
+// commands are those of the two binaries, apart: tide is a client of the API, tide-server runs on the base.
 type commands struct {
-	Create            plumcliconfig.Cmdparams `yaml:"create"`
-	CreateNote        plumcliconfig.Cmdparams `yaml:"create-note"`
-	CreateFolder      plumcliconfig.Cmdparams `yaml:"create-folder"`
-	CreateTag         plumcliconfig.Cmdparams `yaml:"create-tag"`
-	CreateToken       plumcliconfig.Cmdparams `yaml:"create-token"`
-	CreateFile        plumcliconfig.Cmdparams `yaml:"create-file"`
-	CreateSnippet     plumcliconfig.Cmdparams `yaml:"create-snippet"`
-	CreateSearch      plumcliconfig.Cmdparams `yaml:"create-search"`
-	Read              plumcliconfig.Cmdparams `yaml:"read"`
-	ReadNote          plumcliconfig.Cmdparams `yaml:"read-note"`
-	ReadFolder        plumcliconfig.Cmdparams `yaml:"read-folder"`
-	ReadLinks         plumcliconfig.Cmdparams `yaml:"read-links"`
-	ReadTag           plumcliconfig.Cmdparams `yaml:"read-tag"`
-	ReadToken         plumcliconfig.Cmdparams `yaml:"read-token"`
-	ReadFile          plumcliconfig.Cmdparams `yaml:"read-file"`
-	ReadSnippet       plumcliconfig.Cmdparams `yaml:"read-snippet"`
-	ReadSearch        plumcliconfig.Cmdparams `yaml:"read-search"`
-	Edit              plumcliconfig.Cmdparams `yaml:"edit"`
-	EditNote          plumcliconfig.Cmdparams `yaml:"edit-note"`
-	EditFolder        plumcliconfig.Cmdparams `yaml:"edit-folder"`
-	EditTag           plumcliconfig.Cmdparams `yaml:"edit-tag"`
-	EditSearch        plumcliconfig.Cmdparams `yaml:"edit-search"`
-	Delete            plumcliconfig.Cmdparams `yaml:"delete"`
-	DeleteNote        plumcliconfig.Cmdparams `yaml:"delete-note"`
-	DeleteFolder      plumcliconfig.Cmdparams `yaml:"delete-folder"`
-	DeleteTag         plumcliconfig.Cmdparams `yaml:"delete-tag"`
-	DeleteToken       plumcliconfig.Cmdparams `yaml:"delete-token"`
-	DeleteSnippet     plumcliconfig.Cmdparams `yaml:"delete-snippet"`
-	DeleteSearch      plumcliconfig.Cmdparams `yaml:"delete-search"`
-	Move              plumcliconfig.Cmdparams `yaml:"move"`
-	Show              plumcliconfig.Cmdparams `yaml:"show"`
-	ShowFinder        plumcliconfig.Cmdparams `yaml:"show-finder"`
-	ShowGraph         plumcliconfig.Cmdparams `yaml:"show-graph"`
-	Trash             plumcliconfig.Cmdparams `yaml:"trash"`
-	Restore           plumcliconfig.Cmdparams `yaml:"restore"`
-	Replace           plumcliconfig.Cmdparams `yaml:"replace"`
-	Search            plumcliconfig.Cmdparams `yaml:"search"`
-	Tag               plumcliconfig.Cmdparams `yaml:"tag"`
-	TagNotes          plumcliconfig.Cmdparams `yaml:"tag-notes"`
-	Recent            plumcliconfig.Cmdparams `yaml:"recent"`
-	Export            plumcliconfig.Cmdparams `yaml:"export"`
-	Import            plumcliconfig.Cmdparams `yaml:"import"`
+	CLI    cliCommands    `yaml:"cli"`
+	Server serverCommands `yaml:"server"`
+}
+
+type cliCommands struct {
+	Create        plumcliconfig.Cmdparams `yaml:"create"`
+	CreateNote    plumcliconfig.Cmdparams `yaml:"create-note"`
+	CreateFolder  plumcliconfig.Cmdparams `yaml:"create-folder"`
+	CreateTag     plumcliconfig.Cmdparams `yaml:"create-tag"`
+	CreateToken   plumcliconfig.Cmdparams `yaml:"create-token"`
+	CreateFile    plumcliconfig.Cmdparams `yaml:"create-file"`
+	CreateSnippet plumcliconfig.Cmdparams `yaml:"create-snippet"`
+	CreateSearch  plumcliconfig.Cmdparams `yaml:"create-search"`
+	Read          plumcliconfig.Cmdparams `yaml:"read"`
+	ReadNote      plumcliconfig.Cmdparams `yaml:"read-note"`
+	ReadFolder    plumcliconfig.Cmdparams `yaml:"read-folder"`
+	ReadLinks     plumcliconfig.Cmdparams `yaml:"read-links"`
+	ReadTag       plumcliconfig.Cmdparams `yaml:"read-tag"`
+	ReadToken     plumcliconfig.Cmdparams `yaml:"read-token"`
+	ReadFile      plumcliconfig.Cmdparams `yaml:"read-file"`
+	ReadSnippet   plumcliconfig.Cmdparams `yaml:"read-snippet"`
+	ReadSearch    plumcliconfig.Cmdparams `yaml:"read-search"`
+	Edit          plumcliconfig.Cmdparams `yaml:"edit"`
+	EditNote      plumcliconfig.Cmdparams `yaml:"edit-note"`
+	EditFolder    plumcliconfig.Cmdparams `yaml:"edit-folder"`
+	EditTag       plumcliconfig.Cmdparams `yaml:"edit-tag"`
+	EditSearch    plumcliconfig.Cmdparams `yaml:"edit-search"`
+	Delete        plumcliconfig.Cmdparams `yaml:"delete"`
+	DeleteNote    plumcliconfig.Cmdparams `yaml:"delete-note"`
+	DeleteFolder  plumcliconfig.Cmdparams `yaml:"delete-folder"`
+	DeleteTag     plumcliconfig.Cmdparams `yaml:"delete-tag"`
+	DeleteToken   plumcliconfig.Cmdparams `yaml:"delete-token"`
+	DeleteSnippet plumcliconfig.Cmdparams `yaml:"delete-snippet"`
+	DeleteSearch  plumcliconfig.Cmdparams `yaml:"delete-search"`
+	Move          plumcliconfig.Cmdparams `yaml:"move"`
+	Show          plumcliconfig.Cmdparams `yaml:"show"`
+	ShowFinder    plumcliconfig.Cmdparams `yaml:"show-finder"`
+	ShowGraph     plumcliconfig.Cmdparams `yaml:"show-graph"`
+	Trash         plumcliconfig.Cmdparams `yaml:"trash"`
+	Restore       plumcliconfig.Cmdparams `yaml:"restore"`
+	Replace       plumcliconfig.Cmdparams `yaml:"replace"`
+	Search        plumcliconfig.Cmdparams `yaml:"search"`
+	Tag           plumcliconfig.Cmdparams `yaml:"tag"`
+	TagNotes      plumcliconfig.Cmdparams `yaml:"tag-notes"`
+	Recent        plumcliconfig.Cmdparams `yaml:"recent"`
+	Export        plumcliconfig.Cmdparams `yaml:"export"`
+	Import        plumcliconfig.Cmdparams `yaml:"import"`
+	MCP           plumcliconfig.Cmdparams `yaml:"mcp"`
+	Login         plumcliconfig.Cmdparams `yaml:"login"`
+	Logout        plumcliconfig.Cmdparams `yaml:"logout"`
+	Whoami        plumcliconfig.Cmdparams `yaml:"whoami"`
+	Account       plumcliconfig.Cmdparams `yaml:"account"`
+	AccountPurge  plumcliconfig.Cmdparams `yaml:"account-purge"`
+	Root          plumcliconfig.Cmdparams `yaml:"root"`
+}
+
+type serverCommands struct {
 	Serve             plumcliconfig.Cmdparams `yaml:"serve"`
-	MCP               plumcliconfig.Cmdparams `yaml:"mcp"`
-	Login             plumcliconfig.Cmdparams `yaml:"login"`
-	Logout            plumcliconfig.Cmdparams `yaml:"logout"`
-	Whoami            plumcliconfig.Cmdparams `yaml:"whoami"`
 	User              plumcliconfig.Cmdparams `yaml:"user"`
 	UserAdd           plumcliconfig.Cmdparams `yaml:"user-add"`
 	UserPerf          plumcliconfig.Cmdparams `yaml:"user-perf"`
@@ -110,11 +122,8 @@ type commands struct {
 	Admin             plumcliconfig.Cmdparams `yaml:"admin"`
 	Settings          plumcliconfig.Cmdparams `yaml:"settings"`
 	SettingsSet       plumcliconfig.Cmdparams `yaml:"settings-set"`
-	ServerStatus      plumcliconfig.Cmdparams `yaml:"status"`
-	Account           plumcliconfig.Cmdparams `yaml:"account"`
-	AccountPurge      plumcliconfig.Cmdparams `yaml:"account-purge"`
+	Status            plumcliconfig.Cmdparams `yaml:"status"`
 	Root              plumcliconfig.Cmdparams `yaml:"root"`
-	ServerRoot        plumcliconfig.Cmdparams `yaml:"server-root"`
 }
 
 func load() (*config, error) {
@@ -181,12 +190,14 @@ func File(name string) (string, error) {
 // of its environment variables.
 func (c *config) expand() {
 	replacer := strings.NewReplacer("{name}", c.Name, "{NAME}", strings.ToUpper(c.Name))
-	commands := reflect.ValueOf(&c.Commands).Elem()
-	for i := range commands.NumField() {
-		params := commands.Field(i).Addr().Interface().(*plumcliconfig.Cmdparams)
-		params.Use, params.Short, params.Long, params.Example = replacer.Replace(params.Use), replacer.Replace(params.Short), replacer.Replace(params.Long), replacer.Replace(params.Example)
-		for j := range params.Flags {
-			params.Flags[j].Usage = replacer.Replace(params.Flags[j].Usage)
+	for _, group := range []any{&c.Commands.CLI, &c.Commands.Server} {
+		commands := reflect.ValueOf(group).Elem()
+		for i := range commands.NumField() {
+			params := commands.Field(i).Addr().Interface().(*plumcliconfig.Cmdparams)
+			params.Use, params.Short, params.Long, params.Example = replacer.Replace(params.Use), replacer.Replace(params.Short), replacer.Replace(params.Long), replacer.Replace(params.Example)
+			for j := range params.Flags {
+				params.Flags[j].Usage = replacer.Replace(params.Flags[j].Usage)
+			}
 		}
 	}
 }

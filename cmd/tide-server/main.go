@@ -18,12 +18,12 @@ import (
 	"github.com/spf13/cobra"
 )
 
-var cmd = config.Current.Commands
+var cmd = config.Current.Commands.Server
 
 var cmdRoot = &cobra.Command{
-	Use:           cmd.ServerRoot.Use,
-	Short:         cmd.ServerRoot.Short,
-	Long:          cmd.ServerRoot.Long,
+	Use:           cmd.Root.Use,
+	Short:         cmd.Root.Short,
+	Long:          cmd.Root.Long,
 	Version:       config.Version(),
 	SilenceUsage:  true,
 	SilenceErrors: true,
@@ -172,10 +172,10 @@ var cmdSettingsSet = &cobra.Command{
 }
 
 var cmdStatus = &cobra.Command{
-	Use:     cmd.ServerStatus.Use,
-	Short:   cmd.ServerStatus.Short,
-	Long:    cmd.ServerStatus.Long,
-	Example: cmd.ServerStatus.Example,
+	Use:     cmd.Status.Use,
+	Short:   cmd.Status.Short,
+	Long:    cmd.Status.Long,
+	Example: cmd.Status.Example,
 	Args:    cobra.NoArgs,
 	RunE:    cmdadmin.Status,
 }
@@ -205,7 +205,7 @@ func init() {
 	cmdUser.AddCommand(cmdUserAdd, cmdUserPerf, cmdUserResetPassword, cmdUserList, cmdUserDisable, cmdUserEnable, cmdUserRevoke)
 	cmdSettings.AddCommand(cmdSettingsSet)
 	cmdRoot.AddCommand(cmdServe, cmdUser, cmdRotateSecret, cmdSettings)
-	plumcliutilsargs.Makeflags(cmdStatus, cmd.ServerStatus.Flags)
+	plumcliutilsargs.Makeflags(cmdStatus, cmd.Status.Flags)
 	cmdRoot.AddCommand(cmdStatus, cmdAdmin)
 }
 

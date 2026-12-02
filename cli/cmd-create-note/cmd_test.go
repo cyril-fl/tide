@@ -30,7 +30,7 @@ func TestCreate(t *testing.T) {
 	}
 
 	command := &cobra.Command{}
-	plumcliutilsargs.Makeflags(command, config.Current.Commands.CreateNote.Flags)
+	plumcliutilsargs.Makeflags(command, config.Current.Commands.CLI.CreateNote.Flags)
 	command.SetContext(ctx)
 	if err := command.ParseFlags([]string{"--content", "# Ideas", "--tag", "go", "--parent", folder.GetResult().ID, "--pin", "--lock"}); err != nil {
 		t.Fatal(err)
@@ -68,7 +68,7 @@ func TestCreatePatchRefused(t *testing.T) {
 	t.Setenv(config.Env("URL"), proxy.URL)
 
 	command := &cobra.Command{}
-	plumcliutilsargs.Makeflags(command, config.Current.Commands.CreateNote.Flags)
+	plumcliutilsargs.Makeflags(command, config.Current.Commands.CLI.CreateNote.Flags)
 	command.SetContext(ctx)
 	if err := command.ParseFlags([]string{"--content", "# Ideas", "--pin"}); err != nil {
 		t.Fatal(err)

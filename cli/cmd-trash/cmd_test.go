@@ -53,7 +53,7 @@ func TestTrash(t *testing.T) {
 	}
 
 	command := &cobra.Command{}
-	plumcliutilsargs.Makeflags(command, config.Current.Commands.Trash.Flags)
+	plumcliutilsargs.Makeflags(command, config.Current.Commands.CLI.Trash.Flags)
 	command.SetContext(ctx)
 	printed, err := apitest.Stdout(t, func() error { return Trash(command, nil) })
 	if err != nil || !strings.Contains(printed, "Gone") || !strings.Contains(printed, "purged in 30 days") {

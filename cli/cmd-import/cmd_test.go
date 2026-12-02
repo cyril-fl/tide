@@ -36,7 +36,7 @@ func TestImport(t *testing.T) {
 	}
 
 	command := &cobra.Command{}
-	plumcliutilsargs.Makeflags(command, config.Current.Commands.Import.Flags)
+	plumcliutilsargs.Makeflags(command, config.Current.Commands.CLI.Import.Flags)
 	command.SetContext(ctx)
 	if err := command.Flags().Set("parent", "/Archive"); err != nil {
 		t.Fatal(err)

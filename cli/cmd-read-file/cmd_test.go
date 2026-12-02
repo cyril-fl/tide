@@ -41,7 +41,7 @@ func TestFiles(t *testing.T) {
 		command.SetContext(ctx)
 		return apitest.Stdout(t, func() error { return do(command, args) })
 	}
-	commands := config.Current.Commands
+	commands := config.Current.Commands.CLI
 
 	if _, err := run(commands.CreateFile.Flags, cmdcreatefile.Create, []string{source, filepath.Join(dir, "missing.pdf")}); !errors.Is(err, fs.ErrNotExist) {
 		t.Fatalf("a missing path: err = %v, want ErrNotExist before any upload", err)

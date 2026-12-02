@@ -47,7 +47,7 @@ func TestReadJSON(t *testing.T) {
 		})
 
 		command := &cobra.Command{}
-		plumcliutilsargs.Makeflags(command, config.Current.Commands.ReadFolder.Flags)
+		plumcliutilsargs.Makeflags(command, config.Current.Commands.CLI.ReadFolder.Flags)
 		if err := command.ParseFlags([]string{"--json"}); err != nil {
 			t.Fatal(err)
 		}
@@ -101,7 +101,7 @@ func TestReadPage(t *testing.T) {
 	read := func(flags ...string) string {
 		t.Helper()
 		command := &cobra.Command{}
-		plumcliutilsargs.Makeflags(command, config.Current.Commands.ReadFolder.Flags)
+		plumcliutilsargs.Makeflags(command, config.Current.Commands.CLI.ReadFolder.Flags)
 		if err := command.ParseFlags(flags); err != nil {
 			t.Fatal(err)
 		}

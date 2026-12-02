@@ -81,7 +81,7 @@ func pinAndLock(ctx context.Context, client *apiclient.ClientWithResponses, id s
 // parentFlags declares the add flags with only --parent set: the mill asks for the rest.
 func parentFlags(parentID string) (*pflag.FlagSet, error) {
 	cmd := &cobra.Command{}
-	plumcliutilsargs.Makeflags(cmd, config.Current.Commands.CreateNote.Flags)
+	plumcliutilsargs.Makeflags(cmd, config.Current.Commands.CLI.CreateNote.Flags)
 	if parentID == "" {
 		return cmd.Flags(), nil
 	}

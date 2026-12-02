@@ -143,7 +143,7 @@ func TestReadSeveral(t *testing.T) {
 	read := func(refs []string, flags ...string) (string, error) {
 		t.Helper()
 		command := &cobra.Command{}
-		plumcliutilsargs.Makeflags(command, config.Current.Commands.ReadNote.Flags)
+		plumcliutilsargs.Makeflags(command, config.Current.Commands.CLI.ReadNote.Flags)
 		if err := command.ParseFlags(flags); err != nil {
 			t.Fatal(err)
 		}

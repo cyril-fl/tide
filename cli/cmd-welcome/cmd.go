@@ -35,7 +35,7 @@ func Screen(ctx context.Context, session apiclient.Session) string {
 	var out strings.Builder
 	fmt.Fprintf(&out, "\n  %s  %s\n", style.Title().Foreground(style.ColorAccent()).Render(c.Name), style.Subtle().Render(config.Version()))
 
-	commands := [][]string{{c.Name + " login <url>", c.Commands.Login.Short}}
+	commands := [][]string{{c.Name + " login <url>", c.Commands.CLI.Login.Short}}
 	client, err := session.Client()
 	if err == nil {
 		var name string
@@ -45,10 +45,10 @@ func Screen(ctx context.Context, session apiclient.Session) string {
 			fmt.Fprintf(&out, "  %s%s\n", name, style.Muted().Render(" · "+session.URL))
 			out.WriteString(section("Recent notes", recentRows(notes)))
 			commands = [][]string{
-				{c.Name + " search <text>", c.Commands.Search.Short},
-				{c.Name + " add note", c.Commands.CreateNote.Short},
-				{c.Name + " finder", c.Commands.ShowFinder.Short},
-				{c.Name + " recent", c.Commands.Recent.Short},
+				{c.Name + " search <text>", c.Commands.CLI.Search.Short},
+				{c.Name + " add note", c.Commands.CLI.CreateNote.Short},
+				{c.Name + " finder", c.Commands.CLI.ShowFinder.Short},
+				{c.Name + " recent", c.Commands.CLI.Recent.Short},
 			}
 		}
 	}

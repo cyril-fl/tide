@@ -16,8 +16,8 @@ func TestLoadEmbedded(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if loaded.Name != "tide" || loaded.Commands.Search.Use == "" {
-		t.Errorf("loaded = %q, search %q", loaded.Name, loaded.Commands.Search.Use)
+	if loaded.Name != "tide" || loaded.Commands.CLI.Search.Use == "" {
+		t.Errorf("loaded = %q, search %q", loaded.Name, loaded.Commands.CLI.Search.Use)
 	}
 }
 
@@ -38,7 +38,7 @@ func TestExpand(t *testing.T) {
 	if text := fmt.Sprint(Current.Commands); strings.Contains(text, "{name}") || strings.Contains(text, "{NAME}") {
 		t.Errorf("a placeholder is left: %s", text)
 	}
-	if example := Current.Commands.RotateSecret.Example; example != "TIDE_OLD_SECRET=<old> tide-server rotate-secret" {
+	if example := Current.Commands.Server.RotateSecret.Example; example != "TIDE_OLD_SECRET=<old> tide-server rotate-secret" {
 		t.Errorf("rotate-secret example = %q", example)
 	}
 }

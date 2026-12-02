@@ -78,7 +78,7 @@ func TestStatusJSON(t *testing.T) {
 	}
 
 	command := &cobra.Command{}
-	plumcliutilsargs.Makeflags(command, config.Current.Commands.ServerStatus.Flags) // the real flags: catches a rename
+	plumcliutilsargs.Makeflags(command, config.Current.Commands.Server.Status.Flags) // the real flags: catches a rename
 	if err := command.ParseFlags([]string{"--json"}); err != nil {
 		t.Fatal(err)
 	}

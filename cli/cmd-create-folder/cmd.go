@@ -51,7 +51,7 @@ func run(ctx context.Context, flags *pflag.FlagSet) error {
 // parentFlags declares the add flags with only --parent set: the mill asks for the rest.
 func parentFlags(parentID string) (*pflag.FlagSet, error) {
 	cmd := &cobra.Command{}
-	plumcliutilsargs.Makeflags(cmd, config.Current.Commands.CreateFolder.Flags)
+	plumcliutilsargs.Makeflags(cmd, config.Current.Commands.CLI.CreateFolder.Flags)
 	if parentID == "" {
 		return cmd.Flags(), nil
 	}

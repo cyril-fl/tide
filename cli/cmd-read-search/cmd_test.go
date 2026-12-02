@@ -46,7 +46,7 @@ func TestSearches(t *testing.T) {
 		command.SetContext(ctx)
 		return apitest.Stdout(t, func() error { return do(command, args) })
 	}
-	commands := config.Current.Commands
+	commands := config.Current.Commands.CLI
 
 	printed, err := exec(commands.CreateSearch.Flags, cmdcreatesearch.Create, []string{"Go"}, "--tag", "#go", "--folder", "/Archives", "--created-from", "2000-01-31", "--json")
 	var saved apiclient.SavedSearch
@@ -110,7 +110,7 @@ func TestEditDeletedTag(t *testing.T) {
 		command.SetContext(ctx)
 		return apitest.Stdout(t, func() error { return do(command, args) })
 	}
-	commands := config.Current.Commands
+	commands := config.Current.Commands.CLI
 	if _, err := exec(commands.CreateSearch.Flags, cmdcreatesearch.Create, []string{"Mixed"}, "--tag", "gone,kept"); err != nil {
 		t.Fatal(err)
 	}

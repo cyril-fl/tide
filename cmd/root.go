@@ -15,7 +15,7 @@ import (
 )
 
 var c = config.Current
-var cmd = c.Commands
+var cmd = c.Commands.CLI
 
 var cmdRoot = &cobra.Command{
 	Use:     c.Name,

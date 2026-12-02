@@ -37,7 +37,7 @@ func TestResolveFromFlags(t *testing.T) {
 	}
 
 	cmd := &cobra.Command{}
-	plumcliutilsargs.Makeflags(cmd, config.Current.Commands.EditNote.Flags)
+	plumcliutilsargs.Makeflags(cmd, config.Current.Commands.CLI.EditNote.Flags)
 	if err := cmd.ParseFlags([]string{"--tag", "test-edit-c", "--untag", "TEST-EDIT-A"}); err != nil {
 		t.Fatalf("ParseFlags() error = %v", err)
 	}

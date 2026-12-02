@@ -22,7 +22,7 @@ func TestRecent(t *testing.T) {
 	}
 
 	command := &cobra.Command{}
-	plumcliutilsargs.Makeflags(command, config.Current.Commands.Recent.Flags)
+	plumcliutilsargs.Makeflags(command, config.Current.Commands.CLI.Recent.Flags)
 	command.SetContext(ctx)
 	if err := command.Flags().Set("json", "true"); err != nil {
 		t.Fatal(err)

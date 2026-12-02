@@ -35,7 +35,7 @@ func TestReplace(t *testing.T) {
 
 	run := func(flags map[string]string) (string, error) {
 		command := &cobra.Command{}
-		plumcliutilsargs.Makeflags(command, config.Current.Commands.Replace.Flags)
+		plumcliutilsargs.Makeflags(command, config.Current.Commands.CLI.Replace.Flags)
 		command.SetContext(ctx)
 		for name, value := range flags {
 			if err := command.Flags().Set(name, value); err != nil {
@@ -73,7 +73,7 @@ func TestReplaceRefused(t *testing.T) {
 	ctx, tx := apitest.Serve(t)
 	apitest.Plan(t, ctx, tx, "pro")
 	command := &cobra.Command{}
-	plumcliutilsargs.Makeflags(command, config.Current.Commands.Replace.Flags)
+	plumcliutilsargs.Makeflags(command, config.Current.Commands.CLI.Replace.Flags)
 	command.SetContext(ctx)
 	if _, err := apitest.Stdout(t, func() error { return Replace(command, []string{"teh", "the"}) }); err == nil || !strings.Contains(err.Error(), "replaceEverywhere") {
 		t.Errorf("err = %v, want the plan refusal", err)

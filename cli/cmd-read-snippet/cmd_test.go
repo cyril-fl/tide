@@ -30,7 +30,7 @@ func TestSnippets(t *testing.T) {
 		command.SetContext(ctx)
 		return apitest.Stdout(t, func() error { return do(command, args) })
 	}
-	commands := config.Current.Commands
+	commands := config.Current.Commands.CLI
 
 	if printed, err := run(commands.ReadSnippet.Flags, Read, nil); err != nil || !strings.Contains(printed, "No snippet") {
 		t.Errorf("show none = %q, %v", printed, err)

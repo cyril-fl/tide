@@ -29,7 +29,7 @@ func TestMove(t *testing.T) {
 
 	move := func(args ...string) (string, error) {
 		command := &cobra.Command{}
-		plumcliutilsargs.Makeflags(command, config.Current.Commands.Move.Flags)
+		plumcliutilsargs.Makeflags(command, config.Current.Commands.CLI.Move.Flags)
 		command.SetContext(ctx)
 		if err := command.ParseFlags(args); err != nil {
 			t.Fatal(err)

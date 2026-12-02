@@ -66,6 +66,6 @@ func run(ctx context.Context, id string, flags *pflag.FlagSet) error {
 // noFlags declares the edit flags without setting any: the mill sees no --title and opens the form.
 func noFlags() *pflag.FlagSet {
 	cmd := &cobra.Command{}
-	plumcliutilsargs.Makeflags(cmd, config.Current.Commands.EditFolder.Flags)
+	plumcliutilsargs.Makeflags(cmd, config.Current.Commands.CLI.EditFolder.Flags)
 	return cmd.Flags()
 }

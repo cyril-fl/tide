@@ -43,53 +43,18 @@ const (
 // slowRequest is the duration past which withLog logs a request; a var for the tests.
 var slowRequest = time.Second
 
+// options are the flags of serve, read and checked.
+type options struct {
+	addr, origin, web, published string
+	mcpAddr, mcpPublished        string
+	addUserMode                  string
+}
+
 // Serve runs the API until SIGINT or SIGTERM; requests in progress finish first.
 func Serve(cobra *cobra.Command, args []string) error {
-	addr, err := cobra.Flags().GetString("addr")
+	opts, err := readOptions(cobra)
 	if err != nil {
 		return err
-	}
-	origin, err := cobra.Flags().GetString("origin")
-	if err != nil {
-		return err
-	}
-	if err := guard.CheckOrigin(origin); err != nil {
-		return err
-	}
-	web, err := cobra.Flags().GetString("web")
-	if err != nil {
-		return err
-	}
-	published, err := cobra.Flags().GetString("published")
-	if err != nil {
-		return err
-	}
-	if published == "" {
-		published = addr
-	}
-	mcpAddr, err := cobra.Flags().GetString("mcp-addr")
-	if err != nil {
-		return err
-	}
-	mcpPublished, err := cobra.Flags().GetString("mcp-published")
-	if err != nil {
-		return err
-	}
-	if mcpPublished == "" {
-		mcpPublished = mcpAddr
-	}
-	addUserMode, err := cobra.Flags().GetString("add-user-mode")
-	if err != nil {
-		return err
-	}
-	if !slices.Contains(domain.AddUserModes, addUserMode) {
-		return fmt.Errorf("--add-user-mode must be one of %v", domain.AddUserModes)
-	}
-	if polldevicecode.Lifetime, err = cobra.Flags().GetString("cli-token-lifetime"); err != nil {
-		return err
-	}
-	if _, ok := createapitoken.Lifetimes[polldevicecode.Lifetime]; !ok {
-		return fmt.Errorf("--cli-token-lifetime must be one of 7d, 30d, 90d, 1y, never")
 	}
 
 	ctx, stop := signal.NotifyContext(cobra.Context(), os.Interrupt, syscall.SIGTERM)
@@ -103,80 +68,22 @@ func Serve(cobra *cobra.Command, args []string) error {
 	if err := addHost(ctx, db); err != nil {
 		return err
 	}
-	// The files after the items: a note purged now frees its images in the same round.
-	cleanup := func() {
-		fillIndexes(ctx, db)
-		purge := purgeitems.Process(ctx, db)
-		purge.Run()
-		if purge.HasErr() && ctx.Err() == nil {
-			log.Printf("purge: %v", purge.GetErr())
-		}
-		files := purgefiles.Process(ctx, db, store)
-		files.Run()
-		if files.HasErr() && ctx.Err() == nil {
-			log.Printf("purge files: %v", files.GetErr())
-		}
-		sessions := purgesessions.Process(ctx, db)
-		sessions.Run()
-		if sessions.HasErr() && ctx.Err() == nil {
-			log.Printf("purge sessions and API tokens: %v", sessions.GetErr())
-		}
-		invites := purgeinvites.Process(ctx, db)
-		invites.Run()
-		if invites.HasErr() && ctx.Err() == nil {
-			log.Printf("purge invites: %v", invites.GetErr())
-		}
-	}
 	// At startup, then every hour: a server runs for weeks.
 	go func() {
-		cleanup()
-		every(ctx, purgeInterval, cleanup)
+		task := func() { cleanup(ctx, db, store) }
+		task()
+		every(ctx, purgeInterval, task)
 	}()
 
-	handler := api.New(db, store, origin, addUserMode)
-	if web != "" {
-		handler = withWeb(web, handler)
-	}
-	if onLoopback(published) {
-		handler = withProxy(handler)
-	}
-	handler = withLog(handler)
-	server := &http.Server{
-		Addr:              addr,
-		Handler:           handler,
-		ReadHeaderTimeout: 5 * time.Second,
-		ReadTimeout:       30 * time.Second,
-		WriteTimeout:      30 * time.Second,
-		IdleTimeout:       time.Minute,
-	}
-
 	failed := make(chan error, 2)
-	go func() { failed <- server.ListenAndServe() }()
-	log.Printf("listening on %s", addr)
-	servers := []*http.Server{server}
-	if mcpAddr != "" {
-		// The API's handler, without the web app nor the proxy: the tools call it in process. Beside /mcp, the OAuth
-		// endpoints, whose consent page counts the wrong passwords by address: behind the tunnel, its X-Forwarded-For.
-		mux := http.NewServeMux()
-		mux.Handle("/mcp", mcphttp.Handler(api.New(db, store, origin, addUserMode), cobra.Root().Version))
-		oauth.Routes(mux, db)
-		var mcpHandler http.Handler = mux
-		if onLoopback(mcpPublished) {
-			mcpHandler = withProxy(mcpHandler)
-		}
-		mcpHandler = withLog(mcpHandler)
-		mcpServer := &http.Server{
-			Addr:              mcpAddr,
-			Handler:           mcpHandler,
-			ReadHeaderTimeout: 5 * time.Second,
-			// A tool can make several calls to the API, an export or an attached file move big bodies.
-			ReadTimeout:  time.Minute,
-			WriteTimeout: 5 * time.Minute,
-			IdleTimeout:  time.Minute,
-		}
-		go func() { failed <- mcpServer.ListenAndServe() }()
-		log.Printf("serving MCP on %s/mcp, with its OAuth", mcpAddr)
-		servers = append(servers, mcpServer)
+	servers := []*http.Server{apiServer(opts, db, store)}
+	go func() { failed <- servers[0].ListenAndServe() }()
+	log.Printf("listening on %s", opts.addr)
+	if opts.mcpAddr != "" {
+		mcp := mcpServer(opts, db, store, cobra.Root().Version)
+		go func() { failed <- mcp.ListenAndServe() }()
+		log.Printf("serving MCP on %s/mcp, with its OAuth", opts.mcpAddr)
+		servers = append(servers, mcp)
 	}
 
 	select {
@@ -184,12 +91,130 @@ func Serve(cobra *cobra.Command, args []string) error {
 		return err
 	case <-ctx.Done():
 	}
+	return shutdown(servers)
+}
 
-	// Not ctx: it is already canceled, and requests in progress need time to finish.
-	shutdown, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
+// readOptions reads the flags of serve and checks their values; it sets polldevicecode.Lifetime.
+func readOptions(cobra *cobra.Command) (options, error) {
+	var opts options
+	var err error
+	flags := cobra.Flags()
+	if opts.addr, err = flags.GetString("addr"); err != nil {
+		return opts, err
+	}
+	if opts.origin, err = flags.GetString("origin"); err != nil {
+		return opts, err
+	}
+	if err := guard.CheckOrigin(opts.origin); err != nil {
+		return opts, err
+	}
+	if opts.web, err = flags.GetString("web"); err != nil {
+		return opts, err
+	}
+	if opts.published, err = flags.GetString("published"); err != nil {
+		return opts, err
+	}
+	if opts.published == "" {
+		opts.published = opts.addr
+	}
+	if opts.mcpAddr, err = flags.GetString("mcp-addr"); err != nil {
+		return opts, err
+	}
+	if opts.mcpPublished, err = flags.GetString("mcp-published"); err != nil {
+		return opts, err
+	}
+	if opts.mcpPublished == "" {
+		opts.mcpPublished = opts.mcpAddr
+	}
+	if opts.addUserMode, err = flags.GetString("add-user-mode"); err != nil {
+		return opts, err
+	}
+	if !slices.Contains(domain.AddUserModes, opts.addUserMode) {
+		return opts, fmt.Errorf("--add-user-mode must be one of %v", domain.AddUserModes)
+	}
+	if polldevicecode.Lifetime, err = flags.GetString("cli-token-lifetime"); err != nil {
+		return opts, err
+	}
+	if _, ok := createapitoken.Lifetimes[polldevicecode.Lifetime]; !ok {
+		return opts, fmt.Errorf("--cli-token-lifetime must be one of 7d, 30d, 90d, 1y, never")
+	}
+	return opts, nil
+}
+
+// cleanup indexes the notes left unindexed and purges what expired. The files after the items: a note purged now
+// frees its images in the same round.
+func cleanup(ctx context.Context, db *bun.DB, store silo.Store) {
+	fillIndexes(ctx, db)
+	purge := purgeitems.Process(ctx, db)
+	purge.Run()
+	if purge.HasErr() && ctx.Err() == nil {
+		log.Printf("purge: %v", purge.GetErr())
+	}
+	files := purgefiles.Process(ctx, db, store)
+	files.Run()
+	if files.HasErr() && ctx.Err() == nil {
+		log.Printf("purge files: %v", files.GetErr())
+	}
+	sessions := purgesessions.Process(ctx, db)
+	sessions.Run()
+	if sessions.HasErr() && ctx.Err() == nil {
+		log.Printf("purge sessions and API tokens: %v", sessions.GetErr())
+	}
+	invites := purgeinvites.Process(ctx, db)
+	invites.Run()
+	if invites.HasErr() && ctx.Err() == nil {
+		log.Printf("purge invites: %v", invites.GetErr())
+	}
+}
+
+// apiServer serves the API on opts.addr, with the web app of opts.web if any.
+func apiServer(opts options, db *bun.DB, store silo.Store) *http.Server {
+	handler := api.New(db, store, opts.origin, opts.addUserMode)
+	if opts.web != "" {
+		handler = withWeb(opts.web, handler)
+	}
+	if onLoopback(opts.published) {
+		handler = withProxy(handler)
+	}
+	return &http.Server{
+		Addr:              opts.addr,
+		Handler:           withLog(handler),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       time.Minute,
+	}
+}
+
+// mcpServer serves the MCP on opts.mcpAddr: the API's handler, without the web app nor the proxy, the tools call it
+// in process. Beside /mcp, the OAuth endpoints, whose consent page counts the wrong passwords by address: behind the
+// tunnel, its X-Forwarded-For.
+func mcpServer(opts options, db *bun.DB, store silo.Store, version string) *http.Server {
+	mux := http.NewServeMux()
+	mux.Handle("/mcp", mcphttp.Handler(api.New(db, store, opts.origin, opts.addUserMode), version))
+	oauth.Routes(mux, db)
+	var handler http.Handler = mux
+	if onLoopback(opts.mcpPublished) {
+		handler = withProxy(handler)
+	}
+	return &http.Server{
+		Addr:              opts.mcpAddr,
+		Handler:           withLog(handler),
+		ReadHeaderTimeout: 5 * time.Second,
+		// A tool can make several calls to the API, an export or an attached file move big bodies.
+		ReadTimeout:  time.Minute,
+		WriteTimeout: 5 * time.Minute,
+		IdleTimeout:  time.Minute,
+	}
+}
+
+// shutdown stops the servers, letting the requests in progress finish within shutdownTimeout.
+func shutdown(servers []*http.Server) error {
+	// Not the serve ctx: it is already canceled, and requests in progress need time to finish.
+	ctx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
 	defer cancel()
 	for _, server := range servers {
-		if err := server.Shutdown(shutdown); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		if err := server.Shutdown(ctx); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			return err
 		}
 	}

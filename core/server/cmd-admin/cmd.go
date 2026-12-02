@@ -1,5 +1,5 @@
-// Package cmdadmin holds the commands of the server's admin, on the base: create accounts, reset their password and
-// change the server's secret and its settings.
+// Package cmdadmin holds the commands of the server's admin, on the base: create, list, disable and log out accounts,
+// reset their password and change the server's secret and its settings.
 package cmdadmin
 
 import (
@@ -11,17 +11,25 @@ import (
 	"strings"
 
 	"charm.land/huh/v2"
+	plumcliutilsargs "github.com/cyril-fl/plum/cli/utils/args"
+	plumdebug "github.com/cyril-fl/plum/utils/debug"
 	"github.com/cyril-fl/tide/config"
 	"github.com/cyril-fl/tide/core/domain"
 	"github.com/cyril-fl/tide/core/services/huhform"
 	"github.com/cyril-fl/tide/core/services/postgrey"
 	"github.com/cyril-fl/tide/core/services/process/adduser"
+	"github.com/cyril-fl/tide/core/services/process/disableuser"
 	"github.com/cyril-fl/tide/core/services/process/editserversettings"
+	"github.com/cyril-fl/tide/core/services/process/enableuser"
+	"github.com/cyril-fl/tide/core/services/process/listusers"
 	"github.com/cyril-fl/tide/core/services/process/readserversettings"
 	"github.com/cyril-fl/tide/core/services/process/resetpassword"
+	"github.com/cyril-fl/tide/core/services/process/revokesessions"
 	"github.com/cyril-fl/tide/core/services/process/rotatesecret"
 	"github.com/cyril-fl/tide/core/services/process/seedperf"
+	"github.com/cyril-fl/tide/core/services/style"
 	"github.com/spf13/cobra"
+	"time"
 )
 
 // AddUser creates an account.
@@ -91,6 +99,85 @@ func RotateSecret(cobra *cobra.Command, args []string) error {
 		return process.GetErr()
 	}
 	fmt.Printf("Successfully sealed %d account keys by the new %s: put it in .env.docker too, then make api\n", process.GetResult(), config.Env("SECRET"))
+	return nil
+}
+
+// ListUsers prints every account with its plan, admin flag, activity, notes and sessions, or as JSON with --json.
+func ListUsers(cobra *cobra.Command, args []string) error {
+	var asJSON bool
+	if err := plumcliutilsargs.GetBoolFlags(cobra, map[string]*bool{"json": &asJSON}); err != nil {
+		return err
+	}
+
+	process := listusers.Process(cobra.Context(), postgrey.GetDb())
+	process.Run()
+	if process.HasErr() {
+		return process.GetErr()
+	}
+	if asJSON {
+		plumdebug.Json(process.GetResult())
+		return nil
+	}
+
+	cells := [][]string{{"Name", "Status", "Plan", "Created", "Last active", "Notes", "Sessions", "Tokens"}}
+	for _, row := range process.GetResult() {
+		cells = append(cells, []string{row.Name, status(row), row.Plan, row.CreatedAt.Local().Format(time.DateOnly), lastActive(row.LastActive),
+			strconv.Itoa(row.Notes), strconv.Itoa(row.Sessions), strconv.Itoa(row.Tokens)})
+	}
+	fmt.Print(style.Table(cells, -1, 0))
+	return nil
+}
+
+func status(row listusers.Row) string {
+	switch {
+	case row.Disabled && row.Admin:
+		return "admin, disabled"
+	case row.Disabled:
+		return "disabled"
+	case row.Admin:
+		return "admin"
+	}
+	return "active"
+}
+
+func lastActive(at time.Time) string {
+	if at.IsZero() {
+		return "-"
+	}
+	return at.Local().Format("2006-01-02 15:04")
+}
+
+// DisableUser refuses an account to log in and its sessions and tokens, keeping its data.
+func DisableUser(cobra *cobra.Command, args []string) error {
+	process := disableuser.Process(cobra.Context(), postgrey.GetDb(), args[0])
+	process.Run()
+	if process.HasErr() {
+		return process.GetErr()
+	}
+	fmt.Printf("Successfully disabled %s: it cannot log in and its sessions and tokens are refused (user enable gives it back)\n", args[0])
+	return nil
+}
+
+// EnableUser gives a disabled account back.
+func EnableUser(cobra *cobra.Command, args []string) error {
+	process := enableuser.Process(cobra.Context(), postgrey.GetDb(), args[0])
+	process.Run()
+	if process.HasErr() {
+		return process.GetErr()
+	}
+	fmt.Printf("Successfully enabled %s\n", args[0])
+	return nil
+}
+
+// RevokeSessions logs an account out of every device: its sessions and tokens are deleted.
+func RevokeSessions(cobra *cobra.Command, args []string) error {
+	process := revokesessions.Process(cobra.Context(), postgrey.GetDb(), args[0])
+	process.Run()
+	if process.HasErr() {
+		return process.GetErr()
+	}
+	result := process.GetResult()
+	fmt.Printf("Successfully revoked %d sessions and %d tokens of %s\n", result.Sessions, result.Tokens, args[0])
 	return nil
 }
 

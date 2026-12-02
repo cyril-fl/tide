@@ -102,6 +102,10 @@ type commands struct {
 	UserAdd           plumcliconfig.Cmdparams `yaml:"user-add"`
 	UserPerf          plumcliconfig.Cmdparams `yaml:"user-perf"`
 	UserResetPassword plumcliconfig.Cmdparams `yaml:"user-reset-password"`
+	UserList          plumcliconfig.Cmdparams `yaml:"user-list"`
+	UserDisable       plumcliconfig.Cmdparams `yaml:"user-disable"`
+	UserEnable        plumcliconfig.Cmdparams `yaml:"user-enable"`
+	UserRevoke        plumcliconfig.Cmdparams `yaml:"user-revoke"`
 	RotateSecret      plumcliconfig.Cmdparams `yaml:"rotate-secret"`
 	Settings          plumcliconfig.Cmdparams `yaml:"settings"`
 	SettingsSet       plumcliconfig.Cmdparams `yaml:"settings-set"`

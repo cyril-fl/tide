@@ -178,6 +178,61 @@ func TestAskPassword(t *testing.T) {
 	}
 }
 
+// The accounts' commands: list, disable (log in refused, the list says so), enable, and revoke the sessions.
+func TestManageAccounts(t *testing.T) {
+	ctx := setup(t)
+	name := account(t, ctx)
+	if _, err := run(t, ctx, AddUser, "a password\n", name); err != nil {
+		t.Fatal(err)
+	}
+	// The first account of a base is its admin, and the last active one cannot be disabled.
+	if _, err := postgrey.GetDb().NewUpdate().Model((*domain.User)(nil)).Set("admin = false").Where("name = ?", name).Exec(ctx); err != nil {
+		t.Fatal(err)
+	}
+	list := func(args ...string) string {
+		t.Helper()
+		command := &cobra.Command{}
+		command.Flags().Bool("json", false, "")
+		if err := command.ParseFlags(args); err != nil {
+			t.Fatal(err)
+		}
+		command.SetContext(ctx)
+		printed, err := run(t, ctx, func(_ *cobra.Command, args []string) error { return ListUsers(command, args) }, "")
+		if err != nil {
+			t.Fatalf("list: %v", err)
+		}
+		return printed
+	}
+
+	if printed := list(); !strings.Contains(printed, name) || !strings.Contains(printed, "Last active") {
+		t.Errorf("list printed %q; want the account in a table", printed)
+	}
+	printed, err := run(t, ctx, DisableUser, "", name)
+	if err != nil || !strings.HasPrefix(printed, "Successfully disabled "+name) {
+		t.Fatalf("disable: printed %q, err = %v", printed, err)
+	}
+	if err := logIn(t, ctx, name, "a password"); !errors.Is(err, domain.ErrDisabled) {
+		t.Errorf("log in once disabled: err = %v, want ErrDisabled", err)
+	}
+	if printed := list("--json"); !strings.Contains(printed, `"name": "`+name+`"`) || !strings.Contains(printed, `"disabled": true`) {
+		t.Errorf("list --json printed %q; want the account disabled", printed)
+	}
+
+	if printed, err := run(t, ctx, EnableUser, "", name); err != nil || printed != "Successfully enabled "+name+"\n" {
+		t.Fatalf("enable: printed %q, err = %v", printed, err)
+	}
+	if err := logIn(t, ctx, name, "a password"); err != nil {
+		t.Fatalf("log in once enabled: %v", err)
+	}
+	printed, err = run(t, ctx, RevokeSessions, "", name)
+	if err != nil || printed != "Successfully revoked 1 sessions and 0 tokens of "+name+"\n" {
+		t.Errorf("revoke: printed %q, err = %v; want the session of the login", printed, err)
+	}
+	if _, err := run(t, ctx, DisableUser, "", "nobody-"+name); err == nil {
+		t.Error("disable of an unknown account: no error")
+	}
+}
+
 func TestRotateSecret(t *testing.T) {
 	ctx := setup(t)
 	t.Setenv(config.Env("OLD_SECRET"), "b2xkIHNlY3JldCBvZiB0aGUgc2VydmVyLCAzMiBieXQ=")

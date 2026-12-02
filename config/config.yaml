@@ -915,6 +915,32 @@ commands:
         value: ""
         usage: "Read the password from the first line of stdin"
         type: "bool"
+  user-list:
+    use: "list"
+    short: "List the accounts"
+    long: "List every account of the base: its status (admin, disabled), plan, creation, last activity (the latest use of a session or token the base still holds), live notes, and sessions and tokens not expired."
+    example: "{name}-server user list\n{name}-server user list --json"
+    args:
+      - name: "json"
+        shorthand: ""
+        value: ""
+        usage: "Display the accounts as JSON"
+        type: "bool"
+  user-disable:
+    use: "disable <name>"
+    short: "Disable an account"
+    long: "Disable an account: it cannot log in (web app, CLI, OAuth) and its sessions and tokens are refused, its data untouched. The last active admin cannot be disabled. {name}-server user enable gives it back, {name}-server user revoke deletes its sessions and tokens."
+    example: "{name}-server user disable cyril"
+  user-enable:
+    use: "enable <name>"
+    short: "Enable a disabled account"
+    long: "Enable a disabled account again: it logs in, and its sessions and tokens that did not expire work again."
+    example: "{name}-server user enable cyril"
+  user-revoke:
+    use: "revoke <name>"
+    short: "Log an account out of every device"
+    long: "Delete all the sessions and all the tokens (API, CLI and OAuth) of an account, and of no other: every device must log in again, the password stays."
+    example: "{name}-server user revoke cyril"
   rotate-secret:
     use: "rotate-secret"
     short: "Seal the keys of the accounts by a new {NAME}_SECRET"

@@ -7,7 +7,7 @@ const { t } = useI18n();
 const tabs = useTabs();
 const { dragged } = tabs;
 const { openMenu, besideClick, panels } = useSplit();
-const { copyMenu } = useItems();
+const { copyMenu } = useItemCopy();
 
 // The tabs of one panel of the editor (#253); the current panel's open tab is underlined in the accent, the others' in grey.
 const props = defineProps<{ panel: string; toggle?: boolean }>();

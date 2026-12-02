@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Item } from '../app/types/items.ts';
 import { tagPath, useItems } from '../app/composables/useItems.ts';
+import { useItemCopy } from '../app/composables/useItemCopy.ts';
 import { useTagChanges } from '../app/composables/useTagChanges.ts';
 import { displayTitle } from '../app/utils/title.ts';
 import * as undo from '../app/utils/undo.ts';
@@ -28,6 +29,7 @@ function fake({
     ...undo,
     tagPath,
     useTagChanges,
+    useItemCopy,
     useApi:
       () =>
       async (url: string, options: { method?: string; body?: unknown } = {}) => {

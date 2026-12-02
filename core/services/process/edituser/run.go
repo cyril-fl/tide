@@ -86,6 +86,7 @@ type run struct {
 }
 
 type cache struct {
+	query  *bun.UpdateQuery // the update of the account, its columns set step by step
 	result domain.User
 }
 
@@ -102,6 +103,11 @@ func (p *run) Run() {
 	p.checkInput()
 	p.checkPlan()
 	p.checkAvatar()
+	p.makeUpdate()
+	p.setSettings()
+	p.setProfile()
+	p.setSavedSearches()
+	p.setSidebar()
 	p.updateUser()
 }
 
@@ -181,6 +187,111 @@ func (p *run) checkAvatar() {
 	p.SetErr(err)
 }
 
+// makeUpdate starts the update of the account, run by updateUser in its transaction.
+func (p *run) makeUpdate() {
+	if p.HasErr() {
+		return
+	}
+
+	// clock_timestamp, not now(): two edits in one transaction still get two versions.
+	p.cache.query = p.db.NewUpdate().
+		Model(&p.cache.result).
+		Set("updated_at = clock_timestamp()").
+		Where("id = ?", domain.UserID(p.ctx)).
+		Returning("?Columns")
+	if p.input.UpdatedAt != nil {
+		p.cache.query.Where("updated_at = ?", *p.input.UpdatedAt)
+	}
+}
+
+func (p *run) setSettings() {
+	if p.HasErr() {
+		return
+	}
+
+	if p.input.Locale != nil {
+		p.cache.query.Set("locale = ?", *p.input.Locale)
+	}
+	if p.input.Theme != nil {
+		p.cache.query.Set("theme = ?", *p.input.Theme)
+	}
+	if p.input.ColorMode != nil {
+		p.cache.query.Set("color_mode = ?", *p.input.ColorMode)
+	}
+	if p.input.View != nil {
+		p.cache.query.Set("view = ?", *p.input.View)
+	}
+	if p.input.Sort != nil {
+		p.cache.query.Set("sort = ?", *p.input.Sort)
+	}
+	if p.input.Plan != nil {
+		p.cache.query.Set("plan = ?", *p.input.Plan)
+	}
+	if p.input.TrashRetentionDays != nil {
+		p.cache.query.Set("trash_retention_days = ?", *p.input.TrashRetentionDays)
+	}
+	if p.input.NeighborsLimit != nil {
+		p.cache.query.Set("neighbors_limit = ?", *p.input.NeighborsLimit)
+	}
+	if p.input.AfterMerge != nil {
+		p.cache.query.Set("after_merge = ?", *p.input.AfterMerge)
+	}
+	if p.input.NotePreviews != nil {
+		p.cache.query.Set("note_previews = ?", *p.input.NotePreviews)
+	}
+	if p.input.GraphLinks != nil {
+		p.cache.query.Set("graph_links = ?", *p.input.GraphLinks)
+	}
+	if p.input.GraphNoteLinks != nil {
+		p.cache.query.Set("graph_note_links = ?", *p.input.GraphNoteLinks)
+	}
+	if p.input.GraphTagLinks != nil {
+		p.cache.query.Set("graph_tag_links = ?", *p.input.GraphTagLinks)
+	}
+	if p.input.GraphTags != nil {
+		p.cache.query.Set("graph_tags = ?", *p.input.GraphTags)
+	}
+}
+
+func (p *run) setProfile() {
+	if p.HasErr() {
+		return
+	}
+
+	if p.input.Name != nil {
+		p.cache.query.Set("name = ?", strings.TrimSpace(*p.input.Name))
+	}
+	if p.input.Avatar != nil {
+		p.cache.query.Set("avatar = NULLIF(?, '')::uuid", *p.input.Avatar)
+	}
+}
+
+func (p *run) setSavedSearches() {
+	if p.HasErr() || p.input.SavedSearches == nil {
+		return
+	}
+
+	sealed, err := domain.SavedSearches(*p.input.SavedSearches).Seal(domain.UserID(p.ctx))
+	if err != nil {
+		p.SetErr(err)
+		return
+	}
+	p.cache.query.Set("saved_searches = ?", sealed)
+}
+
+func (p *run) setSidebar() {
+	if p.HasErr() || p.input.SidebarSections == nil {
+		return
+	}
+
+	data, err := json.Marshal(*p.input.SidebarSections)
+	if err != nil {
+		p.SetErr(err)
+		return
+	}
+	p.cache.query.Set("sidebar_sections = ?", string(data))
+}
+
 func (p *run) updateUser() {
 	if p.HasErr() {
 		return
@@ -188,97 +299,12 @@ func (p *run) updateUser() {
 
 	// In a transaction, a savepoint: a name already taken must not abort the caller's.
 	p.SetErr(p.db.RunInTx(p.ctx, nil, func(ctx context.Context, tx bun.Tx) error {
-		// clock_timestamp, not now(): two edits in one transaction still get two versions.
-		query := tx.NewUpdate().
-			Model(&p.cache.result).
-			Set("updated_at = clock_timestamp()").
-			Where("id = ?", domain.UserID(p.ctx)).
-			Returning("?Columns")
-		if p.input.UpdatedAt != nil {
-			query.Where("updated_at = ?", *p.input.UpdatedAt)
-		}
-		if p.input.Locale != nil {
-			query.Set("locale = ?", *p.input.Locale)
-		}
-		if p.input.Theme != nil {
-			query.Set("theme = ?", *p.input.Theme)
-		}
-		if p.input.ColorMode != nil {
-			query.Set("color_mode = ?", *p.input.ColorMode)
-		}
-		if p.input.View != nil {
-			query.Set("view = ?", *p.input.View)
-		}
-		if p.input.Sort != nil {
-			query.Set("sort = ?", *p.input.Sort)
-		}
-		if p.input.Plan != nil {
-			query.Set("plan = ?", *p.input.Plan)
-		}
-		if p.input.TrashRetentionDays != nil {
-			query.Set("trash_retention_days = ?", *p.input.TrashRetentionDays)
-		}
-		if p.input.NeighborsLimit != nil {
-			query.Set("neighbors_limit = ?", *p.input.NeighborsLimit)
-		}
-		if p.input.AfterMerge != nil {
-			query.Set("after_merge = ?", *p.input.AfterMerge)
-		}
-		if p.input.NotePreviews != nil {
-			query.Set("note_previews = ?", *p.input.NotePreviews)
-		}
-		if p.input.GraphLinks != nil {
-			query.Set("graph_links = ?", *p.input.GraphLinks)
-		}
-		if p.input.GraphNoteLinks != nil {
-			query.Set("graph_note_links = ?", *p.input.GraphNoteLinks)
-		}
-		if p.input.GraphTagLinks != nil {
-			query.Set("graph_tag_links = ?", *p.input.GraphTagLinks)
-		}
-		if p.input.GraphTags != nil {
-			query.Set("graph_tags = ?", *p.input.GraphTags)
-		}
-		if p.input.Name != nil {
-			query.Set("name = ?", strings.TrimSpace(*p.input.Name))
-		}
-		if p.input.Avatar != nil {
-			query.Set("avatar = NULLIF(?, '')::uuid", *p.input.Avatar)
-		}
-
-		if p.input.Snippets != nil {
-			// Read under the update's lock: the dates of each snippet come from the saved list.
-			var saved domain.Snippets
-			err := tx.NewSelect().Model((*domain.User)(nil)).Column("snippets").
-				Where("id = ?", domain.UserID(p.ctx)).For("UPDATE").Scan(ctx, &saved)
-			if err != nil && !errors.Is(err, sql.ErrNoRows) {
-				return err
-			}
-			sealed, err := stampSnippets(saved, *p.input.Snippets, time.Now()).Seal(domain.UserID(p.ctx))
-			if err != nil {
-				return err
-			}
-			query.Set("snippets = ?", sealed)
-		}
-
-		if p.input.SavedSearches != nil {
-			sealed, err := domain.SavedSearches(*p.input.SavedSearches).Seal(domain.UserID(p.ctx))
-			if err != nil {
-				return err
-			}
-			query.Set("saved_searches = ?", sealed)
-		}
-
-		if p.input.SidebarSections != nil {
-			data, err := json.Marshal(*p.input.SidebarSections)
-			if err != nil {
-				return err
-			}
-			query.Set("sidebar_sections = ?", string(data))
+		if err := p.setSnippets(ctx, tx); err != nil {
+			return err
 		}
 
 		var pgErr pgdriver.Error
-		err := query.Scan(ctx)
+		err := p.cache.query.Conn(tx).Scan(ctx)
 		if errors.Is(err, sql.ErrNoRows) && p.input.UpdatedAt != nil {
 			return ErrStale
 		}
@@ -287,6 +313,27 @@ func (p *run) updateUser() {
 		}
 		return err
 	}))
+}
+
+// setSnippets reads the saved snippets in tx, under the update's lock: the dates of each snippet come from the saved
+// list.
+func (p *run) setSnippets(ctx context.Context, tx bun.Tx) error {
+	if p.input.Snippets == nil {
+		return nil
+	}
+
+	var saved domain.Snippets
+	err := tx.NewSelect().Model((*domain.User)(nil)).Column("snippets").
+		Where("id = ?", domain.UserID(p.ctx)).For("UPDATE").Scan(ctx, &saved)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	sealed, err := stampSnippets(saved, *p.input.Snippets, time.Now()).Seal(domain.UserID(p.ctx))
+	if err != nil {
+		return err
+	}
+	p.cache.query.Set("snippets = ?", sealed)
+	return nil
 }
 
 // Helpers

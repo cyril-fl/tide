@@ -73,9 +73,6 @@ linters:
       - path: core/services/linediff/linediff.go
         linters: [gocognit]
         text: 'func `Lines`'
-      - path: core/services/process/edituser/run.go
-        linters: [gocognit]
-        text: 'func `\(\*run\)\.updateUser`'
       - path: core/services/process/listbrokenlinks/run.go
         linters: [gocognit]
         text: 'func `\(\*run\)\.check`'
@@ -115,9 +112,6 @@ linters:
       - path: core/services/forcelayout/layout.go
         linters: [funlen]
         text: "Function 'Simulate'"
-      - path: core/services/process/edituser/run.go
-        linters: [funlen]
-        text: "Function 'updateUser'"
       - path: core/services/process/listbrokenlinks/run.go
         linters: [funlen]
         text: "Function 'check'"

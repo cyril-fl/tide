@@ -73,9 +73,6 @@ linters:
       - path: core/services/linediff/linediff.go
         linters: [gocognit]
         text: 'func `Lines`'
-      - path: core/services/process/listbrokenlinks/run.go
-        linters: [gocognit]
-        text: 'func `\(\*run\)\.check`'
       - path: core/services/process/replacenotes/run.go
         linters: [gocognit]
         text: 'func `\(\*run\)\.replace`'
@@ -112,9 +109,6 @@ linters:
       - path: core/services/forcelayout/layout.go
         linters: [funlen]
         text: "Function 'Simulate'"
-      - path: core/services/process/listbrokenlinks/run.go
-        linters: [funlen]
-        text: "Function 'check'"
       - path: core/services/process/searchnotes/run.go
         linters: [funlen]
         text: "Function 'Matches'"

@@ -140,8 +140,8 @@ func (p *run) loadFiles() {
 	}
 }
 
-// check counts, for each [[target]], the other notes with that title (any case) or that path, as linknotes.Resolve
-// finds them, and looks for the ids of resolved links among the live notes.
+// check looks, in each note, for its broken [[targets]], links to a missing heading, relative paths, links to a
+// missing note and missing files, in that order.
 func (p *run) check() {
 	if p.HasErr() {
 		return
@@ -157,65 +157,93 @@ func (p *run) check() {
 
 	for _, note := range p.cache.notes {
 		content := p.cache.contents[note.ID]
-		add := func(target, kind string) {
-			p.cache.result = append(p.cache.result, Link{note.ID, string(note.Title), note.Path, target, kind})
+		p.cache.result = append(p.cache.result, checkTargets(note, content, named)...)
+		headings, err := p.checkHeadings(note, content, live)
+		p.cache.result = append(p.cache.result, headings...)
+		if err != nil {
+			p.SetErr(err)
+			return
 		}
-		for _, target := range wikilink.Parse(content) {
-			name, heading, _ := strings.Cut(target, "#")
-			if name = strings.TrimSpace(name); name == "" {
-				// [[#Heading]]: a heading of the note itself.
-				if !hasHeading(content, heading) {
-					add(target, UNRESOLVED)
-				}
-				continue
-			}
-			if !strings.HasPrefix(name, "/") {
-				name = strings.ToLower(name)
-			}
-			others := 0
-			for _, id := range named[name] {
-				if id != note.ID {
-					others++
-				}
-			}
-			if others == 0 {
-				add(target, UNRESOLVED)
-			} else if others > 1 {
-				add(target, AMBIGUOUS)
-			}
-		}
-		for _, link := range wikilink.HeadingLinks(content) {
-			if !live[link.ID] {
-				continue
-			}
-			blind, err := secret.Blind(domain.UserID(p.ctx), noteindex.HeadingName(link.Heading))
-			if err != nil {
-				p.SetErr(err)
-				return
-			}
-			if !slices.Contains(p.cache.headings[link.ID], blind) {
-				add(link.Label, UNRESOLVED)
-			}
-		}
-		// A relative .md path leads nowhere in the app: the import resolved those of its notes.
-		for _, target := range wikilink.Paths(content) {
-			add(target, UNRESOLVED)
-		}
-		labels := wikilink.Labels(content)
-		for _, id := range wikilink.IDs(content) {
-			if !live[strings.ToLower(id)] {
-				add(labels[strings.ToLower(id)], MISSING)
-			}
-		}
-		for _, match := range domain.FilePattern.FindAllStringSubmatch(content, -1) {
-			if !p.cache.files[match[1]] {
-				add(match[0], FILE)
-			}
-		}
+		p.cache.result = append(p.cache.result, checkAddresses(note, content, live, p.cache.files)...)
 	}
 }
 
+// checkHeadings finds the links to a heading of a live note that the note lacks, its heading blinds compared.
+func (p *run) checkHeadings(note readgraph.Note, content string, live map[string]bool) ([]Link, error) {
+	var broken []Link
+	for _, link := range wikilink.HeadingLinks(content) {
+		if !live[link.ID] {
+			continue
+		}
+		blind, err := secret.Blind(domain.UserID(p.ctx), noteindex.HeadingName(link.Heading))
+		if err != nil {
+			return broken, err
+		}
+		if !slices.Contains(p.cache.headings[link.ID], blind) {
+			broken = append(broken, newLink(note, link.Label, UNRESOLVED))
+		}
+	}
+	return broken, nil
+}
+
 // Helpers
+
+// checkTargets counts, for each [[target]] of the note, the other notes with that title (any case) or that path, as
+// linknotes.Resolve finds them.
+func checkTargets(note readgraph.Note, content string, named map[string][]string) []Link {
+	var broken []Link
+	for _, target := range wikilink.Parse(content) {
+		name, heading, _ := strings.Cut(target, "#")
+		if name = strings.TrimSpace(name); name == "" {
+			// [[#Heading]]: a heading of the note itself.
+			if !hasHeading(content, heading) {
+				broken = append(broken, newLink(note, target, UNRESOLVED))
+			}
+			continue
+		}
+		if !strings.HasPrefix(name, "/") {
+			name = strings.ToLower(name)
+		}
+		others := 0
+		for _, id := range named[name] {
+			if id != note.ID {
+				others++
+			}
+		}
+		if others == 0 {
+			broken = append(broken, newLink(note, target, UNRESOLVED))
+		} else if others > 1 {
+			broken = append(broken, newLink(note, target, AMBIGUOUS))
+		}
+	}
+	return broken
+}
+
+// checkAddresses finds the relative .md paths of the note, its links to ids missing from the live notes and the files
+// it cites that the account lacks.
+func checkAddresses(note readgraph.Note, content string, live, files map[string]bool) []Link {
+	var broken []Link
+	// A relative .md path leads nowhere in the app: the import resolved those of its notes.
+	for _, target := range wikilink.Paths(content) {
+		broken = append(broken, newLink(note, target, UNRESOLVED))
+	}
+	labels := wikilink.Labels(content)
+	for _, id := range wikilink.IDs(content) {
+		if !live[strings.ToLower(id)] {
+			broken = append(broken, newLink(note, labels[strings.ToLower(id)], MISSING))
+		}
+	}
+	for _, match := range domain.FilePattern.FindAllStringSubmatch(content, -1) {
+		if !files[match[1]] {
+			broken = append(broken, newLink(note, match[0], FILE))
+		}
+	}
+	return broken
+}
+
+func newLink(note readgraph.Note, target, kind string) Link {
+	return Link{note.ID, string(note.Title), note.Path, target, kind}
+}
 
 // open adds to the contents the live notes of the account that match where.
 func (p *run) open(where string, args ...any) {

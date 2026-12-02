@@ -2,7 +2,7 @@
 import type { Editor } from '@tiptap/vue-3';
 import type { FetchError } from 'ofetch';
 import type { DropdownMenuItem } from '@nuxt/ui';
-import type { ForkOrigin, Item, ItemDetail, NotesGraph, Pinned, User } from '~/types/items';
+import type { ForkOrigin, Item, ItemDetail, Pinned, User } from '~/types/items';
 import type { Changes } from '~/utils/saver';
 
 const { icons } = useIcons();
@@ -600,12 +600,6 @@ onBeforeUnmount(async () => {
 // The headings of the note, for the context panel: a click scrolls the text to one, without moving the cursor.
 const panel = useContextPanel();
 const panelDrawn = useState('context-drawn', () => false);
-// Laid out by the server, only when the panel shows it.
-const { data: graph, status: graphStatus } = useNoteGraph(() => (panel.value && has('graph') ? id.value : undefined));
-// The graph of the previous note until this one's comes, rather than none (#154).
-const lastGraph = useState<NotesGraph | null | undefined>('graph-shown');
-watch(graph, (value) => value && (lastGraph.value = value), { immediate: true });
-const nearGraph = computed(() => graph.value ?? (graphStatus.value === 'error' ? undefined : lastGraph.value));
 const outline = ref<{ level: number; text: string; pos: number }[]>([]);
 function readOutline(editor: Editor) {
   const headings: typeof outline.value = [];
@@ -775,41 +769,15 @@ const status = computed(() => {
 
     <!-- Drawn by the layout beside the note, like the sidebar. -->
     <Teleport v-if="panel && panelDrawn" to="#context-panel" defer>
-      <nav v-if="source === undefined" :aria-label="$t('note.outline')">
-        <h2 class="mb-2 text-xs font-medium text-muted">{{ $t('note.outline') }}</h2>
-        <p v-if="!outline.length" class="text-xs text-dimmed">{{ $t('note.noOutline') }}</p>
-        <UButton
-          v-for="heading in outline"
-          :key="heading.pos"
-          :label="heading.text"
-          color="neutral"
-          variant="link"
-          block
-          class="justify-start py-1 pr-0 text-sm"
-          :style="{ paddingLeft: `${(heading.level - 1) * 0.75}rem` }"
-          @click="scrollTo(heading.pos)"
-        />
-      </nav>
-      <RelatedNotes v-if="id" :key="id" :note-id="id" panel />
-      <NoteHistory
-        v-if="id && has('noteHistory')"
-        :key="id"
+      <NoteContextPanel
         :note-id="id"
         :readonly="readonly"
         :saved-at="savedAt"
-        panel
+        :outline="outline"
+        :source-mode="source !== undefined"
         @restore="restoreVersion"
+        @scroll="scrollTo"
       />
-      <!-- At the bottom of the panel, kept in sight while the rest scrolls. -->
-      <section
-        v-if="has('graph') && nearGraph && nearGraph.notes.length > 1"
-        class="sticky bottom-0 mt-auto -mb-4 bg-default pb-4"
-      >
-        <div class="mb-2 flex items-center justify-between">
-          <h2 class="text-xs font-medium text-muted">{{ $t('common.graph') }}</h2>
-        </div>
-        <GraphView :graph="nearGraph" :selected="id" mini class="h-56!" />
-      </section>
     </Teleport>
   </article>
 </template>

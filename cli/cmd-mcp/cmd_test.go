@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/cyril-fl/tide/cli/services/apiclient"
+	"github.com/cyril-fl/tide/core/services/activity"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -121,5 +122,12 @@ func TestToolListSize(t *testing.T) {
 	t.Logf("%d tools, %d bytes; instructions %d bytes", len(tools), size, len(instructions))
 	if len(tools) > maxTools || size > maxToolBytes {
 		t.Errorf("%d tools of %d bytes, over %d tools or %d bytes: optimise what exists before adding", len(tools), size, maxTools, maxToolBytes)
+	}
+}
+
+// The MCP names itself to the journal with the server's header and source, spelled out so the CLI links no kernel.
+func TestClientHeader(t *testing.T) {
+	if clientHeader != activity.Header || clientMCP != activity.MCP {
+		t.Errorf("header %q: %q, want %q: %q", clientHeader, clientMCP, activity.Header, activity.MCP)
 	}
 }

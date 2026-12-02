@@ -8,17 +8,19 @@ import (
 
 	"github.com/cyril-fl/tide/cli/services/apiclient"
 	"github.com/cyril-fl/tide/config"
-	"github.com/cyril-fl/tide/core/services/activity"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/spf13/cobra"
 )
+
+const clientHeader, clientMCP = "Tide-Client", "mcp"
 
 // Serve speaks MCP on stdin and stdout: nothing else may be printed there.
 func Serve(cobra *cobra.Command, _ []string) error {
 	// The account is the session's, as for every client of the API: the handlers act for it.
 	// The journal of the account names the MCP, not the CLI whose login it uses.
+	// activity.Header and activity.MCP, spelled out: the CLI links no kernel (TestClientHeader keeps them in step).
 	client, err := apiclient.Read().Client(apiclient.WithRequestEditorFn(func(_ context.Context, req *http.Request) error {
-		req.Header.Set(activity.Header, activity.MCP)
+		req.Header.Set(clientHeader, clientMCP)
 		return nil
 	}))
 	if err != nil {

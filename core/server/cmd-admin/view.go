@@ -52,6 +52,8 @@ func (m *model) body() string {
 	switch {
 	case m.tab == tabSettings:
 		return "\n" + m.settingsView()
+	case m.tab == tabStorage:
+		return "\n" + m.storageView()
 	case m.tab == tabStatus && m.serviceSheet:
 		return m.serviceSheetView()
 	case m.tab != tabAccounts:
@@ -100,33 +102,58 @@ func (m *model) statusView() string {
 	if !m.loaded && m.statusErr == nil {
 		return style.Empty().Render("Loading…")
 	}
-	now := time.Now()
-	lines := []string{" " + style.Title().Render("Tide")}
-	for i, service := range servicesOf(m.status, m.settings, m.statusErr, now) {
+	services := servicesOf(m.status, m.settings, m.statusErr, time.Now())
+	cells := [][]string{{"NAME", "STATE", "VERSION", "ADDRESS", "PING"}}
+	for _, service := range services {
+		cells = append(cells, []string{service.name, service.state, service.version, service.address, service.ping})
+	}
+	columns := lineUp(cells, m.width)
+	lines := []string{"     " + style.Muted().Render(strings.Join(columns(cells[0]), "")), " " + style.Title().Render("Tide")}
+	for i, service := range services {
 		if i == tideServices {
 			lines = append(lines, "", " "+style.Title().Render("Services"))
 		}
-		lines = append(lines, m.serviceLine(i, service, now))
+		mark := " "
+		if i == m.service {
+			mark = style.Accent().Bold(true).Render("›")
+		}
+		sign, tone := dot(service.level)
+		row := columns(cells[i+1])
+		lines = append(lines, " "+mark+" "+sign+" "+row[0]+tone.Render(strings.Join(row[1:], "")))
 	}
 	if m.statusErr != nil {
-		return m.wrap(strings.Join(lines, "\n") + "\n\n " + style.Subtle().Render(m.statusErr.Error()))
+		lines = append(lines, "", " "+style.Subtle().Render(m.statusErr.Error()))
 	}
-	return m.wrap(strings.Join(append(lines, "", " "+style.Title().Render("Usage")), "\n") + "\n" + usageLines(m.status))
+	return m.wrap(strings.Join(lines, "\n"))
 }
 
-// serviceLine is the row of a service: the cursor, a dot, its name and its state; a problem says since when this
-// screen has seen it.
-func (m *model) serviceLine(i int, service service, now time.Time) string {
-	mark := " "
-	if i == m.service {
-		mark = style.Accent().Bold(true).Render("›")
+// lineUp lines the cells up, the address cut so that a row fits width (0: no cut) after its 5 marks: each
+// cell comes padded with the gap that follows it, the last one trimmed.
+func lineUp(cells [][]string, width int) func([]string) []string {
+	widths := make([]int, len(cells[0]))
+	for _, row := range cells {
+		for i, cell := range row {
+			widths[i] = max(widths[i], lipgloss.Width(cell))
+		}
 	}
-	mark2, tone := dot(service.level)
-	text := service.text
-	if since, ok := m.failing[service.name]; ok && service.since {
-		text += " · " + howLong(now.Sub(since))
+	if width > 0 {
+		others := 5 + 2*(len(widths)-1)
+		for i, wide := range widths {
+			if i != 3 {
+				others += wide
+			}
+		}
+		widths[3] = max(4, min(widths[3], width-others))
 	}
-	return " " + mark + " " + mark2 + " " + fmt.Sprintf("%-8s", service.name) + "   " + tone.Render(text)
+	return func(row []string) []string {
+		parts := make([]string, len(row))
+		for i, cell := range row {
+			cell = ansi.Truncate(cell, widths[i], "…")
+			parts[i] = cell + strings.Repeat(" ", widths[i]-lipgloss.Width(cell)+2)
+		}
+		parts[len(parts)-1] = strings.TrimRight(parts[len(parts)-1], " ")
+		return parts
+	}
 }
 
 // howLong is how long ago a thing began, as the screen says it.
@@ -137,87 +164,102 @@ func howLong(d time.Duration) string {
 	return short(d) + " ago"
 }
 
-// usageLines are the figures of the Usage block; the notes on them line up in a column of their own.
-func usageLines(status readserverstatus.Status) string {
-	rows := usageRows(status)
-	values := 0
-	for _, row := range rows {
-		if row.note != "" {
-			values = max(values, len(row.value))
-		}
-	}
-	lines := make([]string, len(rows))
-	for i, row := range rows {
-		line := "   " + style.Muted().Render(fmt.Sprintf("%-10s", row.name)) + "   " + row.value
-		if row.note != "" {
-			line += strings.Repeat(" ", values-len(row.value)+5) + style.Subtle().Render(row.note)
-		}
-		lines[i] = line
-	}
-	return strings.Join(lines, "\n")
-}
-
-// serviceSheetView is what the screen knows of the service of the sheet, the actions on it and, for a service that
-// fails, the command that restarts it: the screen runs in serve's container and cannot do it.
+// serviceSheetView is what the screen knows of the service of the sheet, why it fails, serve's last errors for the
+// api, the actions on it and, when the screen cannot help, the command to run on the host.
 func (m *model) serviceSheetView() string {
-	rows := m.serviceDetails(time.Now())
-	for i, row := range rows {
-		rows[i] = []string{"  " + row[0], row[1]}
+	now := time.Now()
+	service := servicesOf(m.status, m.settings, m.statusErr, now)[m.service]
+	state := service.state
+	if since, ok := m.failing[service.name]; ok {
+		state += " · " + howLong(now.Sub(since))
+	}
+	rows := append([][]string{{"  state", state}}, m.serviceDetails(now)...)
+	for i := 1; i < len(rows); i++ {
+		rows[i][0] = "  " + rows[i][0]
+	}
+	out := strings.TrimRight(style.Table(rows, -1, 1), "\n") + "\n"
+	if text := why(service.state); service.level != levelOK && text != "" {
+		out += "\n  " + style.Error().Render(text) + "\n"
+	}
+	if command := m.restartCommand(); command != "" {
+		out += "  On the host: " + style.Accent().Render(command) + "\n"
+	}
+	if m.service == svcAPI {
+		out += m.errorLines(now)
 	}
 	actions := make([][]string, 0, 3)
 	for _, action := range m.serviceActions() {
 		actions = append(actions, []string{action})
 	}
-	out := strings.TrimRight(style.Table(rows, -1, 1), "\n") + "\n\n" + style.Table(actions, m.sheetCursor, 0)
-	if command := m.restartCommand(); command != "" {
-		out += "\n" + style.Error().Render("  Restart it on the host: ") + command
-	}
-	return m.wrap(out)
+	return m.wrap(out + "\n" + style.Table(actions, m.sheetCursor, 0))
 }
 
-// restartCommand is what the host runs to restart the service of the sheet when it is failing, else empty. The names
-// are those of the server's compose file (clients/server/compose.yaml).
+// errorLines are serve's last failures, the newest first, each on one line.
+func (m *model) errorLines(now time.Time) string {
+	if m.status.Server == nil || len(m.status.Server.Errors) == 0 {
+		return "\n  " + style.Subtle().Render("No error since serve started") + "\n"
+	}
+	errs := m.status.Server.Errors
+	out := "\n  " + style.Title().Render("Last errors") + "\n"
+	for i := len(errs) - 1; i >= max(0, len(errs)-5); i-- {
+		at := errs[i].At.Local().Format("15:04")
+		if now.Sub(errs[i].At) >= 24*time.Hour {
+			at = errs[i].At.Local().Format("01-02")
+		}
+		out += "  " + style.Muted().Render(at) + "  " + m.clip(errs[i].Text, m.width-9) + "\n"
+	}
+	return out
+}
+
+// restartCommand is what the host runs when the service of the sheet is down and the screen cannot help: postgres
+// and silo are other containers, and a stopped serve hears no order. Else empty.
 func (m *model) restartCommand() string {
-	services := servicesOf(m.status, m.settings, m.statusErr, time.Now())
-	name := map[string]string{"api": "notes", "postgres": "postgres", "silo": "silo"}[serviceNames[m.service]]
-	if services[m.service].level != levelBad || name == "" {
+	service := servicesOf(m.status, m.settings, m.statusErr, time.Now())[m.service]
+	name := hostService(m.service)
+	serveDown := m.statusErr == nil && !m.status.Running
+	if service.level != levelBad || name == "" || (m.service == svcAPI || m.service == svcWeb) && !serveDown {
 		return ""
 	}
-	return "podman compose restart " + name
+	return "make restart S=" + name
 }
 
-// serviceDetails are the rows of the sheet of a service: a name and its value.
+// serviceDetails are the rows of the sheet of a service under its state: a name and its value.
 func (m *model) serviceDetails(now time.Time) [][]string {
 	status, server := m.status, m.status.Server
+	onOff := map[bool]string{true: "on", false: "off"}
 	switch m.service {
 	case svcAPI:
 		if server == nil {
-			return [][]string{{"state", "never started"}}
+			return nil
 		}
 		started := server.StartedAt.Local().Format("2006-01-02 15:04")
 		if status.Running {
 			started += " (up " + short(now.Sub(server.StartedAt)) + ")"
 		}
-		return [][]string{{"version", server.Version}, {"started", started}, {"address", orNone(server.APIAddr)}, {"heartbeat", howLong(now.Sub(server.HeartbeatAt))}}
+		return [][]string{{"version", server.Version}, {"started", started}, {"address", orNone(server.APIAddr)},
+			{"listens", orNone(server.APIListen)}, {"heartbeat", howLong(now.Sub(server.HeartbeatAt))}}
 	case svcMCP:
 		addr := "none"
 		if server != nil && status.Running {
 			addr = orNone(server.MCPAddr)
 		}
-		return [][]string{{"address", addr}, {"setting", map[bool]string{true: "on", false: "off"}[m.settings.McpEnabled]}}
+		return [][]string{{"address", addr}, {"setting", onOff[m.settings.McpEnabled]}}
 	case svcWeb:
-		if server == nil {
-			return [][]string{{"folder", "none"}}
+		folder := "none"
+		if server != nil {
+			folder = orNone(server.WebAddr)
 		}
-		return [][]string{{"folder", orNone(server.WebAddr)}}
+		return [][]string{{"folder", folder}, {"setting", onOff[m.settings.WebEnabled]}}
 	case svcPostgres:
 		if m.statusErr != nil {
-			return [][]string{{"error", m.statusErr.Error()}}
+			return [][]string{{"address", postgresAddr()}, {"error", m.statusErr.Error()}}
 		}
 		postgres := status.Postgres
-		return [][]string{{"version", postgres.Version}, {"database", size(postgres.Size)}, {"connections", thousands(postgres.Connections)}, {"latency", latency(postgres.Latency)}}
+		return [][]string{{"version", postgres.Version}, {"address", postgresAddr()}, {"database", size(postgres.Size)},
+			{"connections", thousands(postgres.Connections)}, {"latency", latency(postgres.Latency)}}
 	}
-	rows := [][]string{{"bucket", orNone(status.Silo.Bucket)}, {"files", thousands(status.Usage.Files) + " · " + size(status.Usage.FilesSize)}}
+	rows := [][]string{{"endpoint", orNone(status.Silo.Endpoint)}, {"bucket", orNone(status.Silo.Bucket)},
+		{"files", thousands(status.Usage.Files) + " · " + size(status.Usage.FilesSize)}}
 	if !status.Silo.OK {
 		return append(rows, []string{"error", status.Silo.Error})
 	}
@@ -326,12 +368,21 @@ func date(at time.Time) string {
 	return at.Local().Format(time.DateOnly)
 }
 
-// filterLine is the filter on the left and how many accounts it keeps on the right.
+// filterLine is the filter on the left and, on the right, the figures of the accounts or how many the filter keeps.
 func (m *model) filterLine() string {
-	count := fmt.Sprintf("%d accounts", len(m.users))
-	if len(m.users) == 1 {
-		count = "1 account"
+	var disabled, online, active int64
+	now := time.Now()
+	for _, row := range m.users {
+		switch since := now.Sub(row.LastActive); {
+		case row.Disabled:
+			disabled++
+		case since < readserverstatus.OnlineWindow:
+			online, active = online+1, active+1
+		case since < readserverstatus.ActiveWindow:
+			active++
+		}
 	}
+	count := accountsLine(int64(len(m.users)), disabled, online, active)
 	left := style.Muted().Render("/ filter")
 	if m.filter != "" || m.filtering {
 		count = fmt.Sprintf("%d of %d", len(m.visible()), len(m.users))
@@ -341,7 +392,7 @@ func (m *model) filterLine() string {
 		}
 		left = style.Accent().Render("/ filter: ") + m.clip(text, m.width-len("/ filter: ")-len(count)-1)
 	}
-	return left + strings.Repeat(" ", max(1, m.width-lipgloss.Width(left)-len(count))) + style.Subtle().Render(count)
+	return left + strings.Repeat(" ", max(1, m.width-lipgloss.Width(left)-lipgloss.Width(count))) + style.Subtle().Render(m.clip(count, m.width-lipgloss.Width(left)-1))
 }
 
 func (m *model) sheetView() string {
@@ -373,21 +424,49 @@ func (m *model) plansView() string {
 // Settings
 
 func (m *model) settingsView() string {
-	last := ""
-	if !m.cleanedAt.IsZero() {
-		last = "last run " + short(time.Since(m.cleanedAt)) + " ago"
-	}
 	cells := [][]string{
 		{"mcp_enabled", strconv.FormatBool(m.settings.McpEnabled)},
+		{"web_enabled", strconv.FormatBool(m.settings.WebEnabled)},
 		{"add_user_mode", m.settings.AddUserMode},
 		{"cli_token_lifetime", m.settings.CLITokenLifetime},
-		{"Clean now", last},
 		{"Rotate secret", "›"},
 	}
 	rows := strings.Split(strings.TrimRight(style.Table(cells, m.setting, 0), "\n"), "\n")
 	section := func(name string) string { return "  " + style.Title().Render(name) }
-	out := append([]string{section("Server")}, rows[:rowClean]...)
-	return strings.Join(append(append(out, "", section("Maintenance")), rows[rowClean:]...), "\n")
+	out := append([]string{section("Server")}, rows[:rowRotate]...)
+	return strings.Join(append(append(out, "", section("Maintenance")), rows[rowRotate:]...), "\n")
+}
+
+// Storage
+
+// storageView is what the accounts hold, then the clean up and when it last ran (serve's hourly one or this screen's).
+func (m *model) storageView() string {
+	if !m.loaded {
+		if m.statusErr != nil {
+			return style.Error().Render(m.statusErr.Error())
+		}
+		return style.Empty().Render("Loading…")
+	}
+	rows := storageRows(m.status)
+	values := 0
+	for _, row := range rows {
+		values = max(values, lipgloss.Width(row.value))
+	}
+	lines := make([]string, 0, len(rows)+2)
+	for _, row := range rows {
+		line := "   " + style.Muted().Render(fmt.Sprintf("%-10s", row.name)) + " " + row.value
+		if row.note != "" {
+			line += strings.Repeat(" ", values-lipgloss.Width(row.value)+4) + style.Subtle().Render(row.note)
+		}
+		lines = append(lines, line)
+	}
+	last := "never run"
+	if server := m.status.Server; server != nil && !server.CleanedAt.IsZero() {
+		last = "last run " + howLong(time.Since(server.CleanedAt))
+	}
+	clean := " " + style.Accent().Bold(true).Render("›") + " Clean now"
+	lines = append(lines, "", clean+strings.Repeat(" ", max(2, 14+values-lipgloss.Width(clean)))+style.Subtle().Render(last))
+	return m.wrap(strings.Join(lines, "\n"))
 }
 
 // line is the question waiting for an answer, else the result of the last action.
@@ -411,10 +490,14 @@ func (m *model) hints() []hint {
 		return []hint{{"⏎", "Keep"}, {"⎋", "Clear"}}
 	case m.tab == tabAccounts && m.view != viewList, m.tab == tabStatus && m.serviceSheet:
 		return []hint{{"↑↓", "Move"}, {"⏎", "Choose"}, {"⎋", "Back"}}
-	case m.tab == tabStatus:
-		return []hint{{"", "checked " + howLong(time.Since(m.refreshedAt))}, {"↑↓", "Move"}, {"⏎", "Open"}, {"r", "Recheck"}, {"←→", "Tab"}}
 	}
 	tabs := []hint{{"←→", "Tab"}, {"q", "Quit"}}
+	switch m.tab {
+	case tabStatus:
+		return append([]hint{{"", "checked " + howLong(time.Since(m.refreshedAt))}, {"↑↓", "Move"}, {"⏎", "Open"}, {"r", "Recheck"}}, tabs...)
+	case tabStorage:
+		return append([]hint{{"⏎", "Clean now"}, {"r", "Recheck"}}, tabs...)
+	}
 	if m.tab == tabAccounts {
 		return append([]hint{{"↑↓", "Move"}, {"⏎", "Open"}, {"/", "Filter"}, {"a", "Add"}}, tabs...)
 	}

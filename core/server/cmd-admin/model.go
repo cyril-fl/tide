@@ -29,7 +29,7 @@ const refreshEvery = 5 * time.Second
 // pageRows is how many rows pgup and pgdn move while the height of the terminal is unknown.
 const pageRows = 10
 
-// cleanedText is what the clean up says when it worked: the screen then notes when it ran.
+// cleanedText is what the clean up says when it worked.
 const cleanedText = "Cleaned up"
 
 // lifetimes are the values of cli_token_lifetime, in the order the admin cycles through them.
@@ -40,10 +40,11 @@ type tab int
 const (
 	tabStatus tab = iota
 	tabAccounts
+	tabStorage
 	tabSettings
 )
 
-var tabNames = []string{"Status", "Accounts", "Settings"}
+var tabNames = []string{"Status", "Accounts", "Storage", "Settings"}
 
 // accountView is what the accounts tab shows: the list, the sheet of one account, or the plans to choose from.
 type accountView int
@@ -57,9 +58,9 @@ const (
 // The rows of the settings tab, and of the sheet of an account.
 const (
 	rowMCP = iota
+	rowWeb
 	rowAddUserMode
 	rowLifetime
-	rowClean
 	rowRotate
 	settingRows
 )
@@ -144,9 +145,8 @@ type model struct {
 	sheetCursor int
 	planCursor  int
 
-	settings  domain.ServerSettings
-	setting   int       // the row selected
-	cleanedAt time.Time // when this screen last cleaned up, zero before
+	settings domain.ServerSettings
+	setting  int // the row selected
 
 	confirm *pending
 	busy    bool   // an action runs: only ctrl+c is heard, so none can start twice
@@ -174,9 +174,6 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.loadedMsg(msg)
 	case doneMsg:
 		m.busy = false
-		if msg.err == nil && msg.text == cleanedText {
-			m.cleanedAt = time.Now()
-		}
 		m.finish(msg.text, msg.err)
 		return m, m.load()
 	case tea.KeyPressMsg:
@@ -207,7 +204,7 @@ func (m *model) finish(text string, err error) {
 
 func (m *model) loadedMsg(msg loadedMsg) {
 	switch {
-	case msg.tab == tabStatus:
+	case msg.tab == tabStatus || msg.tab == tabStorage:
 		m.status, m.statusErr, m.loaded, m.refreshedAt = msg.status, msg.err, msg.err == nil, time.Now()
 		if msg.err == nil {
 			m.settings = msg.settings
@@ -298,7 +295,7 @@ func (m *model) keyPress(msg tea.KeyPressMsg) tea.Cmd {
 		return m.show((m.tab + 1) % tab(len(tabNames)))
 	case "shift+tab", "left":
 		return m.show((m.tab + tab(len(tabNames)) - 1) % tab(len(tabNames)))
-	case "1", "2", "3":
+	case "1", "2", "3", "4":
 		return m.show(tab(key[0] - '1'))
 	}
 	switch m.tab {
@@ -306,6 +303,8 @@ func (m *model) keyPress(msg tea.KeyPressMsg) tea.Cmd {
 		return m.statusKey(key)
 	case tabAccounts:
 		return m.accountKey(key)
+	case tabStorage:
+		return m.storageKey(key)
 	case tabSettings:
 		return m.settingKey(key)
 	}
@@ -394,37 +393,69 @@ func (m *model) serviceSheetKey(key string) tea.Cmd {
 	return nil
 }
 
-// serviceActions are the rows of the sheet of the service selected: only the MCP can be changed from here, the others
-// are third parties or this very process (the sheet then tells the command to run on the host).
+// serviceActions are the rows of the sheet of the service selected: serve's parts can be turned on or off and
+// restarted from here; postgres and silo are third parties in their own containers (the sheet then tells the command
+// to run on the host).
 func (m *model) serviceActions() []string {
-	if m.service != svcMCP {
-		return []string{"Recheck"}
+	toggle := func(on bool) string {
+		if on {
+			return "Turn off"
+		}
+		return "Turn on"
 	}
-	toggle := "Turn on"
-	if m.settings.McpEnabled {
-		toggle = "Turn off"
+	switch m.service {
+	case svcAPI:
+		if m.status.Running {
+			return []string{"Restart", "Recheck"}
+		}
+	case svcMCP:
+		return []string{toggle(m.settings.McpEnabled), "Restart", "Recheck"}
+	case svcWeb:
+		return []string{toggle(m.settings.WebEnabled), "Recheck"}
 	}
-	return []string{toggle, "Restart", "Recheck"}
+	return []string{"Recheck"}
 }
 
-// serviceAction does the action of the sheet selected; the MCP's are confirmed.
+// serviceAction does the action of the sheet selected, after a y.
 func (m *model) serviceAction() tea.Cmd {
+	part := map[int]string{svcAPI: "API", svcMCP: "MCP", svcWeb: "web app"}[m.service]
 	switch action := m.serviceActions()[m.sheetCursor]; action {
 	case "Turn on", "Turn off":
-		enabled := !m.settings.McpEnabled
-		return m.ask("Turn the MCP "+strings.TrimPrefix(action, "Turn ")+"?", func() tea.Cmd {
-			return m.do(fmt.Sprintf("mcp_enabled: %t", enabled), editserversettings.Process(m.ctx, m.db, editserversettings.Input{McpEnabled: &enabled}))
-		})
+		return m.ask("Turn the "+part+" "+strings.TrimPrefix(action, "Turn ")+"?", func() tea.Cmd { return m.toggle(m.service == svcWeb) })
 	case "Restart":
 		if !m.status.Running {
 			m.message, m.failed = "serve is not running: nothing to restart", true
 			return nil
 		}
-		return m.ask("Restart the MCP?", func() tea.Cmd {
-			return m.do("Asked serve to restart the MCP", restartserver.Process(m.ctx, m.db, restartserver.MCP))
+		order := map[int]string{svcAPI: restartserver.API, svcMCP: restartserver.MCP}[m.service]
+		return m.ask("Restart the "+part+"?", func() tea.Cmd {
+			return m.do("Asked serve to restart the "+part, restartserver.Process(m.ctx, m.db, order))
 		})
 	}
 	return m.recheck()
+}
+
+// toggle switches mcp_enabled, or web_enabled: a running serve applies it at once.
+func (m *model) toggle(web bool) tea.Cmd {
+	if web {
+		enabled := !m.settings.WebEnabled
+		return m.do(fmt.Sprintf("web_enabled: %t", enabled), editserversettings.Process(m.ctx, m.db, editserversettings.Input{WebEnabled: &enabled}))
+	}
+	enabled := !m.settings.McpEnabled
+	return m.do(fmt.Sprintf("mcp_enabled: %t", enabled), editserversettings.Process(m.ctx, m.db, editserversettings.Input{McpEnabled: &enabled}))
+}
+
+// storageKey cleans up now, after a y: the hourly round of serve, at once.
+func (m *model) storageKey(key string) tea.Cmd {
+	switch key {
+	case "enter", "space":
+		return m.ask("Clean up now?", func() tea.Cmd {
+			return m.run(func() (string, error) { return cleanedText, m.clean(m.ctx) })
+		})
+	case "r":
+		return m.recheck()
+	}
+	return nil
 }
 
 func (m *model) accountKey(key string) tea.Cmd {
@@ -520,12 +551,7 @@ func (m *model) settingKey(key string) tea.Cmd {
 	case "up", "k", "down", "j":
 		m.step(&m.setting, settingRows, key)
 	case "enter", "space":
-		switch m.setting {
-		case rowClean:
-			return m.ask("Clean up now?", func() tea.Cmd {
-				return m.run(func() (string, error) { return cleanedText, m.clean(m.ctx) })
-			})
-		case rowRotate:
+		if m.setting == rowRotate {
 			return m.leave(formAction{kind: formRotateSecret})
 		}
 		return m.change()
@@ -559,9 +585,8 @@ func (m *model) change() tea.Cmd {
 	var input editserversettings.Input
 	var text string
 	switch m.setting {
-	case rowMCP:
-		enabled := !m.settings.McpEnabled
-		input, text = editserversettings.Input{McpEnabled: &enabled}, fmt.Sprintf("mcp_enabled: %t", enabled)
+	case rowMCP, rowWeb:
+		return m.toggle(m.setting == rowWeb)
 	case rowAddUserMode:
 		mode := next(domain.AddUserModes, m.settings.AddUserMode)
 		input, text = editserversettings.Input{AddUserMode: &mode}, "add_user_mode: "+mode
@@ -600,13 +625,14 @@ func (m *model) tick() tea.Cmd {
 	return tea.Tick(m.interval, func(time.Time) tea.Msg { return tickMsg{} })
 }
 
-// load reads what the tab shown needs. The status tab holds the settings too: the MCP is compared with its setting.
+// load reads what the tab shown needs. The status tab holds the settings too: the MCP and the web app are compared
+// with their settings. The storage tab reads the status, which holds its figures.
 func (m *model) load() tea.Cmd {
 	shown := m.tab
 	return func() tea.Msg {
 		msg := loadedMsg{tab: shown}
 		switch shown {
-		case tabStatus:
+		case tabStatus, tabStorage:
 			status := readserverstatus.Process(m.ctx, m.db, m.connect)
 			status.Run()
 			msg.status, msg.err = status.GetResult(), errOf(status)

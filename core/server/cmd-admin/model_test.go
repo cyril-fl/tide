@@ -149,19 +149,19 @@ func TestNavigate(t *testing.T) {
 	if m.tab != tabAccounts {
 		t.Errorf("tab = %d after tab, want accounts", m.tab)
 	}
-	typeKeys(m, "tab", "tab")
+	typeKeys(m, "tab", "tab", "tab")
 	if m.tab != tabStatus {
-		t.Errorf("tab = %d after three tabs, want the first again", m.tab)
+		t.Errorf("tab = %d after four tabs, want the first again", m.tab)
 	}
 	typeKeys(m, "shift+tab")
 	if m.tab != tabSettings {
 		t.Errorf("tab = %d after shift+tab, want the last", m.tab)
 	}
 	typeKeys(m, "left")
-	if m.tab != tabAccounts {
-		t.Errorf("tab = %d after left, want accounts", m.tab)
+	if m.tab != tabStorage {
+		t.Errorf("tab = %d after left, want storage", m.tab)
 	}
-	typeKeys(m, "3", "2")
+	typeKeys(m, "4", "2")
 	if m.tab != tabAccounts || len(m.users) == 0 {
 		t.Errorf("tab = %d, users = %d after 2, want accounts, read", m.tab, len(m.users))
 	}
@@ -185,14 +185,20 @@ func TestNavigate(t *testing.T) {
 	}
 }
 
-// The service rows say what is wrong: each part with its dot, the MCP compared with its setting, the third parties
-// apart from what tide-server runs.
+// The service rows give the same columns for each part: state, version, address and ping. The MCP and the web app are
+// compared with their settings and asked; a third party that fails says why in a word.
 func TestServiceRows(t *testing.T) {
 	now := time.Now()
-	running := &domain.ServerStatus{Version: "v1.49.0", StartedAt: now.Add(-3*time.Hour - 12*time.Minute), MCPAddr: "127.0.0.1:8081"}
-	healthy := readserverstatus.Status{Server: running, Running: true, Postgres: readserverstatus.Postgres{Latency: 4 * time.Millisecond}, Silo: readserverstatus.Silo{OK: true, Latency: 11 * time.Millisecond}}
+	t.Setenv("POSTGRES_HOST", "note-postgres")
+	t.Setenv("PORT", "5432")
+	running := &domain.ServerStatus{Version: "v1.49.0", StartedAt: now.Add(-3 * time.Hour), APIAddr: "127.0.0.1:8080", APIListen: ":8080",
+		MCPAddr: "127.0.0.1:8081", MCPListen: ":8081", WebAddr: "/web", WebOn: true}
+	answered := readserverstatus.Probe{Tried: true, OK: true, Latency: 2 * time.Millisecond}
+	healthy := readserverstatus.Status{Server: running, Running: true, API: answered, MCP: answered, Web: answered,
+		Postgres: readserverstatus.Postgres{Latency: 4 * time.Millisecond, Version: "18.1 (Debian 18.1-1)"},
+		Silo:     readserverstatus.Silo{OK: true, Latency: 11 * time.Millisecond, Endpoint: "note-silo:9000"}}
 	with := func(change func(*readserverstatus.Status, *domain.ServerSettings)) (readserverstatus.Status, domain.ServerSettings) {
-		status, settings := healthy, domain.ServerSettings{McpEnabled: true}
+		status, settings := healthy, domain.ServerSettings{McpEnabled: true, WebEnabled: true}
 		server := *running
 		status.Server = &server
 		change(&status, &settings)
@@ -205,22 +211,31 @@ func TestServiceRows(t *testing.T) {
 		want   []string
 	}{
 		"healthy": {func(*readserverstatus.Status, *domain.ServerSettings) {}, nil, []string{
-			"● api        running · v1.49.0 · up 3h12m", "● mcp        serving on 127.0.0.1:8081", "○ web        not served",
-			"● postgres   healthy · 4 ms", "● silo       healthy · 11 ms", " Tide", " Services", " Usage"}},
-		"web served": {func(s *readserverstatus.Status, _ *domain.ServerSettings) { s.Server.WebAddr = "/web" }, nil, []string{"● web        served by serve"}},
-		"base unreachable": {func(s *readserverstatus.Status, _ *domain.ServerSettings) { s.Server = nil }, errors.New("connection refused"), []string{
-			"○ api        unknown", "○ mcp        unknown", "○ web        unknown", "✕ postgres   unreachable", "● silo       healthy · 11 ms", "connection refused"}},
-		"silo down": {func(s *readserverstatus.Status, _ *domain.ServerSettings) { s.Silo.OK = false }, nil, []string{
-			"● postgres   healthy · 4 ms", "✕ silo       unreachable"}},
-		"mcp off":                     {func(s *readserverstatus.Status, c *domain.ServerSettings) { s.Server.MCPAddr, c.McpEnabled = "", false }, nil, []string{"○ mcp        off (setting)"}},
-		"mcp enabled but not serving": {func(s *readserverstatus.Status, _ *domain.ServerSettings) { s.Server.MCPAddr = "" }, nil, []string{"✕ mcp        enabled but not serving"}},
-		"serve stopped": {func(s *readserverstatus.Status, _ *domain.ServerSettings) {
-			s.Running, s.Server.StoppedAt = false, now.Add(-2*time.Minute)
-		}, nil, []string{"✕ api        stopped 2m ago", "○ mcp        serve stopped", "○ web        serve stopped"}},
-		"serve crashed": {func(s *readserverstatus.Status, _ *domain.ServerSettings) {
-			s.Running, s.Server.HeartbeatAt = false, now.Add(-5*time.Minute)
-		}, nil, []string{"✕ api        stopped 5m ago"}},
-		"never started": {func(s *readserverstatus.Status, _ *domain.ServerSettings) { s.Server, s.Running = nil, false }, nil, []string{"✕ api        never started"}},
+			"     NAME      STATE    VERSION  ADDRESS             PING",
+			" › ● api       running  v1.49.0  127.0.0.1:8080      2 ms", "● mcp       running  v1.49.0  127.0.0.1:8081      2 ms",
+			"● web       running  v1.49.0  127.0.0.1:8080      2 ms", "● postgres  running  18.1     note-postgres:5432  4 ms",
+			"● silo      running  -        note-silo:9000      11 ms", " Tide", " Services"}},
+		"base unreachable": {func(s *readserverstatus.Status, _ *domain.ServerSettings) { s.Server = nil }, errors.New("dial tcp: connection refused"), []string{
+			"○ api       unknown", "○ mcp       unknown", "○ web       unknown", "✕ postgres  refused", "● silo      running", "connection refused"}},
+		"silo down": {func(s *readserverstatus.Status, _ *domain.ServerSettings) {
+			s.Silo = readserverstatus.Silo{Error: "dial tcp 10.0.0.3:9000: i/o timeout", Endpoint: "note-silo:9000"}
+		}, nil, []string{"✕ silo      timeout"}},
+		"api errors": {func(s *readserverstatus.Status, _ *domain.ServerSettings) {
+			s.Server.Errors = []domain.ServerError{{At: now.Add(-time.Hour), Text: "old"}, {At: now.Add(-time.Minute), Text: "GET /api/notes 500"}}
+		}, nil, []string{"✕ api       1 errors"}},
+		"api no answer": {func(s *readserverstatus.Status, _ *domain.ServerSettings) {
+			s.API = readserverstatus.Probe{Tried: true, Error: "connect: connection refused"}
+		}, nil, []string{"✕ api       refused"}},
+		"mcp off":            {func(_ *readserverstatus.Status, c *domain.ServerSettings) { c.McpEnabled = false }, nil, []string{"○ mcp       off"}},
+		"mcp missing":        {func(s *readserverstatus.Status, _ *domain.ServerSettings) { s.Server.MCPListen = "" }, nil, []string{"✕ mcp       not serving"}},
+		"web off":            {func(_ *readserverstatus.Status, c *domain.ServerSettings) { c.WebEnabled = false }, nil, []string{"○ web       off"}},
+		"web without folder": {func(s *readserverstatus.Status, _ *domain.ServerSettings) { s.Server.WebAddr = "" }, nil, []string{"○ web       no folder"}},
+		"web not found": {func(s *readserverstatus.Status, _ *domain.ServerSettings) {
+			s.Web = readserverstatus.Probe{Tried: true, Error: "Not Found"}
+		}, nil, []string{"✕ web       not found"}},
+		"serve stopped": {func(s *readserverstatus.Status, _ *domain.ServerSettings) { s.Running = false }, nil, []string{
+			"✕ api       stopped", "○ mcp       stopped", "○ web       stopped"}},
+		"never started": {func(s *readserverstatus.Status, _ *domain.ServerSettings) { s.Server, s.Running = nil, false }, nil, []string{"✕ api       never run"}},
 	} {
 		m := newModel(context.Background(), nil, nil, nil)
 		m.width = 60
@@ -232,62 +247,78 @@ func TestServiceRows(t *testing.T) {
 				t.Errorf("%s: lacks %q:\n%s", name, want, view)
 			}
 		}
-		if (test.err == nil) != strings.Contains(view, "Usage") {
-			t.Errorf("%s: the usage block must show with a base that answers only:\n%s", name, view)
+		for _, line := range strings.Split(view, "\n") {
+			if ansi.StringWidth(line) > 60 {
+				t.Errorf("%s: %q is wider than 60", name, line)
+			}
 		}
 	}
 }
 
-// A failing service says since when this screen has seen it fail, and the mark goes with the problem.
+// The words of the state column, from the errors of the connections.
+func TestReason(t *testing.T) {
+	for err, want := range map[string]string{
+		"dial tcp 127.0.0.1:9000: connect: connection refused":                  "refused",
+		"context deadline exceeded":                                             "timeout",
+		"dial tcp: lookup note-silo: no such host":                              "no host",
+		"FATAL: password authentication failed for user notes (SQLSTATE=28P01)": "auth failed",
+		"The Access Key Id you provided does not exist (InvalidAccessKeyId)":    "auth failed",
+		"The specified bucket does not exist":                                   "no bucket",
+		"":                                                                      "no answer",
+		"something else":                                                        "error",
+	} {
+		if got := reason(err); got != want {
+			t.Errorf("reason(%q) = %q, want %q", err, got, want)
+		}
+		if why(reason(err)) == "" {
+			t.Errorf("no sentence for %q", reason(err))
+		}
+	}
+}
+
+// A failing service says, in its sheet, since when this screen has seen it fail.
 func TestFailingSince(t *testing.T) {
 	m := newModel(context.Background(), nil, nil, nil)
-	m.width, m.loaded = 60, true
-	m.status = readserverstatus.Status{Running: true, Server: &domain.ServerStatus{Version: "v1", StartedAt: time.Now()}}
+	m.width, m.loaded, m.tab, m.serviceSheet, m.service = 60, true, tabStatus, true, svcSilo
+	m.status = readserverstatus.Status{Running: true, Server: &domain.ServerStatus{Version: "v1", StartedAt: time.Now()}, Silo: readserverstatus.Silo{Error: "connection refused"}}
 
 	m.track(time.Now().Add(-2 * time.Minute))
 	m.track(time.Now()) // still failing: the first reading dates it
-	if view := ansi.Strip(m.statusView()); !strings.Contains(view, "✕ silo       unreachable · 2m ago") {
+	if view := text(m); !strings.Contains(view, "state     refused · 2m ago") || !strings.Contains(view, "Nothing listens there") {
 		t.Errorf("a silo down for two minutes:\n%s", view)
 	}
-	if view := ansi.Strip(m.statusView()); strings.Contains(view, "never started · ") || strings.Contains(view, "healthy · 0 ms · ") {
-		t.Errorf("only a problem without its own date is dated:\n%s", view)
-	}
 
-	m.status.Silo.OK = true
+	m.status.Silo = readserverstatus.Silo{OK: true}
 	m.track(time.Now())
 	if _, failing := m.failing["silo"]; failing {
 		t.Error("a silo that answers again is not failing")
 	}
-	if view := ansi.Strip(m.statusView()); strings.Contains(view, "unreachable") {
-		t.Errorf("a silo that answers again:\n%s", view)
-	}
 }
 
-// The usage block is the figures of the base, the notes on them in a column of their own.
-func TestUsageLines(t *testing.T) {
+// The storage figures, the notes on them in a column of their own, and the accounts' line.
+func TestStorageRows(t *testing.T) {
 	status := readserverstatus.Status{
 		Postgres: readserverstatus.Postgres{Size: 412 << 20},
-		Usage: readserverstatus.Usage{Accounts: 204, Disabled: 3, Online: 5, Active7d: 38, Files: 1840, FilesSize: 15<<30 + 300<<20,
-			TrashSize: 210 << 20, TrashRetentionDays: 30},
+		Usage:    readserverstatus.Usage{Files: 1840, FilesSize: 15<<30 + 300<<20, Orphans: 12, Trash: 38, TrashSize: 210 << 20, TrashRetentionDays: 30},
 	}
-	want := []string{
-		"   accounts     204 · 3 disabled",
-		"   online now   5          (seen in the last 5 min)",
-		"   active 7d    38",
-		"   database     412 MB",
-		"   files        15.3 GB · 1 840 files",
-		"   trash        210 MB     (purged after 30 d)",
+	want := []storageRow{
+		{"database", "412 MB", ""},
+		{"files", "15.3 GB · 1 840 files", "12 not cited"},
+		{"trash", "210 MB · 38 items", "purged after 30 d"},
 	}
-	if got := strings.Split(ansi.Strip(usageLines(status)), "\n"); !slices.Equal(got, want) {
-		t.Errorf("usage:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	if got := storageRows(status); !slices.Equal(got, want) {
+		t.Errorf("storage = %+v, want %+v", got, want)
+	}
+	status.Usage = readserverstatus.Usage{Files: 1, Trash: 1}
+	if got := storageRows(status); got[1] != (storageRow{"files", "0 B · 1 file", ""}) || got[2].value != "0 B · 1 item" || got[2].note != "kept for ever" {
+		t.Errorf("one file, one item, kept for ever: %+v", got)
 	}
 
-	status.Usage.Disabled, status.Usage.TrashRetentionDays, status.Usage.Files = 0, 0, 1
-	got := ansi.Strip(usageLines(status))
-	for _, want := range []string{"204\n", "(kept for ever)", "· 1 file\n"} {
-		if !strings.Contains(got, want) {
-			t.Errorf("usage lacks %q:\n%s", want, got)
-		}
+	if got := accountsLine(204, 3, 5, 38); got != "204 accounts · 3 disabled · 5 online · 38 active 7d" {
+		t.Errorf("accounts line = %q", got)
+	}
+	if got := accountsLine(1, 0, 0, 1); got != "1 account · 0 online · 1 active 7d" {
+		t.Errorf("one account = %q", got)
 	}
 }
 
@@ -306,7 +337,7 @@ func TestStatusTab(t *testing.T) {
 	}
 	settle(m, m.Init())
 	view := text(m)
-	for _, want := range []string{" › ● api        running · v9.9.9", "● silo       healthy", "● mcp        serving on 127.0.0.1:8081", "Usage", "accounts", "online now", "checked just now", "↑↓ Move", "⏎ Open", "r Recheck", "←→ Tab"} {
+	for _, want := range []string{" › ● api", "v9.9.9", "● silo      running", "127.0.0.1:8081", "checked just now", "↑↓ Move", "⏎ Open", "r Recheck", "←→ Tab", "q Quit"} {
 		if !strings.Contains(view, want) {
 			t.Errorf("status missing %q:\n%s", want, view)
 		}
@@ -317,7 +348,7 @@ func TestStatusTab(t *testing.T) {
 	m.ctx = canceled
 	settle(m, m.load())
 	view = text(m)
-	if !strings.Contains(view, "✕ postgres   unreachable") || !strings.Contains(view, "● silo       healthy") || strings.Contains(view, "Usage") {
+	if !strings.Contains(view, "✕ postgres  error") || !strings.Contains(view, "● silo      running") {
 		t.Errorf("unreachable base:\n%s", view)
 	}
 	m.ctx = context.Background()
@@ -332,7 +363,9 @@ func TestStatusTab(t *testing.T) {
 func TestServiceCursorAndSheets(t *testing.T) {
 	m, _, _ := adminModel(t)
 	m.width = 60
-	published := writeserverstatus.Process(m.ctx, m.db, domain.ServerStatus{Version: "v9.9.9", StartedAt: time.Now(), HeartbeatAt: time.Now(), APIAddr: "127.0.0.1:8080", MCPAddr: "127.0.0.1:8081"})
+	published := writeserverstatus.Process(m.ctx, m.db, domain.ServerStatus{Version: "v9.9.9", StartedAt: time.Now(), HeartbeatAt: time.Now(),
+		APIAddr: "127.0.0.1:8080", APIListen: ":8080", MCPAddr: "127.0.0.1:8081", WebAddr: "/web",
+		Errors: []domain.ServerError{{At: time.Now(), Text: "GET /api/notes 500 3ms"}}})
 	published.Run()
 	settle(m, m.Init())
 
@@ -350,22 +383,22 @@ func TestServiceCursorAndSheets(t *testing.T) {
 	}
 
 	for service, want := range map[int][]string{
-		svcAPI:      {"Service api", "version", "v9.9.9", "address    127.0.0.1:8080", "heartbeat", "› Recheck"},
-		svcMCP:      {"Service mcp", "127.0.0.1:8081", "setting", "› Turn o", "Restart", "Recheck"},
-		svcWeb:      {"Service web", "folder", "none", "› Recheck"},
+		svcAPI:      {"Service api", "version", "v9.9.9", "listens", ":8080", "heartbeat", "Last errors", "GET /api/notes 500", "› Restart", "Recheck"},
+		svcMCP:      {"Service mcp", "setting", "› Turn o", "Restart", "Recheck"},
+		svcWeb:      {"Service web", "folder", "/web", "setting", "› Turn o", "Recheck"},
 		svcPostgres: {"Service postgres", "version", "database", "connections", "latency", "› Recheck"},
-		svcSilo:     {"Service silo", "bucket", "files", "latency", "› Recheck"},
+		svcSilo:     {"Service silo", "endpoint", "bucket", "files", "latency", "› Recheck"},
 	} {
 		m.service = service
 		typeKeys(m, "enter")
 		view := text(m)
-		for _, want := range append(want, "⏎ Choose", "⎋ Back") {
+		for _, want := range append(want, "state", "⏎ Choose", "⎋ Back") {
 			if !strings.Contains(view, want) {
 				t.Errorf("sheet of row %d lacks %q:\n%s", service, want, view)
 			}
 		}
-		if strings.Contains(view, "podman compose") {
-			t.Errorf("a healthy service shows no restart command:\n%s", view)
+		if strings.Contains(view, "On the host") {
+			t.Errorf("a service the screen can handle shows no host command:\n%s", view)
 		}
 		typeKeys(m, "esc")
 		if m.serviceSheet || !strings.Contains(text(m), "Services") {
@@ -379,6 +412,7 @@ func TestServiceCursorAndSheets(t *testing.T) {
 	if !m.refreshedAt.After(before) {
 		t.Error("r did not read the base again")
 	}
+	m.service = svcSilo
 	typeKeys(m, "enter", "r")
 	if !m.serviceSheet || !m.refreshedAt.After(before) {
 		t.Error("r in a sheet reads again and keeps the sheet")
@@ -389,33 +423,68 @@ func TestServiceCursorAndSheets(t *testing.T) {
 	}
 }
 
-// A failing service tells the command to run on the host: the screen runs in serve's container and cannot restart it.
+// When the screen cannot help (postgres or silo down, serve stopped), the sheet gives the one command for the host.
 func TestSheetOfAFailingServiceTellsTheHostCommand(t *testing.T) {
 	m := newModel(context.Background(), nil, nil, nil)
 	m.width, m.loaded, m.tab = 60, true, tabStatus
-	m.status = readserverstatus.Status{Running: true, Server: &domain.ServerStatus{Version: "v1", StartedAt: time.Now()}, Postgres: readserverstatus.Postgres{Latency: time.Millisecond}}
+	m.status = readserverstatus.Status{Running: true, Server: &domain.ServerStatus{Version: "v1", StartedAt: time.Now()}, Silo: readserverstatus.Silo{Error: "connection refused"}}
+	m.settings = domain.ServerSettings{WebEnabled: true}
 	m.serviceSheet = true
 
-	for service, want := range map[int]string{svcSilo: "podman compose restart silo", svcAPI: "", svcPostgres: ""} {
+	for service, want := range map[int]string{svcSilo: "make restart S=silo", svcAPI: "", svcPostgres: ""} {
 		m.service = service
 		if got := m.restartCommand(); got != want {
 			t.Errorf("row %d: command %q, want %q", service, got, want)
 		}
 	}
 	m.service = svcSilo
-	if view := text(m); !strings.Contains(view, "Restart it on the host: podman compose restart silo") || !strings.Contains(view, "error") {
+	if view := text(m); !strings.Contains(view, "On the host: make restart S=silo") || !strings.Contains(view, "error") {
 		t.Errorf("sheet of a silo down:\n%s", view)
 	}
 
 	m.status.Running = false
 	m.service = svcAPI
-	if got := m.restartCommand(); got != "podman compose restart notes" {
+	if got := m.restartCommand(); got != "make restart S=notes" {
 		t.Errorf("api stopped: %q", got)
+	}
+	if actions := m.serviceActions(); !slices.Equal(actions, []string{"Recheck"}) {
+		t.Errorf("api stopped offers %v, want Recheck only", actions)
 	}
 	m.statusErr = errors.New("connection refused")
 	m.service = svcPostgres
-	if got := m.restartCommand(); got != "podman compose restart postgres" {
+	if got := m.restartCommand(); got != "make restart S=postgres" {
 		t.Errorf("postgres unreachable: %q", got)
+	}
+}
+
+// The web app's sheet turns it on and off through web_enabled, the api's restarts it, each after a y.
+func TestWebAndAPISheetActions(t *testing.T) {
+	m, _, _ := adminModel(t)
+	m.width = 60
+	published := writeserverstatus.Process(m.ctx, m.db, domain.ServerStatus{Version: "v9.9.9", StartedAt: time.Now(), HeartbeatAt: time.Now(), APIAddr: "127.0.0.1:8080"})
+	published.Run()
+	settle(m, m.Init())
+	enabled := m.settings.WebEnabled
+
+	m.service = svcWeb
+	typeKeys(m, "enter", "enter")
+	if m.confirm == nil || !strings.Contains(text(m), "Turn the web app "+map[bool]string{true: "off", false: "on"}[enabled]+"? y/n") {
+		t.Fatalf("the toggle asks first: confirm %v\n%s", m.confirm, text(m))
+	}
+	typeKeys(m, "y")
+	if m.settings.WebEnabled == enabled || m.failed || m.message != fmt.Sprintf("web_enabled: %t", !enabled) {
+		t.Errorf("y: setting %t, message %q; want web_enabled flipped", m.settings.WebEnabled, m.message)
+	}
+
+	typeKeys(m, "esc")
+	m.service = svcAPI
+	typeKeys(m, "enter", "enter")
+	if m.confirm == nil || !strings.Contains(text(m), "Restart the API? y/n") {
+		t.Fatalf("restart asks first: %v\n%s", m.confirm, text(m))
+	}
+	typeKeys(m, "y")
+	if m.failed || m.message != "Asked serve to restart the API" {
+		t.Errorf("restart: message %q, failed %t", m.message, m.failed)
 	}
 }
 
@@ -765,13 +834,13 @@ func TestSettingsTab(t *testing.T) {
 	before := stored()
 
 	view := text(m)
-	for _, want := range []string{"  Server", "› mcp_enabled", "  add_user_mode", "  cli_token_lifetime", "  Maintenance", "  Clean now", "  Rotate secret", "⏎ Change"} {
+	for _, want := range []string{"  Server", "› mcp_enabled", "  web_enabled", "  add_user_mode", "  cli_token_lifetime", "  Maintenance", "  Rotate secret", "⏎ Change"} {
 		if !strings.Contains(view, want) {
 			t.Errorf("the settings lack %q:\n%s", want, view)
 		}
 	}
-	if strings.Contains(view, "last run") || strings.Contains(view, "Clean now  ") && strings.Contains(view, "ago") {
-		t.Errorf("a clean up nobody ran must not show a time:\n%s", view)
+	if strings.Contains(view, "Clean now") {
+		t.Errorf("the clean up moved to the storage tab:\n%s", view)
 	}
 
 	typeKeys(m, "enter")
@@ -779,8 +848,12 @@ func TestSettingsTab(t *testing.T) {
 		t.Errorf("enter on mcp_enabled: stored %+v, shown %+v, message %q", got, m.settings, m.message)
 	}
 	typeKeys(m, "enter", "down", "space")
-	if got := stored(); got.McpEnabled != before.McpEnabled || got.AddUserMode == before.AddUserMode {
-		t.Errorf("enter again, then space on add_user_mode: stored %+v, was %+v", got, before)
+	if got := stored(); got.McpEnabled != before.McpEnabled || got.WebEnabled == before.WebEnabled || m.message != fmt.Sprintf("web_enabled: %t", got.WebEnabled) {
+		t.Errorf("enter again, then space on web_enabled: stored %+v, was %+v, message %q", got, before, m.message)
+	}
+	typeKeys(m, "space", "down", "space")
+	if got := stored(); got.WebEnabled != before.WebEnabled || got.AddUserMode == before.AddUserMode {
+		t.Errorf("space on add_user_mode: stored %+v, was %+v", got, before)
 	}
 	typeKeys(m, "space", "down", "enter")
 	if got := stored(); got.CLITokenLifetime == before.CLITokenLifetime || m.message != "cli_token_lifetime: "+got.CLITokenLifetime {
@@ -791,26 +864,6 @@ func TestSettingsTab(t *testing.T) {
 		t.Errorf("c: confirm %v, cleaned %d; the letter keys are gone", m.confirm, *cleaned)
 	}
 
-	typeKeys(m, "down", "enter")
-	if m.setting != rowClean || m.confirm == nil || m.confirm.ask != "Clean up now?" {
-		t.Fatalf("setting %d, confirm %+v; want the question to clean up", m.setting, m.confirm)
-	}
-	typeKeys(m, "n")
-	if *cleaned != 0 || !m.cleanedAt.IsZero() {
-		t.Fatal("n must not clean")
-	}
-	typeKeys(m, "enter", "y")
-	if *cleaned != 1 || m.message != "Cleaned up" || !strings.Contains(text(m), "last run 0s ago") {
-		t.Errorf("cleaned %d times, message %q; want once, with its time:\n%s", *cleaned, m.message, text(m))
-	}
-	failing := newModel(m.ctx, m.db, m.connect, func(context.Context) error { return errors.New("silo down") })
-	failing.interval = 0
-	failing.tab, failing.setting = tabSettings, rowClean
-	typeKeys(failing, "enter", "y")
-	if !failing.failed || failing.message != "silo down" || !failing.cleanedAt.IsZero() {
-		t.Errorf("a failing clean: message %q, failed = %v, ran at %v; want the error and no time", failing.message, failing.failed, failing.cleanedAt)
-	}
-
 	typeKeys(m, "down", "down")
 	if m.setting != rowRotate {
 		t.Fatalf("setting = %d, want it bounded at the last row", m.setting)
@@ -818,6 +871,53 @@ func TestSettingsTab(t *testing.T) {
 	typeKeys(m, "enter")
 	if m.action.kind != formRotateSecret || m.confirm != nil {
 		t.Fatalf("enter on Rotate secret: action = %+v, confirm %v; want the form", m.action, m.confirm)
+	}
+}
+
+// The storage tab shows the figures, and cleans up now after a y; the last run is the one serve noted.
+func TestStorageTab(t *testing.T) {
+	m, _, cleaned := adminModel(t)
+	m.width = 60
+	open(m, "", tabStorage)
+	view := text(m)
+	for _, want := range []string{"database", "files", "trash", "› Clean now", "⏎ Clean now", "r Recheck", "q Quit"} {
+		if !strings.Contains(view, want) {
+			t.Errorf("storage lacks %q:\n%s", want, view)
+		}
+	}
+	if !strings.Contains(view, "never run") {
+		t.Errorf("no cleanup noted yet:\n%s", view)
+	}
+
+	typeKeys(m, "enter")
+	if m.confirm == nil || m.confirm.ask != "Clean up now?" {
+		t.Fatalf("confirm %+v; want the question to clean up", m.confirm)
+	}
+	typeKeys(m, "n")
+	if *cleaned != 0 {
+		t.Fatal("n must not clean")
+	}
+	typeKeys(m, "enter", "y")
+	if *cleaned != 1 || m.message != "Cleaned up" {
+		t.Errorf("cleaned %d times, message %q; want once", *cleaned, m.message)
+	}
+
+	noted := writeserverstatus.Process(m.ctx, m.db, domain.ServerStatus{Version: "v1", StartedAt: time.Now()})
+	noted.Run()
+	if _, err := m.db.ExecContext(m.ctx, "UPDATE server_status SET cleaned_at = ?", time.Now().Add(-42*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	settle(m, m.load())
+	if view := text(m); !strings.Contains(view, "last run 42m ago") {
+		t.Errorf("the cleanup serve noted:\n%s", view)
+	}
+
+	failing := newModel(m.ctx, m.db, m.connect, func(context.Context) error { return errors.New("silo down") })
+	failing.interval = 0
+	failing.tab = tabStorage
+	typeKeys(failing, "enter", "y")
+	if !failing.failed || failing.message != "silo down" {
+		t.Errorf("a failing clean: message %q, failed = %v; want the error", failing.message, failing.failed)
 	}
 }
 
@@ -886,12 +986,13 @@ func TestViewsFitNarrow(t *testing.T) {
 	typeKeys(m, "enter")
 	check("service sheet", "⏎ Choose", "⎋ Back")
 	typeKeys(m, "esc")
+	open(m, name, tabStorage)
+	check("storage", "⏎ Clean now", "q Quit")
+	typeKeys(m, "enter")
+	check("storage, question", "y Yes", "⎋ Cancel")
+	typeKeys(m, "esc")
 	open(m, name, tabSettings)
 	check("settings", "⏎ Change", "←→ Tab", "q Quit")
-	m.setting = rowClean
-	typeKeys(m, "enter")
-	check("settings, question", "y Yes", "⎋ Cancel")
-	typeKeys(m, "esc")
 	m.message, m.failed = "a long failure: "+strings.Repeat("the base said no, ", 8), true
 	check("settings, error")
 	m.message = ""
@@ -908,8 +1009,7 @@ func TestViewsFitNarrow(t *testing.T) {
 // While an action runs, only ctrl+c is heard: a second clean or rotate cannot start.
 func TestBusyIgnoresKeys(t *testing.T) {
 	m, _, cleaned := adminModel(t)
-	open(m, "", tabSettings)
-	m.setting = rowClean
+	open(m, "", tabStorage)
 
 	typeKeys(m, "enter")
 	cmd := press(m, "y") // the clean is running, its end not yet fed back
@@ -917,7 +1017,7 @@ func TestBusyIgnoresKeys(t *testing.T) {
 		t.Fatalf("busy = %v, cmd = %v; want an action running", m.busy, cmd)
 	}
 	for _, key := range []string{"enter", "down", "tab", "q", "y"} {
-		if again := press(m, key); again != nil || m.confirm != nil || m.tab != tabSettings || m.setting != rowClean || m.action.kind != formNone {
+		if again := press(m, key); again != nil || m.confirm != nil || m.tab != tabStorage || m.action.kind != formNone {
 			t.Fatalf("%s while busy: cmd %v, confirm %v, tab %d, action %+v; want it ignored", key, again, m.confirm, m.tab, m.action)
 		}
 	}

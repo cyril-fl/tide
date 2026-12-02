@@ -296,7 +296,7 @@ func TestSettings(t *testing.T) {
 	ctx := setup(t)
 	clearSettings(t, ctx)
 
-	defaults := "mcp_enabled: true\nadd_user_mode: invitation\ncli_token_lifetime: 90d\n"
+	defaults := "mcp_enabled: true\nweb_enabled: true\nadd_user_mode: invitation\ncli_token_lifetime: 90d\n"
 	if printed, err := run(t, ctx, Settings, ""); err != nil || printed != defaults {
 		t.Fatalf("no row: printed %q, err = %v; want the defaults %q", printed, err, defaults)
 	}
@@ -305,14 +305,14 @@ func TestSettings(t *testing.T) {
 	}
 
 	printed, err := run(t, ctx, SettingsSet, "", "mcp_enabled", "false")
-	want := "mcp_enabled: false\nadd_user_mode: invitation\ncli_token_lifetime: 90d\nSuccessfully changed the setting: a running server applies it now\n"
+	want := "mcp_enabled: false\nweb_enabled: true\nadd_user_mode: invitation\ncli_token_lifetime: 90d\nSuccessfully changed the setting: a running server applies it now\n"
 	if err != nil || printed != want {
 		t.Fatalf("set: printed %q, err = %v; want %q", printed, err, want)
 	}
 	if _, err := run(t, ctx, SettingsSet, "", "add_user_mode", "public"); err != nil {
 		t.Fatal(err)
 	}
-	shown := "mcp_enabled: false\nadd_user_mode: public\ncli_token_lifetime: 90d\n"
+	shown := "mcp_enabled: false\nweb_enabled: true\nadd_user_mode: public\ncli_token_lifetime: 90d\n"
 	if printed, err := run(t, ctx, Settings, ""); err != nil || printed != shown {
 		t.Errorf("after the sets: printed %q, err = %v; want %q", printed, err, shown)
 	}

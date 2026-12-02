@@ -17,8 +17,8 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// Status prints what the server is doing, in the groups of the admin's Status tab: Tide (api, mcp, web), Services
-// (postgres, silo) and Usage. An unreachable Silo is printed, not an error; an unreachable base stops the command
+// Status prints what the server is doing, in the groups of the admin's tabs: Tide (api, mcp, web) and Services
+// (postgres, silo), then Storage and Accounts. An unreachable Silo is printed, not an error; an unreachable base stops the command
 // before this one.
 func Status(cobra *cobra.Command, args []string) error {
 	var asJSON bool
@@ -46,26 +46,31 @@ func Status(cobra *cobra.Command, args []string) error {
 }
 
 func printStatus(w io.Writer, status readserverstatus.Status, settings domain.ServerSettings, now time.Time) {
-	for i, service := range servicesOf(status, settings, nil, now) {
+	services := servicesOf(status, settings, nil, now)
+	cells := [][]string{{"NAME", "STATE", "VERSION", "ADDRESS", "PING"}}
+	for _, service := range services {
+		cells = append(cells, []string{service.name, service.state, service.version, service.address, service.ping})
+	}
+	columns := lineUp(cells, 0)
+	fmt.Fprintln(w, "  "+strings.Join(columns(cells[0]), ""))
+	for i, service := range services {
 		switch i {
 		case 0:
 			fmt.Fprintln(w, "Tide")
 		case tideServices:
 			fmt.Fprintln(w, "\nServices")
 		}
-		text := service.text
-		switch {
-		case i == svcAPI && status.Running && status.Server.APIAddr != "":
-			text += " · " + status.Server.APIAddr
-		case i == svcSilo && status.Silo.Error != "":
-			text += " (" + status.Silo.Error + ")"
+		fmt.Fprintln(w, "  "+strings.Join(columns(cells[i+1]), ""))
+		if text := why(service.state); service.level != levelOK && text != "" {
+			fmt.Fprintln(w, "    "+text)
 		}
-		fmt.Fprintf(w, "  %-9s %s\n", service.name, text)
 	}
-	fmt.Fprintln(w, "\nUsage")
-	for _, row := range usageRows(status) {
-		fmt.Fprintf(w, "  %-11s %s\n", row.name, strings.TrimSpace(row.value+" "+row.note))
+	fmt.Fprintln(w, "\nStorage")
+	for _, row := range storageRows(status) {
+		fmt.Fprintf(w, "  %-9s %s\n", row.name, strings.TrimSpace(row.value+"  "+row.note))
 	}
+	usage := status.Usage
+	fmt.Fprintln(w, "\nAccounts\n  "+accountsLine(usage.Accounts, usage.Disabled, usage.Online, usage.Active7d))
 }
 
 func orNone(value string) string {

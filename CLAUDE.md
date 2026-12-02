@@ -21,7 +21,6 @@ Two binaries. `tide-server` (`cmd/tide-server/`, `core/server/`) is the only one
 - `make openapi` after an API change (swag comments), then `bun run types` in `web/`.
 - `make backup` before touching data or the schema, before deleting or migrating data.
 - The CLI by hand: `set -a && . ./.env && set +a && CONFIG_FILE=$PWD/config/config.yaml go run ./cmd/tide <args>` (`./cmd/tide-server` for the server's). It acts for the account of the local CLI session: do not run `tide logout`, it deletes that session.
-- CI (`.github/workflows/ci.yml`, on push and PR): gofmt, vet and the Go tests on a Postgres service; lint, Prettier, unit tests, typecheck and build of the app; swagger.yaml and api.d.ts up to date, then the e2e on the compose stack; the server image built (not pushed) and started from `compose.prod.yaml`.
 
 ## Go rules
 
@@ -46,6 +45,6 @@ What a grep can check lives in `scripts/rules.sh` (lefthook and CI), function le
 
 ## Skills
 
-Global skills, kept identical in `~/.claude/skills` and `~/.vibe/skills` (edit one, mirror the other), with this project's part of each in `.agents/overlays/<skill>.md`, read by the skill itself (edit the overlay, not the skill): `cli-command`, `schema-column` (a setting on the account, any new column), `app-screenshot`, `commit`, `release` (also finishes an issue), `issue-hunt` (audit, then the missing issues), `plum-process`, `go-documentation`, `go-tests`, `primitive-first-review`, `plum-upgrade`. Their subagents are global too, one file per CLI: `code-auditor` and `release-checker` in `~/.claude/agents/*.md` and `~/.vibe/agents/*.toml` (keep both in step).
+Global skills live in `~/.codex/skills`, linked from `~/.claude/skills` and `~/.vibe/skills`: edit them once. This project's part of each is `.agents/overlays/<skill>.md`, read by the skill itself: edit the overlay, not the skill. Their subagents (`code-auditor`, `release-checker`) are one file per CLI, `~/.claude/agents/*.md` and `~/.vibe/agents/*.toml`: keep both in step.
 
 Project skill: `tide-wiki` (`.agents/skills/`, read by both CLIs).

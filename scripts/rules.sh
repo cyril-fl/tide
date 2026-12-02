@@ -20,5 +20,9 @@ rule '\.(go|ts|vue|js|mjs|css)$' '(//|#|/\*|<!--) *shortcut:' \
 	'Known limits are "TODO: <the limit>, <when to fix it>" comments, not "shortcut:".' "$@"
 rule '\.go$' 'GetErr\(\)( *[!=]= *nil|; *[A-Za-z_]+ *[!=]= *nil)' \
 	'A plum Process is checked with HasErr(), then GetErr() reads the error: never GetErr() != nil nor err := p.GetErr(); err != nil.' "$@"
+rule '^web/test/e2e/.*\.ts$' 'waitForTimeout\(' \
+	'An e2e waits for what the app shows (the url, a toast, waitForResponse, a request event), never a fixed timeout: it hides races and flakes on a slow runner.' "$@"
+rule '^web/playwright\.config\.ts$' '^\s*retries\s*:' \
+	'No Playwright retries: they hide the real races (the ⌘Z one was a bug of the app). Reproduce a flake with --repeat-each 10 instead.' "$@"
 
 exit $fail

@@ -527,8 +527,9 @@ test('the last words that fail to go when the phone locks are sent again once it
   await text.pressSequentially(' perdu');
   const offline = (route: Route) => (route.request().method() === 'PATCH' ? route.abort() : route.fallback());
   await page.route('**/api/notes/*', offline);
+  const aborted = page.waitForEvent('requestfailed', (request) => request.method() === 'PATCH');
   await visibility('hidden');
-  await page.waitForTimeout(500);
+  await aborted;
   expect(await box.content(note.id)).not.toContain('perdu');
 
   await page.unroute('**/api/notes/*', offline);

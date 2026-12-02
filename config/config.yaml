@@ -69,7 +69,7 @@ commands:
           usage: "Pick the parent folder from a list"
           type: "bool"
     create-tag:
-      use: "tag"
+      use: "tag <value>..."
       short: "Add a new tag"
     create-file:
       use: "file <path>..."
@@ -568,12 +568,12 @@ commands:
       use: "remove"
       short: "Trash notes and folders, delete the rest"
     delete-note:
-      use: "note"
+      use: "note <uuid|path>..."
       short: "Move notes to the trash"
       long: "Move notes to the trash. They are purged for good after the trash retention of the account, 30 days by default."
       example: "{name} remove note <uuid|path> [<uuid|path>...]"
     delete-folder:
-      use: "folder"
+      use: "folder <uuid|path>..."
       short: "Move folders and their content to the trash"
       long: "Move folders, their subfolders and notes to the trash. They are purged for good after the trash retention of the account, 30 days by default."
       example: "{name} remove folder <uuid|path> [<uuid|path>...]"

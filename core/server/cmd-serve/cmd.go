@@ -70,6 +70,17 @@ func Serve(cobra *cobra.Command, args []string) error {
 	if err := readSettings(ctx, db, opts); err != nil {
 		return err
 	}
+	failed := make(chan error, 2)
+	mcp := &mcpSwitch{addr: opts.mcpAddr, published: opts.mcpPublished, failed: failed, build: func() *http.Server {
+		return mcpServer(opts, db, store, cobra.Root().Version)
+	}}
+	status := newStatusPublisher(db, mcp, opts, cobra.Root().Version)
+	if err := status.publish(ctx); err != nil {
+		return err
+	}
+	mcp.changed = func() { status.beat(ctx) }
+	// Its own ticker: the hourly cleanup is too slow to tell a stopped serve.
+	go every(ctx, domain.ServerHeartbeatEvery, func() { status.beat(ctx) })
 	// At startup, then every hour: a server runs for weeks.
 	go func() {
 		task := func() { cleanup(ctx, db, store) }
@@ -77,13 +88,9 @@ func Serve(cobra *cobra.Command, args []string) error {
 		every(ctx, purgeInterval, task)
 	}()
 
-	failed := make(chan error, 2)
 	front := apiServer(opts, db, store)
 	go func() { failed <- front.ListenAndServe() }()
 	log.Printf("listening on %s", opts.addr)
-	mcp := &mcpSwitch{addr: opts.mcpAddr, failed: failed, build: func() *http.Server {
-		return mcpServer(opts, db, store, cobra.Root().Version)
-	}}
 	watched := make(chan struct{})
 	go func() {
 		watchSettings(ctx, db, mcp)

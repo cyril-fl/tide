@@ -211,6 +211,8 @@ func getTables(tx bun.Tx) []*bun.CreateTableQuery {
 		// One row: id is always true.
 		tx.NewCreateTable().Model((*domain.ServerSettings)(nil)).
 			ColumnExpr("CONSTRAINT server_settings_single CHECK (id)"),
+		tx.NewCreateTable().Model((*domain.ServerStatus)(nil)).
+			ColumnExpr("CONSTRAINT server_status_single CHECK (id)"),
 	}
 }
 

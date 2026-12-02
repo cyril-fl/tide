@@ -23,13 +23,23 @@ type mcpSwitch struct {
 	build  func() *http.Server // a new server each start: a shut down http.Server cannot serve again
 	failed chan<- error        // the ListenAndServe of a started MCP that failed (not by being stopped)
 
+	published string // --mcp-published: the address the server status shows while it runs
+	changed   func() // called once the MCP started or stopped, to publish it; nil when nothing follows
+
 	mu     sync.Mutex
 	server *http.Server // nil while stopped
 	warned bool
 }
 
-// set starts or stops the MCP, doing nothing when it already is as asked.
+// set starts or stops the MCP, doing nothing when it already is as asked, and tells changed when it did.
 func (m *mcpSwitch) set(enabled bool) {
+	if m.apply(enabled) && m.changed != nil {
+		m.changed()
+	}
+}
+
+// apply is set under the lock; it tells whether the MCP started or stopped.
+func (m *mcpSwitch) apply(enabled bool) bool {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -48,6 +58,7 @@ func (m *mcpSwitch) set(enabled bool) {
 			}
 		}()
 		log.Printf("MCP started on %s/mcp, with its OAuth", m.addr)
+		return true
 	case !enabled && m.server != nil:
 		// Not the serve ctx: it may be canceled already, and the requests in progress need time to finish.
 		ctx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
@@ -57,7 +68,19 @@ func (m *mcpSwitch) set(enabled bool) {
 		}
 		m.server = nil
 		log.Print("MCP stopped")
+		return true
 	}
+	return false
+}
+
+// publishedAddr is where the MCP is reached while it runs, empty while stopped.
+func (m *mcpSwitch) publishedAddr() string {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.server == nil {
+		return ""
+	}
+	return m.published
 }
 
 // reread applies the mcp_enabled of the base.

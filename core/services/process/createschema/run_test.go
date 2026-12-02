@@ -68,3 +68,50 @@ func TestMigrations(t *testing.T) {
 		t.Errorf("migrations recorded = %d, %v; want 2", ran, err)
 	}
 }
+
+// A query that holds items and then reads users, while the schema holds users and waits for items, is a deadlock:
+// the schema gives up first and runs again, so neither the query nor the schema fails.
+func TestRunYieldsToQueries(t *testing.T) {
+	ctx := context.Background()
+	env := postgrey.NewEnvironment()
+	env.ReadEnv()
+	db := env.Connect()
+	defer db.Close()
+	schema := Process(ctx, db)
+	schema.Run()
+	if schema.HasErr() {
+		t.Fatalf("create schema: %v", schema.GetErr())
+	}
+
+	query, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer query.Rollback()
+	if _, err := query.ExecContext(ctx, "LOCK TABLE items IN ROW EXCLUSIVE MODE"); err != nil {
+		t.Fatal(err)
+	}
+
+	done := make(chan error, 1)
+	go func() {
+		schema := Process(ctx, db)
+		schema.Run()
+		done <- schema.GetErr()
+	}()
+	// The schema holds users and waits for items.
+	for waiting := 0; waiting == 0; {
+		if err := db.NewRaw("SELECT count(*) FROM pg_locks WHERE NOT granted AND relation = 'items'::regclass").Scan(ctx, &waiting); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if _, err := query.ExecContext(ctx, "SELECT count(*) FROM users"); err != nil {
+		t.Errorf("query: %v", err)
+	}
+	if err := query.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-done; err != nil {
+		t.Errorf("create schema: %v", err)
+	}
+}

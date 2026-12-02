@@ -51,19 +51,10 @@ export async function sandbox() {
 export async function throwaway() {
   const name = `e2e-${process.pid}-${Date.now()}`;
   const password = 'throwaway-password';
-  // TODO: every tide-server command runs createschema, whose DDL can deadlock with the queries of a concurrent run;
-  // retried here until the server takes a lock around it.
-  for (let attempt = 1; ; attempt++) {
-    try {
-      execFileSync('docker', ['exec', '-i', 'note-api', '/tide-server', 'user', 'add', name, '--password-stdin'], {
-        input: `${password}\n`,
-        stdio: 'pipe',
-      });
-      break;
-    } catch (error) {
-      if (attempt === 5 || !String((error as { stderr?: Buffer }).stderr).includes('deadlock detected')) throw error;
-    }
-  }
+  execFileSync('docker', ['exec', '-i', 'note-api', '/tide-server', 'user', 'add', name, '--password-stdin'], {
+    input: `${password}\n`,
+    stdio: 'pipe',
+  });
 
   const api = await request.newContext({ baseURL: API, extraHTTPHeaders: { Origin: APP } });
   const login = await api.post('/api/login', { data: { name, password } });

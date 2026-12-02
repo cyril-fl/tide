@@ -3,10 +3,13 @@ package createschema
 import (
 	"context"
 	"database/sql"
+	"errors"
+	"time"
 
 	plumprimitive "github.com/cyril-fl/plum/primitive"
 	"github.com/cyril-fl/tide/core/domain"
 	"github.com/uptrace/bun"
+	"github.com/uptrace/bun/driver/pgdriver"
 )
 
 type run struct {
@@ -92,15 +95,36 @@ func (p *run) createTriggers() {
 	})
 }
 
-// runInTx runs the queued steps: bun commits, or rolls back if a step recorded an error.
+// runInTx runs the queued steps: bun commits, or rolls back if a step recorded an error. A step that waited too long
+// for a table lock rolls the whole back and the steps run again, a few times.
 func (p *run) runInTx() {
-	p.ClearErr()
+	for try := 1; ; try++ {
+		p.ClearErr()
 
-	p.SetErr(p.db.RunInTx(p.ctx, nil, func(ctx context.Context, tx bun.Tx) error {
-		p.runStep(tx)
-		return p.GetErr()
-	}))
+		p.SetErr(p.db.RunInTx(p.ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+			p.lock(tx)
+			p.runStep(tx)
+			return p.GetErr()
+		}))
 
+		if !p.HasErr() || try == lockTries || !lockLost(p.GetErr()) {
+			return
+		}
+		time.Sleep(time.Duration(try) * 100 * time.Millisecond)
+	}
+}
+
+// lock makes the tide-servers that start at once (serve, the admin's commands) create the schema one after the
+// other, then caps each wait for a table below Postgres' deadlock_timeout (1 s): facing the API's queries, the DDL
+// gives up first and runs again, instead of Postgres aborting a request in a deadlock.
+func (p *run) lock(tx bun.Tx) {
+	_, err := tx.ExecContext(p.ctx, "SELECT pg_advisory_xact_lock(?)", schemaLock)
+	p.SetErr(err)
+	if p.HasErr() {
+		return
+	}
+	_, err = tx.ExecContext(p.ctx, "SET LOCAL lock_timeout = '500ms'")
+	p.SetErr(err)
 }
 
 // execQueries stops at the first error: Postgres aborts the transaction, later statements would only add noise.
@@ -122,6 +146,17 @@ func (p *run) runStep(tx bun.Tx) {
 }
 
 // Helpers
+
+// schemaLock is the advisory lock of createschema, the same number in every tide-server.
+const schemaLock = 4_745_421
+
+const lockTries = 10
+
+// lockLost tells a lock waited for too long (lock_timeout) or a deadlock: the schema can be tried again.
+func lockLost(err error) bool {
+	var pgErr pgdriver.Error
+	return errors.As(err, &pgErr) && (pgErr.Field('C') == "55P03" || pgErr.Field('C') == "40P01")
+}
 
 // Order matters for foreign keys.
 // FKs are declared here rather than via WithForeignKeys: several are composite (id, kind)

@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/cyril-fl/tide/core/services/postgrey"
-	"github.com/uptrace/bun/driver/pgdriver"
+	"github.com/cyril-fl/tide/core/services/testlisten"
 )
 
 // The order reaches a listener of the channel, with the part as its payload.
@@ -19,20 +19,20 @@ func TestRestartIsNotified(t *testing.T) {
 	db := env.Connect()
 	defer db.Close()
 
-	listener := pgdriver.NewListener(db)
-	defer listener.Close()
-	if err := listener.Listen(ctx, Channel); err != nil {
-		t.Fatal(err)
-	}
+	heard := testlisten.Listen(t, ctx, db, Channel)
 	for _, part := range []string{MCP, API} {
 		process := Process(ctx, db, part)
 		process.Run()
 		if process.HasErr() {
 			t.Fatalf("restart %s: %v", part, process.GetErr())
 		}
-		channel, payload, err := listener.Receive(ctx)
-		if err != nil || channel != Channel || payload != part {
-			t.Fatalf("heard %q %q, %v; want %q %q", channel, payload, err, Channel, part)
+		select {
+		case notification := <-heard:
+			if notification.Channel != Channel || notification.Payload != part {
+				t.Fatalf("heard %q %q; want %q %q", notification.Channel, notification.Payload, Channel, part)
+			}
+		case <-ctx.Done():
+			t.Fatalf("restart %s: nothing heard", part)
 		}
 	}
 }

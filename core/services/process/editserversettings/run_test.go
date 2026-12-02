@@ -11,8 +11,8 @@ import (
 	"github.com/cyril-fl/tide/core/services/postgrey"
 	"github.com/cyril-fl/tide/core/services/process/createschema"
 	"github.com/cyril-fl/tide/core/services/process/readserversettings"
+	"github.com/cyril-fl/tide/core/services/testlisten"
 	"github.com/uptrace/bun"
-	"github.com/uptrace/bun/driver/pgdriver"
 )
 
 func newTx(t *testing.T) (context.Context, bun.Tx) {
@@ -160,11 +160,7 @@ func TestEditNotifies(t *testing.T) {
 		}
 	})
 
-	listener := pgdriver.NewListener(db)
-	defer listener.Close()
-	if err := listener.Listen(ctx, Channel); err != nil {
-		t.Fatal(err)
-	}
+	heard := testlisten.Listen(t, ctx, db, Channel)
 
 	input, _ := ParseInput("mcp_enabled", "true")
 	process := Process(ctx, db, input)
@@ -173,7 +169,7 @@ func TestEditNotifies(t *testing.T) {
 		t.Fatal(process.GetErr())
 	}
 	select {
-	case <-listener.Channel():
+	case <-heard:
 	case <-time.After(5 * time.Second):
 		t.Fatal("no notification on " + Channel)
 	}

@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"slices"
 	"strings"
 	"testing"
@@ -348,7 +350,10 @@ func TestStatusTab(t *testing.T) {
 		t.Errorf("before the first reading, no spinner:\n%s", view)
 	}
 	m.loads = 0
-	published := writeserverstatus.Process(m.ctx, m.db, domain.ServerStatus{Version: "v9.9.9", StartedAt: time.Now(), HeartbeatAt: time.Now(), APIAddr: "127.0.0.1:8080", MCPAddr: "127.0.0.1:8081"})
+	api := httptest.NewServer(http.NotFoundHandler()) // any answer: the CI has no API running
+	t.Cleanup(api.Close)
+	published := writeserverstatus.Process(m.ctx, m.db, domain.ServerStatus{Version: "v9.9.9", StartedAt: time.Now(), HeartbeatAt: time.Now(),
+		APIAddr: strings.TrimPrefix(api.URL, "http://"), MCPAddr: "127.0.0.1:8081"})
 	published.Run()
 	if published.HasErr() {
 		t.Fatal(published.GetErr())

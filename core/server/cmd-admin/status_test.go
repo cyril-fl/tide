@@ -79,6 +79,7 @@ Accounts
 
 func TestStatusJSON(t *testing.T) {
 	ctx := setup(t)
+	t.Setenv("S3_BUCKET", "tide-test") // the CI's go job has no Silo: the bucket is read from the env all the same
 	db := postgrey.GetDb()
 	t.Cleanup(func() { db.NewDelete().Model((*domain.ServerStatus)(nil)).Where("id").Exec(ctx) })
 	write := writeserverstatus.Process(ctx, db, domain.ServerStatus{Version: "v9.9.9", StartedAt: time.Now(), APIAddr: "127.0.0.1:8080"})

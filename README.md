@@ -92,6 +92,7 @@ tide show links           # the broken links: [[links]] to no note, trashed note
 tide show links /Projects/Plan --json   # a note's links, backlinks and the notes sharing its tags
 tide add file photo.jpg                  # prints the markdown that cites it; show file <uuid> --output copy.jpg gets it back
 tide add snippet Recipe --content -      # snippets: show snippet, remove snippet
+tide add skill recipes --description "Format my recipes" --content -   # agent skills of the account (Advanced): show skill, remove skill
 tide add search Cooking --tag idea --folder /Recipes --folder-not /Recipes/Old   # saved searches (Pro): show search [<name>], edit search, remove search
 tide edit tag draft wip --merge --dry-run --summary   # how many notes the merge rewrites, without their diff
 tide remove tag inbox --dry-run --keep-empty   # the notes it changes; --keep-empty trashes none, --summary lists none

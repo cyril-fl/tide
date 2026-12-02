@@ -69,7 +69,7 @@ func TestJSONContract(t *testing.T) {
 		cmdRoot.SetArgs(args)
 		return apitest.Stdout(t, func() error { return cmdRoot.ExecuteContext(ctx) })
 	}
-	for _, setup := range [][]string{{"add", "snippet", "Recipe", "--content", "# Recipe"}, {"add", "token", "script"}} {
+	for _, setup := range [][]string{{"add", "snippet", "Recipe", "--content", "# Recipe"}, {"add", "skill", "recipes", "--description", "Format my recipes", "--content", "# Recipes"}, {"add", "token", "script"}} {
 		if out, err := run(setup...); err != nil {
 			t.Fatalf("%v: %v, %s", setup, err, out)
 		}
@@ -104,6 +104,10 @@ func TestJSONContract(t *testing.T) {
 		{"show snippet name", []string{"show", "snippet", "Recipe"}},
 		{"add snippet", []string{"add", "snippet", "Draft", "--content", "# Draft"}},
 		{"remove snippet", []string{"remove", "snippet", "Draft"}},
+		{"show skill", []string{"show", "skill"}},
+		{"show skill name", []string{"show", "skill", "recipes"}},
+		{"add skill", []string{"add", "skill", "draft", "--description", "A draft", "--content", "# Draft"}},
+		{"remove skill", []string{"remove", "skill", "draft"}},
 		{"show search", []string{"show", "search"}},
 		{"show search name", []string{"show", "search", "Cuisine"}},
 		{"show token", []string{"show", "token"}},

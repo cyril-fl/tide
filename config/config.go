@@ -64,6 +64,7 @@ type cliCommands struct {
 	CreateToken    plumcliconfig.Cmdparams `yaml:"create-token"`
 	CreateFile     plumcliconfig.Cmdparams `yaml:"create-file"`
 	CreateSnippet  plumcliconfig.Cmdparams `yaml:"create-snippet"`
+	CreateSkill    plumcliconfig.Cmdparams `yaml:"create-skill"`
 	CreateSearch   plumcliconfig.Cmdparams `yaml:"create-search"`
 	Read           plumcliconfig.Cmdparams `yaml:"read"`
 	ReadNote       plumcliconfig.Cmdparams `yaml:"read-note"`
@@ -73,6 +74,7 @@ type cliCommands struct {
 	ReadToken      plumcliconfig.Cmdparams `yaml:"read-token"`
 	ReadFile       plumcliconfig.Cmdparams `yaml:"read-file"`
 	ReadSnippet    plumcliconfig.Cmdparams `yaml:"read-snippet"`
+	ReadSkill      plumcliconfig.Cmdparams `yaml:"read-skill"`
 	ReadSearch     plumcliconfig.Cmdparams `yaml:"read-search"`
 	ReadDuplicates plumcliconfig.Cmdparams `yaml:"read-duplicates"`
 	Edit           plumcliconfig.Cmdparams `yaml:"edit"`
@@ -86,6 +88,7 @@ type cliCommands struct {
 	DeleteTag      plumcliconfig.Cmdparams `yaml:"delete-tag"`
 	DeleteToken    plumcliconfig.Cmdparams `yaml:"delete-token"`
 	DeleteSnippet  plumcliconfig.Cmdparams `yaml:"delete-snippet"`
+	DeleteSkill    plumcliconfig.Cmdparams `yaml:"delete-skill"`
 	DeleteSearch   plumcliconfig.Cmdparams `yaml:"delete-search"`
 	Move           plumcliconfig.Cmdparams `yaml:"move"`
 	Show           plumcliconfig.Cmdparams `yaml:"show"`

@@ -8,6 +8,7 @@ import (
 	cmdcreatefolder "github.com/cyril-fl/tide/cli/cmd-create-folder"
 	cmdcreatenote "github.com/cyril-fl/tide/cli/cmd-create-note"
 	cmdcreatesearch "github.com/cyril-fl/tide/cli/cmd-create-search"
+	cmdcreateskill "github.com/cyril-fl/tide/cli/cmd-create-skill"
 	cmdcreatesnippet "github.com/cyril-fl/tide/cli/cmd-create-snippet"
 	cmdcreatetag "github.com/cyril-fl/tide/cli/cmd-create-tag"
 	cmdcreatetoken "github.com/cyril-fl/tide/cli/cmd-create-token"
@@ -75,6 +76,15 @@ var cmdCreateSnippet = &cobra.Command{
 	RunE:    withStdin(cmdcreatesnippet.Create),
 }
 
+var cmdCreateSkill = &cobra.Command{
+	Use:     cmd.CreateSkill.Use,
+	Short:   cmd.CreateSkill.Short,
+	Long:    cmd.CreateSkill.Long,
+	Example: cmd.CreateSkill.Example,
+	Args:    cobra.ExactArgs(1),
+	RunE:    withStdin(cmdcreateskill.Create),
+}
+
 var cmdCreateSearch = &cobra.Command{
 	Use:     cmd.CreateSearch.Use,
 	Short:   cmd.CreateSearch.Short,
@@ -98,8 +108,10 @@ func init() {
 	plumcliutilsargs.Makeflags(cmdCreateFile, cmd.CreateFile.Flags)
 	plumcliutilsargs.Makeflags(cmdCreateSnippet, cmd.CreateSnippet.Flags)
 	cobra.CheckErr(cmdCreateSnippet.MarkFlagRequired("content"))
+	plumcliutilsargs.Makeflags(cmdCreateSkill, cmd.CreateSkill.Flags)
+	cobra.CheckErr(cmdCreateSkill.MarkFlagRequired("content"))
 	plumcliutilsargs.Makeflags(cmdCreateSearch, cmd.CreateSearch.Flags)
 
-	cmdCreate.AddCommand(cmdCreateNote, cmdCreateFloder, cmdCreateTag, cmdCreateFile, cmdCreateSnippet, cmdCreateSearch, cmdCreateToken)
+	cmdCreate.AddCommand(cmdCreateNote, cmdCreateFloder, cmdCreateTag, cmdCreateFile, cmdCreateSnippet, cmdCreateSkill, cmdCreateSearch, cmdCreateToken)
 	cmdRoot.AddCommand(cmdCreate)
 }

@@ -7,6 +7,7 @@ import (
 	cmddeletefolder "github.com/cyril-fl/tide/cli/cmd-delete-folder"
 	cmddeletenote "github.com/cyril-fl/tide/cli/cmd-delete-note"
 	cmddeletesearch "github.com/cyril-fl/tide/cli/cmd-delete-search"
+	cmddeleteskill "github.com/cyril-fl/tide/cli/cmd-delete-skill"
 	cmddeletesnippet "github.com/cyril-fl/tide/cli/cmd-delete-snippet"
 	cmddeletetag "github.com/cyril-fl/tide/cli/cmd-delete-tag"
 	cmddeletetoken "github.com/cyril-fl/tide/cli/cmd-delete-token"
@@ -65,6 +66,15 @@ var cmdDeleteSnippet = &cobra.Command{
 	RunE:    cmddeletesnippet.Delete,
 }
 
+var cmdDeleteSkill = &cobra.Command{
+	Use:     cmd.DeleteSkill.Use,
+	Short:   cmd.DeleteSkill.Short,
+	Long:    cmd.DeleteSkill.Long,
+	Example: cmd.DeleteSkill.Example,
+	Args:    cobra.ExactArgs(1),
+	RunE:    cmddeleteskill.Delete,
+}
+
 var cmdDeleteSearch = &cobra.Command{
 	Use:     cmd.DeleteSearch.Use,
 	Short:   cmd.DeleteSearch.Short,
@@ -77,10 +87,11 @@ var cmdDeleteSearch = &cobra.Command{
 func init() {
 	plumcliutilsargs.Makeflags(cmdDeleteTag, cmd.DeleteTag.Flags)
 	plumcliutilsargs.Makeflags(cmdDeleteSnippet, cmd.DeleteSnippet.Flags)
+	plumcliutilsargs.Makeflags(cmdDeleteSkill, cmd.DeleteSkill.Flags)
 	plumcliutilsargs.Makeflags(cmdDeleteNote, cmd.DeleteNote.Flags)
 	plumcliutilsargs.Makeflags(cmdDeleteFloder, cmd.DeleteFolder.Flags)
 	plumcliutilsargs.Makeflags(cmdDeleteSearch, cmd.DeleteSearch.Flags)
 	plumcliutilsargs.Makeflags(cmdDeleteToken, cmd.DeleteToken.Flags)
-	cmdDelete.AddCommand(cmdDeleteNote, cmdDeleteFloder, cmdDeleteTag, cmdDeleteSnippet, cmdDeleteSearch, cmdDeleteToken)
+	cmdDelete.AddCommand(cmdDeleteNote, cmdDeleteFloder, cmdDeleteTag, cmdDeleteSnippet, cmdDeleteSkill, cmdDeleteSearch, cmdDeleteToken)
 	cmdRoot.AddCommand(cmdDelete)
 }

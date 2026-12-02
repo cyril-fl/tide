@@ -114,6 +114,27 @@ commands:
           value: ""
           usage: "Display the result as JSON"
           type: "bool"
+    create-skill:
+      use: "skill <name>"
+      short: "Add or replace an agent skill of the account"
+      long: "Save an agent skill of the account, served to agents by the MCP: a name of lowercase letters, digits and hyphens, unique and none of the skills shipped with Tide, a description and markdown instructions. One of that name already is replaced, its description kept unless --description is given. --content - reads it from stdin. --json prints it. Advanced plan."
+      example: "{name} add skill recipes --description \"Format my recipes\" --content -\n{name} add skill recipes --content \"# Recipes\""
+      args:
+        - name: "content"
+          shorthand: ""
+          value: ""
+          usage: "The skill's instructions in markdown, - for stdin"
+          type: "string"
+        - name: "description"
+          shorthand: ""
+          value: ""
+          usage: "What the skill is for, required for a new one"
+          type: "string"
+        - name: "json"
+          shorthand: ""
+          value: ""
+          usage: "Display the result as JSON"
+          type: "bool"
     create-search:
       use: "search <name>"
       short: "Add a saved search (a smart folder of the app)"
@@ -334,6 +355,17 @@ commands:
       short: "List the snippets, or show one"
       long: "List the snippets with the start of their markdown, or print the markdown of the one named."
       example: "{name} show snippet\n{name} show snippet Recette\n{name} show snippet --json"
+      args:
+        - name: "json"
+          shorthand: ""
+          value: ""
+          usage: "Display the result as JSON"
+          type: "bool"
+    read-skill:
+      use: "skill [<name>]"
+      short: "List the agent skills of the account, or show one"
+      long: "List the agent skills of the account with their description, or print the markdown of the one named. Not the skills shipped with Tide. Advanced plan."
+      example: "{name} show skill\n{name} show skill recipes\n{name} show skill --json"
       args:
         - name: "json"
           shorthand: ""
@@ -651,6 +683,17 @@ commands:
       short: "Delete a snippet"
       long: "Delete the snippet of that name; the notes started from it are kept. --json prints the snippet deleted."
       example: "{name} remove snippet Recette"
+      args:
+        - name: "json"
+          shorthand: ""
+          value: ""
+          usage: "Display the result as JSON"
+          type: "bool"
+    delete-skill:
+      use: "skill <name>"
+      short: "Delete an agent skill of the account"
+      long: "Delete the agent skill of that name. --json prints the skill deleted. Advanced plan."
+      example: "{name} remove skill recipes"
       args:
         - name: "json"
           shorthand: ""

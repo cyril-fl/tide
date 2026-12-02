@@ -28,6 +28,12 @@
     "$.tags": "array",
     "$.tags[]": "string"
   },
+  "add skill": {
+    "$": "object",
+    "$.content": "string",
+    "$.description": "string",
+    "$.name": "string"
+  },
   "add snippet": {
     "$": "object",
     "$.content": "string",
@@ -120,6 +126,14 @@
     "$.name": "string",
     "$.tags": "array",
     "$.tags[]": "string"
+  },
+  "remove skill": {
+    "$": "object",
+    "$.content": "string",
+    "$.created_at": "string",
+    "$.description": "string",
+    "$.name": "string",
+    "$.updated_at": "string"
   },
   "remove snippet": {
     "$": "object",
@@ -322,6 +336,23 @@
     "$.search.tags[]": "string",
     "$.total": "number"
   },
+  "show skill": {
+    "$": "array",
+    "$[]": "object",
+    "$[].content": "string",
+    "$[].created_at": "string",
+    "$[].description": "string",
+    "$[].name": "string",
+    "$[].updated_at": "string"
+  },
+  "show skill name": {
+    "$": "object",
+    "$.content": "string",
+    "$.created_at": "string",
+    "$.description": "string",
+    "$.name": "string",
+    "$.updated_at": "string"
+  },
   "show snippet": {
     "$": "array",
     "$[]": "object",
@@ -427,6 +458,12 @@
     "$.server": "string",
     "$.sidebar_sections": "array",
     "$.skills": "array",
+    "$.skills[]": "object",
+    "$.skills[].content": "string",
+    "$.skills[].created_at": "string",
+    "$.skills[].description": "string",
+    "$.skills[].name": "string",
+    "$.skills[].updated_at": "string",
     "$.snippets": "array",
     "$.snippets[]": "object",
     "$.snippets[].content": "string",

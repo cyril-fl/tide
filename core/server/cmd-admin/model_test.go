@@ -226,10 +226,10 @@ func TestServiceRows(t *testing.T) {
 		want   []string
 	}{
 		"healthy": {func(*readserverstatus.Status, *domain.ServerSettings) {}, nil, []string{
-			"     NAME      STATE    VERSION  ADDRESS             PING",
-			" › ● api       running  v1.49.0  127.0.0.1:8080      2 ms", "● mcp       running  v1.49.0  127.0.0.1:8081      2 ms",
-			"● web       running  v1.49.0  127.0.0.1:8080      2 ms", "● postgres  running  18.1     note-postgres:5432  4 ms",
-			"● silo      running  -        note-silo:9000      11 ms", " Tide", " Services"}},
+			"     NAME      STATE    VERSION  ADDRESS               PING",
+			" › ● api       running  v1.49.0  127.0.0.1:8080        2 ms", "● mcp       running  v1.49.0  127.0.0.1:8081        2 ms",
+			"● web       running  v1.49.0  127.0.0.1:8080        2 ms", "● postgres  running  18.1     note-postgres:5432    4 ms",
+			"● silo      running  -        note-silo:9000        11 ms", " Tide", " Services"}},
 		"base unreachable": {func(s *readserverstatus.Status, _ *domain.ServerSettings) { s.Server = nil }, errors.New("dial tcp: connection refused"), []string{
 			"○ api       unknown", "○ mcp       unknown", "○ web       unknown", "✕ postgres  refused", "● silo      running", "connection refused"}},
 		"silo down": {func(s *readserverstatus.Status, _ *domain.ServerSettings) {
@@ -585,7 +585,7 @@ func TestAccountFilter(t *testing.T) {
 	if !m.filtering || m.filter != "qaj" || m.tab != tabAccounts {
 		t.Fatalf("filtering = %v, filter %q, tab %d; want q, a and j typed, not obeyed", m.filtering, m.filter, m.tab)
 	}
-	if view := text(m); !strings.Contains(view, "/ filter: qaj_") || !strings.Contains(view, fmt.Sprintf("0 of %d", total)) || !strings.Contains(view, "No account matches") {
+	if view := text(m); !strings.Contains(view, "Filter: qaj▏") || !strings.Contains(view, fmt.Sprintf("0 of %d", total)) || !strings.Contains(view, "No account matches") {
 		t.Errorf("a filter that keeps nothing:\n%s", view)
 	}
 	typeKeys(m, "backspace", "backspace", "backspace")

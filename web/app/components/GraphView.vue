@@ -58,16 +58,7 @@ function cellAt(key: string) {
 const cells = computed(() => binNotes(props.graph.notes, side.value.w, side.value.h));
 const steps = computed(() => shadeSteps([...cells.value.values()].map((list) => list.length)));
 const shade = (key: string) => SHADES[shadeOf(steps.value, cells.value.get(key)?.length ?? 1)]!;
-// The notes each shade stands for at this zoom, for the legend: 1, 2–3, 4–9…; the lighter shades unused when few.
-const legend = computed(() => {
-  let low = 1;
-  const ranges = steps.value.map((step) => {
-    const range = { text: low === step ? `${step}` : `${low}–${step}`, high: step };
-    low = step + 1;
-    return range;
-  });
-  return SHADES.map((amount, i) => ({ amount, range: ranges[i - (SHADES.length - ranges.length)] }));
-});
+const legend = computed(() => shadeLegend(SHADES, steps.value));
 
 const byId = computed(() => new Map(props.graph.notes.map((note) => [note.id, note])));
 const linksOf = computed(() => {
@@ -115,12 +106,7 @@ const lit = computed(() => {
 });
 const active = computed(() => !!hoveredTag.value || (!!from.value && cells.value.has(from.value)));
 // The #tags of the active square's notes, with how many of them carry each; their lines with tagLines.
-const squareTags = computed(() => {
-  const counts = new Map<string, number>();
-  for (const note of (from.value && cells.value.get(from.value)) || [])
-    for (const tag of note.tags ?? []) counts.set(tag, (counts.get(tag) ?? 0) + 1);
-  return counts;
-});
+const squareTags = computed(() => countTags((from.value && cells.value.get(from.value)) || []));
 const fromTags = computed(() => (tagLines.value ? squareTags.value : new Map<string, number>()));
 // A tag of the active square, or hovered, in the primary color; the others fade while a square is active.
 function tagClass(tag: string) {
@@ -171,26 +157,19 @@ const linked = computed(() =>
 
 // The biggest tags as labels, at the place the server gave them, one per region of the screen. Without allTags, only
 // the active square's tags, all of them, and the hovered label's, so the pointer can reach it.
-const TAG_CELL = { width: 96, height: 24 };
 const tagLabels = computed(() => {
-  const counts = new Map<string, number>();
-  if (allTags.value)
-    for (const note of props.graph.notes)
-      for (const tag of note.tags ?? []) counts.set(tag, (counts.get(tag) ?? 0) + 1);
-  else for (const [tag, count] of squareTags.value) counts.set(tag, count);
+  const counts = allTags.value ? countTags(props.graph.notes) : new Map(squareTags.value);
   if (hoveredTag.value && !counts.has(hoveredTag.value)) counts.set(hoveredTag.value, 1);
-  const shown: { tag: string; x: number; y: number }[] = [];
-  for (const [tag] of [...counts].sort((a, b) => b[1] - a[1])) {
+  const at = (tag: string) => {
     const point = props.graph.tag_positions?.[tag];
-    if (!point) continue;
-    const { x, y } = toScreen(point.x ?? 50, point.y ?? 50);
-    if (x < 16 || y < 8 || x > width.value - 16 || y > height.value - 8) continue;
-    if (allTags.value && shown.some((o) => Math.abs(o.x - x) < TAG_CELL.width && Math.abs(o.y - y) < TAG_CELL.height))
-      continue;
-    shown.push({ tag, x, y });
-    if (shown.length >= (props.mini ? 6 : 18)) break;
-  }
-  return shown;
+    return point && toScreen(point.x ?? 50, point.y ?? 50);
+  };
+  return placeTagLabels(
+    counts,
+    at,
+    { width: width.value, height: height.value },
+    { spread: allTags.value, max: props.mini ? 6 : 18 },
+  );
 });
 
 // The card of the hovered square.
@@ -199,16 +178,13 @@ const cardNotes = computed(() => (hovered.value && cells.value.get(hovered.value
 const cardLinks = computed(() => [
   ...new Set((cardNotes.value ?? []).flatMap((note) => linksOf.value.get(note.id) ?? [])),
 ]);
-const cardTags = computed(() => {
-  const counts = new Map<string, number>();
-  for (const note of cardNotes.value ?? [])
-    for (const tag of note.tags ?? []) counts.set(tag, (counts.get(tag) ?? 0) + 1);
-  return [...counts]
+const cardTags = computed(() =>
+  [...countTags(cardNotes.value ?? [])]
     .sort((a, b) => b[1] - a[1])
     .slice(0, 4)
     .map(([tag]) => `#${tag}`)
-    .join(' ');
-});
+    .join(' '),
+);
 const CARD_TITLES = 5;
 // mini: the popover hangs on the hovered square, out of the panel.
 const anchor = computed(() => {

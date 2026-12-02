@@ -79,3 +79,48 @@ export function cellNear(
   }
   return best?.key ?? null;
 }
+
+/** How many of the notes carry each #tag. */
+export function countTags(notes: { tags?: string[] }[]) {
+  const counts = new Map<string, number>();
+  for (const note of notes) for (const tag of note.tags ?? []) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+  return counts;
+}
+
+/** The notes each shade stands for, for the legend: 1, 2–3, 4–9…; the lighter shades unused (no range) when few. */
+export function shadeLegend(shades: number[], steps: number[]) {
+  let low = 1;
+  const ranges = steps.map((step) => {
+    const range = { text: low === step ? `${step}` : `${low}–${step}`, high: step };
+    low = step + 1;
+    return range;
+  });
+  return shades.map((amount, i) => ({ amount, range: ranges[i - (shades.length - ranges.length)] }));
+}
+
+// The room of a tag label: spread, the labels keep one per region of this size.
+const TAG_CELL = { width: 96, height: 24 };
+
+/**
+ * The tags to label, the most carried first, at their place on a screen of box (at: undefined for a tag without one),
+ * clear of its edges, at most max; spread: one per region of the screen, the others left out.
+ */
+export function placeTagLabels(
+  counts: Map<string, number>,
+  at: (tag: string) => { x: number; y: number } | undefined,
+  box: { width: number; height: number },
+  { spread, max }: { spread: boolean; max: number },
+) {
+  const shown: { tag: string; x: number; y: number }[] = [];
+  for (const [tag] of [...counts].sort((a, b) => b[1] - a[1])) {
+    const point = at(tag);
+    if (!point) continue;
+    const { x, y } = point;
+    if (x < 16 || y < 8 || x > box.width - 16 || y > box.height - 8) continue;
+    if (spread && shown.some((o) => Math.abs(o.x - x) < TAG_CELL.width && Math.abs(o.y - y) < TAG_CELL.height))
+      continue;
+    shown.push({ tag, x, y });
+    if (shown.length >= max) break;
+  }
+  return shown;
+}

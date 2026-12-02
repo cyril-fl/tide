@@ -250,9 +250,9 @@ test('the list headers sort and the menu filters by kind', async ({ page }) => {
 test.describe('copy', () => {
   test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
 
-  // Skipped while the Copy menu hides the path (useItemCopy.ts, commented out to come back): unskip with it.
-  test.skip("a note's right-click menu copies its path from the root, the way the MCP names it", async ({ page }) => {
-    await box.note('# Chemin');
+  // The path and the wiki link are hidden from the menu (useItemCopy.ts): the id stays, what a script or an agent names it by.
+  test("a note's right-click menu copies its id, and no longer offers its path", async ({ page }) => {
+    const note = await box.note('# Chemin');
     await page.goto(`/folders/${box.folder.id}`);
 
     await page
@@ -260,9 +260,10 @@ test.describe('copy', () => {
       .getByRole('link', { name: /Chemin/ })
       .click({ button: 'right' });
     await page.getByRole('menuitem', { name: 'Copier' }).click();
-    await page.getByRole('menuitem', { name: 'Le chemin' }).click();
-    // The path is read before it is written: wait for the clipboard itself.
-    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(`/${box.prefix}/Chemin`);
+    await expect(page.getByRole('menuitem', { name: 'Le chemin' })).toBeHidden();
+    await page.getByRole('menuitem', { name: "L'ID" }).click();
+    // The id is read before it is written: wait for the clipboard itself.
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(note.id);
   });
 });
 

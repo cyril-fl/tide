@@ -64,4 +64,16 @@ func TestStatusPublisher(t *testing.T) {
 	if got := read().MCPAddr; got != "" {
 		t.Errorf("mcp_addr with the MCP stopped = %q", got)
 	}
+
+	// A clean stop is marked at once, and the next start clears it.
+	status.stop()
+	if stopped := read(); stopped.StoppedAt.IsZero() || !stopped.StartedAt.Equal(first.StartedAt) {
+		t.Fatalf("row after stop = %+v", stopped)
+	}
+	if err := status.publish(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got := read().StoppedAt; !got.IsZero() {
+		t.Errorf("stopped_at after a restart = %s, want cleared", got)
+	}
 }

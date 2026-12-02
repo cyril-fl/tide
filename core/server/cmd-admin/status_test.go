@@ -33,7 +33,6 @@ func TestPrintStatus(t *testing.T) {
 api: 127.0.0.1:8080
 web: /web
 mcp: none
-database: reachable
 silo: unreachable (connection refused)
 accounts: 2
 notes: 120
@@ -52,6 +51,13 @@ api tokens: 1
 	printStatus(&out, status, now)
 	if first, _, _ := strings.Cut(out.String(), "\n"); first != "serve: stopped (last heartbeat 4s ago), v1.2.3" || strings.Contains(out.String(), "api:") {
 		t.Errorf("stopped serve printed:\n%s", out.String())
+	}
+
+	status.Server.StoppedAt = now.Add(-7 * time.Second)
+	out.Reset()
+	printStatus(&out, status, now)
+	if first, _, _ := strings.Cut(out.String(), "\n"); first != "serve: stopped 7s ago, v1.2.3" {
+		t.Errorf("cleanly stopped serve printed:\n%s", out.String())
 	}
 
 	out.Reset()

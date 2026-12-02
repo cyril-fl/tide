@@ -51,6 +51,7 @@ func (p *run) saveStatus() {
 		Set("version = EXCLUDED.version").
 		Set("started_at = EXCLUDED.started_at").
 		Set("heartbeat_at = EXCLUDED.heartbeat_at").
+		Set("stopped_at = EXCLUDED.stopped_at").
 		Set("api_addr = EXCLUDED.api_addr").
 		Set("web_addr = EXCLUDED.web_addr").
 		Set("mcp_addr = EXCLUDED.mcp_addr").

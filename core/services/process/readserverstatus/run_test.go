@@ -118,6 +118,15 @@ func TestStaleHeartbeatIsStopped(t *testing.T) {
 	}
 }
 
+func TestCleanStopIsStopped(t *testing.T) {
+	ctx, tx := newTx(t)
+
+	write(t, ctx, tx, domain.ServerStatus{Version: "v1", StartedAt: time.Now(), StoppedAt: time.Now()})
+	if got := read(t, ctx, tx, memory); got.Server == nil || got.Running {
+		t.Fatalf("server %+v, running %t, want a serve stopped at once, its heartbeat still fresh", got.Server, got.Running)
+	}
+}
+
 // The counts cross the accounts: the base of the test may hold others' rows, so they are read as a difference.
 func TestCountsCrossAccounts(t *testing.T) {
 	ctx, tx := newTx(t)

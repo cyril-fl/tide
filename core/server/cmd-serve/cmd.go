@@ -74,13 +74,11 @@ func Serve(cobra *cobra.Command, args []string) error {
 	mcp := &mcpSwitch{addr: opts.mcpAddr, published: opts.mcpPublished, failed: failed, build: func() *http.Server {
 		return mcpServer(opts, db, store, cobra.Root().Version)
 	}}
-	status := newStatusPublisher(db, mcp, opts, cobra.Root().Version)
-	if err := status.publish(ctx); err != nil {
+	status, err := startStatus(ctx, db, mcp, opts, cobra.Root().Version)
+	if err != nil {
 		return err
 	}
-	mcp.changed = func() { status.beat(ctx) }
-	// Its own ticker: the hourly cleanup is too slow to tell a stopped serve.
-	go every(ctx, domain.ServerHeartbeatEvery, func() { status.beat(ctx) })
+	defer status.stop()
 	// At startup, then every hour: a server runs for weeks.
 	go func() {
 		task := func() { cleanup(ctx, db, store) }

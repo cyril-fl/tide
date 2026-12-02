@@ -150,7 +150,7 @@ tide-server settings                        # mcp_enabled: true, add_user_mode: 
 tide-server settings set mcp_enabled false  # a running server applies it at once
 ```
 
-`tide-server status` (`--json` for scripts) shows what the server does: the running `serve` (version, uptime, the API, web app and MCP it serves, from a row it refreshes every 30 seconds in the database; a heartbeat older than 90 seconds reads as stopped), whether the database and Silo answer, and counts over every account (accounts, notes, folders, files and their size, items in the trash, active sessions and API tokens). The counts are the admin's: no API route gives them.
+`tide-server status` (`--json` for scripts) shows what the server does: the running `serve` (version, uptime, the API, web app and MCP it serves, from a row it refreshes every 30 seconds in the database; a clean stop is marked at once, a crash shows as a heartbeat older than 90 seconds), whether the database and Silo answer, and counts over every account (accounts, notes, folders, files and their size, items in the trash, active sessions and API tokens). The counts are the admin's: no API route gives them.
 
 The addresses (`--addr`, `--mcp-addr`, `--published`, `--mcp-published`), `--origin`, `--web`, the secrets and `TIDE_HOST_*` stay in the flags and the compose file: they need a restart.
 

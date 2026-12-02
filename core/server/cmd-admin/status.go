@@ -42,13 +42,14 @@ func printStatus(w io.Writer, status readserverstatus.Status, now time.Time) {
 		fmt.Fprintln(w, "serve: never started on this base")
 	case status.Running:
 		fmt.Fprintf(w, "serve: running, %s, up %s, heartbeat %s ago\n", server.Version, ago(now, server.StartedAt), ago(now, server.HeartbeatAt))
+	case !server.StoppedAt.IsZero():
+		fmt.Fprintf(w, "serve: stopped %s ago, %s\n", ago(now, server.StoppedAt), server.Version)
 	default:
 		fmt.Fprintf(w, "serve: stopped (last heartbeat %s ago), %s\n", ago(now, server.HeartbeatAt), server.Version)
 	}
 	if server := status.Server; server != nil && status.Running {
 		fmt.Fprintf(w, "api: %s\nweb: %s\nmcp: %s\n", server.APIAddr, orNone(server.WebAddr), orNone(server.MCPAddr))
 	}
-	fmt.Fprintln(w, "database: reachable")
 	if status.SiloOK {
 		fmt.Fprintln(w, "silo: reachable")
 	} else {

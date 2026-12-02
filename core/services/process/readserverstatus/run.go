@@ -81,7 +81,7 @@ func (p *run) loadServer() {
 	p.SetErr(err)
 	if err == nil {
 		p.cache.result.Server = &status
-		p.cache.result.Running = time.Since(status.HeartbeatAt) < domain.ServerStaleAfter
+		p.cache.result.Running = status.StoppedAt.IsZero() && time.Since(status.HeartbeatAt) < domain.ServerStaleAfter
 	}
 }
 

@@ -6,8 +6,10 @@ import {
   readWikiLink,
   resolvedLinks,
   sameHeading,
+  showResolvedLinks,
   writeWikiLink,
 } from '../app/utils/wikiLink.ts';
+import type { Editor } from '@tiptap/vue-3';
 
 const ID = '3f2a0000-0000-0000-0000-00000000abcd';
 
@@ -91,4 +93,49 @@ test('the headings of a text, not those of its code', () => {
   ]);
   assert.ok(sameHeading('Lait bio', ' lait (bio) '));
   assert.ok(!sameHeading('Lait', 'Lait bio'));
+});
+
+// An editor reduced to what showResolvedLinks reads: its nodes, a transaction that records the nodes it changes, a view.
+function fakeEditor(nodes: { name: string; target: string; id?: string }[]) {
+  const changed: [number, unknown][] = [];
+  const dispatched: { addToHistory?: boolean }[] = [];
+  const tr = {
+    get docChanged() {
+      return changed.length > 0;
+    },
+    setNodeMarkup: (pos: number, _: unknown, attrs: unknown) => void changed.push([pos, attrs]),
+    setMeta: (key: string, value: boolean) => ({ [key]: value }),
+  };
+  const doc = {
+    descendants: (visit: (node: unknown, pos: number) => void) =>
+      nodes.forEach(({ name, target, id }, pos) => visit({ type: { name }, attrs: { target, id: id ?? null } }, pos)),
+  };
+  const editor = {
+    state: { tr, doc },
+    view: { dispatch: (meta: { addToHistory?: boolean }) => dispatched.push(meta) },
+  };
+  return { editor: editor as unknown as Editor, changed, dispatched };
+}
+
+test('the links the API resolved are shown in place, out of the undo history', () => {
+  const { editor, changed, dispatched } = fakeEditor([
+    { name: 'wikiLink', target: 'Courses' },
+    { name: 'paragraph', target: 'Courses' },
+    { name: 'noteEmbed', target: 'courses' },
+    { name: 'wikiLink', target: 'Courses', id: ID },
+  ]);
+  showResolvedLinks(editor, '[[Courses]]', `[Courses](note:${ID})`);
+  const link = { target: 'Courses', id: ID, heading: null };
+  assert.deepEqual(changed, [
+    [0, link],
+    [2, link],
+  ]);
+  assert.deepEqual(dispatched, [{ addToHistory: false }]);
+});
+
+test('nothing resolved or no editor: nothing dispatched', () => {
+  const { editor, dispatched } = fakeEditor([{ name: 'wikiLink', target: 'Courses' }]);
+  showResolvedLinks(editor, '[[Courses]]', '[[Courses]]');
+  showResolvedLinks(undefined, '[[Courses]]', `[Courses](note:${ID})`);
+  assert.deepEqual(dispatched, []);
 });

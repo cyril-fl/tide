@@ -1,6 +1,7 @@
 package cmdtagnotes
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"slices"
@@ -70,19 +71,9 @@ func Tag(cobra *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	tagged := []apiclient.TagnotesTagged{}
-	if len(notes) > 0 {
-		// Hundreds of notes take longer than Timeout.
-		ctx, cancel := apiclient.Long(ctx)
-		defer cancel()
-		response, err := client.PatchApiNotesTagsWithResponse(ctx, apiclient.TagnotesInput{Notes: notes, Add: &add, Remove: &remove, DryRun: &dryRun})
-		if err != nil {
-			return err
-		}
-		if response.JSON200 == nil {
-			return apiclient.Fail(response.HTTPResponse, response.Body)
-		}
-		tagged = *response.JSON200
+	tagged, err := patchTags(ctx, client, apiclient.TagnotesInput{Notes: notes, Add: &add, Remove: &remove, DryRun: &dryRun})
+	if err != nil {
+		return err
 	}
 
 	switch {
@@ -94,6 +85,24 @@ func Tag(cobra *cobra.Command, args []string) error {
 		printTagged(tagged, dryRun, summary)
 	}
 	return nil
+}
+
+// patchTags sends the change through PATCH /api/notes/tags, none without notes.
+func patchTags(ctx context.Context, client *apiclient.ClientWithResponses, input apiclient.TagnotesInput) ([]apiclient.TagnotesTagged, error) {
+	if len(input.Notes) == 0 {
+		return []apiclient.TagnotesTagged{}, nil
+	}
+	// Hundreds of notes take longer than Timeout.
+	ctx, cancel := apiclient.Long(ctx)
+	defer cancel()
+	response, err := client.PatchApiNotesTagsWithResponse(ctx, input)
+	if err != nil {
+		return nil, err
+	}
+	if response.JSON200 == nil {
+		return nil, apiclient.Fail(response.HTTPResponse, response.Body)
+	}
+	return *response.JSON200, nil
 }
 
 // counts is the answer of --summary --json: the counts, then the notes that failed.

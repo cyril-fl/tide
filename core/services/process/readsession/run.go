@@ -30,7 +30,7 @@ type cache struct {
 }
 
 // Process finds the account of a session token, and starts its lifetime again: a device in use stays logged in.
-// It loads the key of the account: its notes open from then on.
+// It loads the key of the account: its notes open from then on. A disabled account is domain.ErrDisabled.
 func Process(ctx context.Context, db bun.IDB, token string) *run {
 	return &run{
 		ctx:   ctx,
@@ -49,11 +49,14 @@ func (p *run) Run() {
 		WITH session AS (
 			UPDATE sessions SET expires_at = ? WHERE token_hash = ? AND expires_at > current_timestamp RETURNING user_id
 		)
-		SELECT u.id, u.name, u.created_at FROM users AS u JOIN session ON session.user_id = u.id`,
+		SELECT u.id, u.name, u.created_at, u.disabled FROM users AS u JOIN session ON session.user_id = u.id`,
 		time.Now().Add(createsession.Lifetime), password.TokenHash(p.token)).
 		Scan(p.ctx, &p.cache.user)
 	if errors.Is(err, sql.ErrNoRows) {
 		err = ErrNoSession
+	}
+	if err == nil && p.cache.user.Disabled {
+		err = domain.ErrDisabled
 	}
 	if err == nil {
 		err = secret.Load(p.ctx, p.db, p.cache.user.ID)

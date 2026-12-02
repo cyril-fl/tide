@@ -31,7 +31,7 @@ type cache struct {
 // Process finds the account of an API token that has not expired, and marks the token used now. The token of an
 // OAuth connection is its access token: an hour only (AccessExpiresAt), then the client refreshes it.
 // It loads the key of the account: its notes open from then on. An unknown, revoked or expired token is
-// readsession.ErrNoSession, the same 401 as a session.
+// readsession.ErrNoSession, the same 401 as a session; a disabled account is domain.ErrDisabled, also 401.
 func Process(ctx context.Context, db bun.IDB, token string) *run {
 	return &run{
 		ctx:   ctx,
@@ -48,11 +48,14 @@ func (p *run) Run() {
 				AND (access_expires_at IS NULL OR access_expires_at > current_timestamp)
 			RETURNING user_id, read_only, kind
 		)
-		SELECT u.id, u.name, u.created_at, token.read_only, token.kind FROM users AS u JOIN token ON token.user_id = u.id`,
+		SELECT u.id, u.name, u.created_at, u.disabled, token.read_only, token.kind FROM users AS u JOIN token ON token.user_id = u.id`,
 		password.TokenHash(p.token)).
-		Scan(p.ctx, &p.cache.user.ID, &p.cache.user.Name, &p.cache.user.CreatedAt, &p.cache.readOnly, &p.cache.kind)
+		Scan(p.ctx, &p.cache.user.ID, &p.cache.user.Name, &p.cache.user.CreatedAt, &p.cache.user.Disabled, &p.cache.readOnly, &p.cache.kind)
 	if errors.Is(err, sql.ErrNoRows) {
 		err = readsession.ErrNoSession
+	}
+	if err == nil && p.cache.user.Disabled {
+		err = domain.ErrDisabled
 	}
 	if err == nil {
 		err = secret.Load(p.ctx, p.db, p.cache.user.ID)

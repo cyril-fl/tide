@@ -12,6 +12,7 @@ import (
 
 	"github.com/cyril-fl/tide/config"
 	"github.com/cyril-fl/tide/core/api/services/throttle"
+	"github.com/cyril-fl/tide/core/domain"
 	"github.com/cyril-fl/tide/core/services/process/createoauthcode"
 	"github.com/cyril-fl/tide/core/services/process/createsession"
 	"github.com/uptrace/bun"
@@ -118,8 +119,7 @@ func allow(w http.ResponseWriter, r *http.Request, db bun.IDB, failed *throttle.
 	})
 	process.Run()
 	if process.HasErr() {
-		if errors.Is(process.GetErr(), createsession.ErrBadCredentials) {
-			shown.Error = shown.Text.BadCredentials
+		if shown.Error = shown.Text.refused(process.GetErr()); shown.Error != "" {
 			show(w, http.StatusUnauthorized, shown)
 			return
 		}
@@ -165,7 +165,18 @@ func show(w http.ResponseWriter, status int, p page) {
 // texts are the words of the page, in English or French.
 type texts struct {
 	Lang, Title, Wants, Back, Local, Name, Password, ReadOnly, ReadOnlyHelp, Allow, Deny string
-	BadClient, BadCredentials, TooMany, Failed                                           string
+	BadClient, BadCredentials, Disabled, TooMany, Failed                                 string
+}
+
+// refused is what the page says of a sign-in the account is refused, "" for any other error.
+func (t texts) refused(err error) string {
+	switch {
+	case errors.Is(err, createsession.ErrBadCredentials):
+		return t.BadCredentials
+	case errors.Is(err, domain.ErrDisabled):
+		return t.Disabled
+	}
+	return ""
 }
 
 var english = texts{
@@ -180,6 +191,7 @@ var english = texts{
 	Allow:        "Allow", Deny: "Deny",
 	BadClient:      "This link is not a valid sign-in request: start again from the app you are connecting.",
 	BadCredentials: "Wrong account name or password.",
+	Disabled:       "This account is disabled: ask the server's admin.",
 	TooMany:        "Too many wrong passwords: try again in {wait}.",
 	Failed:         "The server failed: try again.",
 }
@@ -196,6 +208,7 @@ var french = texts{
 	Allow:        "Autoriser", Deny: "Refuser",
 	BadClient:      "Ce lien n'est pas une demande de connexion valide : recommencez depuis l'application à connecter.",
 	BadCredentials: "Nom de compte ou mot de passe incorrect.",
+	Disabled:       "Ce compte est désactivé : demandez à l'admin du serveur.",
 	TooMany:        "Trop de mots de passe incorrects : réessayez dans {wait}.",
 	Failed:         "Le serveur a échoué : réessayez.",
 }

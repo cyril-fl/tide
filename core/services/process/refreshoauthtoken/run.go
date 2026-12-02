@@ -29,7 +29,7 @@ type cache struct {
 }
 
 // Process gives an OAuth connection a new access token and a new refresh token, the old ones dead at once (rotation,
-// as OAuth 2.1 asks for a public client), and 90 more days. A connection revoked, expired, or of another client is
+// as OAuth 2.1 asks for a public client), and 90 more days. A connection revoked, expired, of another client, or of a disabled account is
 // createoauthtoken.ErrInvalidGrant.
 func Process(ctx context.Context, db bun.IDB, input Input) *run {
 	return &run{
@@ -43,7 +43,7 @@ func (p *run) Run() {
 	result, row := createoauthtoken.NewTokens()
 	update, err := p.db.NewUpdate().Model(&row).
 		Column("token_hash", "refresh_hash", "access_expires_at", "expires_at").
-		Where("refresh_hash = ? AND client_id = ? AND oauth AND expires_at > current_timestamp",
+		Where("refresh_hash = ? AND client_id = ? AND oauth AND expires_at > current_timestamp AND user_id NOT IN (SELECT id FROM users WHERE disabled)",
 			password.TokenHash(p.input.RefreshToken), p.input.ClientID).
 		Exec(p.ctx)
 	if err != nil {

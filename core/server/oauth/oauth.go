@@ -17,6 +17,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/cyril-fl/tide/config"
+	"github.com/cyril-fl/tide/core/domain"
 	"github.com/cyril-fl/tide/core/services/process/createapitoken"
 	"github.com/cyril-fl/tide/core/services/process/createoauthtoken"
 	"github.com/cyril-fl/tide/core/services/process/refreshoauthtoken"
@@ -176,7 +177,7 @@ func token(db bun.IDB) http.HandlerFunc {
 			return
 		}
 		switch {
-		case errors.Is(err, createoauthtoken.ErrInvalidGrant):
+		case errors.Is(err, createoauthtoken.ErrInvalidGrant), errors.Is(err, domain.ErrDisabled):
 			fail(w, http.StatusBadRequest, "invalid_grant", err.Error())
 		case err != nil:
 			log.Printf("oauth token: %v", err)

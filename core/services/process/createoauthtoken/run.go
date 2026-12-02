@@ -105,9 +105,13 @@ func (p *run) ensureCode() {
 	}
 }
 
-// loadKey opens the key of the account, to seal the name of the connection.
+// loadKey opens the key of the account, to seal the name of the connection; a disabled account gets no connection.
 func (p *run) loadKey() {
 	if p.HasErr() {
+		return
+	}
+	if err := domain.EnsureEnabled(p.ctx, p.db, p.cache.code.UserID); err != nil {
+		p.SetErr(err)
 		return
 	}
 

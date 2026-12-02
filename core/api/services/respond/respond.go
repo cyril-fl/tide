@@ -89,7 +89,7 @@ var statuses = []struct {
 		polldevicecode.ErrPending, polldevicecode.ErrSlowDown, polldevicecode.ErrDenied, polldevicecode.ErrExpired,
 	}},
 	{http.StatusUnauthorized, []error{
-		createsession.ErrBadCredentials, readsession.ErrNoSession,
+		createsession.ErrBadCredentials, readsession.ErrNoSession, domain.ErrDisabled,
 	}},
 	{http.StatusForbidden, []error{
 		adduser.ErrBadInvite, edituser.ErrNoSavedSearches,

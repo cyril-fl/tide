@@ -1536,3 +1536,36 @@ func TestEditMeStale(t *testing.T) {
 	c.do("PATCH", "/api/me", fmt.Sprintf(`{"snippets":[{"name":"A","content":""}],"updated_at":%q}`, me.UpdatedAt), http.StatusOK, nil)
 	c.do("PATCH", "/api/me", fmt.Sprintf(`{"snippets":[{"name":"B","content":""}],"updated_at":%q}`, me.UpdatedAt), http.StatusConflict, nil)
 }
+
+// A disabled account is a 401 on its session and on a login with the right password, the status the app reads as logged out.
+func TestDisabledAccount(t *testing.T) {
+	c := newClient(t)
+	name := unique("disabled")
+	add := adduser.Process(context.Background(), c.db, adduser.Input{Name: name, Password: "correct horse"})
+	add.Run()
+	if add.HasErr() {
+		t.Fatal(add.GetErr())
+	}
+	login := fmt.Sprintf(`{"name":%q,"password":"correct horse"}`, name)
+	disable := func(disabled bool) {
+		t.Helper()
+		if _, err := c.db.NewUpdate().Model((*domain.User)(nil)).Set("disabled = ?", disabled).Where("id IN (?, ?)", domain.UserID(c.ctx), add.GetResult().ID).Exec(c.ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	c.do("GET", "/api/me", "", http.StatusOK, nil)
+	disable(true)
+	c.do("GET", "/api/me", "", http.StatusUnauthorized, nil)
+	r := httptest.NewRequest("POST", "/api/login", strings.NewReader(login))
+	r.Host = "localhost:8080"
+	w := httptest.NewRecorder()
+	c.api.ServeHTTP(w, r)
+	if w.Code != http.StatusUnauthorized || !strings.Contains(w.Body.String(), "disabled") {
+		t.Errorf("login of a disabled account: status = %d, body = %s; want 401 saying it is disabled", w.Code, w.Body)
+	}
+
+	disable(false)
+	c.do("GET", "/api/me", "", http.StatusOK, nil)
+	c.do("POST", "/api/login", login, http.StatusOK, nil)
+}

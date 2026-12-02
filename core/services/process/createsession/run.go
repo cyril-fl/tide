@@ -107,7 +107,7 @@ func (p *run) saveSession() {
 // Helpers
 
 // CheckPassword finds the account of name and checks its password, in the same time whether the name exists or not:
-// ErrBadCredentials either way. The OAuth consent logs in with it, without a session.
+// ErrBadCredentials either way, and domain.ErrDisabled for a right password of a disabled account. The OAuth consent logs in with it, without a session.
 func CheckPassword(ctx context.Context, db bun.IDB, name, pass string) (domain.User, error) {
 	var user domain.User
 	err := db.NewSelect().Model(&user).ExcludeColumn("snippets", "saved_searches").Where("lower(name) = lower(?)", strings.TrimSpace(name)).Scan(ctx)
@@ -120,6 +120,9 @@ func CheckPassword(ctx context.Context, db bun.IDB, name, pass string) (domain.U
 	}
 	if !password.Verify(pass, user.PasswordHash) {
 		return user, ErrBadCredentials
+	}
+	if user.Disabled {
+		return user, domain.ErrDisabled
 	}
 	return user, nil
 }

@@ -59,6 +59,7 @@ func Process(ctx context.Context, db bun.IDB, input Input) *run {
 func (p *run) Run() {
 	p.loadCode()
 	p.ensureAllowed()
+	p.ensureEnabled()
 	p.claimCode()
 	p.createToken()
 }
@@ -104,6 +105,15 @@ func (p *run) ensureAllowed() {
 	case p.cache.userID == "":
 		p.SetErr(ErrPending)
 	}
+}
+
+// ensureEnabled refuses a code allowed by an account disabled since: the token would be refused anyway.
+func (p *run) ensureEnabled() {
+	if p.HasErr() {
+		return
+	}
+
+	p.SetErr(domain.EnsureEnabled(p.ctx, p.db, p.cache.userID))
 }
 
 // claimCode deletes the code: it gives one token only, a poll sent at the same time finds nothing.

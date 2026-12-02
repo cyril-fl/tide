@@ -26,6 +26,10 @@ type User struct {
 	Sort         string `bun:",notnull,default:''" json:"sort"`             // the order of a folder's items, see SortKeys
 	Plan         string `bun:",notnull,default:'base'" json:"plan"`         // the features of the web app, one of Plans
 	Admin        bool   `bun:",notnull,default:false" json:"admin"`         // may create, invite and delete accounts; the first account of the base gets it
+	// A disabled account cannot log in and its sessions and tokens are refused (ErrDisabled), its data untouched: set by
+	// `tide-server user disable`. An insert of false gets the default: only an update sets it.
+	// Never in the API's JSON: a disabled account is refused before anything is read, so the app would only see false.
+	Disabled bool `bun:",notnull,default:false" json:"-"`
 	// Days before the trash is purged, 0 to never purge. An insert of 0 gets the default: only an update sets it.
 	TrashRetentionDays int `bun:",notnull,default:30" json:"trash_retention_days"`
 	// The most notes sharing a tag that a note shows around it, one of NeighborsLimits, 0 for all of them.
@@ -309,6 +313,19 @@ type Invite struct {
 var AddUserModes = []string{"invitation", "public"}
 
 var ErrNoUser = errors.New("not logged in")
+
+// ErrDisabled is an account the server's admin disabled: logging in, a session and a token of it are refused (401).
+var ErrDisabled = errors.New("this account is disabled")
+
+// EnsureEnabled is ErrDisabled when the account userID is disabled, for the processes that mint a token without
+// reading a session (OAuth, the CLI's device code).
+func EnsureEnabled(ctx context.Context, db bun.IDB, userID string) error {
+	disabled, err := db.NewSelect().Model((*User)(nil)).Where("id = ? AND disabled", userID).Exists(ctx)
+	if err == nil && disabled {
+		err = ErrDisabled
+	}
+	return err
+}
 
 type userKey struct{}
 

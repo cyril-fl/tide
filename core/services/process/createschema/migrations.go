@@ -2,8 +2,8 @@ package createschema
 
 import "github.com/uptrace/bun"
 
-// TODO: a stopgap until v2 has real migrations: one-time queries for what createschema cannot do (a renamed or
-// retyped column, a changed default, data to rewrite), run once per base and recorded in the migrations table.
+// One-time queries for what createschema cannot do (a renamed or retyped column, a changed default, data to
+// rewrite), run once per base and recorded in the migrations table.
 // Append only, never edit nor reorder one that has shipped: its id is how a base knows it ran.
 var migrations = []migration{
 	migrationV1_17_3,

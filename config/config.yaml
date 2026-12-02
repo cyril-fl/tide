@@ -85,7 +85,7 @@ commands:
     create-snippet:
       use: "snippet <name>"
       short: "Add or replace a snippet"
-      long: "Save a snippet: markdown the app inserts or starts a note from. One of that name already is replaced. --content - reads it from stdin."
+      long: "Save a snippet: markdown the app inserts or starts a note from. One of that name already is replaced. --content - reads it from stdin. --json prints its name and content."
       example: "{name} add snippet Recette --content \"# Titre\"\ncat recette.md | {name} add snippet Recette --content -"
       args:
         - name: "content"
@@ -93,6 +93,11 @@ commands:
           value: ""
           usage: "The markdown the snippet inserts, - for stdin"
           type: "string"
+        - name: "json"
+          shorthand: ""
+          value: ""
+          usage: "Display the result as JSON"
+          type: "bool"
     create-search:
       use: "search <name>"
       short: "Add a saved search (a smart folder of the app)"
@@ -591,8 +596,14 @@ commands:
     delete-snippet:
       use: "snippet <name>"
       short: "Delete a snippet"
-      long: "Delete the snippet of that name; the notes started from it are kept."
+      long: "Delete the snippet of that name; the notes started from it are kept. --json prints the snippet deleted."
       example: "{name} remove snippet Recette"
+      args:
+        - name: "json"
+          shorthand: ""
+          value: ""
+          usage: "Display the result as JSON"
+          type: "bool"
     delete-search:
       use: "search <id|name>"
       short: "Delete a saved search"

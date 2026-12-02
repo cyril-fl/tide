@@ -13,6 +13,11 @@
     "$.tags": "array",
     "$.tags[]": "string"
   },
+  "add snippet": {
+    "$": "object",
+    "$.content": "string",
+    "$.name": "string"
+  },
   "edit search": {
     "$": "object",
     "$.id": "string",
@@ -27,6 +32,13 @@
     "$[].path": "string",
     "$[].title": "string",
     "$[].updated_at": "string"
+  },
+  "remove snippet": {
+    "$": "object",
+    "$.content": "string",
+    "$.created_at": "string",
+    "$.name": "string",
+    "$.updated_at": "string"
   },
   "replace": {
     "$": "object",
@@ -230,18 +242,18 @@
     "$.tag.value": "string",
     "$.total": "number"
   },
-  "show tag list": {
-    "$": "array",
-    "$[]": "object",
-    "$[].id": "string",
-    "$[].value": "string"
-  },
   "show tag --similar": {
     "$": "array",
     "$[]": "array",
     "$[][]": "object",
     "$[][].notes": "number",
     "$[][].value": "string"
+  },
+  "show tag list": {
+    "$": "array",
+    "$[]": "object",
+    "$[].id": "string",
+    "$[].value": "string"
   },
   "show token": {
     "$": "array",

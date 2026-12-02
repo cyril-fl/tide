@@ -97,6 +97,8 @@ func TestJSONContract(t *testing.T) {
 		{"show file", []string{"show", "file"}},
 		{"show snippet", []string{"show", "snippet"}},
 		{"show snippet name", []string{"show", "snippet", "Recipe"}},
+		{"add snippet", []string{"add", "snippet", "Draft", "--content", "# Draft"}},
+		{"remove snippet", []string{"remove", "snippet", "Draft"}},
 		{"show search", []string{"show", "search"}},
 		{"show search name", []string{"show", "search", "Cuisine"}},
 		{"show token", []string{"show", "token"}},

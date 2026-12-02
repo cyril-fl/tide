@@ -64,9 +64,6 @@ linters:
       - path: cli/cmd-read-folder/cmd.go
         linters: [gocognit]
         text: 'func `printPage`'
-      - path: core/api/search/route.go
-        linters: [gocognit]
-        text: 'func `Handler`'
       - path: core/services/forcelayout/layout.go
         linters: [gocognit]
         text: 'func `Simulate`'

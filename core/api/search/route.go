@@ -2,6 +2,7 @@ package search
 
 import (
 	"net/http"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -42,33 +43,9 @@ func Handler(db bun.IDB) http.HandlerFunc {
 			return
 		}
 		query := r.URL.Query()
-		filter := searchnotes.Filter{
-			Scope:         searchnotes.Scope{TagsAll: query["tags_all"], TagsAny: query["tags_any"], TagsNone: query["tags_none"]},
-			Untagged:      query.Get("untagged") == "true",
-			EmptySections: query.Get("empty_sections") == "true",
-			NotText:       strings.TrimSpace(query.Get("not_text")),
-		}
-		if folder := query.Get("folder"); folder != "" {
-			filter.Folders = []string{folder}
-		}
-		if !respond.ValidIDs(w, slices.Concat(filter.TagsAll, filter.TagsAny, filter.TagsNone, filter.Folders)...) {
+		filter, ok := readFilter(w, query)
+		if !ok {
 			return
-		}
-		if value := query.Get("max_length"); value != "" {
-			var err error
-			if filter.MaxLength, err = strconv.Atoi(value); err != nil || filter.MaxLength < 0 {
-				respond.JSON(w, http.StatusBadRequest, respond.Failure{Error: "invalid max_length"})
-				return
-			}
-		}
-		if value := query.Get("updated_before"); value != "" {
-			var err error
-			if filter.UpdatedBefore, err = time.Parse(time.DateOnly, value); err != nil {
-				if filter.UpdatedBefore, err = time.Parse(time.RFC3339, value); err != nil {
-					respond.JSON(w, http.StatusBadRequest, respond.Failure{Error: "invalid updated_before: a day (2026-01-31) or an RFC 3339 instant"})
-					return
-				}
-			}
 		}
 		process := searchnotes.Process(r.Context(), db, query.Get("q")).Filter(filter).Page(limit, offset)
 		process.Run()
@@ -79,4 +56,37 @@ func Handler(db bun.IDB) http.HandlerFunc {
 		respond.Total(w, process.GetTotal())
 		respond.List(w, http.StatusOK, process.GetResult())
 	}
+}
+
+// readFilter reads the search filters of the query, answering 400 to an invalid one.
+func readFilter(w http.ResponseWriter, query url.Values) (searchnotes.Filter, bool) {
+	filter := searchnotes.Filter{
+		Scope:         searchnotes.Scope{TagsAll: query["tags_all"], TagsAny: query["tags_any"], TagsNone: query["tags_none"]},
+		Untagged:      query.Get("untagged") == "true",
+		EmptySections: query.Get("empty_sections") == "true",
+		NotText:       strings.TrimSpace(query.Get("not_text")),
+	}
+	if folder := query.Get("folder"); folder != "" {
+		filter.Folders = []string{folder}
+	}
+	if !respond.ValidIDs(w, slices.Concat(filter.TagsAll, filter.TagsAny, filter.TagsNone, filter.Folders)...) {
+		return filter, false
+	}
+	if value := query.Get("max_length"); value != "" {
+		var err error
+		if filter.MaxLength, err = strconv.Atoi(value); err != nil || filter.MaxLength < 0 {
+			respond.JSON(w, http.StatusBadRequest, respond.Failure{Error: "invalid max_length"})
+			return filter, false
+		}
+	}
+	if value := query.Get("updated_before"); value != "" {
+		var err error
+		if filter.UpdatedBefore, err = time.Parse(time.DateOnly, value); err != nil {
+			if filter.UpdatedBefore, err = time.Parse(time.RFC3339, value); err != nil {
+				respond.JSON(w, http.StatusBadRequest, respond.Failure{Error: "invalid updated_before: a day (2026-01-31) or an RFC 3339 instant"})
+				return filter, false
+			}
+		}
+	}
+	return filter, true
 }

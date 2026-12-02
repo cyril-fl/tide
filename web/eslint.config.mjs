@@ -12,9 +12,8 @@ const grandfathered = {
     'app/components/GraphView.vue',
     'app/components/NoteEditor.vue',
     'app/components/NoteWriter.vue',
-    'app/composables/useNoteLinks.ts',
   ],
-  'max-lines-per-function': ['app/components/AppSearch.vue', 'app/composables/useNoteLinks.ts'],
+  'max-lines-per-function': ['app/components/AppSearch.vue'],
   complexity: ['app/components/GraphView.vue', 'app/components/NoteEditor.vue'],
 };
 

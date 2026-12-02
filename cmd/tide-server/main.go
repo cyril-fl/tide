@@ -144,6 +144,15 @@ var cmdRotateSecret = &cobra.Command{
 	RunE:    cmdadmin.RotateSecret,
 }
 
+var cmdAdmin = &cobra.Command{
+	Use:     cmd.Admin.Use,
+	Short:   cmd.Admin.Short,
+	Long:    cmd.Admin.Long,
+	Example: cmd.Admin.Example,
+	Args:    cobra.NoArgs,
+	RunE:    cmdadmin.Admin,
+}
+
 var cmdSettings = &cobra.Command{
 	Use:     cmd.Settings.Use,
 	Short:   cmd.Settings.Short,
@@ -197,7 +206,7 @@ func init() {
 	cmdSettings.AddCommand(cmdSettingsSet)
 	cmdRoot.AddCommand(cmdServe, cmdUser, cmdRotateSecret, cmdSettings)
 	plumcliutilsargs.Makeflags(cmdStatus, cmd.ServerStatus.Flags)
-	cmdRoot.AddCommand(cmdStatus)
+	cmdRoot.AddCommand(cmdStatus, cmdAdmin)
 }
 
 func main() {

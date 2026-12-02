@@ -40,6 +40,7 @@ tide-server user enable cyril           # gives a disabled account back
 tide-server user revoke cyril           # deletes all its sessions and tokens: every device logs in again
 tide-server rotate-secret               # re-encrypts the accounts' keys with a new TIDE_SECRET (see Encryption)
 tide-server status                      # serve running or not, base and Silo reachable, counts over every account (--json)
+tide-server admin                       # the same in a terminal screen, with the accounts and settings (needs -it)
 ```
 
 - `--password-stdin` reads the password from standard input, for `user add` and `user reset-password`.

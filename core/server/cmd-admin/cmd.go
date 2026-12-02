@@ -234,15 +234,20 @@ func newPassword(cobra *cobra.Command) (string, error) {
 	}
 
 	var password, again string
-	err := huhform.New(
-		huh.NewInput().Title("Password").EchoMode(huh.EchoModePassword).Value(&password),
-		huh.NewInput().Title("Password again").EchoMode(huh.EchoModePassword).Value(&again).
+	err := huhform.New(passwordFields(&password, &again)...).Run()
+	return password, err
+}
+
+// passwordFields asks a password twice.
+func passwordFields(password, again *string) []huh.Field {
+	return []huh.Field{
+		huh.NewInput().Title("Password").EchoMode(huh.EchoModePassword).Value(password),
+		huh.NewInput().Title("Password again").EchoMode(huh.EchoModePassword).Value(again).
 			Validate(func(value string) error {
-				if value != password {
+				if value != *password {
 					return errors.New("the passwords differ")
 				}
 				return nil
 			}),
-	).Run()
-	return password, err
+	}
 }

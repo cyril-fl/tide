@@ -967,6 +967,11 @@ commands:
         value: ""
         usage: "Display the result as JSON"
         type: "bool"
+  admin:
+    use: "admin"
+    short: "Open the admin's screen: state, accounts and settings"
+    long: "Open a screen in the terminal with three tabs: Status (what serve publishes, the base and Silo, the counts, refreshed every 5 seconds), Accounts (add one, reset a password, disable or enable, log out of every device) and Settings (mcp_enabled, add_user_mode and cli_token_lifetime, changed live; clean up now; rotate the secret, asking the old one). A destructive action asks to confirm. It acts on the base like the other admin commands and needs a terminal: with a container, exec it with -it."
+    example: "{name}-server admin\npodman compose exec notes /{name}-server admin"
   account:
     use: "account"
     short: "Manage the account logged in"

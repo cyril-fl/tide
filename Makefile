@@ -1,4 +1,4 @@
-.PHONY: up down dev e2e perf setup test backup purge api openapi pgsql connect
+.PHONY: up down dev e2e perf setup test backup purge api openapi admin pgsql connect
 
 WEB_PORT := 3000
 WEB_LOG := $(CURDIR)/.build/web.log
@@ -30,6 +30,10 @@ dev:
 	if [ -z "$$dir" ]; then dir=$(abspath ../$(BRANCH)) && git worktree add "$$dir" "$(BRANCH)" || exit 1; fi; \
 	for f in .env .env.docker; do [ -e "$$dir/$$f" ] || cp "$$f" "$$dir/"; done; \
 	$(MAKE) --no-print-directory down && $(MAKE) --no-print-directory -C "$$dir" up
+
+# The admin's screen (tide-server admin) on the stack's base, in the API container: needs `make up`.
+admin:
+	@docker exec -it note-api /tide-server admin
 
 # The browser tests run against the stack, in the installed Chrome.
 e2e: up

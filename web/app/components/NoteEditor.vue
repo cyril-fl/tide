@@ -115,7 +115,7 @@ function remember(note: ItemDetail) {
 // The API turns the #tags of the text into tags and its [[links]] into note ids: the sidebar, the related notes and the graph follow when they or the title change.
 async function readTags(changes: Changes, note: ItemDetail) {
   if (changes.content === undefined) return;
-  showResolvedLinks(changes.content, note.content ?? '');
+  showResolvedLinks(editorRef.value?.editor, changes.content, note.content ?? '');
   const changed =
     note.tags?.join() !== tags.value.join() ||
     linkedNotes(note.content ?? '') !== links ||
@@ -124,22 +124,6 @@ async function readTags(changes: Changes, note: ItemDetail) {
   links = linkedNotes(note.content ?? '');
   title.value = note.item.title;
   if (changed) await nuxtApp.callHook('note:changed', id.value);
-}
-
-// The API points the typed [[links]] to their note: the editor shows them resolved, without touching the cursor or the undo history.
-function showResolvedLinks(sent: string, saved: string) {
-  const editor = editorRef.value?.editor;
-  const links = resolvedLinks(sent, saved);
-  if (!editor || !links.size) return;
-  const { tr } = editor.state;
-  editor.state.doc.descendants((node, pos) => {
-    const link =
-      ['wikiLink', 'noteEmbed'].includes(node.type.name) &&
-      !node.attrs.id &&
-      links.get(node.attrs.target.toLowerCase());
-    if (link) tr.setNodeMarkup(pos, undefined, link);
-  });
-  if (tr.docChanged) editor.view.dispatch(tr.setMeta('addToHistory', false));
 }
 
 async function load() {

@@ -1,3 +1,4 @@
+import type { Editor } from '@tiptap/vue-3';
 import { mergeAttributes, Node, nodeInputRule, nodePasteRule } from '@tiptap/vue-3';
 
 const BY_TITLE = /\[\[([^[\]\n]+)\]\]/;
@@ -70,6 +71,21 @@ export function resolvedLinks(sent: string, saved: string) {
       });
   });
   return resolved;
+}
+
+/** The API points the typed [[links]] to their note: the editor shows them resolved, without touching the cursor or the undo history. */
+export function showResolvedLinks(editor: Editor | undefined, sent: string, saved: string) {
+  const links = resolvedLinks(sent, saved);
+  if (!editor || !links.size) return;
+  const { tr } = editor.state;
+  editor.state.doc.descendants((node, pos) => {
+    const link =
+      ['wikiLink', 'noteEmbed'].includes(node.type.name) &&
+      !node.attrs.id &&
+      links.get(node.attrs.target.toLowerCase());
+    if (link) tr.setNodeMarkup(pos, undefined, link);
+  });
+  if (tr.docChanged) editor.view.dispatch(tr.setMeta('addToHistory', false));
 }
 
 /**

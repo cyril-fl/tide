@@ -3,6 +3,7 @@ package cmdadmin
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -16,6 +17,7 @@ import (
 	"github.com/cyril-fl/tide/core/services/process/disableuser"
 	"github.com/cyril-fl/tide/core/services/process/listusers"
 	"github.com/cyril-fl/tide/core/services/process/readserversettings"
+	"github.com/cyril-fl/tide/core/services/process/readserverstatus"
 	"github.com/cyril-fl/tide/core/services/process/writeserverstatus"
 	"github.com/cyril-fl/tide/core/services/silo"
 	"github.com/cyril-fl/tide/core/services/testaccount"
@@ -63,30 +65,28 @@ func settle(m *model, cmd tea.Cmd) {
 }
 
 func press(m *model, key string) tea.Cmd {
-	var msg tea.KeyPressMsg
-	switch key {
-	case "enter":
-		msg = tea.KeyPressMsg{Code: tea.KeyEnter}
-	case "tab":
-		msg = tea.KeyPressMsg{Code: tea.KeyTab}
-	case "shift+tab":
-		msg = tea.KeyPressMsg{Code: tea.KeyTab, Mod: tea.ModShift}
-	case "up":
-		msg = tea.KeyPressMsg{Code: tea.KeyUp}
-	case "down":
-		msg = tea.KeyPressMsg{Code: tea.KeyDown}
-	case "esc":
-		msg = tea.KeyPressMsg{Code: tea.KeyEscape}
-	case "ctrl+c":
-		msg = tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl}
-	default:
+	special := map[string]tea.KeyPressMsg{
+		"enter":     {Code: tea.KeyEnter},
+		"tab":       {Code: tea.KeyTab},
+		"shift+tab": {Code: tea.KeyTab, Mod: tea.ModShift},
+		"up":        {Code: tea.KeyUp},
+		"down":      {Code: tea.KeyDown},
+		"left":      {Code: tea.KeyLeft},
+		"pgup":      {Code: tea.KeyPgUp},
+		"pgdown":    {Code: tea.KeyPgDown},
+		"backspace": {Code: tea.KeyBackspace},
+		"esc":       {Code: tea.KeyEscape},
+		"ctrl+c":    {Code: 'c', Mod: tea.ModCtrl},
+	}
+	msg, ok := special[key]
+	if !ok {
 		msg = tea.KeyPressMsg{Code: rune(key[0]), Text: key}
 	}
 	_, cmd := m.Update(msg)
 	return cmd
 }
 
-// type presses the keys, running each command to its end.
+// typeKeys presses the keys, running each command to its end.
 func typeKeys(m *model, keys ...string) {
 	for _, key := range keys {
 		settle(m, press(m, key))
@@ -95,9 +95,9 @@ func typeKeys(m *model, keys ...string) {
 
 // open shows the tab, read from the base, with the cursor on the account of the test.
 func open(m *model, name string, to tab) {
-	m.tab = to
+	m.tab, m.view = to, viewList
 	settle(m, m.load())
-	if i := slices.IndexFunc(m.users, func(row listusers.Row) bool { return row.Name == name }); i >= 0 {
+	if i := slices.IndexFunc(m.visible(), func(row listusers.Row) bool { return row.Name == name }); i >= 0 {
 		m.cursor = i
 	}
 }
@@ -110,6 +110,36 @@ func user(t *testing.T, m *model, name string) listusers.Row {
 		t.Fatalf("account %s not listed: %+v", name, m.users)
 	}
 	return row
+}
+
+// sheetOf opens the sheet of the account of the test.
+func sheetOf(t *testing.T, m *model, name string) listusers.Row {
+	t.Helper()
+	row := user(t, m, name)
+	typeKeys(m, "enter")
+	if m.view != viewSheet || m.sheet != name {
+		t.Fatalf("enter: view %d, sheet %q; want the sheet of %s", m.view, m.sheet, name)
+	}
+	return row
+}
+
+// pick selects a row of the sheet and presses enter.
+func pick(m *model, row int) {
+	m.sheetCursor = row
+	typeKeys(m, "enter")
+}
+
+func text(m *model) string { return ansi.Strip(m.View().Content) }
+
+// addAccounts makes n accounts of a name that holds prefix, in the transaction of the model.
+func addAccounts(t *testing.T, m *model, prefix string, n int) {
+	t.Helper()
+	for i := range n {
+		account := domain.User{Name: fmt.Sprintf("%s-%03d", prefix, i), PasswordHash: "-"}
+		if _, err := m.db.NewInsert().Model(&account).Exec(m.ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
 }
 
 func TestNavigate(t *testing.T) {
@@ -127,7 +157,11 @@ func TestNavigate(t *testing.T) {
 	if m.tab != tabSettings {
 		t.Errorf("tab = %d after shift+tab, want the last", m.tab)
 	}
-	typeKeys(m, "2")
+	typeKeys(m, "left")
+	if m.tab != tabAccounts {
+		t.Errorf("tab = %d after left, want accounts", m.tab)
+	}
+	typeKeys(m, "3", "2")
 	if m.tab != tabAccounts || len(m.users) == 0 {
 		t.Errorf("tab = %d, users = %d after 2, want accounts, read", m.tab, len(m.users))
 	}
@@ -141,27 +175,84 @@ func TestNavigate(t *testing.T) {
 	if m.cursor != len(m.users)-1 {
 		t.Errorf("cursor = %d after down, want the last of %d", m.cursor, len(m.users))
 	}
+	typeKeys(m, "pgup")
+	if m.cursor != max(0, len(m.users)-1-pageRows) {
+		t.Errorf("cursor = %d after pgup of %d rows", m.cursor, len(m.users))
+	}
 
 	if msg := press(m, "q")(); msg != tea.Quit() {
 		t.Errorf("q sent %v, want quit", msg)
 	}
 }
 
-// The status tab shows what serve publishes, and says so when the base cannot be read.
+// The health lines say what is wrong: each part with its dot, the MCP compared with its setting.
+func TestHealthLines(t *testing.T) {
+	now := time.Now()
+	running := &domain.ServerStatus{Version: "v1.49.0", StartedAt: now.Add(-3*time.Hour - 12*time.Minute), MCPAddr: "127.0.0.1:8081"}
+	healthy := readserverstatus.Status{Server: running, Running: true, SiloOK: true, DatabaseLatency: 4 * time.Millisecond, SiloLatency: 11 * time.Millisecond}
+	with := func(change func(*readserverstatus.Status, *domain.ServerSettings)) (readserverstatus.Status, domain.ServerSettings) {
+		status, settings := healthy, domain.ServerSettings{McpEnabled: true}
+		server := *running
+		status.Server = &server
+		change(&status, &settings)
+		return status, settings
+	}
+
+	for name, test := range map[string]struct {
+		change func(*readserverstatus.Status, *domain.ServerSettings)
+		err    error
+		want   []string
+	}{
+		"healthy": {func(*readserverstatus.Status, *domain.ServerSettings) {}, nil, []string{
+			"● serve     running · v1.49.0 · up 3h12m", "● database  healthy · 4 ms", "● silo      healthy · 11 ms", "● mcp       serving on 127.0.0.1:8081",
+			"○ web       not served by serve"}},
+		"web served": {func(s *readserverstatus.Status, _ *domain.ServerSettings) { s.Server.WebAddr = "/web" }, nil, []string{"● web       served by serve"}},
+		"base unreachable": {func(s *readserverstatus.Status, _ *domain.ServerSettings) { s.Server = nil }, errors.New("connection refused"), []string{
+			"○ serve     unknown", "✕ database  unreachable", "● silo      healthy · 11 ms", "○ mcp       unknown"}},
+		"silo down": {func(s *readserverstatus.Status, _ *domain.ServerSettings) { s.SiloOK = false }, nil, []string{
+			"● database  healthy · 4 ms", "✕ silo      unreachable"}},
+		"mcp off":                     {func(s *readserverstatus.Status, c *domain.ServerSettings) { s.Server.MCPAddr, c.McpEnabled = "", false }, nil, []string{"○ mcp       off (setting)"}},
+		"mcp enabled but not serving": {func(s *readserverstatus.Status, _ *domain.ServerSettings) { s.Server.MCPAddr = "" }, nil, []string{"✕ mcp       enabled but not serving"}},
+		"serve stopped": {func(s *readserverstatus.Status, _ *domain.ServerSettings) {
+			s.Running, s.Server.StoppedAt = false, now.Add(-2*time.Minute)
+		}, nil, []string{"✕ serve     stopped 2m ago", "○ mcp       serve stopped", "○ web       serve stopped"}},
+		"serve crashed": {func(s *readserverstatus.Status, _ *domain.ServerSettings) {
+			s.Running, s.Server.HeartbeatAt = false, now.Add(-5*time.Minute)
+		}, nil, []string{"✕ serve     stopped 5m ago"}},
+		"never started": {func(s *readserverstatus.Status, _ *domain.ServerSettings) { s.Server, s.Running = nil, false }, nil, []string{"✕ serve     never started"}},
+	} {
+		m := newModel(context.Background(), nil, nil, nil)
+		m.width = 60
+		m.status, m.settings = with(test.change)
+		m.statusErr, m.loaded = test.err, test.err == nil
+		view := ansi.Strip(m.statusView())
+		for _, want := range test.want {
+			if !strings.Contains(view, want) {
+				t.Errorf("%s: lacks %q:\n%s", name, want, view)
+			}
+		}
+		if (test.err == nil) != strings.Contains(view, "Data") {
+			t.Errorf("%s: the data block must show with a base that answers only:\n%s", name, view)
+		}
+	}
+}
+
+// The status tab shows what serve publishes and the counts, and says so when the base cannot be read.
 func TestStatusTab(t *testing.T) {
 	m, _, _ := adminModel(t)
+	m.width = 60
 
-	if view := ansi.Strip(m.View().Content); !strings.Contains(view, "Loading") {
+	if view := text(m); !strings.Contains(view, "Loading") {
 		t.Errorf("before the first reading:\n%s", view)
 	}
-	published := writeserverstatus.Process(m.ctx, m.db, domain.ServerStatus{Version: "v9.9.9", StartedAt: time.Now(), HeartbeatAt: time.Now(), APIAddr: "127.0.0.1:8080"})
+	published := writeserverstatus.Process(m.ctx, m.db, domain.ServerStatus{Version: "v9.9.9", StartedAt: time.Now(), HeartbeatAt: time.Now(), APIAddr: "127.0.0.1:8080", MCPAddr: "127.0.0.1:8081"})
 	published.Run()
 	if published.HasErr() {
 		t.Fatal(published.GetErr())
 	}
 	settle(m, m.Init())
-	view := ansi.Strip(m.View().Content)
-	for _, want := range []string{"serve: running, v9.9.9", "api: 127.0.0.1:8080", "silo: reachable", "accounts: "} {
+	view := text(m)
+	for _, want := range []string{"Health", "● serve     running · v9.9.9", "● silo      healthy", "● mcp       serving on 127.0.0.1:8081", "Data", "accounts", "api tokens", "refreshed just now"} {
 		if !strings.Contains(view, want) {
 			t.Errorf("status missing %q:\n%s", want, view)
 		}
@@ -171,7 +262,8 @@ func TestStatusTab(t *testing.T) {
 	cancel()
 	m.ctx = canceled
 	settle(m, m.load())
-	if view := ansi.Strip(m.View().Content); !strings.Contains(view, "Base unreachable") || strings.Contains(view, "serve:") {
+	view = text(m)
+	if !strings.Contains(view, "✕ database  unreachable") || !strings.Contains(view, "● silo      healthy") || strings.Contains(view, "Data") {
 		t.Errorf("unreachable base:\n%s", view)
 	}
 	m.ctx = context.Background()
@@ -182,56 +274,245 @@ func TestStatusTab(t *testing.T) {
 	}
 }
 
-// A destructive action asks first, and only a "y" does it; enabling does not ask.
-func TestAccountActions(t *testing.T) {
-	m, name, _ := adminModel(t)
-	user(t, m, name)
+func TestNumbersAndDurations(t *testing.T) {
+	for n, want := range map[int64]string{0: "0", 999: "999", 1000: "1 000", 51059: "51 059", 1234567: "1 234 567"} {
+		if got := thousands(n); got != want {
+			t.Errorf("thousands(%d) = %q, want %q", n, got, want)
+		}
+	}
+	for d, want := range map[time.Duration]string{40 * time.Second: "40s", 12 * time.Minute: "12m", 3*time.Hour + 12*time.Minute: "3h12m", 53 * time.Hour: "2d5h"} {
+		if got := short(d); got != want {
+			t.Errorf("short(%s) = %q, want %q", d, got, want)
+		}
+	}
+	if latency(0) != "<1 ms" || latency(4*time.Millisecond) != "4 ms" {
+		t.Errorf("latency = %q, %q", latency(0), latency(4*time.Millisecond))
+	}
+}
 
-	typeKeys(m, "d")
+// The filter keeps the accounts whose name holds it, says how many of how many, and keys typed in it are text.
+func TestAccountFilter(t *testing.T) {
+	m, name, _ := adminModel(t)
+	prefix := fmt.Sprintf("flt%d", time.Now().UnixNano())
+	addAccounts(t, m, prefix, 3)
+	user(t, m, name)
+	total := len(m.users)
+
+	typeKeys(m, "/", "q", "a", "j")
+	if !m.filtering || m.filter != "qaj" || m.tab != tabAccounts {
+		t.Fatalf("filtering = %v, filter %q, tab %d; want q, a and j typed, not obeyed", m.filtering, m.filter, m.tab)
+	}
+	if view := text(m); !strings.Contains(view, "/ filter: qaj_") || !strings.Contains(view, fmt.Sprintf("0 of %d", total)) || !strings.Contains(view, "No account matches") {
+		t.Errorf("a filter that keeps nothing:\n%s", view)
+	}
+	typeKeys(m, "backspace", "backspace", "backspace")
+	typeKeys(m, strings.ToUpper(prefix[:1]), prefix[1:2])
+	for _, key := range prefix[2:] {
+		typeKeys(m, string(key))
+	}
+	view := text(m)
+	if len(m.visible()) != 3 || !strings.Contains(view, fmt.Sprintf("3 of %d", total)) || !strings.Contains(view, prefix+"-000") || strings.Contains(view, name) {
+		t.Errorf("filter %q, %d rows, want the 3 accounts, whatever the case:\n%s", m.filter, len(m.visible()), view)
+	}
+	typeKeys(m, "down", "enter")
+	if m.filtering || m.filter != strings.ToUpper(prefix[:1])+prefix[1:] || m.cursor != 1 {
+		t.Errorf("enter: filtering %v, filter %q, cursor %d; want the filter kept, the cursor moved", m.filtering, m.filter, m.cursor)
+	}
+	typeKeys(m, "enter")
+	if m.view != viewSheet || m.sheet != prefix+"-001" {
+		t.Errorf("enter on the filtered list: sheet %q, want the account under the cursor", m.sheet)
+	}
+	typeKeys(m, "esc", "esc")
+	if m.filter != "" || len(m.visible()) != total || m.view != viewList {
+		t.Errorf("esc clears the filter: %q, %d rows of %d", m.filter, len(m.visible()), total)
+	}
+	if row, _ := m.selected(); row.Name != prefix+"-001" {
+		t.Errorf("the cursor is on %q after the filter was cleared, want the account it was on", row.Name)
+	}
+
+	typeKeys(m, "/", "x", "esc")
+	if m.filtering || m.filter != "" {
+		t.Errorf("esc while typing: filtering %v, filter %q; want both cleared", m.filtering, m.filter)
+	}
+	typeKeys(m, "/", "ctrl+c")
+	if press(m, "ctrl+c") == nil {
+		t.Error("ctrl+c must quit even in the filter")
+	}
+}
+
+// Many accounts: the list scrolls with the cursor and never holds more than the height allows, names are cut at 60
+// columns and shown whole on a wide terminal.
+func TestAccountListScrolls(t *testing.T) {
+	m, name, _ := adminModel(t)
+	prefix := fmt.Sprintf("scr%d", time.Now().UnixNano())
+	addAccounts(t, m, prefix, 120)
+	long := prefix + "-with-a-very-long-account-name"
+	if _, err := m.db.NewInsert().Model(&domain.User{Name: long, PasswordHash: "-"}).Exec(m.ctx); err != nil {
+		t.Fatal(err)
+	}
+	user(t, m, name)
+	m.width, m.height = 60, 20
+	typeKeys(m, "/")
+	for _, key := range prefix {
+		typeKeys(m, string(key))
+	}
+	typeKeys(m, "enter")
+
+	shown := func() []string {
+		var names []string
+		for _, line := range strings.Split(text(m), "\n") {
+			if strings.HasPrefix(strings.TrimLeft(line, "› "), "scr") {
+				names = append(names, line)
+			}
+		}
+		return names
+	}
+	for step := range 121 {
+		view := text(m)
+		if lines := strings.Count(view, "\n") + 1; lines > 20 {
+			t.Fatalf("step %d: %d lines for a terminal of 20:\n%s", step, lines, view)
+		}
+		row, _ := m.selected()
+		if !strings.Contains(view, "› "+row.Name[:min(len(row.Name), 8)]) {
+			t.Fatalf("step %d: the cursor on %s is not in view:\n%s", step, row.Name, view)
+		}
+		typeKeys(m, "down")
+	}
+	if got := len(shown()); got != m.room() {
+		t.Errorf("%d rows shown, want the %d the height holds", got, m.room())
+	}
+	if last, _ := m.selected(); last.Name != long {
+		t.Errorf("the cursor is on %q after going down, want the last account %q", last.Name, long)
+	}
+	if view := text(m); !strings.Contains(view, "…") || strings.Contains(view, long) {
+		t.Errorf("at 60 columns the long name must be cut:\n%s", view)
+	}
+
+	typeKeys(m, "pgup")
+	if m.cursor != 121-1-m.page() {
+		t.Errorf("cursor = %d after pgup, want a page up from the last", m.cursor)
+	}
+	typeKeys(m, "pgdown", "pgdown")
+	if m.cursor != 120 {
+		t.Errorf("cursor = %d after pgdown, want the last", m.cursor)
+	}
+	m.width = 120
+	if view := text(m); !strings.Contains(view, long) {
+		t.Errorf("on a wide terminal the name is whole:\n%s", view)
+	}
+}
+
+// The sheet of an account: its plan, then the actions, each confirmed or not.
+func TestAccountSheet(t *testing.T) {
+	m, name, _ := adminModel(t)
+	row := sheetOf(t, m, name)
+	m.width, m.height = 60, 24
+
+	view := text(m)
+	for _, want := range []string{"Account " + name, "plan " + row.Plan + " · created ", "0 sessions · 0 tokens", "› Plan", row.Plan + " ›", "  Reset password", "  Disable", "  Revoke sessions", "⏎ Choose", "⎋ Back"} {
+		if !strings.Contains(view, want) {
+			t.Errorf("the sheet lacks %q:\n%s", want, view)
+		}
+	}
+	if strings.Contains(view, "Tide admin") {
+		t.Errorf("the sheet replaces the tabs:\n%s", view)
+	}
+
+	// A plan: chosen among the plans, confirmed, then changed.
+	typeKeys(m, "enter")
+	if m.view != viewPlans || domain.Plans[m.planCursor] != row.Plan {
+		t.Fatalf("view %d, cursor on %s; want the plans, on the current one", m.view, domain.Plans[m.planCursor])
+	}
+	for _, plan := range domain.Plans {
+		if !strings.Contains(text(m), plan) {
+			t.Errorf("the plans lack %s:\n%s", plan, text(m))
+		}
+	}
+	target := domain.Plans[(m.planCursor+1)%len(domain.Plans)]
+	typeKeys(m, "enter")
+	if m.view != viewSheet || m.confirm != nil {
+		t.Errorf("enter on the current plan: view %d, confirm %v; want back on the sheet, nothing asked", m.view, m.confirm)
+	}
+	typeKeys(m, "enter", "down", "enter")
+	if m.confirm == nil || !strings.Contains(m.confirm.ask, fmt.Sprintf("Change the plan of %s from %s to %s?", name, row.Plan, target)) {
+		t.Fatalf("confirm = %+v, want the question to change the plan", m.confirm)
+	}
+	typeKeys(m, "n")
+	if got := user(t, m, name).Plan; got != row.Plan {
+		t.Fatalf("plan = %s after n, want it kept", got)
+	}
+	sheetOf(t, m, name)
+	typeKeys(m, "enter", "down", "enter", "y")
+	if m.view != viewSheet || !strings.Contains(text(m), target+" ›") {
+		t.Errorf("view %d, the sheet must show the new plan:\n%s", m.view, text(m))
+	}
+	if got := user(t, m, name).Plan; got != target || m.message != fmt.Sprintf("The plan of %s is %s", name, target) || m.failed {
+		t.Errorf("plan = %s, message %q, failed %v; want %s", got, m.message, m.failed, target)
+	}
+	sheetOf(t, m, name)
+
+	// Disable asks first, only y does it; Enable does not ask.
+	pick(m, sheetToggle)
 	if m.confirm == nil || !strings.Contains(m.confirm.ask, "Disable "+name) {
 		t.Fatalf("confirm = %+v, want the question to disable", m.confirm)
 	}
-	typeKeys(m, "n")
+	typeKeys(m, "esc")
 	if m.confirm != nil || user(t, m, name).Disabled {
-		t.Fatal("n must cancel: the account is still enabled")
+		t.Fatal("esc must cancel: the account is still enabled")
 	}
-
-	typeKeys(m, "d", "y")
+	sheetOf(t, m, name)
+	pick(m, sheetToggle)
+	typeKeys(m, "y")
 	if !user(t, m, name).Disabled || m.message != "Disabled "+name {
-		t.Errorf("after d, y: disabled = %v, message %q; want disabled", user(t, m, name).Disabled, m.message)
+		t.Errorf("after y: disabled = %v, message %q; want disabled", user(t, m, name).Disabled, m.message)
 	}
-	if view := ansi.Strip(m.View().Content); !strings.Contains(view, "d Enable") || !strings.Contains(view, "disabled") {
-		t.Errorf("the view of a disabled account:\n%s", view)
+	sheetOf(t, m, name)
+	if view := text(m); !strings.Contains(view, "  Enable") || strings.Contains(view, "  Disable") {
+		t.Errorf("the sheet of a disabled account:\n%s", view)
 	}
-	typeKeys(m, "d")
+	pick(m, sheetToggle)
 	if m.confirm != nil || user(t, m, name).Disabled || m.message != "Enabled "+name {
-		t.Errorf("after d on a disabled account: confirm = %v, message %q; want it enabled at once", m.confirm, m.message)
+		t.Errorf("enter on Enable: confirm = %v, message %q; want it enabled at once", m.confirm, m.message)
 	}
 
+	// Revoke sessions.
 	session := &domain.Session{UserID: domain.UserID(m.ctx), TokenHash: "h-" + t.Name(), ExpiresAt: time.Now().Add(createsession.Lifetime)}
 	if _, err := m.db.NewInsert().Model(session).Exec(m.ctx); err != nil {
 		t.Fatal(err)
 	}
+	sheetOf(t, m, name)
 	if got := user(t, m, name).Sessions; got != 1 {
 		t.Fatalf("sessions = %d, want 1", got)
 	}
-	typeKeys(m, "s", "esc")
+	sheetOf(t, m, name)
+	pick(m, sheetRevoke)
+	typeKeys(m, "esc")
 	if got := user(t, m, name).Sessions; got != 1 {
 		t.Fatalf("sessions = %d after esc, want 1: the question was canceled", got)
 	}
-	typeKeys(m, "s", "y")
+	sheetOf(t, m, name)
+	pick(m, sheetRevoke)
+	typeKeys(m, "y")
 	if got := user(t, m, name).Sessions; got != 0 || m.message != "Revoked 1 sessions and 0 tokens of "+name {
 		t.Errorf("sessions = %d, message %q; want 0 and the count", got, m.message)
 	}
 
-	m.users[m.cursor].Name += "-nobody"
-	typeKeys(m, "d", "y")
+	// A refused action shows its error; the sheet of an account that is gone closes.
+	sheetOf(t, m, name)
+	m.sheet += "-nobody"
+	m.users = append(m.users, listusers.Row{Name: m.sheet})
+	pick(m, sheetToggle)
+	typeKeys(m, "y")
 	if !m.failed || !strings.HasPrefix(m.message, disableuser.ErrNotFound.Error()) {
 		t.Errorf("a refused action: failed = %v, message %q; want the error shown", m.failed, m.message)
 	}
+	settle(m, m.load())
+	if m.view != viewList {
+		t.Errorf("view %d, want the list once the account is gone", m.view)
+	}
 }
 
-// The forms leave the screen: add, reset (after a confirmation) and rotate, then the base shows what they did.
+// The forms leave the screen: add, reset (from the sheet, no question first) and rotate, then the base shows what they did.
 func TestAccountForms(t *testing.T) {
 	m, name, _ := adminModel(t)
 	user(t, m, name)
@@ -253,13 +534,10 @@ func TestAccountForms(t *testing.T) {
 	}
 
 	m.action = formAction{}
-	typeKeys(m, "r")
-	if m.confirm == nil || m.action.kind != formNone {
-		t.Fatalf("r: confirm = %+v, action = %+v; want a question first", m.confirm, m.action)
-	}
-	typeKeys(m, "y")
-	if m.action != (formAction{kind: formResetPassword, name: "added-" + name}) {
-		t.Fatalf("r, y: action = %+v, want the reset form of the account", m.action)
+	sheetOf(t, m, "added-"+name)
+	pick(m, sheetReset)
+	if m.confirm != nil || m.action != (formAction{kind: formResetPassword, name: "added-" + name}) {
+		t.Fatalf("reset: confirm %+v, action = %+v; want the reset form of the account at once", m.confirm, m.action)
 	}
 	keys(t, "another password\r", "another password\r")
 	m.finish(m.runForm(m.action))
@@ -279,7 +557,7 @@ func TestAccountForms(t *testing.T) {
 	}
 }
 
-// A setting changes at once through its process, cycling through its values.
+// The settings are rows, the actions too: arrows, then enter. The clean up says when it last ran.
 func TestSettingsTab(t *testing.T) {
 	m, _, cleaned := adminModel(t)
 	open(m, "", tabSettings)
@@ -293,6 +571,16 @@ func TestSettingsTab(t *testing.T) {
 	}
 	before := stored()
 
+	view := text(m)
+	for _, want := range []string{"  Server", "› mcp_enabled", "  add_user_mode", "  cli_token_lifetime", "  Maintenance", "  Clean now", "  Rotate secret", "⏎ Change"} {
+		if !strings.Contains(view, want) {
+			t.Errorf("the settings lack %q:\n%s", want, view)
+		}
+	}
+	if strings.Contains(view, "last run") || strings.Contains(view, "Clean now  ") && strings.Contains(view, "ago") {
+		t.Errorf("a clean up nobody ran must not show a time:\n%s", view)
+	}
+
 	typeKeys(m, "enter")
 	if got := stored(); got.McpEnabled == before.McpEnabled || m.settings.McpEnabled != got.McpEnabled || m.failed {
 		t.Errorf("enter on mcp_enabled: stored %+v, shown %+v, message %q", got, m.settings, m.message)
@@ -301,39 +589,58 @@ func TestSettingsTab(t *testing.T) {
 	if got := stored(); got.McpEnabled != before.McpEnabled || got.AddUserMode == before.AddUserMode {
 		t.Errorf("enter again, then space on add_user_mode: stored %+v, was %+v", got, before)
 	}
-	typeKeys(m, "down", "enter")
+	typeKeys(m, "space", "down", "enter")
 	if got := stored(); got.CLITokenLifetime == before.CLITokenLifetime || m.message != "cli_token_lifetime: "+got.CLITokenLifetime {
 		t.Errorf("enter on cli_token_lifetime: stored %+v, message %q", got, m.message)
 	}
-	typeKeys(m, "down", "down")
-	if m.setting != 2 {
-		t.Errorf("setting = %d, want it bounded at 2", m.setting)
+	typeKeys(m, "c")
+	if m.confirm != nil || *cleaned != 0 || m.setting != rowLifetime {
+		t.Errorf("c: confirm %v, cleaned %d; the letter keys are gone", m.confirm, *cleaned)
 	}
 
-	typeKeys(m, "c", "n")
-	if *cleaned != 0 {
+	typeKeys(m, "down", "enter")
+	if m.setting != rowClean || m.confirm == nil || m.confirm.ask != "Clean up now?" {
+		t.Fatalf("setting %d, confirm %+v; want the question to clean up", m.setting, m.confirm)
+	}
+	typeKeys(m, "n")
+	if *cleaned != 0 || !m.cleanedAt.IsZero() {
 		t.Fatal("n must not clean")
 	}
-	typeKeys(m, "c", "y")
-	if *cleaned != 1 || m.message != "Cleaned up" {
-		t.Errorf("cleaned %d times, message %q; want once", *cleaned, m.message)
+	typeKeys(m, "enter", "y")
+	if *cleaned != 1 || m.message != "Cleaned up" || !strings.Contains(text(m), "last run 0s ago") {
+		t.Errorf("cleaned %d times, message %q; want once, with its time:\n%s", *cleaned, m.message, text(m))
 	}
 	failing := newModel(m.ctx, m.db, m.connect, func(context.Context) error { return errors.New("silo down") })
 	failing.interval = 0
-	failing.tab = tabSettings
-	typeKeys(failing, "c", "y")
-	if !failing.failed || failing.message != "silo down" {
-		t.Errorf("a failing clean: message %q, failed = %v", failing.message, failing.failed)
+	failing.tab, failing.setting = tabSettings, rowClean
+	typeKeys(failing, "enter", "y")
+	if !failing.failed || failing.message != "silo down" || !failing.cleanedAt.IsZero() {
+		t.Errorf("a failing clean: message %q, failed = %v, ran at %v; want the error and no time", failing.message, failing.failed, failing.cleanedAt)
 	}
 
-	typeKeys(m, "r", "y")
-	if m.action.kind != formRotateSecret {
-		t.Fatalf("r, y: action = %+v, want the rotate form", m.action)
+	typeKeys(m, "down", "down")
+	if m.setting != rowRotate {
+		t.Fatalf("setting = %d, want it bounded at the last row", m.setting)
 	}
-	keys(t, "not the old secret\r")
-	m.finish(m.runForm(m.action))
-	if m.message == "" {
-		t.Error("the rotate form said nothing")
+	typeKeys(m, "enter")
+	if m.action.kind != formRotateSecret || m.confirm != nil {
+		t.Fatalf("enter on Rotate secret: action = %+v, confirm %v; want the form", m.action, m.confirm)
+	}
+}
+
+// The rotate form asks the old secret, then "rotate": anything else keeps the form, nothing is rotated.
+func TestRotateFormNeedsRotate(t *testing.T) {
+	m, _, _ := adminModel(t)
+
+	keys(t, "not the old secret\r", "yes\r", "\x03")
+	m.finish(m.runForm(formAction{kind: formRotateSecret}))
+	if m.message != "" || m.failed {
+		t.Errorf("a form left without typing rotate: message %q, failed %v; want nothing done", m.message, m.failed)
+	}
+	keys(t, "not the old secret\r", "rotate\r")
+	m.finish(m.runForm(formAction{kind: formRotateSecret}))
+	if m.failed || !strings.HasPrefix(m.message, "Sealed ") {
+		t.Errorf("rotate typed: message %q, failed %v; want the rotation done (no account of the test holds a key to seal)", m.message, m.failed)
 	}
 }
 
@@ -354,48 +661,67 @@ func TestLifetimesAreValid(t *testing.T) {
 	}
 }
 
-// Narrow terminal: no line is wider than 60 columns, on every tab, and the footer lists the keys of the tab.
+// Narrow terminal: no line is wider than 60 columns, nor the screen taller than its terminal, in every view, with a
+// question or a long error below, and the footer lists the keys of the view.
 func TestViewsFitNarrow(t *testing.T) {
 	m, name, _ := adminModel(t)
 	m.width, m.height = 60, 24
+	addAccounts(t, m, "narrow-account-with-a-long-name", 2)
 	writeStatus := writeserverstatus.Process(m.ctx, m.db, domain.ServerStatus{Version: "v1.4.0", StartedAt: time.Now(), HeartbeatAt: time.Now(), APIAddr: "127.0.0.1:8080", MCPAddr: "127.0.0.1:8081"})
 	writeStatus.Run()
 
-	for to, wantKeys := range map[tab][]string{
-		tabStatus:   {"q Quit"},
-		tabAccounts: {"a Add", "r Reset", "d Disable", "s Revoke", "q Quit"},
-		tabSettings: {"↳ Change", "c Clean now", "r Rotate secret", "q Quit"},
-	} {
-		open(m, name, to)
-		view := ansi.Strip(m.View().Content)
+	check := func(label string, wantKeys ...string) {
+		t.Helper()
+		view := text(m)
 		for _, line := range strings.Split(view, "\n") {
 			if ansi.StringWidth(line) > 60 {
-				t.Errorf("tab %d: %q is %d columns wide:\n%s", to, line, ansi.StringWidth(line), view)
+				t.Errorf("%s: %q is %d columns wide:\n%s", label, line, ansi.StringWidth(line), view)
 			}
 		}
 		for _, want := range wantKeys {
 			if !strings.Contains(view, want) {
-				t.Errorf("tab %d: footer lacks %q:\n%s", to, want, view)
+				t.Errorf("%s: footer lacks %q:\n%s", label, want, view)
 			}
 		}
-		if strings.Count(view, "\n")+1 > 24 {
-			t.Errorf("tab %d: %d lines, want at most the 24 of the terminal:\n%s", to, strings.Count(view, "\n")+1, view)
+		if lines := strings.Count(view, "\n") + 1; lines > 24 {
+			t.Errorf("%s: %d lines, want at most the 24 of the terminal:\n%s", label, lines, view)
 		}
 	}
+
+	open(m, name, tabStatus)
+	check("status", "refreshed", "q Quit")
+	open(m, name, tabSettings)
+	check("settings", "⏎ Change", "←→ Tab", "q Quit")
+	m.setting = rowClean
+	typeKeys(m, "enter")
+	check("settings, question", "y Yes", "⎋ Cancel")
+	typeKeys(m, "esc")
+	m.message, m.failed = "a long failure: "+strings.Repeat("the base said no, ", 8), true
+	check("settings, error")
+	m.message = ""
+	open(m, name, tabAccounts)
+	check("accounts", "⏎ Open", "/ Filter", "a Add", "q Quit")
+	typeKeys(m, "enter")
+	check("sheet", "⏎ Choose", "⎋ Back")
+	typeKeys(m, "enter")
+	check("plans", "⏎ Choose", "⎋ Back")
+	typeKeys(m, "esc", "esc", "/")
+	check("filter", "⏎ Keep", "⎋ Clear")
 }
 
 // While an action runs, only ctrl+c is heard: a second clean or rotate cannot start.
 func TestBusyIgnoresKeys(t *testing.T) {
 	m, _, cleaned := adminModel(t)
 	open(m, "", tabSettings)
+	m.setting = rowClean
 
-	typeKeys(m, "c")
+	typeKeys(m, "enter")
 	cmd := press(m, "y") // the clean is running, its end not yet fed back
 	if !m.busy || cmd == nil {
 		t.Fatalf("busy = %v, cmd = %v; want an action running", m.busy, cmd)
 	}
-	for _, key := range []string{"c", "r", "enter", "tab", "q"} {
-		if again := press(m, key); again != nil || m.confirm != nil || m.tab != tabSettings || m.action.kind != formNone {
+	for _, key := range []string{"enter", "down", "tab", "q", "y"} {
+		if again := press(m, key); again != nil || m.confirm != nil || m.tab != tabSettings || m.setting != rowClean || m.action.kind != formNone {
 			t.Fatalf("%s while busy: cmd %v, confirm %v, tab %d, action %+v; want it ignored", key, again, m.confirm, m.tab, m.action)
 		}
 	}
@@ -407,7 +733,7 @@ func TestBusyIgnoresKeys(t *testing.T) {
 	if m.busy || *cleaned != 1 {
 		t.Errorf("busy = %v, cleaned %d times; want it done once", m.busy, *cleaned)
 	}
-	typeKeys(m, "c", "y")
+	typeKeys(m, "enter", "y")
 	if *cleaned != 2 {
 		t.Errorf("cleaned %d times, want a new clean once the first ended", *cleaned)
 	}

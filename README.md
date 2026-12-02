@@ -152,57 +152,11 @@ tide-server settings set mcp_enabled false  # a running server applies it at onc
 
 `tide-server status` (`--json` for scripts) shows what the server does: the running `serve` (version, uptime, the API, web app and MCP it serves, from a row it refreshes every 30 seconds in the database; a clean stop is marked at once, a crash shows as a heartbeat older than 90 seconds), whether the database and Silo answer, and counts over every account (accounts, notes, folders, files and their size, items in the trash, active sessions and API tokens). The counts are the admin's: no API route gives them.
 
-`tide-server admin` puts all of that in one screen, for an SSH session from a tablet (60 columns are enough): `make admin` on the dev stack, `podman compose exec notes /tide-server admin` on a server (a terminal is needed, hence `-it` with docker). Three tabs, `←→` or `1` `2` `3` to move between them, `q` to quit; the shortcuts of the tab are at the bottom, and a destructive action asks `y/n` first.
+`tide-server admin` puts all of that in one screen, for an SSH session from a tablet (60 columns are enough): `make admin` on the dev stack, `podman compose exec notes /tide-server admin` on a server (a terminal is needed, hence `-it` with docker). Three tabs, `←→` or `1` `2` `3` to move between them, `q` to quit; the shortcuts of the view are at the bottom, and a destructive action asks `y/n` first.
 
-- **Status**: the same as `tide-server status`, read again every 5 seconds; `Base unreachable` when the database does not answer.
-- **Accounts**: `↑↓` select, `a` add an account, `r` reset its password, `d` disable or enable it, `s` log it out of every device.
-- **Settings**: `↑↓` select, `enter` switches the setting to its next value (a running server applies it at once), `c` cleans up now (what `serve` does every hour), `r` rotates the secret, asking the old one.
-
-```text
-Tide admin  Status  Accounts  Settings
-
-serve: running, v1.48.1, up 2h3m0s, heartbeat 12s ago
-api: :8080
-web: none
-mcp: 127.0.0.1:8081
-silo: reachable
-accounts: 4
-notes: 51059
-folders: 107
-files: 186 (15.3 MB)
-trash: 318
-sessions: 83
-api tokens: 0
-
-←→ Tab · q Quit
-```
-
-```text
-Tide admin  Status  Accounts  Settings
-
-  Name    Status    Notes  Sessions  Tokens
-› cyril   admin     936    16        0
-  anna    active    123    14        0
-  tablet  disabled  0      0         0
-
-base plan · created 2026-11-07 · active 2026-12-02 10:13
-
-↑↓ Move · a Add · r Reset · d Disable · s Revoke · ←→ Tab
-q Quit
-```
-
-```text
-Tide admin  Status  Accounts  Settings
-
-› mcp_enabled         true
-  add_user_mode       invitation
-  cli_token_lifetime  90d
-
-A running server applies a change at once.
-
-↑↓ Move · ↳ Change · c Clean now · r Rotate secret · ←→ Tab
-q Quit
-```
+- **Status**: the health of `serve` (version, uptime, or how long ago it stopped), the database and Silo (with the time they took to answer), the MCP compared with its setting (`off (setting)`, `serving on <address>`, or `enabled but not serving` in red) and the web app; then the counts. Read again every 5 seconds; with the database down, it says so and still checks Silo.
+- **Accounts**: every account with its plan, status, notes, creation and last activity; `/` filters by name (`esc` clears), `↑↓` and `pgup` `pgdn` move, `a` adds one, `enter` opens its sheet: change its plan (`tide-server user plan`), reset its password, disable or enable it, log it out of every device.
+- **Settings**: `↑↓` select, `enter` switches a setting to its next value (a running server applies it at once), cleans up now (what `serve` does every hour, and when this screen last did) or rotates the secret (the old one, then the word `rotate`).
 
 The addresses (`--addr`, `--mcp-addr`, `--published`, `--mcp-published`), `--origin`, `--web`, the secrets and `TIDE_HOST_*` stay in the flags and the compose file: they need a restart.
 

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strings"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/huh/v2"
@@ -96,10 +97,20 @@ func resetPasswordForm(ctx context.Context, db bun.IDB, name string) (string, er
 	return "Reset the password of " + name + ": log in again on every device", nil
 }
 
-// rotateSecretForm seals the keys of the accounts by the secret the server runs with, in place of the old one given.
+// rotateSecretForm seals the keys of the accounts by the secret the server runs with, in place of the old one given,
+// once "rotate" is typed: the keys of every account are rewritten.
 func rotateSecretForm(ctx context.Context, db bun.IDB) (string, error) {
-	var old string
-	if err := huhform.New(huh.NewInput().Title("Old " + config.Env("SECRET")).EchoMode(huh.EchoModePassword).Value(&old)).Run(); err != nil {
+	var old, confirm string
+	err := huhform.New(
+		huh.NewInput().Title("Old "+config.Env("SECRET")).EchoMode(huh.EchoModePassword).Value(&old),
+		huh.NewInput().Title("Type rotate to confirm").Value(&confirm).Validate(func(value string) error {
+			if strings.TrimSpace(value) != "rotate" {
+				return errors.New("type rotate to confirm")
+			}
+			return nil
+		}),
+	).Run()
+	if err != nil {
 		return "", err
 	}
 	rotate := rotatesecret.Process(ctx, db, old)

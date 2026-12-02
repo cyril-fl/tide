@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -24,6 +25,12 @@ import (
 // refreshEvery is how often the tab shown reads the base again.
 const refreshEvery = 5 * time.Second
 
+// pageRows is how many rows pgup and pgdn move while the height of the terminal is unknown.
+const pageRows = 10
+
+// cleanedText is what the clean up says when it worked: the screen then notes when it ran.
+const cleanedText = "Cleaned up"
+
 // lifetimes are the values of cli_token_lifetime, in the order the admin cycles through them.
 var lifetimes = []string{"7d", "30d", "90d", "1y", "never"}
 
@@ -36,6 +43,33 @@ const (
 )
 
 var tabNames = []string{"Status", "Accounts", "Settings"}
+
+// accountView is what the accounts tab shows: the list, the sheet of one account, or the plans to choose from.
+type accountView int
+
+const (
+	viewList accountView = iota
+	viewSheet
+	viewPlans
+)
+
+// The rows of the settings tab, and of the sheet of an account.
+const (
+	rowMCP = iota
+	rowAddUserMode
+	rowLifetime
+	rowClean
+	rowRotate
+	settingRows
+)
+
+const (
+	sheetPlan = iota
+	sheetReset
+	sheetToggle
+	sheetRevoke
+	sheetRows
+)
 
 // formKind is what the admin does in a form, outside the screen: the program quits, the form runs, then it starts again.
 type formKind int
@@ -52,7 +86,7 @@ type formAction struct {
 	name string // the account of formResetPassword
 }
 
-// pending is a destructive action waiting for a "y".
+// pending is an action waiting for a "y".
 type pending struct {
 	ask string
 	act func() tea.Cmd
@@ -92,14 +126,23 @@ type model struct {
 	width, height int
 	tab           tab
 
-	status    readserverstatus.Status
-	statusErr error // the base cannot be read
-	loaded    bool  // status holds a reading
+	status      readserverstatus.Status
+	statusErr   error // the base cannot be read: status holds what could be
+	loaded      bool  // status holds a full reading
+	refreshedAt time.Time
 
-	users    []listusers.Row
-	cursor   int
-	settings domain.ServerSettings
-	setting  int // the setting selected
+	users       []listusers.Row
+	filter      string // the accounts shown are those whose name holds it
+	filtering   bool   // the keys type into the filter
+	cursor      int    // in the accounts shown
+	view        accountView
+	sheet       string // the account of the sheet
+	sheetCursor int
+	planCursor  int
+
+	settings  domain.ServerSettings
+	setting   int       // the row selected
+	cleanedAt time.Time // when this screen last cleaned up, zero before
 
 	confirm *pending
 	busy    bool   // an action runs: only ctrl+c is heard, so none can start twice
@@ -127,16 +170,21 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.loadedMsg(msg)
 	case doneMsg:
 		m.busy = false
+		if msg.err == nil && msg.text == cleanedText {
+			m.cleanedAt = time.Now()
+		}
 		m.finish(msg.text, msg.err)
 		return m, m.load()
 	case tea.KeyPressMsg:
-		if m.busy && msg.String() != "ctrl+c" {
+		switch {
+		case msg.String() == "ctrl+c":
+			return m, tea.Quit
+		case m.busy:
 			return m, nil
-		}
-		if m.confirm != nil {
+		case m.confirm != nil:
 			return m, m.answer(msg.String())
 		}
-		return m.updateKeys(msg.String())
+		return m, m.keyPress(msg)
 	}
 	return m, nil
 }
@@ -154,49 +202,105 @@ func (m *model) finish(text string, err error) {
 }
 
 func (m *model) loadedMsg(msg loadedMsg) {
-	if msg.tab == tabStatus {
-		m.status, m.statusErr, m.loaded = msg.status, msg.err, msg.err == nil
-		return
-	}
-	if msg.err != nil {
-		m.message, m.failed = msg.err.Error(), true
-		return
-	}
-	if msg.tab == tabAccounts {
-		m.users = msg.users
-		m.cursor = min(m.cursor, max(0, len(m.users)-1))
-		if i := slices.IndexFunc(m.users, func(row listusers.Row) bool { return row.Name == m.focus }); i >= 0 {
-			m.cursor = i
+	switch {
+	case msg.tab == tabStatus:
+		m.status, m.statusErr, m.loaded, m.refreshedAt = msg.status, msg.err, msg.err == nil, time.Now()
+		if msg.err == nil {
+			m.settings = msg.settings
 		}
-		m.focus = ""
-	} else {
+	case msg.err != nil:
+		m.message, m.failed = msg.err.Error(), true
+	case msg.tab == tabAccounts:
+		m.setUsers(msg.users)
+	default:
 		m.settings = msg.settings
 	}
 }
 
-func (m *model) updateKeys(key string) (tea.Model, tea.Cmd) {
-	switch key {
-	case "q", "ctrl+c":
-		return m, tea.Quit
-	case "tab", "right":
-		return m, m.show((m.tab + 1) % tab(len(tabNames)))
-	case "shift+tab", "left":
-		return m, m.show((m.tab + tab(len(tabNames)) - 1) % tab(len(tabNames)))
-	case "1", "2", "3":
-		return m, m.show(tab(key[0] - '1'))
-	case "up", "k":
-		m.move(-1)
-	case "down", "j":
-		m.move(1)
-	default:
-		switch m.tab {
-		case tabAccounts:
-			return m, m.accountKey(key)
-		case tabSettings:
-			return m, m.settingKey(key)
+// setUsers keeps the cursor where it was, or puts it on the account a form just added.
+func (m *model) setUsers(users []listusers.Row) {
+	m.users = users
+	if m.focus != "" {
+		if !slices.ContainsFunc(m.visible(), func(row listusers.Row) bool { return row.Name == m.focus }) {
+			m.filter = ""
+		}
+		m.cursor = max(0, slices.IndexFunc(m.visible(), func(row listusers.Row) bool { return row.Name == m.focus }))
+		m.focus = ""
+	}
+	m.cursor = min(m.cursor, max(0, len(m.visible())-1))
+	if _, ok := m.sheetRow(); m.view != viewList && !ok {
+		m.view = viewList
+	}
+}
+
+// visible is the accounts whose name holds the filter, whatever its case.
+func (m *model) visible() []listusers.Row {
+	if m.filter == "" {
+		return m.users
+	}
+	var rows []listusers.Row
+	for _, row := range m.users {
+		if strings.Contains(strings.ToLower(row.Name), strings.ToLower(m.filter)) {
+			rows = append(rows, row)
 		}
 	}
-	return m, nil
+	return rows
+}
+
+func (m *model) selected() (listusers.Row, bool) {
+	rows := m.visible()
+	if m.cursor < 0 || m.cursor >= len(rows) {
+		return listusers.Row{}, false
+	}
+	return rows[m.cursor], true
+}
+
+// sheetRow is the account of the sheet, as last read.
+func (m *model) sheetRow() (listusers.Row, bool) {
+	i := slices.IndexFunc(m.users, func(row listusers.Row) bool { return row.Name == m.sheet })
+	if i < 0 {
+		return listusers.Row{}, false
+	}
+	return m.users[i], true
+}
+
+// setFilter changes the filter and keeps the cursor on the account it was on, when that one is still shown.
+func (m *model) setFilter(text string) {
+	name := ""
+	if row, ok := m.selected(); ok {
+		name = row.Name
+	}
+	m.filter = text
+	m.cursor = max(0, slices.IndexFunc(m.visible(), func(row listusers.Row) bool { return row.Name == name }))
+}
+
+func (m *model) keyPress(msg tea.KeyPressMsg) tea.Cmd {
+	key := msg.String()
+	switch {
+	case m.tab == tabAccounts && m.filtering:
+		return m.filterKey(msg)
+	case key == "q":
+		return tea.Quit
+	case m.tab == tabAccounts && m.view == viewSheet:
+		return m.sheetKey(key)
+	case m.tab == tabAccounts && m.view == viewPlans:
+		return m.planKey(key)
+	}
+	switch key {
+	case "tab", "right":
+		return m.show((m.tab + 1) % tab(len(tabNames)))
+	case "shift+tab", "left":
+		return m.show((m.tab + tab(len(tabNames)) - 1) % tab(len(tabNames)))
+	case "1", "2", "3":
+		return m.show(tab(key[0] - '1'))
+	}
+	switch m.tab {
+	case tabAccounts:
+		return m.accountKey(key)
+	case tabSettings:
+		return m.settingKey(key)
+	}
+	return nil
 }
 
 // show changes the tab and reads it at once.
@@ -205,13 +309,143 @@ func (m *model) show(to tab) tea.Cmd {
 	return m.load()
 }
 
-func (m *model) move(by int) {
-	switch m.tab {
-	case tabAccounts:
-		m.cursor = max(0, min(len(m.users)-1, m.cursor+by))
-	case tabSettings:
-		m.setting = max(0, min(2, m.setting+by))
+// page is how many rows pgup and pgdn move.
+func (m *model) page() int {
+	if m.height <= 0 {
+		return pageRows
 	}
+	return max(1, m.room())
+}
+
+// step moves a cursor over n rows by the key: up and down, pgup and pgdn.
+func (m *model) step(cursor *int, n int, key string) {
+	by := map[string]int{"up": -1, "k": -1, "down": 1, "j": 1, "pgup": -m.page(), "pgdown": m.page()}[key]
+	*cursor = max(0, min(n-1, *cursor+by))
+}
+
+func (m *model) filterKey(msg tea.KeyPressMsg) tea.Cmd {
+	switch key := msg.String(); key {
+	case "esc":
+		m.filtering = false
+		m.setFilter("")
+	case "enter":
+		m.filtering = false
+	case "backspace":
+		if runes := []rune(m.filter); len(runes) > 0 {
+			m.setFilter(string(runes[:len(runes)-1]))
+		}
+	case "up", "down", "pgup", "pgdown":
+		m.step(&m.cursor, len(m.visible()), key)
+	default:
+		m.setFilter(m.filter + msg.Text)
+	}
+	return nil
+}
+
+func (m *model) accountKey(key string) tea.Cmd {
+	switch key {
+	case "up", "k", "down", "j", "pgup", "pgdown":
+		m.step(&m.cursor, len(m.visible()), key)
+	case "enter":
+		if row, ok := m.selected(); ok {
+			m.view, m.sheet, m.sheetCursor = viewSheet, row.Name, 0
+		}
+	case "/":
+		m.filtering = true
+	case "esc":
+		m.setFilter("")
+	case "a":
+		return m.leave(formAction{kind: formAddUser})
+	}
+	return nil
+}
+
+func (m *model) sheetKey(key string) tea.Cmd {
+	switch key {
+	case "up", "k", "down", "j":
+		m.step(&m.sheetCursor, sheetRows, key)
+	case "esc":
+		m.view = viewList
+	case "enter":
+		return m.choose()
+	}
+	return nil
+}
+
+// choose does the row of the sheet selected: a plan is chosen next, a password asked by a form, the others confirmed.
+func (m *model) choose() tea.Cmd {
+	user, ok := m.sheetRow()
+	if !ok {
+		m.view = viewList
+		return nil
+	}
+	switch m.sheetCursor {
+	case sheetPlan:
+		m.view, m.planCursor = viewPlans, max(0, slices.Index(domain.Plans, user.Plan))
+	case sheetReset:
+		return m.leave(formAction{kind: formResetPassword, name: user.Name})
+	case sheetToggle:
+		if user.Disabled {
+			return m.do("Enabled "+user.Name, enableuser.Process(m.ctx, m.db, user.Name))
+		}
+		return m.ask(fmt.Sprintf("Disable %s?", user.Name), func() tea.Cmd {
+			return m.do("Disabled "+user.Name, disableuser.Process(m.ctx, m.db, user.Name))
+		})
+	default:
+		return m.ask(fmt.Sprintf("Log %s out of every device?", user.Name), func() tea.Cmd { return m.revoke(user.Name) })
+	}
+	return nil
+}
+
+func (m *model) revoke(name string) tea.Cmd {
+	revoke := revokesessions.Process(m.ctx, m.db, name)
+	return m.run(func() (string, error) {
+		revoke.Run()
+		if revoke.HasErr() {
+			return "", revoke.GetErr()
+		}
+		result := revoke.GetResult()
+		return fmt.Sprintf("Revoked %d sessions and %d tokens of %s", result.Sessions, result.Tokens, name), nil
+	})
+}
+
+func (m *model) planKey(key string) tea.Cmd {
+	switch key {
+	case "up", "k", "down", "j":
+		m.step(&m.planCursor, len(domain.Plans), key)
+	case "esc":
+		m.view = viewSheet
+	case "enter":
+		m.view = viewSheet
+		user, ok := m.sheetRow()
+		if plan := domain.Plans[m.planCursor]; ok && plan != user.Plan {
+			return m.ask(fmt.Sprintf("Change the plan of %s from %s to %s?", user.Name, user.Plan, plan), func() tea.Cmd {
+				return m.run(func() (string, error) {
+					_, err := setPlan(m.ctx, m.db, user.Name, plan)
+					return fmt.Sprintf("The plan of %s is %s", user.Name, plan), err
+				})
+			})
+		}
+	}
+	return nil
+}
+
+func (m *model) settingKey(key string) tea.Cmd {
+	switch key {
+	case "up", "k", "down", "j":
+		m.step(&m.setting, settingRows, key)
+	case "enter", "space":
+		switch m.setting {
+		case rowClean:
+			return m.ask("Clean up now?", func() tea.Cmd {
+				return m.run(func() (string, error) { return cleanedText, m.clean(m.ctx) })
+			})
+		case rowRotate:
+			return m.leave(formAction{kind: formRotateSecret})
+		}
+		return m.change()
+	}
+	return nil
 }
 
 // answer ends a confirmation: only "y" does the action.
@@ -235,72 +469,15 @@ func (m *model) leave(action formAction) tea.Cmd {
 	return tea.Quit
 }
 
-func (m *model) selected() (listusers.Row, bool) {
-	if m.cursor < 0 || m.cursor >= len(m.users) {
-		return listusers.Row{}, false
-	}
-	return m.users[m.cursor], true
-}
-
-func (m *model) accountKey(key string) tea.Cmd {
-	if key == "a" {
-		return m.leave(formAction{kind: formAddUser})
-	}
-	user, ok := m.selected()
-	if !ok {
-		return nil
-	}
-	switch key {
-	case "r":
-		return m.ask(fmt.Sprintf("Reset the password of %s and log it out everywhere?", user.Name), func() tea.Cmd {
-			return m.leave(formAction{kind: formResetPassword, name: user.Name})
-		})
-	case "d":
-		if user.Disabled {
-			return m.do("Enabled "+user.Name, enableuser.Process(m.ctx, m.db, user.Name))
-		}
-		return m.ask(fmt.Sprintf("Disable %s?", user.Name), func() tea.Cmd {
-			return m.do("Disabled "+user.Name, disableuser.Process(m.ctx, m.db, user.Name))
-		})
-	case "s":
-		return m.ask(fmt.Sprintf("Log %s out of every device?", user.Name), func() tea.Cmd {
-			revoke := revokesessions.Process(m.ctx, m.db, user.Name)
-			return m.run(func() (string, error) {
-				revoke.Run()
-				if revoke.HasErr() {
-					return "", revoke.GetErr()
-				}
-				result := revoke.GetResult()
-				return fmt.Sprintf("Revoked %d sessions and %d tokens of %s", result.Sessions, result.Tokens, user.Name), nil
-			})
-		})
-	}
-	return nil
-}
-
-func (m *model) settingKey(key string) tea.Cmd {
-	switch key {
-	case "enter", "space":
-		return m.change()
-	case "c":
-		return m.ask("Clean up now?", func() tea.Cmd {
-			return m.run(func() (string, error) { return "Cleaned up", m.clean(m.ctx) })
-		})
-	case "r":
-		return m.ask("Rotate the secret?", func() tea.Cmd { return m.leave(formAction{kind: formRotateSecret}) })
-	}
-	return nil
-}
-
 // change switches the setting selected to its next value: a running server applies it at once.
 func (m *model) change() tea.Cmd {
 	var input editserversettings.Input
 	var text string
 	switch m.setting {
-	case 0:
+	case rowMCP:
 		enabled := !m.settings.McpEnabled
 		input, text = editserversettings.Input{McpEnabled: &enabled}, fmt.Sprintf("mcp_enabled: %t", enabled)
-	case 1:
+	case rowAddUserMode:
 		mode := next(domain.AddUserModes, m.settings.AddUserMode)
 		input, text = editserversettings.Input{AddUserMode: &mode}, "add_user_mode: "+mode
 	default:
@@ -338,7 +515,7 @@ func (m *model) tick() tea.Cmd {
 	return tea.Tick(m.interval, func(time.Time) tea.Msg { return tickMsg{} })
 }
 
-// load reads what the tab shown needs.
+// load reads what the tab shown needs. The status tab holds the settings too: the MCP is compared with its setting.
 func (m *model) load() tea.Cmd {
 	shown := m.tab
 	return func() tea.Msg {
@@ -348,17 +525,24 @@ func (m *model) load() tea.Cmd {
 			status := readserverstatus.Process(m.ctx, m.db, m.connect)
 			status.Run()
 			msg.status, msg.err = status.GetResult(), errOf(status)
+			if msg.err == nil {
+				msg.settings, msg.err = m.readSettings()
+			}
 		case tabAccounts:
 			users := listusers.Process(m.ctx, m.db)
 			users.Run()
 			msg.users, msg.err = users.GetResult(), errOf(users)
 		default:
-			settings := readserversettings.Process(m.ctx, m.db, nil)
-			settings.Run()
-			msg.settings, msg.err = settings.GetResult(), errOf(settings)
+			msg.settings, msg.err = m.readSettings()
 		}
 		return msg
 	}
+}
+
+func (m *model) readSettings() (domain.ServerSettings, error) {
+	settings := readserversettings.Process(m.ctx, m.db, nil)
+	settings.Run()
+	return settings.GetResult(), errOf(settings)
 }
 
 func errOf(p process) error {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"net/http"
 	"os"
 	"strings"
 	"time"
@@ -17,6 +18,9 @@ import (
 // SiloTimeout is how long the Silo check waits: an unreachable Silo is reported, it must not stall the command.
 const SiloTimeout = 3 * time.Second
 
+// ProbeTimeout is how long a request to serve's API, MCP or web app waits.
+const ProbeTimeout = 2 * time.Second
+
 // OnlineWindow and ActiveWindow are how recent the use of a session or an API token is for an account to count as
 // online now and as active.
 const (
@@ -27,11 +31,24 @@ const (
 // Status is what the admin sees of the server: the row serve publishes, the third parties it relies on and the usage
 // of the base, made at the reading.
 type Status struct {
-	Server   *domain.ServerStatus `json:"server"`  // nil when no serve ever ran on this base
-	Running  bool                 `json:"running"` // its heartbeat is younger than domain.ServerStaleAfter
-	Postgres Postgres             `json:"postgres"`
-	Silo     Silo                 `json:"silo"`
-	Usage    Usage                `json:"usage"`
+	Server  *domain.ServerStatus `json:"server"`  // nil when no serve ever ran on this base
+	Running bool                 `json:"running"` // its heartbeat is younger than domain.ServerStaleAfter
+	// API, MCP and Web are requests made to the running serve, on the address it listens on, else the published one.
+	API      Probe    `json:"api"`
+	MCP      Probe    `json:"mcp"`
+	Web      Probe    `json:"web"`
+	Postgres Postgres `json:"postgres"`
+	Silo     Silo     `json:"silo"`
+	Usage    Usage    `json:"usage"`
+}
+
+// Probe is one request to serve: whether it answered as it should, and in how long. Not tried (serve stopped, the part
+// off), it is zero.
+type Probe struct {
+	Tried   bool          `json:"tried"`
+	OK      bool          `json:"ok"`
+	Latency time.Duration `json:"latency_ns"`
+	Error   string        `json:"error,omitempty"`
 }
 
 // Postgres is the base as the connection sees it.
@@ -48,6 +65,8 @@ type Silo struct {
 	Latency time.Duration `json:"latency_ns"` // one Ping, zero when Silo does not answer
 	Error   string        `json:"error,omitempty"`
 	Bucket  string        `json:"bucket"`
+	// Endpoint is S3_ENDPOINT, where serve and this process reach Silo.
+	Endpoint string `json:"endpoint"`
 }
 
 // Usage is what the accounts hold, across all of them.
@@ -59,6 +78,7 @@ type Usage struct {
 	Active7d  int64 `json:"active_7d" bun:"active_7d"`
 	Files     int64 `json:"files"`
 	FilesSize int64 `json:"files_size"` // bytes
+	Orphans   int64 `json:"orphans"`    // files no note cites since the last cleanup: purgefiles deletes them in time
 	Trash     int64 `json:"trash"`      // items in the trash, notes and folders
 	// TrashSize is the stored text of the trashed notes, sealed: the files they cite are not counted, only the notes
 	// themselves say which they are, and they are sealed.
@@ -99,6 +119,7 @@ func (p *run) Run() {
 	p.readPostgres()
 	p.readUsage()
 	p.pingSilo()
+	p.probeServe()
 }
 
 // Getters & Setters
@@ -158,6 +179,7 @@ func (p *run) readUsage() {
 				UNION ALL SELECT user_id FROM api_tokens WHERE last_used_at > current_timestamp - make_interval(secs => ?)) AS seen) AS active_7d,
 			(SELECT count(*) FROM files) AS files,
 			(SELECT coalesce(sum(size), 0) FROM files) AS files_size,
+			(SELECT count(*) FROM files WHERE orphaned_at IS NOT NULL) AS orphans,
 			(SELECT count(*) FROM items WHERE deleted_at IS NOT NULL) AS trash,
 			(SELECT coalesce(sum(octet_length(mn.content)), 0) FROM metadata_notes AS mn JOIN items AS i ON i.id = mn.item_id
 				WHERE i.deleted_at IS NOT NULL) AS trash_size,
@@ -177,10 +199,76 @@ func (p *run) pingSilo() {
 	}
 	result := &p.cache.result.Silo
 	result.Bucket = strings.TrimSpace(os.Getenv("S3_BUCKET"))
+	result.Endpoint = strings.TrimSpace(os.Getenv("S3_ENDPOINT"))
 	result.OK = err == nil
 	if err != nil {
 		result.Error = err.Error()
 		return
 	}
 	result.Latency = time.Since(start)
+}
+
+// probeServe asks the running serve: the API answers anything on /api/, the web app a page (200) while it is on, the
+// MCP anything on /mcp while it runs.
+func (p *run) probeServe() {
+	server := p.cache.result.Server
+	if !p.cache.result.Running {
+		return
+	}
+	result := &p.cache.result
+	result.API = probe(p.ctx, "/api/", false, server.APIListen, server.APIAddr)
+	if server.WebOn {
+		result.Web = probe(p.ctx, "/", true, server.APIListen, server.APIAddr)
+	}
+	if server.MCPListen != "" {
+		result.MCP = probe(p.ctx, "/mcp", false, server.MCPListen, server.MCPAddr)
+	}
+}
+
+// probe GETs path on the first address that answers: the one serve listens on (this process may run in its
+// container), then the published one (it may run on the host). Any answer will do unless want200.
+func probe(ctx context.Context, path string, want200 bool, addrs ...string) Probe {
+	result := Probe{Tried: true}
+	for _, addr := range addrs {
+		if addr == "" {
+			continue
+		}
+		start := time.Now()
+		status, err := get(ctx, "http://"+dialable(addr)+path)
+		if err != nil {
+			result.Error = err.Error()
+			continue
+		}
+		result.Latency = time.Since(start)
+		result.OK = !want200 || status == http.StatusOK
+		result.Error = ""
+		if !result.OK {
+			result.Error = http.StatusText(status)
+		}
+		return result
+	}
+	return result
+}
+
+func get(ctx context.Context, url string) (int, error) {
+	ctx, cancel := context.WithTimeout(ctx, ProbeTimeout)
+	defer cancel()
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return 0, err
+	}
+	response, err := http.DefaultClient.Do(request)
+	if err != nil {
+		return 0, err
+	}
+	response.Body.Close()
+	return response.StatusCode, nil
+}
+
+// dialable makes ":8080" (every interface) a host to dial.
+func dialable(addr string) string {
+	if strings.HasPrefix(addr, ":") {
+		return "127.0.0.1" + addr
+	}
+	return addr
 }

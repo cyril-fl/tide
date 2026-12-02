@@ -3,6 +3,9 @@ package readserverstatus
 import (
 	"context"
 	"errors"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -291,5 +294,31 @@ func TestUnreachableBaseStillChecksSilo(t *testing.T) {
 	}
 	if got := process.GetResult(); !got.Silo.OK || got.Server != nil {
 		t.Errorf("silo = %t, server %+v; want Silo read and no serve row", got.Silo.OK, got.Server)
+	}
+}
+
+// The running serve is asked on the address it listens on: the API answers anything, the web app must give a page,
+// the MCP is only tried while it runs. A serve that does not answer is said so.
+func TestProbes(t *testing.T) {
+	ctx, tx := newTx(t)
+	serve := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/" {
+			w.WriteHeader(http.StatusUnauthorized)
+		}
+	}))
+	defer serve.Close()
+	addr := strings.TrimPrefix(serve.URL, "http://")
+
+	write(t, ctx, tx, domain.ServerStatus{Version: "v1", StartedAt: time.Now(), APIListen: "127.0.0.1:1", APIAddr: addr, WebOn: true})
+	got := read(t, ctx, tx, memory)
+	if !got.API.OK || !got.Web.OK || got.MCP.Tried {
+		t.Fatalf("api %+v, web %+v, mcp %+v; want api and web answering on the published address, mcp not tried", got.API, got.Web, got.MCP)
+	}
+
+	serve.Close()
+	write(t, ctx, tx, domain.ServerStatus{Version: "v1", StartedAt: time.Now(), APIListen: addr, MCPListen: addr})
+	got = read(t, ctx, tx, memory)
+	if got.API.OK || got.API.Error == "" || !got.MCP.Tried || got.MCP.OK || got.Web.Tried {
+		t.Fatalf("api %+v, mcp %+v, web %+v; want api and mcp failing, web off not tried", got.API, got.MCP, got.Web)
 	}
 }

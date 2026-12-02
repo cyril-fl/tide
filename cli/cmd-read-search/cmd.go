@@ -1,6 +1,7 @@
 package cmdreadsearch
 
 import (
+	"context"
 	"fmt"
 	"strings"
 
@@ -30,22 +31,7 @@ func Read(cobra *cobra.Command, args []string) error {
 	}
 
 	if len(args) == 0 {
-		searches, err := apiclient.SavedSearches(cobra.Context(), client)
-		switch {
-		case err != nil:
-			return err
-		case asJSON:
-			plumdebug.Json(searches)
-		case len(searches) == 0:
-			fmt.Println(style.Empty().Render("No saved search"))
-		default:
-			cells := [][]string{{"Name", "Criteria", "Id"}}
-			for _, search := range searches {
-				cells = append(cells, []string{search.Name, criteria(search), search.ID})
-			}
-			fmt.Print(style.Table(cells, -1, 0))
-		}
-		return nil
+		return list(cobra.Context(), client, asJSON)
 	}
 
 	limit, err := cobra.Flags().GetInt("limit")
@@ -56,12 +42,37 @@ func Read(cobra *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	search, notes, total, err := apiclient.RunSearch(cobra.Context(), client, args[0], max(limit, 0), max(offset, 0))
+	return runSearch(cobra.Context(), client, args[0], max(limit, 0), max(offset, 0), asJSON)
+}
+
+// list prints the saved searches with their criteria.
+func list(ctx context.Context, client *apiclient.ClientWithResponses, asJSON bool) error {
+	searches, err := apiclient.SavedSearches(ctx, client)
 	switch {
 	case err != nil:
 		return err
 	case asJSON:
-		plumdebug.Json(run{Search: search, Notes: append([]apiclient.RunsavedsearchMatch{}, notes...), Total: total})
+		plumdebug.Json(searches)
+	case len(searches) == 0:
+		fmt.Println(style.Empty().Render("No saved search"))
+	default:
+		cells := [][]string{{"Name", "Criteria", "Id"}}
+		for _, search := range searches {
+			cells = append(cells, []string{search.Name, criteria(search), search.ID})
+		}
+		fmt.Print(style.Table(cells, -1, 0))
+	}
+	return nil
+}
+
+// runSearch runs the saved search of id or name and prints a page of its notes.
+func runSearch(ctx context.Context, client *apiclient.ClientWithResponses, search string, limit, offset int, asJSON bool) error {
+	saved, notes, total, err := apiclient.RunSearch(ctx, client, search, limit, offset)
+	switch {
+	case err != nil:
+		return err
+	case asJSON:
+		plumdebug.Json(run{Search: saved, Notes: append([]apiclient.RunsavedsearchMatch{}, notes...), Total: total})
 	case len(notes) == 0:
 		fmt.Println(style.Empty().Render("No note matches"))
 	default:

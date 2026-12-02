@@ -185,68 +185,63 @@ const openBeside = (event: Event) => {
   term.value = '';
 };
 
+// The actions the palette offers under the notes found.
+const actions = computed<CommandPaletteItem[]>(() => [
+  {
+    label: t('common.newNote'),
+    icon: icons.noteAdd,
+    kbds: shortcuts.newNote,
+    to: newNotePath(currentFolder(route)),
+  },
+  ...(snippets.value.length
+    ? [
+        {
+          label: t('search.fromSnippet'),
+          icon: icons.snippet,
+          kbds: shortcuts.fromSnippet,
+          children: snippets.value,
+        },
+      ]
+    : []),
+  {
+    label: t('common.newFolder'),
+    icon: icons.folderAdd,
+    kbds: shortcuts.newFolder,
+    onSelect: () => createFolder(currentFolder(route)),
+  },
+  { label: t('settings.import'), icon: icons.import, onSelect: () => importNotes() },
+  ...(split.can.value && here.value?.kind === 'note'
+    ? [
+        {
+          label: t(split.stacked.value ? 'search.openBottom' : 'search.openRight'),
+          icon: split.stacked.value ? icons.openBottom : icons.openRight,
+          onSelect: openBeside,
+        },
+      ]
+    : []),
+  ...proActions.value,
+  ...(has('graph') ? [{ label: t('common.graph'), icon: icons.graph, to: '/graph' }] : []),
+  { label: t('common.trash'), icon: icons.trash, to: '/trash' },
+  { label: t('common.settings'), icon: icons.settings, to: '/settings' },
+  ...(term.value.trim()
+    ? [
+        {
+          label: t('search.allResults', { term: term.value }),
+          icon: icons.search,
+          to: { path: '/search', query: { q: term.value } },
+        },
+      ]
+    : []),
+]);
+
 // The API searches the text: the palette shows what it found as is, not filtered again on titles.
 const groups = computed<CommandPaletteGroup[]>(() => {
-  const searching = term.value.trim() !== '';
   if (snippetsOnly.value) return [{ id: 'snippets', label: t('search.fromSnippet'), items: snippets.value }];
-  const notes = searching
+  const notes = term.value.trim()
     ? { id: 'notes', label: t('common.notes'), items: matches.value.map(toNote), ignoreFilter: true, slot: 'note' }
     : { id: 'recent', label: t('sidebar.recent'), items: recent.value.slice(0, 8).map(toNote), slot: 'note' };
   if (besideOnly.value) return [{ ...notes, label: t(split.stacked.value ? 'note.openBottom' : 'note.openRight') }];
-  return [
-    notes,
-    {
-      id: 'actions',
-      label: t('search.actions'),
-      items: [
-        {
-          label: t('common.newNote'),
-          icon: icons.noteAdd,
-          kbds: shortcuts.newNote,
-          to: newNotePath(currentFolder(route)),
-        },
-        ...(snippets.value.length
-          ? [
-              {
-                label: t('search.fromSnippet'),
-                icon: icons.snippet,
-                kbds: shortcuts.fromSnippet,
-                children: snippets.value,
-              },
-            ]
-          : []),
-        {
-          label: t('common.newFolder'),
-          icon: icons.folderAdd,
-          kbds: shortcuts.newFolder,
-          onSelect: () => createFolder(currentFolder(route)),
-        },
-        { label: t('settings.import'), icon: icons.import, onSelect: () => importNotes() },
-        ...(split.can.value && here.value?.kind === 'note'
-          ? [
-              {
-                label: t(split.stacked.value ? 'search.openBottom' : 'search.openRight'),
-                icon: split.stacked.value ? icons.openBottom : icons.openRight,
-                onSelect: openBeside,
-              },
-            ]
-          : []),
-        ...proActions.value,
-        ...(has('graph') ? [{ label: t('common.graph'), icon: icons.graph, to: '/graph' }] : []),
-        { label: t('common.trash'), icon: icons.trash, to: '/trash' },
-        { label: t('common.settings'), icon: icons.settings, to: '/settings' },
-        ...(searching
-          ? [
-              {
-                label: t('search.allResults', { term: term.value }),
-                icon: icons.search,
-                to: { path: '/search', query: { q: term.value } },
-              },
-            ]
-          : []),
-      ],
-    },
-  ];
+  return [notes, { id: 'actions', label: t('search.actions'), items: actions.value }];
 });
 </script>
 

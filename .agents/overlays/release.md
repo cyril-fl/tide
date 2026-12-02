@@ -8,3 +8,4 @@ Notes (tide).
 - A follow-up issue holds what is left, including a step on the user's side (an `ALTER` on the dev base or the server): it also goes in the closing comment.
 - Never the wiki: the `tide-wiki` skill runs only when the user asks.
 - Ignore `../deprecated/`.
+- A new major `vN.0.0` (N ≥ 2): the module path in `go.mod` ends in `/vN` first, imports and install commands with it, or `go install …@latest` ignores the tag (v2.0.0, fixed in v2.0.1).

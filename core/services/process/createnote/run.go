@@ -8,6 +8,7 @@ import (
 
 	plumprimitive "github.com/cyril-fl/plum/primitive"
 	"github.com/cyril-fl/tide/core/domain"
+	"github.com/cyril-fl/tide/core/services/activity"
 	"github.com/cyril-fl/tide/core/services/hashtag"
 	"github.com/cyril-fl/tide/core/services/notetitle"
 	"github.com/cyril-fl/tide/core/services/process/createtag"
@@ -105,7 +106,7 @@ func (p *run) saveNote() {
 	}
 
 	p.SetErr(p.db.RunInTx(p.ctx, nil, func(ctx context.Context, tx bun.Tx) error {
-		for _, step := range []func(context.Context, bun.Tx) error{p.checkParent, p.insertItem, p.insertMetadata, p.linkTags, p.linkNotes} {
+		for _, step := range []func(context.Context, bun.Tx) error{p.checkParent, p.insertItem, p.insertMetadata, p.linkTags, p.linkNotes, p.journal} {
 			if err := step(ctx, tx); err != nil {
 				return err
 			}
@@ -192,6 +193,10 @@ func (p *run) linkTags(ctx context.Context, tx bun.Tx) error {
 
 	_, err = tx.NewInsert().Model(&links).Exec(ctx)
 	return err
+}
+
+func (p *run) journal(_ context.Context, tx bun.Tx) error {
+	return activity.Write(p.ctx, tx, activity.Entry{Kind: activity.Create, ItemID: p.cache.item.ID, Title: p.cache.title})
 }
 
 // linkNotes resolves the [[links]] of the note, links it, and resolves the [[links]] waiting for its title.

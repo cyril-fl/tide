@@ -9,6 +9,7 @@ import (
 
 	plumprimitive "github.com/cyril-fl/plum/primitive"
 	"github.com/cyril-fl/tide/core/domain"
+	"github.com/cyril-fl/tide/core/services/activity"
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/driver/pgdriver"
 )
@@ -89,13 +90,19 @@ func (p *run) updateFolder() {
 		p.SetErr(err)
 		return
 	}
-	err = p.db.NewUpdate().
-		Model(&p.cache.item).
-		Set("title = ?, title_hash = ?", title, hash).
-		Set("updated_at = current_timestamp").
-		Where("id = ? AND kind = ? AND user_id = ?", p.cache.input.ID, domain.FOLDER, domain.UserID(p.ctx)).
-		Returning("id, parent_id, created_at, updated_at, kind, title").
-		Scan(p.ctx)
+	err = p.db.RunInTx(p.ctx, nil, func(_ context.Context, tx bun.Tx) error {
+		err := tx.NewUpdate().
+			Model(&p.cache.item).
+			Set("title = ?, title_hash = ?", title, hash).
+			Set("updated_at = current_timestamp").
+			Where("id = ? AND kind = ? AND user_id = ?", p.cache.input.ID, domain.FOLDER, domain.UserID(p.ctx)).
+			Returning("id, parent_id, created_at, updated_at, kind, title").
+			Scan(p.ctx)
+		if err != nil {
+			return err
+		}
+		return activity.Write(p.ctx, tx, activity.Entry{Kind: activity.Rename, ItemID: p.cache.item.ID, Title: p.cache.input.Title})
+	})
 	p.SetErr(toDomainErr(err, p.cache.input.ID))
 }
 

@@ -6,6 +6,7 @@ import (
 
 	plumprimitive "github.com/cyril-fl/plum/primitive"
 	"github.com/cyril-fl/tide/core/domain"
+	"github.com/cyril-fl/tide/core/services/activity"
 	"github.com/uptrace/bun"
 )
 
@@ -29,12 +30,15 @@ func Process(ctx context.Context, db bun.IDB, id string) *run {
 }
 
 func (p *run) Run() {
-	result, err := p.db.NewDelete().Model((*domain.APIToken)(nil)).Where("id = ? AND user_id = ?", p.id, domain.UserID(p.ctx)).Exec(p.ctx)
-	if err == nil {
-		var gone int64
-		if gone, err = result.RowsAffected(); err == nil && gone == 0 {
+	p.SetErr(p.db.RunInTx(p.ctx, nil, func(_ context.Context, tx bun.Tx) error {
+		var gone []domain.APIToken
+		err := tx.NewDelete().Model(&gone).Where("id = ? AND user_id = ?", p.id, domain.UserID(p.ctx)).Returning("name").Scan(p.ctx)
+		if err == nil && len(gone) == 0 {
 			err = ErrNotFound
 		}
-	}
-	p.SetErr(err)
+		if err != nil {
+			return err
+		}
+		return activity.Write(p.ctx, tx, activity.Entry{Kind: activity.TokenDeleted, Title: string(gone[0].Name)})
+	}))
 }

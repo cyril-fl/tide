@@ -14,6 +14,7 @@ import (
 
 	plumprimitive "github.com/cyril-fl/plum/primitive"
 	"github.com/cyril-fl/tide/core/domain"
+	"github.com/cyril-fl/tide/core/services/activity"
 	"github.com/cyril-fl/tide/core/services/hashtag"
 	"github.com/cyril-fl/tide/core/services/notetitle"
 	"github.com/cyril-fl/tide/core/services/process/createfile"
@@ -98,6 +99,8 @@ func Process(ctx context.Context, db bun.IDB, store silo.Store, input Input) *ru
 // Run removes the bytes of the images made when it fails: the rolled-back rows no longer cite them.
 func (p *run) Run() {
 	err := p.db.RunInTx(p.ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		// The import is one entry, not one per note or folder it creates.
+		ctx = activity.Quiet(ctx)
 		p.cache = cache{folders: map[string]string{".": p.input.ParentID}, images: map[string]domain.File{},
 			notes: map[string]domain.Item{}, linking: map[string]string{}}
 		err := fs.WalkDir(p.input.Dir, ".", func(name string, entry fs.DirEntry, err error) error {
@@ -109,7 +112,10 @@ func (p *run) Run() {
 		if err != nil {
 			return err
 		}
-		return p.resolvePaths(ctx, tx)
+		if err := p.resolvePaths(ctx, tx); err != nil {
+			return err
+		}
+		return activity.Write(p.ctx, tx, activity.Entry{Kind: activity.Import, Count: p.cache.result.Notes})
 	})
 	if err != nil {
 		// A client gone has canceled p.ctx: the cleanup must still reach Silo.

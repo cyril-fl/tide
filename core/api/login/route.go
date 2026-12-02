@@ -10,6 +10,7 @@ import (
 	"github.com/cyril-fl/tide/core/api/services/respond"
 	"github.com/cyril-fl/tide/core/api/services/throttle"
 	"github.com/cyril-fl/tide/core/domain"
+	"github.com/cyril-fl/tide/core/services/activity"
 	"github.com/cyril-fl/tide/core/services/process/countnotes"
 	"github.com/cyril-fl/tide/core/services/process/createsession"
 	"github.com/cyril-fl/tide/core/services/process/deletesession"
@@ -46,7 +47,7 @@ func Handler(db bun.IDB) http.HandlerFunc {
 			return
 		}
 
-		process := createsession.Process(r.Context(), db, input)
+		process := createsession.Process(activity.WithSource(r.Context(), activity.App), db, input)
 		process.Run()
 		if process.HasErr() {
 			if !errors.Is(process.GetErr(), createsession.ErrBadCredentials) {

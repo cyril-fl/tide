@@ -10,6 +10,7 @@ import (
 
 	plumprimitive "github.com/cyril-fl/plum/primitive"
 	"github.com/cyril-fl/tide/core/domain"
+	"github.com/cyril-fl/tide/core/services/activity"
 	"github.com/cyril-fl/tide/core/services/process/linknotes"
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/driver/pgdriver"
@@ -86,7 +87,10 @@ func (p *run) restoreItems() {
 		if err := p.updateItems(ctx, tx); err != nil {
 			return err
 		}
-		return p.linkNotes(ctx, tx)
+		if err := p.linkNotes(ctx, tx); err != nil {
+			return err
+		}
+		return activity.Write(p.ctx, tx, activity.Items(activity.Restore, p.cache.result, p.cache.ids...)...)
 	})
 	p.SetErr(toDomainErr(err))
 }

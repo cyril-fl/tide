@@ -14,6 +14,7 @@ import (
 	"github.com/cyril-fl/tide/core/api/services/respond"
 	"github.com/cyril-fl/tide/core/api/services/throttle"
 	"github.com/cyril-fl/tide/core/domain"
+	"github.com/cyril-fl/tide/core/services/activity"
 	"github.com/cyril-fl/tide/core/services/password"
 	"github.com/cyril-fl/tide/core/services/process/addinvite"
 	"github.com/cyril-fl/tide/core/services/process/adduser"
@@ -133,7 +134,7 @@ func Signup(db bun.IDB) http.HandlerFunc {
 		}
 
 		// The account is created: it logs in as if it had just typed its name and password.
-		session := createsession.Process(r.Context(), db, createsession.Input{Name: input.Name, Password: input.Password})
+		session := createsession.Process(activity.WithSource(r.Context(), activity.App), db, createsession.Input{Name: input.Name, Password: input.Password})
 		session.Run()
 		if session.HasErr() {
 			respond.Error(w, r, session.GetErr())

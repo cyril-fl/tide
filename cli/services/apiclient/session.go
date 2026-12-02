@@ -138,8 +138,8 @@ func (s Session) Save() error {
 	return nil
 }
 
-// Client talks to the session's server as its account.
-func (s Session) Client() (*ClientWithResponses, error) {
+// Client talks to the session's server as its account, with opts after its own.
+func (s Session) Client(opts ...ClientOption) (*ClientWithResponses, error) {
 	switch {
 	case s.URL == "":
 		return nil, fmt.Errorf("%w <url>", ErrNoSession)
@@ -150,10 +150,10 @@ func (s Session) Client() (*ClientWithResponses, error) {
 	if s.fromEnv {
 		forget = ""
 	}
-	return NewClientWithResponses(s.URL, WithHTTPClient(doer{forget}), WithRequestEditorFn(func(ctx context.Context, req *http.Request) error {
+	return NewClientWithResponses(s.URL, append([]ClientOption{WithHTTPClient(doer{forget}), WithRequestEditorFn(func(ctx context.Context, req *http.Request) error {
 		req.Header.Set("Authorization", "Bearer "+s.Token)
 		return nil
-	}))
+	})}, opts...)...)
 }
 
 // Fail is the error of an answer the caller did not expect: the API's message, else the HTTP status.

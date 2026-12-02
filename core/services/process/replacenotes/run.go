@@ -9,6 +9,7 @@ import (
 
 	plumprimitive "github.com/cyril-fl/plum/primitive"
 	"github.com/cyril-fl/tide/core/domain"
+	"github.com/cyril-fl/tide/core/services/activity"
 	"github.com/cyril-fl/tide/core/services/process/patchnote"
 	"github.com/cyril-fl/tide/core/services/process/searchnotes"
 	"github.com/cyril-fl/tide/core/services/secret"
@@ -147,7 +148,10 @@ func (p *run) replace() {
 				return err
 			}
 		}
-		return nil
+		if p.input.DryRun || p.cache.result.Notes == 0 {
+			return nil
+		}
+		return activity.Write(p.ctx, tx, activity.Entry{Kind: activity.Replace, Title: p.input.Find + " → " + p.input.Replace, Count: p.cache.result.Notes})
 	}))
 }
 
@@ -178,7 +182,8 @@ func (p *run) list(id, content string, at []int) {
 func (p *run) write(tx bun.Tx, id, content string, at []int) error {
 	content = replaceAt(content, p.input.Find, p.input.Replace, at)
 	// Restore keeps the text replaced even within a writing session: nothing else holds it.
-	patch := patchnote.Process(p.ctx, tx, patchnote.Input{ID: id, Content: &content, Restore: true})
+	// Quiet: the replace is one entry, not one edit per note.
+	patch := patchnote.Process(activity.Quiet(p.ctx), tx, patchnote.Input{ID: id, Content: &content, Restore: true})
 	patch.Run()
 	if patch.HasErr() {
 		return patch.GetErr()

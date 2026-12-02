@@ -3,8 +3,12 @@
 package cmdmcp
 
 import (
+	"context"
+	"net/http"
+
 	"github.com/cyril-fl/tide/cli/services/apiclient"
 	"github.com/cyril-fl/tide/config"
+	"github.com/cyril-fl/tide/core/services/activity"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/spf13/cobra"
 )
@@ -12,7 +16,11 @@ import (
 // Serve speaks MCP on stdin and stdout: nothing else may be printed there.
 func Serve(cobra *cobra.Command, _ []string) error {
 	// The account is the session's, as for every client of the API: the handlers act for it.
-	client, err := apiclient.Read().Client()
+	// The journal of the account names the MCP, not the CLI whose login it uses.
+	client, err := apiclient.Read().Client(apiclient.WithRequestEditorFn(func(_ context.Context, req *http.Request) error {
+		req.Header.Set(activity.Header, activity.MCP)
+		return nil
+	}))
 	if err != nil {
 		return err
 	}

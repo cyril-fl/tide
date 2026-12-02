@@ -26,6 +26,7 @@ type cache struct {
 	user     domain.User
 	readOnly bool
 	kind     string
+	oauth    bool
 }
 
 // Process finds the account of an API token that has not expired, and notes the use (last_used_at), at most once per domain.SeenEvery. The token of an
@@ -47,11 +48,11 @@ func (p *run) Run() {
 				WHEN last_used_at IS NULL OR last_used_at < current_timestamp - make_interval(secs => ?) THEN current_timestamp ELSE last_used_at END
 			WHERE token_hash = ? AND (expires_at IS NULL OR expires_at > current_timestamp)
 				AND (access_expires_at IS NULL OR access_expires_at > current_timestamp)
-			RETURNING user_id, read_only, kind
+			RETURNING user_id, read_only, kind, oauth
 		)
-		SELECT u.id, u.name, u.created_at, u.disabled, token.read_only, token.kind FROM users AS u JOIN token ON token.user_id = u.id`,
+		SELECT u.id, u.name, u.created_at, u.disabled, token.read_only, token.kind, token.oauth FROM users AS u JOIN token ON token.user_id = u.id`,
 		domain.SeenEvery.Seconds(), password.TokenHash(p.token)).
-		Scan(p.ctx, &p.cache.user.ID, &p.cache.user.Name, &p.cache.user.CreatedAt, &p.cache.user.Disabled, &p.cache.readOnly, &p.cache.kind)
+		Scan(p.ctx, &p.cache.user.ID, &p.cache.user.Name, &p.cache.user.CreatedAt, &p.cache.user.Disabled, &p.cache.readOnly, &p.cache.kind, &p.cache.oauth)
 	if errors.Is(err, sql.ErrNoRows) {
 		err = readsession.ErrNoSession
 	}
@@ -73,6 +74,11 @@ func (p *run) GetResult() domain.User {
 // GetReadOnly tells a read-only token: auth refuses it every change.
 func (p *run) GetReadOnly() bool {
 	return p.cache.readOnly
+}
+
+// GetOAuth tells the token of an OAuth connection: the MCP over HTTP.
+func (p *run) GetOAuth() bool {
+	return p.cache.oauth
 }
 
 // GetKind is domain.TokenAPI, or domain.TokenCLI for the CLI's login: auth lets that one manage the account.

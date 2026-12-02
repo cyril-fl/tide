@@ -2,6 +2,7 @@
 package auth
 
 import (
+	"context"
 	"net/http"
 	"strings"
 	"time"
@@ -9,6 +10,7 @@ import (
 	"github.com/cyril-fl/tide/config"
 	"github.com/cyril-fl/tide/core/api/services/respond"
 	"github.com/cyril-fl/tide/core/domain"
+	"github.com/cyril-fl/tide/core/services/activity"
 	"github.com/cyril-fl/tide/core/services/process/createapitoken"
 	"github.com/cyril-fl/tide/core/services/process/createsession"
 	"github.com/cyril-fl/tide/core/services/process/readapitoken"
@@ -54,8 +56,25 @@ func New(db bun.IDB, next http.Handler) http.Handler {
 		}
 		// readsession started the session's lifetime again: the cookie follows.
 		SetCookie(w, token, time.Now().Add(createsession.Lifetime))
-		next.ServeHTTP(w, r.WithContext(domain.WithUser(r.Context(), session.GetResult().ID)))
+		next.ServeHTTP(w, r.WithContext(as(r, session.GetResult().ID, activity.App)))
 	})
+}
+
+// as gives the request's context the account and the client the journal names.
+func as(r *http.Request, userID, source string) context.Context {
+	return activity.WithSource(domain.WithUser(r.Context(), userID), source)
+}
+
+// tokenSource is the client of a token: the MCP servers say so in activity.Header, else the CLI's login, an OAuth
+// connection (the MCP over HTTP) or a script's API token.
+func tokenSource(r *http.Request, kind string, oauth bool) string {
+	switch {
+	case r.Header.Get(activity.Header) == activity.MCP || oauth:
+		return activity.MCP
+	case kind == domain.TokenCLI:
+		return activity.CLI
+	}
+	return activity.API
 }
 
 // apiToken runs next for the account of an API token, without a cookie: a script has no use of one. The token
@@ -68,12 +87,13 @@ func apiToken(db bun.IDB, next http.Handler, w http.ResponseWriter, r *http.Requ
 		respond.Error(w, r, process.GetErr())
 		return
 	}
+	ctx := as(r, process.GetResult().ID, tokenSource(r, process.GetKind(), process.GetOAuth()))
 	if process.GetKind() == domain.TokenCLI {
 		if cliRefused(r) {
 			respond.JSON(w, http.StatusForbidden, respond.Failure{Error: "the CLI cannot change the password nor manage the accounts: use the web app"})
 			return
 		}
-		next.ServeHTTP(w, r.WithContext(domain.WithUser(r.Context(), process.GetResult().ID)))
+		next.ServeHTTP(w, r.WithContext(ctx))
 		return
 	}
 	if account(r) {
@@ -88,7 +108,7 @@ func apiToken(db bun.IDB, next http.Handler, w http.ResponseWriter, r *http.Requ
 			return
 		}
 	}
-	next.ServeHTTP(w, r.WithContext(domain.WithUser(r.Context(), process.GetResult().ID)))
+	next.ServeHTTP(w, r.WithContext(ctx))
 }
 
 // account tells the routes that manage the account, refused to an API token: its tokens, password, settings, data,

@@ -11,6 +11,7 @@ import (
 
 	plumprimitive "github.com/cyril-fl/plum/primitive"
 	"github.com/cyril-fl/tide/core/domain"
+	"github.com/cyril-fl/tide/core/services/activity"
 	"github.com/cyril-fl/tide/core/services/password"
 	"github.com/cyril-fl/tide/core/services/process/createapitoken"
 	"github.com/cyril-fl/tide/core/services/secret"
@@ -134,7 +135,15 @@ func (p *run) saveToken() {
 	row.ReadOnly = p.cache.code.ReadOnly
 	row.OAuth = true
 	row.ClientID = p.cache.code.ClientID
-	if _, err := p.db.NewInsert().Model(&row).Exec(p.ctx); err != nil {
+	// An OAuth connection is the MCP over HTTP logging in.
+	ctx := activity.WithSource(domain.WithUser(p.ctx, row.UserID), activity.MCP)
+	err = p.db.RunInTx(ctx, nil, func(_ context.Context, tx bun.Tx) error {
+		if _, err := tx.NewInsert().Model(&row).Exec(ctx); err != nil {
+			return err
+		}
+		return activity.Write(ctx, tx, activity.Entry{Kind: activity.Login, Title: p.input.ClientName})
+	})
+	if err != nil {
 		p.SetErr(err)
 		return
 	}

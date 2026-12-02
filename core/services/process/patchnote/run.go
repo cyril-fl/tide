@@ -7,6 +7,7 @@ import (
 
 	plumprimitive "github.com/cyril-fl/plum/primitive"
 	"github.com/cyril-fl/tide/core/domain"
+	"github.com/cyril-fl/tide/core/services/activity"
 	"github.com/cyril-fl/tide/core/services/hashtag"
 	"github.com/cyril-fl/tide/core/services/process/editnote"
 	"github.com/cyril-fl/tide/core/services/process/pinnote"
@@ -168,7 +169,10 @@ func (p *run) editNote(tx bun.Tx) error {
 		return process.GetErr()
 	}
 	// The saved text is read back: editnote has turned its [[links]] into note ids.
-	return p.readNote(tx)
+	if err := p.readNote(tx); err != nil {
+		return err
+	}
+	return activity.Edited(p.ctx, tx, p.cache.note.Item.ID, string(p.cache.note.Item.Title))
 }
 
 // keepVersion copies the text about to be replaced into note_versions at the first save of a session (the note

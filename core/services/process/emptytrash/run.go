@@ -7,6 +7,7 @@ import (
 
 	plumprimitive "github.com/cyril-fl/plum/primitive"
 	"github.com/cyril-fl/tide/core/domain"
+	"github.com/cyril-fl/tide/core/services/activity"
 	"github.com/cyril-fl/tide/core/services/process/editnote"
 	"github.com/uptrace/bun"
 )
@@ -56,12 +57,20 @@ func (p *run) empty() {
 			query = query.Where("id::text IN (?)", bun.List(p.ids))
 		}
 
-		result, err := query.Exec(ctx)
-		if err != nil {
+		var deleted []domain.Item
+		if err := query.Returning("id, title").Scan(ctx, &deleted); err != nil {
 			return err
 		}
-		rows, _ = result.RowsAffected()
-		return editnote.DropUnusedTags(ctx, tx, tags)
+		rows = int64(len(deleted))
+		if err := editnote.DropUnusedTags(ctx, tx, tags); err != nil {
+			return err
+		}
+		// The items named, else the whole trash in one entry.
+		entries := activity.Items(activity.EmptyTrash, deleted, p.ids...)
+		if len(p.ids) == 0 && rows > 0 {
+			entries = []activity.Entry{{Kind: activity.EmptyTrash, Count: len(deleted)}}
+		}
+		return activity.Write(p.ctx, tx, entries...)
 	})
 	if err != nil {
 		p.SetErr(err)

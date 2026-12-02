@@ -8,6 +8,7 @@ import (
 
 	plumprimitive "github.com/cyril-fl/plum/primitive"
 	"github.com/cyril-fl/tide/core/domain"
+	"github.com/cyril-fl/tide/core/services/activity"
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/driver/pgdriver"
 )
@@ -84,7 +85,7 @@ func (p *run) moveItems() {
 	}
 
 	err := p.db.RunInTx(p.ctx, nil, func(ctx context.Context, tx bun.Tx) error {
-		for _, step := range []func(context.Context, bun.Tx) error{p.checkParent, p.checkCycle, p.updateItems} {
+		for _, step := range []func(context.Context, bun.Tx) error{p.checkParent, p.checkCycle, p.updateItems, p.journal} {
 			if err := step(ctx, tx); err != nil {
 				return err
 			}
@@ -143,6 +144,10 @@ func (p *run) updateItems(ctx context.Context, tx bun.Tx) error {
 		Where("id IN (?) AND user_id = ?", bun.In(p.cache.input.IDs), domain.UserID(p.ctx)).
 		Returning("id, parent_id, created_at, updated_at, kind, title").
 		Scan(ctx, &p.cache.result)
+}
+
+func (p *run) journal(_ context.Context, tx bun.Tx) error {
+	return activity.Write(p.ctx, tx, activity.Items(activity.Move, p.cache.result)...)
 }
 
 // Helpers

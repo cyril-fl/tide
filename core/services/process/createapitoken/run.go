@@ -9,6 +9,7 @@ import (
 
 	plumprimitive "github.com/cyril-fl/plum/primitive"
 	"github.com/cyril-fl/tide/core/domain"
+	"github.com/cyril-fl/tide/core/services/activity"
 	"github.com/cyril-fl/tide/core/services/password"
 	"github.com/cyril-fl/tide/core/services/secret"
 	"github.com/uptrace/bun"
@@ -141,7 +142,17 @@ func (p *run) saveToken() {
 		return
 	}
 	token.Name = sealed
-	err = p.db.NewInsert().Model(token).Returning("id, created_at").Scan(p.ctx)
+	// The CLI's token is its login; an API token, one given to a script or an agent.
+	entry := activity.Entry{Kind: activity.TokenCreated, Title: p.input.Name}
+	if p.input.Kind == domain.TokenCLI {
+		entry.Kind = activity.Login
+	}
+	err = p.db.RunInTx(p.ctx, nil, func(_ context.Context, tx bun.Tx) error {
+		if err := tx.NewInsert().Model(token).Returning("id, created_at").Scan(p.ctx); err != nil {
+			return err
+		}
+		return activity.Write(p.ctx, tx, entry)
+	})
 	token.Name = secret.Text(p.input.Name) // shown in clear to who created it
 	p.SetErr(err)
 }

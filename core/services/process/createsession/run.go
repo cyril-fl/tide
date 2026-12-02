@@ -9,6 +9,7 @@ import (
 
 	plumprimitive "github.com/cyril-fl/plum/primitive"
 	"github.com/cyril-fl/tide/core/domain"
+	"github.com/cyril-fl/tide/core/services/activity"
 	"github.com/cyril-fl/tide/core/services/password"
 	"github.com/cyril-fl/tide/core/services/secret"
 	"github.com/uptrace/bun"
@@ -100,8 +101,13 @@ func (p *run) saveSession() {
 	p.cache.result.Token = password.Token()
 	p.cache.result.ExpiresAt = time.Now().Add(Lifetime)
 	session := domain.Session{UserID: p.cache.result.User.ID, TokenHash: password.TokenHash(p.cache.result.Token), ExpiresAt: p.cache.result.ExpiresAt}
-	_, err := p.db.NewInsert().Model(&session).Exec(p.ctx)
-	p.SetErr(err)
+	ctx := domain.WithUser(p.ctx, session.UserID)
+	p.SetErr(p.db.RunInTx(ctx, nil, func(_ context.Context, tx bun.Tx) error {
+		if _, err := tx.NewInsert().Model(&session).Exec(ctx); err != nil {
+			return err
+		}
+		return activity.Write(ctx, tx, activity.Entry{Kind: activity.Login})
+	}))
 }
 
 // Helpers

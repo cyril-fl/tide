@@ -7,6 +7,7 @@ import (
 
 	plumprimitive "github.com/cyril-fl/plum/primitive"
 	"github.com/cyril-fl/tide/core/domain"
+	"github.com/cyril-fl/tide/core/services/activity"
 	"github.com/cyril-fl/tide/core/services/password"
 	"github.com/cyril-fl/tide/core/services/process/createapitoken"
 	"github.com/cyril-fl/tide/core/services/process/createdevicecode"
@@ -143,7 +144,7 @@ func (p *run) createToken() {
 		return
 	}
 
-	ctx := domain.WithUser(p.ctx, p.cache.userID)
+	ctx := activity.WithSource(domain.WithUser(p.ctx, p.cache.userID), activity.CLI)
 	// The token lasts the server's cli_token_lifetime of now: an admin changes it without a restart.
 	settings := readserversettings.Process(ctx, p.db, nil)
 	settings.Run()

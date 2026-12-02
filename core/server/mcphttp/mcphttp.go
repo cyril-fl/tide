@@ -11,6 +11,7 @@ import (
 	"github.com/cyril-fl/tide/config"
 	"github.com/cyril-fl/tide/core/api/services/auth"
 	"github.com/cyril-fl/tide/core/server/oauth"
+	"github.com/cyril-fl/tide/core/services/activity"
 	"github.com/cyril-fl/tide/core/services/process/createapitoken"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -35,6 +36,7 @@ func Handler(api http.Handler, version string) http.Handler {
 		client, err := apiclient.NewClientWithResponses("http://localhost", apiclient.WithHTTPClient(inProcess{api}),
 			apiclient.WithRequestEditorFn(func(_ context.Context, req *http.Request) error {
 				req.Header.Set("Authorization", "Bearer "+token)
+				req.Header.Set(activity.Header, activity.MCP)
 				return nil
 			}))
 		if err != nil {

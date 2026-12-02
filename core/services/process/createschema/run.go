@@ -208,6 +208,8 @@ func getTables(tx bun.Tx) []*bun.CreateTableQuery {
 			ForeignKey(`("file_id") REFERENCES "files" ("id") ON DELETE CASCADE`),
 		tx.NewCreateTable().Model((*domain.GraphLayout)(nil)).
 			ForeignKey(`("user_id") REFERENCES "users" ("id") ON DELETE CASCADE`),
+		tx.NewCreateTable().Model((*domain.Activity)(nil)).
+			ForeignKey(`("user_id") REFERENCES "users" ("id") ON DELETE CASCADE`),
 		// One row: id is always true.
 		tx.NewCreateTable().Model((*domain.ServerSettings)(nil)).
 			ColumnExpr("CONSTRAINT server_settings_single CHECK (id)"),
@@ -220,6 +222,9 @@ func getTables(tx bun.Tx) []*bun.CreateTableQuery {
 func getIndexes(tx bun.Tx) []*bun.CreateIndexQuery {
 	return []*bun.CreateIndexQuery{
 		tx.NewCreateIndex().Model((*domain.Item)(nil)).Index("idx_items_parent_id").Column("parent_id"),
+		// The admin reads the journal by period, of every account or of one.
+		tx.NewCreateIndex().Model((*domain.Activity)(nil)).Index("idx_activities_at").Column("at"),
+		tx.NewCreateIndex().Model((*domain.Activity)(nil)).Index("idx_activities_user_at").ColumnExpr("user_id, at"),
 		// refreshoauthtoken finds a connection by its refresh token.
 		tx.NewCreateIndex().Model((*domain.APIToken)(nil)).Index("ux_api_tokens_refresh_hash").Unique().Column("refresh_hash").Where("refresh_hash IS NOT NULL"),
 		tx.NewCreateIndex().Model((*domain.NoteTag)(nil)).Index("idx_notes_on_tags_note_id").Column("note_id"),

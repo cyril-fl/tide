@@ -7,6 +7,7 @@ import (
 
 	plumprimitive "github.com/cyril-fl/plum/primitive"
 	"github.com/cyril-fl/tide/core/domain"
+	"github.com/cyril-fl/tide/core/services/activity"
 	"github.com/cyril-fl/tide/core/services/process/linknotes"
 	"github.com/uptrace/bun"
 )
@@ -88,6 +89,9 @@ func (p *run) markDeleted() {
 		if err != nil {
 			return err
 		}
-		return linknotes.Items(ctx, tx, p.cache.result)
+		if err := linknotes.Items(ctx, tx, p.cache.result); err != nil {
+			return err
+		}
+		return activity.Write(p.ctx, tx, activity.Items(activity.Delete, p.cache.result, p.cache.ids...)...)
 	}))
 }

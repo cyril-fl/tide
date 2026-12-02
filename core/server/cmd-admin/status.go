@@ -76,8 +76,11 @@ func size(bytes int64) string {
 	for ; value >= 1024 && i < len(units)-1; i++ {
 		value /= 1024
 	}
-	if i == 0 {
+	switch {
+	case i == 0:
 		return fmt.Sprintf("%d B", bytes)
+	case value >= 100:
+		return fmt.Sprintf("%.0f %s", value, units[i])
 	}
 	return fmt.Sprintf("%.1f %s", value, units[i])
 }

@@ -17,6 +17,7 @@ import (
 	"github.com/cyril-fl/tide/core/services/process/listusers"
 	"github.com/cyril-fl/tide/core/services/process/readserversettings"
 	"github.com/cyril-fl/tide/core/services/process/readserverstatus"
+	"github.com/cyril-fl/tide/core/services/process/restartmcp"
 	"github.com/cyril-fl/tide/core/services/process/revokesessions"
 	"github.com/cyril-fl/tide/core/services/silo"
 	"github.com/uptrace/bun"
@@ -126,10 +127,13 @@ type model struct {
 	width, height int
 	tab           tab
 
-	status      readserverstatus.Status
-	statusErr   error // the base cannot be read: status holds what could be
-	loaded      bool  // status holds a full reading
-	refreshedAt time.Time
+	status       readserverstatus.Status
+	statusErr    error // the base cannot be read: status holds what could be
+	loaded       bool  // status holds a full reading
+	refreshedAt  time.Time
+	service      int                  // the row of the status tab selected
+	serviceSheet bool                 // the sheet of that service is open; sheetCursor is then on its actions
+	failing      map[string]time.Time // since when this screen has seen each service fail
 
 	users       []listusers.Row
 	filter      string // the accounts shown are those whose name holds it
@@ -153,7 +157,7 @@ type model struct {
 }
 
 func newModel(ctx context.Context, db bun.IDB, connect func(context.Context) (silo.Store, error), clean func(context.Context) error) *model {
-	return &model{ctx: ctx, db: db, connect: connect, clean: clean, interval: refreshEvery}
+	return &model{ctx: ctx, db: db, connect: connect, clean: clean, interval: refreshEvery, failing: map[string]time.Time{}}
 }
 
 func (m *model) Init() tea.Cmd {
@@ -208,6 +212,7 @@ func (m *model) loadedMsg(msg loadedMsg) {
 		if msg.err == nil {
 			m.settings = msg.settings
 		}
+		m.track(m.refreshedAt)
 	case msg.err != nil:
 		m.message, m.failed = msg.err.Error(), true
 	case msg.tab == tabAccounts:
@@ -285,6 +290,8 @@ func (m *model) keyPress(msg tea.KeyPressMsg) tea.Cmd {
 		return m.sheetKey(key)
 	case m.tab == tabAccounts && m.view == viewPlans:
 		return m.planKey(key)
+	case m.tab == tabStatus && m.serviceSheet:
+		return m.serviceSheetKey(key)
 	}
 	switch key {
 	case "tab", "right":
@@ -295,6 +302,8 @@ func (m *model) keyPress(msg tea.KeyPressMsg) tea.Cmd {
 		return m.show(tab(key[0] - '1'))
 	}
 	switch m.tab {
+	case tabStatus:
+		return m.statusKey(key)
 	case tabAccounts:
 		return m.accountKey(key)
 	case tabSettings:
@@ -340,6 +349,82 @@ func (m *model) filterKey(msg tea.KeyPressMsg) tea.Cmd {
 		m.setFilter(m.filter + msg.Text)
 	}
 	return nil
+}
+
+// track notes since when each service fails, as this screen sees it: a problem is dated by the first reading that has it.
+func (m *model) track(now time.Time) {
+	for _, service := range servicesOf(m.status, m.settings, m.statusErr, now) {
+		if _, failing := m.failing[service.name]; service.level != levelBad {
+			delete(m.failing, service.name)
+		} else if !failing {
+			m.failing[service.name] = now
+		}
+	}
+}
+
+func (m *model) statusKey(key string) tea.Cmd {
+	switch key {
+	case "up", "k", "down", "j":
+		m.step(&m.service, serviceRows, key)
+	case "enter":
+		m.serviceSheet, m.sheetCursor = true, 0
+	case "r":
+		return m.recheck()
+	}
+	return nil
+}
+
+// recheck reads everything again at once, in place of waiting for the next tick.
+func (m *model) recheck() tea.Cmd {
+	m.message, m.failed = "", false
+	return m.load()
+}
+
+func (m *model) serviceSheetKey(key string) tea.Cmd {
+	switch key {
+	case "up", "k", "down", "j":
+		m.step(&m.sheetCursor, len(m.serviceActions()), key)
+	case "esc":
+		m.serviceSheet = false
+	case "r":
+		return m.recheck()
+	case "enter":
+		return m.serviceAction()
+	}
+	return nil
+}
+
+// serviceActions are the rows of the sheet of the service selected: only the MCP can be changed from here, the others
+// are third parties or this very process (the sheet then tells the command to run on the host).
+func (m *model) serviceActions() []string {
+	if m.service != svcMCP {
+		return []string{"Recheck"}
+	}
+	toggle := "Turn on"
+	if m.settings.McpEnabled {
+		toggle = "Turn off"
+	}
+	return []string{toggle, "Restart", "Recheck"}
+}
+
+// serviceAction does the action of the sheet selected; the MCP's are confirmed.
+func (m *model) serviceAction() tea.Cmd {
+	switch action := m.serviceActions()[m.sheetCursor]; action {
+	case "Turn on", "Turn off":
+		enabled := !m.settings.McpEnabled
+		return m.ask("Turn the MCP "+strings.TrimPrefix(action, "Turn ")+"?", func() tea.Cmd {
+			return m.do(fmt.Sprintf("mcp_enabled: %t", enabled), editserversettings.Process(m.ctx, m.db, editserversettings.Input{McpEnabled: &enabled}))
+		})
+	case "Restart":
+		if !m.status.Running {
+			m.message, m.failed = "serve is not running: nothing to restart", true
+			return nil
+		}
+		return m.ask("Restart the MCP?", func() tea.Cmd {
+			return m.do("Asked serve to restart the MCP", restartmcp.Process(m.ctx, m.db))
+		})
+	}
+	return m.recheck()
 }
 
 func (m *model) accountKey(key string) tea.Cmd {

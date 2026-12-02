@@ -11,6 +11,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"github.com/cyril-fl/tide/core/domain"
 	"github.com/cyril-fl/tide/core/services/process/listusers"
+	"github.com/cyril-fl/tide/core/services/process/readserverstatus"
 	"github.com/cyril-fl/tide/core/services/style"
 )
 
@@ -34,6 +35,9 @@ func (m *model) head() string {
 	if m.tab == tabAccounts && m.view != viewList {
 		return style.Title().Render(m.clip("Account "+m.sheet, m.width))
 	}
+	if m.tab == tabStatus && m.serviceSheet {
+		return style.Title().Render("Service " + serviceNames[m.service])
+	}
 	names := make([]string, len(tabNames))
 	for i, name := range tabNames {
 		names[i] = style.Muted().Render(name)
@@ -48,6 +52,8 @@ func (m *model) body() string {
 	switch {
 	case m.tab == tabSettings:
 		return "\n" + m.settingsView()
+	case m.tab == tabStatus && m.serviceSheet:
+		return m.serviceSheetView()
 	case m.tab != tabAccounts:
 		return "\n" + m.statusView()
 	case m.view == viewSheet:
@@ -76,101 +82,146 @@ func (m *model) wrap(text string) string {
 
 // Status
 
-type level int
-
-const (
-	levelOK level = iota
-	levelOff
-	levelBad
-)
-
-// health is one line of the Health block: a dot, the name of the part and how it is.
-func health(at level, name, text string) string {
-	dot, tone := style.Subtle().Render("○"), style.Muted()
+// dot is the mark of a level, with the tone of the text next to it.
+func dot(at level) (string, lipgloss.Style) {
 	switch at {
 	case levelOK:
-		dot, tone = lipgloss.NewStyle().Foreground(style.ColorSuccess()).Render("●"), lipgloss.NewStyle()
+		return lipgloss.NewStyle().Foreground(style.ColorSuccess()).Render("●"), lipgloss.NewStyle()
 	case levelBad:
-		dot, tone = style.Error().Render("✕"), style.Error()
+		return style.Error().Render("✕"), style.Error()
 	}
-	return dot + " " + fmt.Sprintf("%-8s", name) + "  " + tone.Render(text)
+	return style.Subtle().Render("○"), style.Muted()
 }
+
+// serviceNames are the names of the rows, as servicesOf gives them.
+var serviceNames = []string{"api", "mcp", "web", "postgres", "silo"}
 
 func (m *model) statusView() string {
 	if !m.loaded && m.statusErr == nil {
 		return style.Empty().Render("Loading…")
 	}
-	lines := []string{style.Title().Render("Health")}
-	lines = append(lines, m.healthLines(time.Now())...)
-	if m.statusErr != nil {
-		return m.wrap(strings.Join(lines, "\n") + "\n\n" + style.Subtle().Render(m.statusErr.Error()))
+	now := time.Now()
+	lines := []string{" " + style.Title().Render("Tide")}
+	for i, service := range servicesOf(m.status, m.settings, m.statusErr, now) {
+		if i == tideServices {
+			lines = append(lines, "", " "+style.Title().Render("Services"))
+		}
+		lines = append(lines, m.serviceLine(i, service, now))
 	}
-	return m.wrap(strings.Join(lines, "\n") + "\n\n" + style.Title().Render("Data") + "\n" + m.dataLines())
+	if m.statusErr != nil {
+		return m.wrap(strings.Join(lines, "\n") + "\n\n " + style.Subtle().Render(m.statusErr.Error()))
+	}
+	return m.wrap(strings.Join(append(lines, "", " "+style.Title().Render("Usage")), "\n") + "\n" + usageLines(m.status))
 }
 
-// healthLines says how serve, the base, Silo, the MCP and the web app are. Without a reading of the base, nothing is
-// known of serve and what it serves.
-func (m *model) healthLines(now time.Time) []string {
-	status := m.status
-	database := health(levelOK, "database", "healthy · "+latency(status.Postgres.Latency))
-	silo := health(levelOK, "silo", "healthy · "+latency(status.Silo.Latency))
+// serviceLine is the row of a service: the cursor, a dot, its name and its state; a problem says since when this
+// screen has seen it.
+func (m *model) serviceLine(i int, service service, now time.Time) string {
+	mark := " "
+	if i == m.service {
+		mark = style.Accent().Bold(true).Render("›")
+	}
+	mark2, tone := dot(service.level)
+	text := service.text
+	if since, ok := m.failing[service.name]; ok && service.since {
+		text += " · " + howLong(now.Sub(since))
+	}
+	return " " + mark + " " + mark2 + " " + fmt.Sprintf("%-8s", service.name) + "   " + tone.Render(text)
+}
+
+// howLong is how long ago a thing began, as the screen says it.
+func howLong(d time.Duration) string {
+	if d < time.Second {
+		return "just now"
+	}
+	return short(d) + " ago"
+}
+
+// usageLines are the figures of the Usage block; the notes on them line up in a column of their own.
+func usageLines(status readserverstatus.Status) string {
+	rows := usageRows(status)
+	values := 0
+	for _, row := range rows {
+		if row.note != "" {
+			values = max(values, len(row.value))
+		}
+	}
+	lines := make([]string, len(rows))
+	for i, row := range rows {
+		line := "   " + style.Muted().Render(fmt.Sprintf("%-10s", row.name)) + "   " + row.value
+		if row.note != "" {
+			line += strings.Repeat(" ", values-len(row.value)+5) + style.Subtle().Render(row.note)
+		}
+		lines[i] = line
+	}
+	return strings.Join(lines, "\n")
+}
+
+// serviceSheetView is what the screen knows of the service of the sheet, the actions on it and, for a service that
+// fails, the command that restarts it: the screen runs in serve's container and cannot do it.
+func (m *model) serviceSheetView() string {
+	rows := m.serviceDetails(time.Now())
+	for i, row := range rows {
+		rows[i] = []string{"  " + row[0], row[1]}
+	}
+	actions := make([][]string, 0, 3)
+	for _, action := range m.serviceActions() {
+		actions = append(actions, []string{action})
+	}
+	out := strings.TrimRight(style.Table(rows, -1, 1), "\n") + "\n\n" + style.Table(actions, m.sheetCursor, 0)
+	if command := m.restartCommand(); command != "" {
+		out += "\n" + style.Error().Render("  Restart it on the host: ") + command
+	}
+	return m.wrap(out)
+}
+
+// restartCommand is what the host runs to restart the service of the sheet when it is failing, else empty. The names
+// are those of the server's compose file (clients/server/compose.yaml).
+func (m *model) restartCommand() string {
+	services := servicesOf(m.status, m.settings, m.statusErr, time.Now())
+	name := map[string]string{"api": "notes", "postgres": "postgres", "silo": "silo"}[serviceNames[m.service]]
+	if services[m.service].level != levelBad || name == "" {
+		return ""
+	}
+	return "podman compose restart " + name
+}
+
+// serviceDetails are the rows of the sheet of a service: a name and its value.
+func (m *model) serviceDetails(now time.Time) [][]string {
+	status, server := m.status, m.status.Server
+	switch m.service {
+	case svcAPI:
+		if server == nil {
+			return [][]string{{"state", "never started"}}
+		}
+		started := server.StartedAt.Local().Format("2006-01-02 15:04")
+		if status.Running {
+			started += " (up " + short(now.Sub(server.StartedAt)) + ")"
+		}
+		return [][]string{{"version", server.Version}, {"started", started}, {"address", orNone(server.APIAddr)}, {"heartbeat", howLong(now.Sub(server.HeartbeatAt))}}
+	case svcMCP:
+		addr := "none"
+		if server != nil && status.Running {
+			addr = orNone(server.MCPAddr)
+		}
+		return [][]string{{"address", addr}, {"setting", map[bool]string{true: "on", false: "off"}[m.settings.McpEnabled]}}
+	case svcWeb:
+		if server == nil {
+			return [][]string{{"folder", "none"}}
+		}
+		return [][]string{{"folder", orNone(server.WebAddr)}}
+	case svcPostgres:
+		if m.statusErr != nil {
+			return [][]string{{"error", m.statusErr.Error()}}
+		}
+		postgres := status.Postgres
+		return [][]string{{"version", postgres.Version}, {"database", size(postgres.Size)}, {"connections", thousands(postgres.Connections)}, {"latency", latency(postgres.Latency)}}
+	}
+	rows := [][]string{{"bucket", orNone(status.Silo.Bucket)}, {"files", thousands(status.Usage.Files) + " · " + size(status.Usage.FilesSize)}}
 	if !status.Silo.OK {
-		silo = health(levelBad, "silo", "unreachable")
+		return append(rows, []string{"error", status.Silo.Error})
 	}
-	if m.statusErr != nil {
-		database = health(levelBad, "database", "unreachable")
-		unknown := func(name string) string { return health(levelOff, name, "unknown") }
-		return []string{unknown("serve"), database, silo, unknown("mcp"), unknown("web")}
-	}
-	return []string{m.serveLine(now), database, silo, m.mcpLine(), m.webLine()}
-}
-
-func (m *model) serveLine(now time.Time) string {
-	server := m.status.Server
-	switch {
-	case server == nil:
-		return health(levelBad, "serve", "never started")
-	case m.status.Running:
-		return health(levelOK, "serve", fmt.Sprintf("running · %s · up %s", server.Version, short(now.Sub(server.StartedAt))))
-	case !server.StoppedAt.IsZero():
-		return health(levelBad, "serve", "stopped "+short(now.Sub(server.StoppedAt))+" ago")
-	}
-	return health(levelBad, "serve", "stopped "+short(now.Sub(server.HeartbeatAt))+" ago")
-}
-
-// mcpLine compares the setting with what serve really does.
-func (m *model) mcpLine() string {
-	addr := ""
-	if m.status.Server != nil && m.status.Running {
-		addr = m.status.Server.MCPAddr
-	}
-	switch {
-	case addr != "":
-		return health(levelOK, "mcp", "serving on "+addr)
-	case !m.settings.McpEnabled:
-		return health(levelOff, "mcp", "off (setting)")
-	case m.status.Running:
-		return health(levelBad, "mcp", "enabled but not serving")
-	}
-	return health(levelOff, "mcp", "serve stopped")
-}
-
-func (m *model) webLine() string {
-	switch server := m.status.Server; {
-	case server == nil || !m.status.Running:
-		return health(levelOff, "web", "serve stopped")
-	case server.WebAddr != "":
-		return health(levelOK, "web", "served by serve")
-	}
-	return health(levelOff, "web", "not served by serve")
-}
-
-// dataLines are the counts in two columns, the files on a line of their own.
-func (m *model) dataLines() string {
-	s := m.status.Usage
-	label := func(name string) string { return style.Muted().Render(fmt.Sprintf("%-10s", name)) }
-	return label("accounts") + thousands(s.Accounts) + "\n" + label("files") + thousands(s.Files) + " · " + size(s.FilesSize) +
-		"\n" + label("trash") + thousands(s.Trash)
+	return append(rows, []string{"latency", latency(status.Silo.Latency)})
 }
 
 // latency is the time of a query or a ping in milliseconds.
@@ -358,21 +409,16 @@ func (m *model) hints() []hint {
 		return []hint{{"y", "Yes"}, {"⎋", "Cancel"}}
 	case m.tab == tabAccounts && m.filtering:
 		return []hint{{"⏎", "Keep"}, {"⎋", "Clear"}}
-	case m.tab == tabAccounts && m.view != viewList:
+	case m.tab == tabAccounts && m.view != viewList, m.tab == tabStatus && m.serviceSheet:
 		return []hint{{"↑↓", "Move"}, {"⏎", "Choose"}, {"⎋", "Back"}}
+	case m.tab == tabStatus:
+		return []hint{{"", "checked " + howLong(time.Since(m.refreshedAt))}, {"↑↓", "Move"}, {"⏎", "Open"}, {"r", "Recheck"}, {"←→", "Tab"}}
 	}
 	tabs := []hint{{"←→", "Tab"}, {"q", "Quit"}}
-	switch m.tab {
-	case tabAccounts:
+	if m.tab == tabAccounts {
 		return append([]hint{{"↑↓", "Move"}, {"⏎", "Open"}, {"/", "Filter"}, {"a", "Add"}}, tabs...)
-	case tabSettings:
-		return append([]hint{{"↑↓", "Move"}, {"⏎", "Change"}}, tabs...)
 	}
-	refreshed := "refreshed just now"
-	if ago := time.Since(m.refreshedAt); ago >= time.Second {
-		refreshed = "refreshed " + short(ago) + " ago"
-	}
-	return append([]hint{{"", refreshed}}, tabs...)
+	return append([]hint{{"↑↓", "Move"}, {"⏎", "Change"}}, tabs...)
 }
 
 // footer renders the shortcuts like the other screens, on as many lines as the width needs.

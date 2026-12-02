@@ -108,7 +108,6 @@ func init() {
 	cmdReadToken.MarkFlagsMutuallyExclusive("yaml", "json")
 	plumcliutilsargs.Makeflags(cmdReadTag, cmd.ReadTag.Flags)
 	cmdReadTag.MarkFlagsMutuallyExclusive("yaml", "json")
-	cmdReadTag.MarkFlagsMutuallyExclusive("list", "similar")
 	plumcliutilsargs.Makeflags(cmdReadFloder, cmd.ReadFolder.Flags)
 	plumcliutilsargs.Makeflags(cmdReadLinks, cmd.ReadLinks.Flags)
 	plumcliutilsargs.Makeflags(cmdReadNote, cmd.ReadNote.Flags)

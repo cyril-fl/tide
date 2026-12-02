@@ -28,11 +28,11 @@ type tagPage struct {
 	Total int `json:"total"`
 }
 
-// Read shows one tag and its notes (as JSON with --json), or lists tags with --list, one value per line, or as
-// YAML/JSON with --yaml/--json; --prefix and --min-notes keep some tags of --list and --similar, as the MCP's tags.
+// Read shows one tag and its notes (as JSON with --json), or without one lists the tags, one value per line, or as
+// YAML/JSON with --yaml/--json; --prefix and --min-notes keep some tags of the list and --similar, as the MCP's tags.
 func Read(cobra *cobra.Command, args []string) error {
-	var asList, similar, asYAML, asJSON bool
-	if err := plumcliutilsargs.GetBoolFlags(cobra, map[string]*bool{"list": &asList, "similar": &similar, "yaml": &asYAML, "json": &asJSON}); err != nil {
+	var similar, asYAML, asJSON bool
+	if err := plumcliutilsargs.GetBoolFlags(cobra, map[string]*bool{"similar": &similar, "yaml": &asYAML, "json": &asJSON}); err != nil {
 		return err
 	}
 	flags := cobra.Flags()
@@ -53,14 +53,12 @@ func Read(cobra *cobra.Command, args []string) error {
 	switch {
 	case similar:
 		return listSimilar(cobra, filter, asYAML, asJSON)
-	case asList:
+	case len(args) == 0:
 		return listTags(cobra, filter, asYAML, asJSON)
-	case len(args) == 1 && asJSON:
+	case asJSON:
 		return printTag(cobra, args[0], at)
-	case len(args) == 1:
-		return showTag(cobra, args[0], at)
 	default:
-		return cobra.Help()
+		return showTag(cobra, args[0], at)
 	}
 }
 

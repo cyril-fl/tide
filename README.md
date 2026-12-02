@@ -87,7 +87,7 @@ tide search --tag idea --tag-any cooking --text-not draft   # --folder, --folder
 tide show duplicates                                   # notes sharing a title, grouped (--same-path: sharing a path), --json
 tide tag notes --folder /Archives --add old --remove todo --dry-run   # notes by path or the filters of search; --summary: counts and failures only
 tide show tag --similar    # tags a typo, case, accent or plural apart, grouped with their note counts
-tide show tag --list --prefix cui --min-notes 3   # some tags (also for --similar); show tag <tag> --limit --offset pages its notes
+tide show tag --prefix cui --min-notes 3          # some tags (also for --similar); show tag <tag> --limit --offset pages its notes
 tide show links           # the broken links: [[links]] to no note, trashed notes, missing files
 tide show links /Projects/Plan --json   # a note's links, backlinks and the notes sharing its tags
 tide add file photo.jpg                  # prints the markdown that cites it; show file <uuid> --output copy.jpg gets it back

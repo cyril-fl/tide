@@ -230,7 +230,7 @@
     "$.tag.value": "string",
     "$.total": "number"
   },
-  "show tag --list": {
+  "show tag list": {
     "$": "array",
     "$[]": "object",
     "$[].id": "string",

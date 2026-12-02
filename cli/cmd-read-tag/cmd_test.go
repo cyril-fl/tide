@@ -6,9 +6,11 @@ import (
 	"strings"
 	"testing"
 
+	plumcliutilsargs "github.com/cyril-fl/plum/cli/utils/args"
 	plumdebug "github.com/cyril-fl/plum/utils/debug"
 	"github.com/cyril-fl/tide/cli/services/apiclient"
 	"github.com/cyril-fl/tide/cli/services/apiclient/apitest"
+	"github.com/cyril-fl/tide/config"
 	"github.com/cyril-fl/tide/core/domain"
 	"github.com/cyril-fl/tide/core/services/process/createnote"
 	"github.com/cyril-fl/tide/core/services/process/listtag"
@@ -30,7 +32,7 @@ func printKernel(tags []domain.Tag, asYAML bool, asJSON bool) {
 	}
 }
 
-// --list through the API prints what listtag gives in the base, in each format, with no tag (an empty list, not
+// The list through the API prints what listtag gives in the base, in each format, with no tag (an empty list, not
 // null) and with some.
 func TestListTags(t *testing.T) {
 	ctx, tx := apitest.Serve(t)
@@ -112,7 +114,7 @@ func TestListSimilar(t *testing.T) {
 	}
 }
 
-// --prefix and --min-notes keep some tags of --list and --similar, --limit and --offset page a tag's notes with
+// --prefix and --min-notes keep some tags of the list and --similar, --limit and --offset page a tag's notes with
 // their total, as the MCP's tags does.
 func TestTagFilterAndPage(t *testing.T) {
 	ctx, tx := apitest.Serve(t)
@@ -136,8 +138,18 @@ func TestTagFilterAndPage(t *testing.T) {
 		wanted := strings.Split(strings.TrimSpace(want), "\n")
 		slices.Sort(wanted)
 		if err != nil || !slices.Equal(lines, wanted) {
-			t.Errorf("--list %+v = %q, err = %v; want %q", filter, got, err, want)
+			t.Errorf("list %+v = %q, err = %v; want %q", filter, got, err, want)
 		}
+	}
+	// show tag without a tag lists them, the flags of the config read.
+	shown := &cobra.Command{}
+	plumcliutilsargs.Makeflags(shown, config.Current.Commands.CLI.ReadTag.Flags)
+	shown.SetContext(ctx)
+	if err := shown.ParseFlags([]string{"--min-notes", "2"}); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := apitest.Stdout(t, func() error { return Read(shown, nil) }); err != nil || got != "cuisine\n" {
+		t.Errorf("show tag --min-notes 2 = %q, err = %v; want cuisine", got, err)
 	}
 	if got, err := apitest.Stdout(t, func() error { return listSimilar(command, apiclient.TagFilter{Prefix: "go"}, false, false) }); err != nil || got != "" {
 		t.Errorf("--similar --prefix go = %q, err = %v; want no group", got, err)

@@ -1,7 +1,5 @@
-import { Extension, type Range } from '@tiptap/core';
-import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
-import { Plugin, PluginKey, type EditorState } from '@tiptap/pm/state';
-import { Decoration, DecorationSet } from '@tiptap/pm/view';
+import type { Range } from '@tiptap/core';
+import type { EditorState } from '@tiptap/pm/state';
 import type { ItemDetail, NoteRef } from '~/types/items';
 import NoteEmbed from '~/components/NoteEmbed.vue';
 
@@ -13,6 +11,7 @@ export function useNoteLinks(id: Ref<string | undefined>): EditorModule {
   const toast = useToast();
   const split = useSplit();
   const webLinks = useWebLinks();
+  const pending = usePendingLinks(id);
 
   // The notes offered after [[, found by the API on the text before #: the whole list weighs 7 MB at 50,000 notes (#150).
   // Picked, the link points to the note's id right away.
@@ -84,80 +83,6 @@ export function useNoteLinks(id: Ref<string | undefined>): EditorModule {
     }));
   });
 
-  // The other notes the API would pick from, by path or by title whatever its case, as linknotes.Resolve.
-  function candidates(notes: NoteRef[], target: string) {
-    return notes.filter(
-      (note) =>
-        note.id !== id.value &&
-        (target.startsWith('/') ? note.path === target : note.title.toLowerCase() === target.toLowerCase()),
-    );
-  }
-
-  // The target of a waiting [[link]], its heading left out.
-  function waitingTarget(node: ProseMirrorNode) {
-    return node.type.name === 'wikiLink' && !node.attrs.id ? (node.attrs.target.split('#')[0].trim() as string) : '';
-  }
-
-  // The waiting [[links]] of the text: the notes the API would pick from are read for their targets alone.
-  const waiting = ref<string[]>([]);
-  const { data: pending } = useLazyAsyncData(
-    'link-candidates',
-    async () =>
-      new Map(
-        await Promise.all(
-          waiting.value.map(
-            async (target) =>
-              [
-                target,
-                candidates(await api<NoteRef[]>('/api/notes', { query: { q: target }, quiet: true }), target),
-              ] as const,
-          ),
-        ),
-      ),
-    { watch: [waiting] },
-  );
-  const pendingCandidates = (target: string) => pending.value?.get(target) ?? [];
-
-  // A waiting [[link]] that several notes answer gets wikilink-ambiguous, redrawn when the notes change.
-  const ambiguousKey = new PluginKey('ambiguousLinks');
-  const AmbiguousLinks = Extension.create({
-    name: 'ambiguousLinks',
-    addProseMirrorPlugins() {
-      return [
-        new Plugin({
-          key: ambiguousKey,
-          view: (view) => {
-            const collect = (state: EditorState) => {
-              const targets = new Set<string>();
-              state.doc.descendants((node) => {
-                const target = waitingTarget(node);
-                if (target) targets.add(target);
-              });
-              const sorted = [...targets].sort();
-              if (sorted.join('\n') !== waiting.value.join('\n')) waiting.value = sorted;
-            };
-            collect(view.state);
-            return {
-              update: (view) => collect(view.state),
-              destroy: watch(pending, () => view.dispatch(view.state.tr.setMeta(ambiguousKey, true))),
-            };
-          },
-          props: {
-            decorations: (state) => {
-              const decorations: Decoration[] = [];
-              state.doc.descendants((node, pos) => {
-                const target = waitingTarget(node);
-                if (target && pendingCandidates(target).length > 1)
-                  decorations.push(Decoration.node(pos, pos + node.nodeSize, { class: 'wikilink-ambiguous' }));
-              });
-              return DecorationSet.create(state.doc, decorations);
-            },
-          },
-        }),
-      ];
-    },
-  });
-
   // A click opens a web link or a card, a [[link]] its note; the size menu is on a right click.
   function openLink(event: MouseEvent) {
     const web = (event.target as HTMLElement).closest<HTMLElement>('a[href]:not([data-wikilink])');
@@ -187,7 +112,7 @@ export function useNoteLinks(id: Ref<string | undefined>): EditorModule {
     if (link.dataset.note && panel) return split.openHere(link.dataset.note, panel, heading);
     if (link.dataset.note) return navigateTo(`/notes/${link.dataset.note}${heading}`);
     const target = link.dataset.wikilink!.split('#')[0]!.trim();
-    const paths = pendingCandidates(target).map((note) => note.path);
+    const paths = pending.candidates(target).map((note) => note.path);
     toast.add(
       paths.length > 1
         ? {
@@ -205,7 +130,7 @@ export function useNoteLinks(id: Ref<string | undefined>): EditorModule {
 
   return {
     ...webLinks.module,
-    extensions: [WikiLink, AmbiguousLinks, noteEmbed(NoteEmbed), ...webLinks.module.extensions],
+    extensions: [WikiLink, pending.AmbiguousLinks, noteEmbed(NoteEmbed), ...webLinks.module.extensions],
     handlers: {
       // After ![[ the note is embedded: the ! goes with the typed text.
       wikiLink: command((editor, item: { label: string; id: string | null; heading?: string }) => {

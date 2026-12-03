@@ -282,3 +282,13 @@ test("a folder's empty space has its own menu, a row keeps the item's", async ({
   await expect(page.getByRole('menuitem', { name: 'Nom' })).toBeVisible();
   await expect(page.getByRole('menuitem', { name: 'Épingler' })).toBeHidden();
 });
+
+test("a long press on a row opens the item's menu, not the folder's on top of it", async ({ page }) => {
+  await box.note('# Pressée');
+  await page.goto(`/folders/${box.folder.id}`);
+  const row = page.getByRole('main').getByRole('link', { name: /Pressée/ });
+
+  await row.dispatchEvent('pointerdown', { pointerType: 'touch', isPrimary: true, bubbles: true });
+  await expect(page.getByRole('menuitem', { name: 'Épingler' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Trier par' })).toBeHidden();
+});

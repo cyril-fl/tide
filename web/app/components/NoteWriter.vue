@@ -267,7 +267,8 @@ const toolbar = computed(() =>
     >
       <span class="fixed size-0" :style="{ left: `${slashAt?.left}px`, top: `${slashAt?.top}px` }" />
     </UDropdownMenu>
-    <UDropdownMenu v-model:open="linkOpen" :items="linkAt?.items" :content="{ align: 'start' }">
+    <!-- Not modal, as ItemsMenu's: modal would hide the next right click from the writer behind pointer-events none. -->
+    <UDropdownMenu v-model:open="linkOpen" :items="linkAt?.items" :modal="false" :content="{ align: 'start' }">
       <span class="fixed size-0" :style="{ left: `${linkAt?.left}px`, top: `${linkAt?.top}px` }" />
     </UDropdownMenu>
   </div>

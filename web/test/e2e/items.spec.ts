@@ -283,6 +283,36 @@ test("a folder's empty space has its own menu, a row keeps the item's", async ({
   await expect(page.getByRole('menuitem', { name: 'Épingler' })).toBeHidden();
 });
 
+test('a right click while the menu is open moves it, never to the browser', async ({ page }) => {
+  await box.note('# Rangée');
+  await page.goto(`/folders/${box.folder.id}`);
+  const main = page.getByRole('main');
+
+  await main.getByRole('link', { name: /Rangée/ }).click({ button: 'right' });
+  await expect(page.getByRole('menuitem', { name: 'Épingler' })).toBeVisible();
+
+  // The menu is not modal: modal kept the body on pointer-events none while open, so the next right click
+  // missed the panel and the browser showed its own menu, every other one.
+  await main.click({ button: 'right', position: { x: 20, y: 300 } });
+  await expect(page.getByRole('menuitem', { name: 'Trier par' })).toBeVisible();
+});
+
+test('a click beside the open menu closes it, never opens the row under it', async ({ page }) => {
+  await box.note('# Alpha');
+  await box.note('# Beta');
+  await page.goto(`/folders/${box.folder.id}`);
+  const main = page.getByRole('main');
+  const beta = (await main.getByRole('link', { name: /Beta/ }).boundingBox())!;
+
+  await main.getByRole('link', { name: /Alpha/ }).click({ button: 'right' });
+  await expect(page.getByRole('menuitem', { name: 'Épingler' })).toBeVisible();
+
+  // The menu is not modal, so this click would reach Beta's link without useMenuDismiss.
+  await page.mouse.click(beta.x + beta.width - 10, beta.y + beta.height / 2);
+  await expect(page.getByRole('menuitem', { name: 'Épingler' })).toBeHidden();
+  await expect(page).toHaveURL(`/folders/${box.folder.id}`);
+});
+
 test("a long press on a row opens the item's menu, not the folder's on top of it", async ({ page }) => {
   await box.note('# Pressée');
   await page.goto(`/folders/${box.folder.id}`);

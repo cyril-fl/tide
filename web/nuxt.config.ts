@@ -18,6 +18,9 @@ export default defineNuxtConfig({
   // The keyboard of Android shrinks the page instead of covering it: the caret of the source mode stays in sight (#129).
   app: { head: { viewport: 'width=device-width, initial-scale=1, interactive-widget=resizes-content' } },
   css: ['~/assets/css/main.css'],
+  // The generated app has no Nuxt icon endpoint: put every icon found in the source in its JavaScript bundle, so
+  // Nuxt Icon never needs Iconify's public API when Tide is offline.
+  icon: { clientBundle: { scan: true } },
   // prosemirror-search has its own prosemirror-* dependencies: a second copy breaks the decorations of the editor.
   vite: {
     resolve: { dedupe: ['prosemirror-model', 'prosemirror-state', 'prosemirror-view'] },

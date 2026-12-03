@@ -62,18 +62,20 @@ const total = computed(() => sections.value.reduce((sum, section) => sum + secti
         :ui="{ root: 'min-h-0 gap-0 p-2 sm:p-2 lg:p-2', header: 'gap-1', avatar: 'mb-0 size-6 text-sm' }"
         class="mb-4"
       />
-      <div v-else class="max-h-[40vh] space-y-6 overflow-y-auto pb-4">
-        <div v-for="section in sections" :key="section.title">
-          <h2 class="mb-2 text-xs font-medium text-muted">{{ section.title }}</h2>
-          <ItemList :items="section.notes" />
-          <p v-if="others && section.notes === data?.neighbors" class="mt-2 text-xs text-muted">
-            {{ $t('related.others', others) }}
-            <NuxtLink v-for="tag in data.note.tags" :key="tag" :to="tagPath(tag)" class="mr-1 text-primary"
-              >#{{ tag }}</NuxtLink
-            >
-          </p>
+      <ItemsMenu v-else :items="sections.flatMap((section) => section.notes)">
+        <div class="max-h-[40vh] space-y-6 overflow-y-auto pb-4">
+          <div v-for="section in sections" :key="section.title">
+            <h2 class="mb-2 text-xs font-medium text-muted">{{ section.title }}</h2>
+            <ItemList :items="section.notes" />
+            <p v-if="others && section.notes === data?.neighbors" class="mt-2 text-xs text-muted">
+              {{ $t('related.others', others) }}
+              <NuxtLink v-for="tag in data.note.tags" :key="tag" :to="tagPath(tag)" class="mr-1 text-primary"
+                >#{{ tag }}</NuxtLink
+              >
+            </p>
+          </div>
         </div>
-      </div>
+      </ItemsMenu>
     </template>
   </UCollapsible>
 </template>

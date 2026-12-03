@@ -20,6 +20,7 @@ const {
       ? api<Match[]>('/api/search', { query: { q: q.value, ...query }, onResponse, timeout: API_SLOW })
       : Promise.resolve([]),
 );
+const { backgroundMenu } = useItemMenus();
 </script>
 
 <template>
@@ -28,15 +29,17 @@ const {
       <template #actions>
         <ViewToggle />
       </template>
-      <div class="flex flex-1 flex-col p-4 sm:p-8">
-        <ItemList v-if="matches.length" :items="matches" :grid="view === 'grid'" :load="load" selectable />
-        <UEmpty
-          v-else-if="status !== 'pending'"
-          :icon="icons.searchEmpty"
-          :title="q.trim() ? $t('search.noResult') : $t('search.empty')"
-          :description="q.trim() ? $t('search.noResultDescription', { q }) : $t('search.emptyDescription')"
-        />
-      </div>
+      <ItemsMenu :items="matches" :background="backgroundMenu()">
+        <div class="flex flex-1 flex-col p-4 sm:p-8">
+          <ItemList v-if="matches.length" :items="matches" :grid="view === 'grid'" :load="load" selectable />
+          <UEmpty
+            v-else-if="status !== 'pending'"
+            :icon="icons.searchEmpty"
+            :title="q.trim() ? $t('search.noResult') : $t('search.empty')"
+            :description="q.trim() ? $t('search.noResultDescription', { q }) : $t('search.emptyDescription')"
+          />
+        </div>
+      </ItemsMenu>
       <template #footer>
         <SelectionBar :items="matches" />
       </template>

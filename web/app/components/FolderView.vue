@@ -18,10 +18,6 @@ const sort = useSort();
 
 const panel = useTemplateRef('panel');
 const isOver = useDropFolder(panel, () => props.folderId ?? null);
-// A long press on a row starts both its menu and this one, which Reka opens last, on top: this one leaves rows alone.
-const menuOpen = ref(false);
-let onItem = false;
-const press = (event: PointerEvent) => (onItem = !!(event.target as Element).closest('a'));
 </script>
 
 <template>
@@ -48,16 +44,14 @@ const press = (event: PointerEvent) => (onItem = !!(event.target as Element).clo
           />
         </UTooltip>
       </template>
-      <UContextMenu
-        :open="menuOpen"
-        :items="backgroundMenu(folderId ? { id: folderId, kind: 'folder', title, path: subtitle } : undefined)"
-        @update:open="(open) => (menuOpen = open && !onItem)"
+      <ItemsMenu
+        :items="items"
+        :background="backgroundMenu(folderId ? { id: folderId, kind: 'folder', title, path: subtitle } : undefined)"
       >
         <div
           ref="panel"
           class="flex flex-1 flex-col p-4 transition-shadow duration-150 sm:p-8"
           :class="{ 'ring-2 ring-inset ring-primary/40': isOver }"
-          @pointerdown.capture="press"
         >
           <div v-if="!grid && items.length" class="flex h-9 items-center gap-2 border-b border-default px-2 text-xs">
             <ColumnHeader
@@ -102,7 +96,7 @@ const press = (event: PointerEvent) => (onItem = !!(event.target as Element).clo
             ]"
           />
         </div>
-      </UContextMenu>
+      </ItemsMenu>
       <template #footer>
         <!-- Like the editor's footer: the path on the left, the tools on the right, the selection's before the menu. -->
         <div class="ml-auto flex shrink-0 items-center gap-2">

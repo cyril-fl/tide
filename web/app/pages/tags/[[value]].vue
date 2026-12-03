@@ -90,6 +90,7 @@ const menu = computed<DropdownMenuItem[][]>(() => [
     : []),
 ]);
 useHead({ title });
+const { backgroundMenu } = useItemMenus();
 </script>
 
 <template>
@@ -116,30 +117,32 @@ useHead({ title });
           />
         </UTooltip>
       </template>
-      <div class="flex flex-1 flex-col p-4 sm:p-8">
-        <ItemList v-if="notes.length" :items="notes" :grid="view === 'grid'" :load="load" selectable />
-        <UEmpty
-          v-else-if="error"
-          :icon="icons.tag"
-          :title="$t('tag.notFound')"
-          :description="$t('tag.notFoundDescription')"
-          :actions="[
-            { label: $t('common.backToNotes'), icon: icons.home, color: 'neutral', variant: 'subtle', to: '/' },
-          ]"
-        />
-        <UEmpty
-          v-else-if="status === 'success' && single"
-          :icon="icons.tag"
-          :title="$t('tag.empty')"
-          :description="$t('tag.emptyDescription', { value: single })"
-        />
-        <UEmpty
-          v-else-if="status === 'success'"
-          :icon="icons.tag"
-          :title="$t('tag.filterEmpty')"
-          :description="$t('tag.filterEmptyDescription')"
-        />
-      </div>
+      <ItemsMenu :items="notes" :background="backgroundMenu()">
+        <div class="flex flex-1 flex-col p-4 sm:p-8">
+          <ItemList v-if="notes.length" :items="notes" :grid="view === 'grid'" :load="load" selectable />
+          <UEmpty
+            v-else-if="error"
+            :icon="icons.tag"
+            :title="$t('tag.notFound')"
+            :description="$t('tag.notFoundDescription')"
+            :actions="[
+              { label: $t('common.backToNotes'), icon: icons.home, color: 'neutral', variant: 'subtle', to: '/' },
+            ]"
+          />
+          <UEmpty
+            v-else-if="status === 'success' && single"
+            :icon="icons.tag"
+            :title="$t('tag.empty')"
+            :description="$t('tag.emptyDescription', { value: single })"
+          />
+          <UEmpty
+            v-else-if="status === 'success'"
+            :icon="icons.tag"
+            :title="$t('tag.filterEmpty')"
+            :description="$t('tag.filterEmptyDescription')"
+          />
+        </div>
+      </ItemsMenu>
       <template #footer>
         <SelectionBar :items="notes" />
       </template>

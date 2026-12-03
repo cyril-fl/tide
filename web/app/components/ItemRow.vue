@@ -13,55 +13,52 @@ const props = defineProps<{
   detail?: string;
 }>();
 
-const { itemMenu } = useItemMenus();
 const link = useTemplateRef('link');
 const { isFolder, pinned, to, isOver, format, date } = useItemLink(link, () => props.item);
 </script>
 
 <template>
-  <UContextMenu :items="itemMenu(item)">
-    <NuxtLink
-      ref="link"
-      :to="to"
-      class="row h-9"
-      :class="{
-        'row-over': isOver,
-        'row-selected': selected && !isOver,
-        'row-previewed': previewed && !selected && !isOver,
-      }"
-    >
-      <UIcon
-        :name="isFolder ? icons.folder : icons.note"
-        class="size-4 shrink-0"
-        :class="isOver ? 'text-inverted' : isFolder || selected ? 'text-primary' : 'text-muted'"
-      />
-      <span class="truncate">{{ displayTitle(item.title, $t('untitled')) }}</span>
-      <UIcon
-        v-if="pinned"
-        :name="icons.pin"
-        :aria-label="$t('note.pinned')"
-        class="size-3.5 shrink-0"
-        :class="isOver ? 'text-inverted' : 'text-muted'"
-      />
-      <UIcon
-        v-if="item.readonly"
-        :name="icons.lock"
-        :aria-label="$t('note.readonly')"
-        class="size-3.5 shrink-0"
-        :class="isOver ? 'text-inverted' : 'text-muted'"
-      />
-      <span v-if="detail && !columns" class="min-w-0 truncate text-xs" :class="isOver ? 'text-inverted' : 'text-muted'">
-        {{ detail }}
+  <NuxtLink
+    ref="link"
+    :to="to"
+    class="row h-9"
+    :class="{
+      'row-over': isOver,
+      'row-selected': selected && !isOver,
+      'row-previewed': previewed && !selected && !isOver,
+    }"
+  >
+    <UIcon
+      :name="isFolder ? icons.folder : icons.note"
+      class="size-4 shrink-0"
+      :class="isOver ? 'text-inverted' : isFolder || selected ? 'text-primary' : 'text-muted'"
+    />
+    <span class="truncate">{{ displayTitle(item.title, $t('untitled')) }}</span>
+    <UIcon
+      v-if="pinned"
+      :name="icons.pin"
+      :aria-label="$t('note.pinned')"
+      class="size-3.5 shrink-0"
+      :class="isOver ? 'text-inverted' : 'text-muted'"
+    />
+    <UIcon
+      v-if="item.readonly"
+      :name="icons.lock"
+      :aria-label="$t('note.readonly')"
+      class="size-3.5 shrink-0"
+      :class="isOver ? 'text-inverted' : 'text-muted'"
+    />
+    <span v-if="detail && !columns" class="min-w-0 truncate text-xs" :class="isOver ? 'text-inverted' : 'text-muted'">
+      {{ detail }}
+    </span>
+    <template v-if="columns">
+      <span class="date-column ml-auto @max-lg:hidden" :class="isOver ? 'text-inverted' : 'text-muted'">
+        {{ format(item.created_at) }}
       </span>
-      <template v-if="columns">
-        <span class="date-column ml-auto @max-lg:hidden" :class="isOver ? 'text-inverted' : 'text-muted'">
-          {{ format(item.created_at) }}
-        </span>
-        <span class="date-column @max-lg:ml-auto" :class="isOver ? 'text-inverted' : 'text-muted'">{{ date }}</span>
-      </template>
-      <span v-else class="ml-auto shrink-0 pl-4 text-xs" :class="isOver ? 'text-inverted' : 'text-muted'">{{
-        date
-      }}</span>
-    </NuxtLink>
-  </UContextMenu>
+      <span class="date-column @max-lg:ml-auto" :class="isOver ? 'text-inverted' : 'text-muted'">{{ date }}</span>
+    </template>
+    <span v-else class="ml-auto shrink-0 pl-4 text-xs" :class="isOver ? 'text-inverted' : 'text-muted'">{{
+      date
+    }}</span>
+  </NuxtLink>
 </template>

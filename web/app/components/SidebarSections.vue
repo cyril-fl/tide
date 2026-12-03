@@ -40,71 +40,80 @@ const isOverRoot = useDropFolder(rootLink, () => null);
     <template v-for="s in sections" :key="s.id">
       <section v-if="s.id === 'favorites' && s.shown && favorites.length" :class="{ 'mt-auto': s.id === bottom }">
         <h2 class="px-2 pb-1 text-xs font-medium text-muted">{{ $t('sidebar.favorites') }}</h2>
-        <UContextMenu v-for="folder in favorites" :key="folder.id" :items="itemMenu(folder)">
-          <div class="row" :class="{ 'row-active': route.params.id === folder.id }">
-            <UTooltip :text="$t('sidebar.removeFavorite')">
-              <UButton
-                :icon="icons.favorite"
-                variant="link"
-                size="sm"
-                class="shrink-0 p-0"
-                :aria-label="$t('sidebar.removeFavorite')"
-                @click="pinItem(folder, false)"
-              />
-            </UTooltip>
-            <NuxtLink :to="`/folders/${folder.id}`" class="flex-1 self-stretch truncate leading-7">{{
-              folder.title
-            }}</NuxtLink>
-          </div>
-        </UContextMenu>
+        <div
+          v-for="folder in favorites"
+          :key="folder.id"
+          v-context-menu="() => itemMenu(folder)"
+          class="row"
+          :class="{ 'row-active': route.params.id === folder.id }"
+        >
+          <UTooltip :text="$t('sidebar.removeFavorite')">
+            <UButton
+              :icon="icons.favorite"
+              variant="link"
+              size="sm"
+              class="shrink-0 p-0"
+              :aria-label="$t('sidebar.removeFavorite')"
+              @click="pinItem(folder, false)"
+            />
+          </UTooltip>
+          <NuxtLink :to="`/folders/${folder.id}`" class="flex-1 self-stretch truncate leading-7">{{
+            folder.title
+          }}</NuxtLink>
+        </div>
       </section>
 
       <section v-if="s.id === 'pinned' && s.shown && pinnedNotes.length" :class="{ 'mt-auto': s.id === bottom }">
         <h2 class="px-2 pb-1 text-xs font-medium text-muted">{{ $t('sidebar.pinned') }}</h2>
-        <UContextMenu v-for="note in pinnedNotes" :key="note.id" :items="itemMenu(note)">
-          <div class="row" :class="{ 'row-active': route.params.id === note.id }">
-            <UTooltip :text="$t('sidebar.unpin')">
-              <UButton
-                :icon="icons.pin"
-                variant="link"
-                size="sm"
-                class="shrink-0 p-0"
-                :aria-label="$t('sidebar.unpin')"
-                @click="pinItem(note, false)"
-              />
-            </UTooltip>
-            <NuxtLink
-              :to="`/notes/${note.id}`"
-              class="flex min-w-0 flex-1 items-center gap-2 self-stretch leading-7"
-              @click="besideClick(note.id)($event)"
-            >
-              <span class="truncate">{{ displayTitle(note.title, $t('untitled')) }}</span>
-              <!-- At the end of the row, in line with the chevrons of the folders. -->
-              <span v-if="note.readonly" class="ml-auto flex size-5 shrink-0 items-center justify-center">
-                <UIcon :name="icons.lock" :aria-label="$t('note.readonly')" class="size-3.5 text-muted" />
-              </span>
-            </NuxtLink>
-          </div>
-        </UContextMenu>
-      </section>
-
-      <section v-if="s.id === 'recent' && s.shown && recentNotes.length" :class="{ 'mt-auto': s.id === bottom }">
-        <h2 class="px-2 pb-1 text-xs font-medium text-muted">{{ $t('sidebar.recent') }}</h2>
-        <UContextMenu v-for="note in recentNotes" :key="note.id" :items="itemMenu({ ...note, kind: 'note' })">
+        <div
+          v-for="note in pinnedNotes"
+          :key="note.id"
+          v-context-menu="() => itemMenu(note)"
+          class="row"
+          :class="{ 'row-active': route.params.id === note.id }"
+        >
+          <UTooltip :text="$t('sidebar.unpin')">
+            <UButton
+              :icon="icons.pin"
+              variant="link"
+              size="sm"
+              class="shrink-0 p-0"
+              :aria-label="$t('sidebar.unpin')"
+              @click="pinItem(note, false)"
+            />
+          </UTooltip>
           <NuxtLink
             :to="`/notes/${note.id}`"
-            class="row"
-            :class="{ 'row-active': route.params.id === note.id }"
+            class="flex min-w-0 flex-1 items-center gap-2 self-stretch leading-7"
             @click="besideClick(note.id)($event)"
           >
-            <UIcon :name="icons.recent" class="size-4 shrink-0 text-muted" />
             <span class="truncate">{{ displayTitle(note.title, $t('untitled')) }}</span>
             <!-- At the end of the row, in line with the chevrons of the folders. -->
             <span v-if="note.readonly" class="ml-auto flex size-5 shrink-0 items-center justify-center">
               <UIcon :name="icons.lock" :aria-label="$t('note.readonly')" class="size-3.5 text-muted" />
             </span>
           </NuxtLink>
-        </UContextMenu>
+        </div>
+      </section>
+
+      <section v-if="s.id === 'recent' && s.shown && recentNotes.length" :class="{ 'mt-auto': s.id === bottom }">
+        <h2 class="px-2 pb-1 text-xs font-medium text-muted">{{ $t('sidebar.recent') }}</h2>
+        <NuxtLink
+          v-for="note in recentNotes"
+          :key="note.id"
+          v-context-menu="() => itemMenu({ ...note, kind: 'note' })"
+          :to="`/notes/${note.id}`"
+          class="row"
+          :class="{ 'row-active': route.params.id === note.id }"
+          @click="besideClick(note.id)($event)"
+        >
+          <UIcon :name="icons.recent" class="size-4 shrink-0 text-muted" />
+          <span class="truncate">{{ displayTitle(note.title, $t('untitled')) }}</span>
+          <!-- At the end of the row, in line with the chevrons of the folders. -->
+          <span v-if="note.readonly" class="ml-auto flex size-5 shrink-0 items-center justify-center">
+            <UIcon :name="icons.lock" :aria-label="$t('note.readonly')" class="size-3.5 text-muted" />
+          </span>
+        </NuxtLink>
       </section>
 
       <section v-if="s.id === 'folders' && s.shown" :class="{ 'mt-auto': s.id === bottom }">
@@ -159,7 +168,8 @@ const isOverRoot = useDropFolder(rootLink, () => null);
       <section v-if="s.id === 'tags' && s.shown && tags.length" :class="{ 'mt-auto': s.id === bottom }">
         <h2 class="px-2 pb-2 text-xs font-medium text-muted">{{ $t('common.tags') }}</h2>
         <div class="flex flex-wrap gap-1.5 px-2">
-          <UContextMenu v-for="tag in tags" :key="tag.value" :items="tagMenu(tag.value)">
+          <!-- A span takes the menu: UButton's root is a chain of components a directive may not reach. -->
+          <span v-for="tag in tags" :key="tag.value" v-context-menu="() => tagMenu(tag.value)" class="contents">
             <UButton
               :to="tagFilterPath(nextTagFilter(tagFilter, tag.value))"
               :label="`#${tag.value}`"
@@ -171,7 +181,7 @@ const isOverRoot = useDropFolder(rootLink, () => null);
               :class="{ 'line-through': tagFilter.not.includes(tag.value) }"
               :ui="{ label: 'truncate' }"
             />
-          </UContextMenu>
+          </span>
         </div>
       </section>
     </template>

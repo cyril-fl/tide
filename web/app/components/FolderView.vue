@@ -18,6 +18,12 @@ const sort = useSort();
 
 const panel = useTemplateRef('panel');
 const isOver = useDropFolder(panel, () => props.folderId ?? null);
+// A row's own menu wins over this one: the app's menu opens the innermost.
+useContextMenu(panel, () =>
+  backgroundMenu(
+    props.folderId ? { id: props.folderId, kind: 'folder', title: props.title, path: props.subtitle } : undefined,
+  ),
+);
 </script>
 
 <template>
@@ -44,59 +50,54 @@ const isOver = useDropFolder(panel, () => props.folderId ?? null);
           />
         </UTooltip>
       </template>
-      <!-- A row's own menu wins over this one: Reka leaves an event its inner menu took. -->
-      <UContextMenu
-        :items="backgroundMenu(folderId ? { id: folderId, kind: 'folder', title, path: subtitle } : undefined)"
+      <div
+        ref="panel"
+        class="flex flex-1 flex-col p-4 transition-shadow duration-150 sm:p-8"
+        :class="{ 'ring-2 ring-inset ring-primary/40': isOver }"
       >
-        <div
-          ref="panel"
-          class="flex flex-1 flex-col p-4 transition-shadow duration-150 sm:p-8"
-          :class="{ 'ring-2 ring-inset ring-primary/40': isOver }"
-        >
-          <div v-if="!grid && items.length" class="flex h-9 items-center gap-2 border-b border-default px-2 text-xs">
-            <ColumnHeader
-              class="flex-1"
-              :label="$t('folder.sortTitle')"
-              :sorted="sortOf(sort, 'title')"
-              @sort="sort = cycleSort(sort, 'title')"
-            />
-            <div class="date-column flex justify-end @max-lg:hidden">
-              <ColumnHeader
-                :label="$t('folder.created')"
-                :sorted="sortOf(sort, 'created')"
-                @sort="sort = cycleSort(sort, 'created')"
-              />
-            </div>
-            <div class="date-column flex justify-end">
-              <ColumnHeader
-                :label="$t('folder.updated')"
-                :sorted="sortOf(sort, 'updated')"
-                @sort="sort = cycleSort(sort, 'updated')"
-              />
-            </div>
-          </div>
-          <ItemList v-if="items.length" :items="items" :grid="grid" :columns="!grid" :load="load" selectable />
-          <p v-else-if="kind && status === 'success'" class="py-6 text-center text-sm text-muted">
-            {{ $t('folder.noMatch') }}
-          </p>
-          <UEmpty
-            v-else-if="status === 'success'"
-            :icon="icons.folderEmpty"
-            :title="$t('folder.empty')"
-            :description="$t('folder.emptyDescription')"
-            :actions="[
-              { label: $t('common.newNote'), icon: icons.noteAdd, to: newNotePath(folderId) },
-              {
-                label: $t('common.newFolder'),
-                icon: icons.folderAdd,
-                color: 'neutral',
-                variant: 'subtle',
-                onClick: () => createFolder(folderId),
-              },
-            ]"
+        <div v-if="!grid && items.length" class="flex h-9 items-center gap-2 border-b border-default px-2 text-xs">
+          <ColumnHeader
+            class="flex-1"
+            :label="$t('folder.sortTitle')"
+            :sorted="sortOf(sort, 'title')"
+            @sort="sort = cycleSort(sort, 'title')"
           />
+          <div class="date-column flex justify-end @max-lg:hidden">
+            <ColumnHeader
+              :label="$t('folder.created')"
+              :sorted="sortOf(sort, 'created')"
+              @sort="sort = cycleSort(sort, 'created')"
+            />
+          </div>
+          <div class="date-column flex justify-end">
+            <ColumnHeader
+              :label="$t('folder.updated')"
+              :sorted="sortOf(sort, 'updated')"
+              @sort="sort = cycleSort(sort, 'updated')"
+            />
+          </div>
         </div>
-      </UContextMenu>
+        <ItemList v-if="items.length" :items="items" :grid="grid" :columns="!grid" :load="load" selectable />
+        <p v-else-if="kind && status === 'success'" class="py-6 text-center text-sm text-muted">
+          {{ $t('folder.noMatch') }}
+        </p>
+        <UEmpty
+          v-else-if="status === 'success'"
+          :icon="icons.folderEmpty"
+          :title="$t('folder.empty')"
+          :description="$t('folder.emptyDescription')"
+          :actions="[
+            { label: $t('common.newNote'), icon: icons.noteAdd, to: newNotePath(folderId) },
+            {
+              label: $t('common.newFolder'),
+              icon: icons.folderAdd,
+              color: 'neutral',
+              variant: 'subtle',
+              onClick: () => createFolder(folderId),
+            },
+          ]"
+        />
+      </div>
       <template #footer>
         <!-- Like the editor's footer: the path on the left, the tools on the right, the selection's before the menu. -->
         <div class="ml-auto flex shrink-0 items-center gap-2">

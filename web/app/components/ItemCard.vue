@@ -19,6 +19,7 @@ const previews = computed(() => has('notePreviews') && !!me.value?.note_previews
 
 const link = useTemplateRef('link');
 const { isFolder, pinned, to, isOver, date } = useItemLink(link, () => props.item);
+useContextMenu(link, () => itemMenu(props.item));
 // Room on the right for the pin and lock icons.
 const badges = computed(() =>
   pinned.value && props.item.readonly ? 'pr-10' : pinned.value || props.item.readonly ? 'pr-5' : '',
@@ -39,37 +40,35 @@ const html = computedAsync(() => (!given.value && preview.value ? tileHTML(previ
 </script>
 
 <template>
-  <UContextMenu :items="itemMenu(item)">
-    <NuxtLink ref="link" :to="to" class="group flex min-w-0 flex-col gap-2">
-      <div
-        class="tile relative"
-        :class="{
-          'items-start justify-start': shown,
-          'tile-over': isOver,
-          'tile-selected': selected && !isOver,
-          'tile-previewed': previewed && !selected && !isOver,
-        }"
-      >
-        <!-- eslint-disable-next-line vue/no-v-html -- built by ProseMirror from the note, its text escaped (tilePreview) -->
-        <div v-if="html" class="tile-text" :class="badges" v-html="html" />
-        <p v-else-if="shown" class="line-clamp-6 text-muted" :class="badges">
-          {{ shown }}
-        </p>
-        <UIcon
-          v-else
-          :name="isFolder ? icons.folder : icons.note"
-          class="size-10"
-          :class="selected ? 'text-primary' : 'text-dimmed'"
-        />
-        <div v-if="pinned || item.readonly" class="absolute top-2 right-2 flex gap-1 text-muted">
-          <UIcon v-if="pinned" :name="icons.pin" :aria-label="$t('note.pinned')" class="size-4" />
-          <UIcon v-if="item.readonly" :name="icons.lock" :aria-label="$t('note.readonly')" class="size-4" />
-        </div>
+  <NuxtLink ref="link" :to="to" class="group flex min-w-0 flex-col gap-2">
+    <div
+      class="tile relative"
+      :class="{
+        'items-start justify-start': shown,
+        'tile-over': isOver,
+        'tile-selected': selected && !isOver,
+        'tile-previewed': previewed && !selected && !isOver,
+      }"
+    >
+      <!-- eslint-disable-next-line vue/no-v-html -- built by ProseMirror from the note, its text escaped (tilePreview) -->
+      <div v-if="html" class="tile-text" :class="badges" v-html="html" />
+      <p v-else-if="shown" class="line-clamp-6 text-muted" :class="badges">
+        {{ shown }}
+      </p>
+      <UIcon
+        v-else
+        :name="isFolder ? icons.folder : icons.note"
+        class="size-10"
+        :class="selected ? 'text-primary' : 'text-dimmed'"
+      />
+      <div v-if="pinned || item.readonly" class="absolute top-2 right-2 flex gap-1 text-muted">
+        <UIcon v-if="pinned" :name="icons.pin" :aria-label="$t('note.pinned')" class="size-4" />
+        <UIcon v-if="item.readonly" :name="icons.lock" :aria-label="$t('note.readonly')" class="size-4" />
       </div>
-      <div class="min-w-0 text-center text-xs">
-        <p class="truncate" :class="{ 'text-primary': selected }">{{ displayTitle(item.title, $t('untitled')) }}</p>
-        <p v-if="item.created_at" class="text-muted">{{ date }}</p>
-      </div>
-    </NuxtLink>
-  </UContextMenu>
+    </div>
+    <div class="min-w-0 text-center text-xs">
+      <p class="truncate" :class="{ 'text-primary': selected }">{{ displayTitle(item.title, $t('untitled')) }}</p>
+      <p v-if="item.created_at" class="text-muted">{{ date }}</p>
+    </div>
+  </NuxtLink>
 </template>

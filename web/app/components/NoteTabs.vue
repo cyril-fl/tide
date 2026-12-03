@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ContextMenuItem } from '@nuxt/ui';
 import type { Tab } from '~/composables/useTabs';
 
 const { icons } = useIcons();
@@ -33,6 +34,21 @@ function drop(index?: number) {
   if (index !== undefined) tabs.reorder(props.panel, moveTab(own.value.tabs, at, index));
 }
 
+function tabMenu(tab: Tab): ContextMenuItem[][] {
+  return [
+    ...openMenu(tab.id, props.panel),
+    [copyMenu({ id: tab.id, kind: 'note', title: tab.title ?? '' })],
+    [
+      { label: t('note.closeTab', { title: label(tab) }), icon: icons.close, onSelect: () => tabs.closeTab(tab.id) },
+      {
+        label: t('note.closeOthers'),
+        icon: icons.closeOthers,
+        onSelect: () => tabs.closeOthers(props.panel, tab.id),
+      },
+    ],
+  ];
+}
+
 // A single note in a single panel is no tab: the bar shows from a second tab or a second panel.
 const shown = computed(() => has('tabs') && (own.value.tabs.length > 1 || panels.value.length > 1 || !!dragged.value));
 </script>
@@ -49,64 +65,46 @@ const shown = computed(() => has('tabs') && (own.value.tabs.length > 1 || panels
     <div class="flex min-w-0 flex-1 overflow-x-auto">
       <!-- A middle click closes the tab, as in a browser, instead of opening the note in a new one. The close button of
            the other tabs shows on hover, on a wide screen only: a touch screen has no hover. -->
-      <UContextMenu
+      <div
         v-for="(tab, index) in own.tabs"
         :key="tab.id"
-        :items="[
-          ...openMenu(tab.id, panel),
-          [copyMenu({ id: tab.id, kind: 'note', title: tab.title ?? '' })],
-          [
-            {
-              label: $t('note.closeTab', { title: label(tab) }),
-              icon: icons.close,
-              onSelect: () => tabs.closeTab(tab.id),
-            },
-            {
-              label: $t('note.closeOthers'),
-              icon: icons.closeOthers,
-              onSelect: () => tabs.closeOthers(panel, tab.id),
-            },
-          ],
+        v-context-menu="() => tabMenu(tab)"
+        draggable="true"
+        class="group -mb-px flex max-w-48 shrink-0 items-center border-b-2"
+        :class="[
+          tab.id !== own.active
+            ? 'border-transparent text-muted hover:text-default'
+            : isCurrent
+              ? 'border-primary text-default'
+              : 'border-accented text-default',
+          { 'opacity-50': dragged?.id === tab.id },
         ]"
+        @auxclick.middle.prevent="tabs.closeTab(tab.id)"
+        @dragstart="dragged = { id: tab.id, panel }"
+        @dragend="dragged = undefined"
+        @dragover.prevent
+        @drop.prevent.stop="drop(index)"
       >
-        <div
-          draggable="true"
-          class="group -mb-px flex max-w-48 shrink-0 items-center border-b-2"
-          :class="[
-            tab.id !== own.active
-              ? 'border-transparent text-muted hover:text-default'
-              : isCurrent
-                ? 'border-primary text-default'
-                : 'border-accented text-default',
-            { 'opacity-50': dragged?.id === tab.id },
-          ]"
-          @auxclick.middle.prevent="tabs.closeTab(tab.id)"
-          @dragstart="dragged = { id: tab.id, panel }"
-          @dragend="dragged = undefined"
-          @dragover.prevent
-          @drop.prevent.stop="drop(index)"
+        <NuxtLink
+          :to="`/notes/${tab.id}`"
+          :aria-current="tab.id === own.active ? (isCurrent ? 'page' : 'true') : undefined"
+          draggable="false"
+          class="truncate py-2 pr-1 pl-3 text-sm"
+          @click.capture="click(tab.id, $event)"
         >
-          <NuxtLink
-            :to="`/notes/${tab.id}`"
-            :aria-current="tab.id === own.active ? (isCurrent ? 'page' : 'true') : undefined"
-            draggable="false"
-            class="truncate py-2 pr-1 pl-3 text-sm"
-            @click.capture="click(tab.id, $event)"
-          >
-            {{ label(tab) }}
-          </NuxtLink>
-          <UButton
-            :icon="icons.close"
-            color="neutral"
-            variant="ghost"
-            size="xs"
-            class="lg:group-hover:opacity-100 lg:focus-visible:opacity-100"
-            :class="{ 'lg:opacity-0': tab.id !== own.active }"
-            :aria-label="$t('note.closeTab', { title: label(tab) })"
-            @click="tabs.closeTab(tab.id)"
-          />
-        </div>
-      </UContextMenu>
+          {{ label(tab) }}
+        </NuxtLink>
+        <UButton
+          :icon="icons.close"
+          color="neutral"
+          variant="ghost"
+          size="xs"
+          class="lg:group-hover:opacity-100 lg:focus-visible:opacity-100"
+          :class="{ 'lg:opacity-0': tab.id !== own.active }"
+          :aria-label="$t('note.closeTab', { title: label(tab) })"
+          @click="tabs.closeTab(tab.id)"
+        />
+      </div>
     </div>
     <UTooltip :text="$t('note.closeAll')">
       <UButton

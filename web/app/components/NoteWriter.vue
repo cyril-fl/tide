@@ -192,74 +192,77 @@ const toolbar = computed(() =>
     @click="parts.onClick"
     @contextmenu.capture="linkMenu"
   >
-    <!-- A div takes the menu's listeners: UEditor hands its own to TipTap. -->
-    <UContextMenu :items="contextMenu" :disabled="!contextMenu.length">
-      <div class="flex min-h-0 flex-1 flex-col" @contextmenu.capture="placeCursor" @scroll.capture="placeBubbles">
-        <UEditor
-          ref="editor"
-          v-slot="{ editor }"
-          v-bind="label ? { 'aria-label': label } : {}"
-          :model-value="modelValue"
-          content-type="markdown"
-          :placeholder="placeholder"
-          :autofocus="autofocus"
-          :image="false"
-          :mention="false"
-          :starter-kit="parts.starterKit"
-          :extensions="parts.extensions"
-          :handlers="parts.handlers"
-          class="flex min-h-0 w-full flex-1 flex-col"
-          :ui="{
-            content: compact ? 'min-h-0 overflow-y-auto' : 'min-h-0 overflow-y-auto px-8 pt-1 pb-8',
-            // Compact: the text fills the box, so a click anywhere in it writes.
-            base: compact ? 'min-h-full px-3 py-2' : 'sm:px-0 px-0',
-          }"
-          @update:model-value="emit('update:modelValue', cleanMarkdown($event))"
+    <!-- A div holds the menu: UEditor hands its listeners to TipTap. Empty, the browser's shows, not the list's around. -->
+    <div
+      v-context-menu="() => contextMenu"
+      class="flex min-h-0 flex-1 flex-col"
+      @contextmenu.capture="placeCursor"
+      @scroll.capture="placeBubbles"
+    >
+      <UEditor
+        ref="editor"
+        v-slot="{ editor }"
+        v-bind="label ? { 'aria-label': label } : {}"
+        :model-value="modelValue"
+        content-type="markdown"
+        :placeholder="placeholder"
+        :autofocus="autofocus"
+        :image="false"
+        :mention="false"
+        :starter-kit="parts.starterKit"
+        :extensions="parts.extensions"
+        :handlers="parts.handlers"
+        class="flex min-h-0 w-full flex-1 flex-col"
+        :ui="{
+          content: compact ? 'min-h-0 overflow-y-auto' : 'min-h-0 overflow-y-auto px-8 pt-1 pb-8',
+          // Compact: the text fills the box, so a click anywhere in it writes.
+          base: compact ? 'min-h-full px-3 py-2' : 'sm:px-0 px-0',
+        }"
+        @update:model-value="emit('update:modelValue', cleanMarkdown($event))"
+      >
+        <!-- Its commands write even in a read-only editor: hidden while locked. The leading slot (the sidebar's toggle on
+             a small screen) stays, in the same row. -->
+        <div
+          v-if="!readonly || $slots.leading"
+          class="flex shrink-0 items-center gap-1 border-b border-muted py-1"
+          :class="[compact ? '' : 'mx-7', readonly && 'lg:hidden']"
         >
-          <!-- Its commands write even in a read-only editor: hidden while locked. The leading slot (the sidebar's toggle on
-               a small screen) stays, in the same row. -->
-          <div
-            v-if="!readonly || $slots.leading"
-            class="flex shrink-0 items-center gap-1 border-b border-muted py-1"
-            :class="[compact ? '' : 'mx-7', readonly && 'lg:hidden']"
-          >
-            <slot name="leading" />
-            <UEditorToolbar v-if="!readonly" :editor="editor" :items="toolbar" class="min-w-0 flex-1 overflow-x-auto" />
-          </div>
-          <NoteSearch v-model:open="searchOpen" :editor="editor" :readonly="readonly" />
-          <UEditorToolbar
-            v-for="bubble in readonly ? [] : bubbles"
-            :key="bubble.pluginKey"
-            :editor="editor"
-            :items="bubble.items"
-            layout="bubble"
-            :plugin-key="bubble.pluginKey"
-            :options="{
-              placement: 'top-start',
-              // Above, or below when it fits only there; along a tall image, at the top of what shows of it, gone with it.
-              flip: { fallbackStrategy: 'initialPlacement' },
-              // 16: tiptap moves it by its offset (8) after the shift, which would leave it against the edge.
-              shift: { crossAxis: true, padding: 16 },
-              // Stuck over the image (pushed down by the shift), it also moves off its left edge.
-              offset: ({ y, placement, rects }) => ({
-                mainAxis: 8,
-                crossAxis: placement.startsWith('top') && y > rects.reference.y - rects.floating.height ? 8 : 0,
-              }),
-              hide: true,
-            }"
-            :should-show="bubble.shouldShow"
-            class="rounded-md border border-default bg-default p-1 shadow-sm"
-          />
-          <UEditorSuggestionMenu
-            v-for="{ items, ...menu } in parts.menus.filter((menu) => menu.pluginKey !== 'slashMenu')"
-            :key="menu.pluginKey"
-            :editor="editor"
-            v-bind="menu"
-            :items="toValue(items)"
-          />
-        </UEditor>
-      </div>
-    </UContextMenu>
+          <slot name="leading" />
+          <UEditorToolbar v-if="!readonly" :editor="editor" :items="toolbar" class="min-w-0 flex-1 overflow-x-auto" />
+        </div>
+        <NoteSearch v-model:open="searchOpen" :editor="editor" :readonly="readonly" />
+        <UEditorToolbar
+          v-for="bubble in readonly ? [] : bubbles"
+          :key="bubble.pluginKey"
+          :editor="editor"
+          :items="bubble.items"
+          layout="bubble"
+          :plugin-key="bubble.pluginKey"
+          :options="{
+            placement: 'top-start',
+            // Above, or below when it fits only there; along a tall image, at the top of what shows of it, gone with it.
+            flip: { fallbackStrategy: 'initialPlacement' },
+            // 16: tiptap moves it by its offset (8) after the shift, which would leave it against the edge.
+            shift: { crossAxis: true, padding: 16 },
+            // Stuck over the image (pushed down by the shift), it also moves off its left edge.
+            offset: ({ y, placement, rects }) => ({
+              mainAxis: 8,
+              crossAxis: placement.startsWith('top') && y > rects.reference.y - rects.floating.height ? 8 : 0,
+            }),
+            hide: true,
+          }"
+          :should-show="bubble.shouldShow"
+          class="rounded-md border border-default bg-default p-1 shadow-sm"
+        />
+        <UEditorSuggestionMenu
+          v-for="{ items, ...menu } in parts.menus.filter((menu) => menu.pluginKey !== 'slashMenu')"
+          :key="menu.pluginKey"
+          :editor="editor"
+          v-bind="menu"
+          :items="toValue(items)"
+        />
+      </UEditor>
+    </div>
     <UDropdownMenu
       v-model:open="slashOpen"
       :items="slashMenu"

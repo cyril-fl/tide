@@ -15,6 +15,7 @@ const node = useTemplateRef('node');
 const row = useTemplateRef('row');
 useDragItem(node, () => props.folder);
 const isOver = useDropFolder(row, () => props.folder.id);
+useContextMenu(row, () => itemMenu(props.folder));
 
 const { start, stop } = useTimeoutFn(() => (open.value = true), 600, { immediate: false });
 watch(isOver, (over) => (over ? start() : stop()));
@@ -22,29 +23,27 @@ watch(isOver, (over) => (over ? start() : stop()));
 
 <template>
   <div ref="node">
-    <UContextMenu :items="itemMenu(folder)">
-      <div ref="row" class="row" :class="{ 'row-active': route.params.id === folder.id, 'row-over': isOver }">
-        <NuxtLink
-          :to="`/folders/${folder.id}`"
-          draggable="false"
-          class="flex min-w-0 flex-1 items-center gap-2 self-stretch"
-        >
-          <UIcon :name="icons.folder" class="size-4 shrink-0" :class="isOver ? 'text-inverted' : 'text-primary'" />
-          <span class="truncate">{{ folder.title }}</span>
-        </NuxtLink>
-        <UButton
-          v-if="folder.has_folders"
-          :icon="icons.chevronRight"
-          color="neutral"
-          variant="link"
-          class="size-5 shrink-0 justify-center p-0"
-          :ui="{ leadingIcon: `size-3.5 transition-transform duration-150 ${open ? 'rotate-90' : ''}` }"
-          :aria-label="open ? $t('items.collapse') : $t('items.expand')"
-          :aria-expanded="open"
-          @click="open = !open"
-        />
-      </div>
-    </UContextMenu>
+    <div ref="row" class="row" :class="{ 'row-active': route.params.id === folder.id, 'row-over': isOver }">
+      <NuxtLink
+        :to="`/folders/${folder.id}`"
+        draggable="false"
+        class="flex min-w-0 flex-1 items-center gap-2 self-stretch"
+      >
+        <UIcon :name="icons.folder" class="size-4 shrink-0" :class="isOver ? 'text-inverted' : 'text-primary'" />
+        <span class="truncate">{{ folder.title }}</span>
+      </NuxtLink>
+      <UButton
+        v-if="folder.has_folders"
+        :icon="icons.chevronRight"
+        color="neutral"
+        variant="link"
+        class="size-5 shrink-0 justify-center p-0"
+        :ui="{ leadingIcon: `size-3.5 transition-transform duration-150 ${open ? 'rotate-90' : ''}` }"
+        :aria-label="open ? $t('items.collapse') : $t('items.expand')"
+        :aria-expanded="open"
+        @click="open = !open"
+      />
+    </div>
     <FolderTree v-if="open" :parent-id="folder.id" />
   </div>
 </template>

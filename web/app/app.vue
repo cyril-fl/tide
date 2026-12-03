@@ -12,5 +12,6 @@ useHead({ titleTemplate: (title) => (title ? `${appName} - ${title}` : appName) 
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>
+    <AppContextMenu />
   </UApp>
 </template>

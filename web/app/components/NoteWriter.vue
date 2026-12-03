@@ -129,6 +129,7 @@ function linkMenu(event: MouseEvent) {
 // Safari on iOS sends no contextmenu on a long press.
 onLongPress(useTemplateRef('writer'), (event) => event.pointerType !== 'mouse' && linkMenu(event));
 const linkOpen = computed({ get: () => !!linkAt.value, set: (open) => !open && (linkAt.value = null) });
+useMenuDismiss(linkAt);
 // The menu keeps the browser from moving the cursor on a right click: it goes where the click was, unless inside the selected text.
 function placeCursor(event: MouseEvent) {
   const editor = editorRef.value?.editor;

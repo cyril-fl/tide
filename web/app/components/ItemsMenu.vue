@@ -13,6 +13,7 @@ const props = defineProps<{
 const { itemMenu } = useItemMenus();
 const at = shallowRef<{ items: ContextMenuItem[][]; left: number; top: number } | null>(null);
 const open = computed({ get: () => !!at.value, set: (value) => !value && (at.value = null) });
+useMenuDismiss(at);
 
 function show(event: MouseEvent | PointerEvent) {
   const id = (event.target as Element).closest<HTMLElement>('[data-id]')?.dataset.id;

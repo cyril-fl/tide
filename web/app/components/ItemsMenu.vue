@@ -2,8 +2,8 @@
 import type { ContextMenuItem } from '@nuxt/ui';
 import type { MenuItem } from '~/composables/useItems';
 
-// The one context menu of a list's panel: an item's (ItemList's rows carry data-id) or, elsewhere, the background's.
-// A menu per row nested in the panel's opened both on a long press, the panel's on top, taking the row's taps.
+// The one context menu of a list's panel, opened where it was asked, as the editor's link menu: the item's under the
+// pointer (ItemList's rows carry data-id), else the background's, else none and the browser shows its own.
 type Row = Omit<MenuItem, 'kind'> & Partial<Pick<MenuItem, 'kind'>>;
 const props = defineProps<{
   items: (Row | undefined)[];
@@ -11,22 +11,27 @@ const props = defineProps<{
 }>();
 
 const { itemMenu } = useItemMenus();
-const id = ref<string>();
-const menu = computed(() => {
-  const row = id.value ? props.items.find((item) => item?.id === id.value) : undefined;
-  return row ? itemMenu({ ...row, kind: row.kind ?? 'note' }) : (props.background ?? []);
-});
-// Set before Reka opens: it opens after a nextTick (right click) or a delay (long press).
-const aim = (event: Event) => (id.value = (event.target as Element).closest<HTMLElement>('[data-id]')?.dataset.id);
+const at = shallowRef<{ items: ContextMenuItem[][]; left: number; top: number } | null>(null);
+const open = computed({ get: () => !!at.value, set: (value) => !value && (at.value = null) });
 
-// Nothing to offer there (no background): no empty menu.
-const open = ref(false);
+function show(event: MouseEvent | PointerEvent) {
+  const id = (event.target as Element).closest<HTMLElement>('[data-id]')?.dataset.id;
+  const row = id ? props.items.find((item) => item?.id === id) : undefined;
+  const items = row ? itemMenu({ ...row, kind: row.kind ?? 'note' }) : (props.background ?? []);
+  if (!items.length) return;
+  event.preventDefault();
+  at.value = { items, left: event.clientX, top: event.clientY };
+}
+// Safari on iOS sends no contextmenu on a long press.
+onLongPress(useTemplateRef('panel'), (event) => event.pointerType !== 'mouse' && show(event), { delay: 700 });
 </script>
 
 <template>
-  <UContextMenu :open="open" :items="menu" @update:open="(value) => (open = value && menu.length > 0)">
-    <div class="contents" @pointerdown.capture="aim" @contextmenu.capture="aim">
-      <slot />
-    </div>
-  </UContextMenu>
+  <!-- No callout of iOS over a long-pressed link: the menu takes its place. -->
+  <div ref="panel" class="contents [-webkit-touch-callout:none]" @contextmenu="show">
+    <slot />
+  </div>
+  <UDropdownMenu v-model:open="open" :items="at?.items" :content="{ align: 'start' }">
+    <span class="fixed size-0" :style="{ left: `${at?.left}px`, top: `${at?.top}px` }" />
+  </UDropdownMenu>
 </template>

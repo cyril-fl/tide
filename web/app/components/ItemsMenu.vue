@@ -34,7 +34,14 @@ onLongPress(useTemplateRef('panel'), (event) => event.pointerType !== 'mouse' &&
   </div>
   <!-- Not modal: modal keeps the body on pointer-events none while open, so the next right click missed the
        panel and Safari showed its own menu, every other one. -->
-  <UDropdownMenu v-model:open="open" :items="at?.items" :modal="false" :content="{ align: 'start' }">
+  <!-- A menu asked elsewhere closes this one and opens there: moved, it stayed where it was on a touch screen. -->
+  <UDropdownMenu
+    :key="`${at?.left},${at?.top}`"
+    v-model:open="open"
+    :items="at?.items"
+    :modal="false"
+    :content="{ align: 'start' }"
+  >
     <span class="fixed size-0" :style="{ left: `${at?.left}px`, top: `${at?.top}px` }" />
   </UDropdownMenu>
 </template>

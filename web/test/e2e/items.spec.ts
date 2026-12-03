@@ -322,3 +322,53 @@ test("a long press on a row opens the item's menu, not the folder's on top of it
   await expect(page.getByRole('menuitem', { name: 'Épingler' })).toBeVisible();
   await expect(page.getByRole('menuitem', { name: 'Trier par' })).toBeHidden();
 });
+
+test.describe('on a touch screen', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  test('the finger lifted after a long press keeps the menu, never opens the row', async ({ page }) => {
+    await box.note('# Pressée');
+    await page.goto(`/folders/${box.folder.id}`);
+    const row = (await page
+      .getByRole('main')
+      .getByRole('link', { name: /Pressée/ })
+      .boundingBox())!;
+    const point = { x: row.x + row.width / 2, y: row.y + row.height / 2 };
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: string, touchPoints: object[]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+
+    await touch('touchStart', [point]);
+    await expect(page.getByRole('menuitem', { name: 'Épingler' })).toBeVisible();
+    // The menu is not modal: the click a release sends opened the note, and its mousedown's focus closed the menu.
+    await touch('touchEnd', []);
+    const move = (await page.getByRole('menuitem', { name: 'Déplacer vers' }).boundingBox())!;
+    await touch('touchStart', [{ x: move.x + move.width / 2, y: move.y + move.height / 2 }]);
+    await touch('touchEnd', []);
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(page).toHaveURL(`/folders/${box.folder.id}`);
+  });
+
+  test('a long press elsewhere while the menu is open opens it there', async ({ page }) => {
+    await box.note('# Pressée');
+    await page.goto(`/folders/${box.folder.id}`);
+    const row = (await page
+      .getByRole('main')
+      .getByRole('link', { name: /Pressée/ })
+      .boundingBox())!;
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: string, touchPoints: object[]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+    const menu = page.getByRole('menu');
+
+    await touch('touchStart', [{ x: row.x + 20, y: row.y + 10 }]);
+    await expect(page.getByRole('menuitem', { name: 'Épingler' })).toBeVisible();
+    await touch('touchEnd', []);
+    await touch('touchStart', [{ x: 300, y: 750 }]);
+    await expect(page.getByRole('menuitem', { name: 'Trier par' })).toBeVisible();
+    await touch('touchEnd', []);
+    // Moved rather than opened again, the menu stayed where the previous press had put it.
+    const before = (await menu.boundingBox())!;
+    await touch('touchStart', [{ x: 50, y: 600 }]);
+    await expect.poll(async () => (await menu.boundingBox())?.x).toBeLessThan(before.x);
+    await touch('touchEnd', []);
+  });
+});

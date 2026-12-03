@@ -269,7 +269,14 @@ const toolbar = computed(() =>
       <span class="fixed size-0" :style="{ left: `${slashAt?.left}px`, top: `${slashAt?.top}px` }" />
     </UDropdownMenu>
     <!-- Not modal, as ItemsMenu's: modal would hide the next right click from the writer behind pointer-events none. -->
-    <UDropdownMenu v-model:open="linkOpen" :items="linkAt?.items" :modal="false" :content="{ align: 'start' }">
+    <!-- A menu asked elsewhere closes this one and opens there: moved, it stayed where it was on a touch screen. -->
+    <UDropdownMenu
+      :key="`${linkAt?.left},${linkAt?.top}`"
+      v-model:open="linkOpen"
+      :items="linkAt?.items"
+      :modal="false"
+      :content="{ align: 'start' }"
+    >
       <span class="fixed size-0" :style="{ left: `${linkAt?.left}px`, top: `${linkAt?.top}px` }" />
     </UDropdownMenu>
   </div>

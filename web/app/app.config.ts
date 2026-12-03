@@ -16,6 +16,9 @@ export default defineAppConfig({
         },
       },
     },
+    // A touch screen highlights no item under the finger (Reka does on a mouse's move only): the item pressed lights up.
+    contextMenu: { slots: { item: 'active:not-data-disabled:before:bg-elevated/50' } },
+    dropdownMenu: { slots: { item: 'active:not-data-disabled:before:bg-elevated/50' } },
     // Modals: one block without dividers, the page dimmed and blurred behind.
     modal: {
       slots: {

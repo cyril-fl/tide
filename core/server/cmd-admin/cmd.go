@@ -130,10 +130,11 @@ func ListUsers(cobra *cobra.Command, args []string) error {
 		return nil
 	}
 
-	cells := [][]string{{"Name", "Status", "Plan", "Created", "Last active", "Notes", "Sessions", "Tokens"}}
+	cells := [][]string{{"Name", "Status", "Plan", "Created", "Last active", "Notes", "Sessions", "Tokens", "Storage"}}
 	for _, row := range process.GetResult() {
 		cells = append(cells, []string{row.Name, status(row), row.Plan, row.CreatedAt.Local().Format(time.DateOnly), lastActive(row.LastActive),
-			strconv.Itoa(row.Notes), strconv.Itoa(row.Sessions), strconv.Itoa(row.Tokens)})
+			strconv.Itoa(row.Notes), strconv.Itoa(row.Sessions), strconv.Itoa(row.Tokens),
+			size(row.NotesSize + row.FilesSize + row.TrashSize)})
 	}
 	fmt.Print(style.Table(cells, -1, 0))
 	return nil

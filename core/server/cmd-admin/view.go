@@ -497,6 +497,8 @@ func (m *model) sheetView() string {
 	details := [][]string{
 		{"plan", user.Plan}, {"status", statusWord(user)}, {"created", date(user.CreatedAt)}, {"last active", date(user.LastActive)},
 		{"notes", thousands(int64(user.Notes))}, {"sessions", strconv.Itoa(user.Sessions)}, {"tokens", strconv.Itoa(user.Tokens)},
+		{"notes size", size(user.NotesSize)}, {"files", plural(int64(user.Files), "file") + " · " + size(user.FilesSize)},
+		{"trash", plural(int64(user.Trash), "item") + " · " + size(user.TrashSize)}, {"storage", size(user.NotesSize + user.FilesSize + user.TrashSize)},
 	}
 	cells := [][]string{{"Plan", user.Plan + " ›"}, {"Reset password"}, {toggle}, {"Revoke sessions"}, {"Activity ›"}}
 	return m.wrap(m.table([]string{"FIELD", "VALUE"}, details, -1, 1)) + "\n\n" + strings.Join(m.aligned(cells, m.sheetCursor, 1), "\n")

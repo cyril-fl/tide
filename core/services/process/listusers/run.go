@@ -22,6 +22,12 @@ type Row struct {
 	Notes      int       `json:"notes"`    // live notes, the trash left out
 	Sessions   int       `json:"sessions"` // sessions not expired
 	Tokens     int       `json:"tokens"`   // API, CLI and OAuth tokens not expired
+	// The storage of the account, in bytes. Texts are the stored (sealed) ones; the files they cite are in FilesSize.
+	NotesSize int64 `json:"notes_size"`
+	Files     int   `json:"files"`
+	FilesSize int64 `json:"files_size"`
+	Trash     int   `json:"trash"` // trashed notes and folders
+	TrashSize int64 `json:"trash_size"`
 }
 
 type run struct {
@@ -64,6 +70,13 @@ func (p *run) loadRows() {
 			(SELECT count(*) FROM items AS i WHERE i.user_id = u.id AND i.kind = ? AND i.deleted_at IS NULL) AS notes,
 			(SELECT count(*) FROM sessions AS s WHERE s.user_id = u.id AND s.expires_at > current_timestamp) AS sessions,
 			(SELECT count(*) FROM api_tokens AS t WHERE t.user_id = u.id AND (t.expires_at IS NULL OR t.expires_at > current_timestamp)) AS tokens,
+			(SELECT coalesce(sum(octet_length(mn.content)), 0) FROM metadata_notes AS mn JOIN items AS i ON i.id = mn.item_id
+				WHERE i.user_id = u.id AND i.deleted_at IS NULL) AS notes_size,
+			(SELECT count(*) FROM files AS f WHERE f.user_id = u.id) AS files,
+			(SELECT coalesce(sum(f.size), 0) FROM files AS f WHERE f.user_id = u.id) AS files_size,
+			(SELECT count(*) FROM items AS i WHERE i.user_id = u.id AND i.deleted_at IS NOT NULL) AS trash,
+			(SELECT coalesce(sum(octet_length(mn.content)), 0) FROM metadata_notes AS mn JOIN items AS i ON i.id = mn.item_id
+				WHERE i.user_id = u.id AND i.deleted_at IS NOT NULL) AS trash_size,
 			greatest(
 				(SELECT max(s.last_seen_at) FROM sessions AS s WHERE s.user_id = u.id),
 				(SELECT max(t.last_used_at) FROM api_tokens AS t WHERE t.user_id = u.id)

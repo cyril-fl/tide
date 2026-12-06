@@ -64,6 +64,9 @@ func TestListUsers(t *testing.T) {
 		t.Fatalf("the disabled account is not listed: %+v", rows)
 	}
 	row := rows[i]
+	if row.NotesSize == 0 || row.Trash != 1 || row.TrashSize == 0 {
+		t.Errorf("storage = %+v, want the live text and the trashed note counted apart", row)
+	}
 	if !row.Disabled || row.Notes != 1 || row.Sessions != 1 || row.Tokens != 0 || !row.LastActive.Equal(seen) || row.Plan != "base" || row.Admin {
 		t.Errorf("row = %+v, want 1 live note, 1 session, no token, the activity of the session, base plan, not admin", row)
 	}

@@ -66,7 +66,8 @@ const positions = new Map<string, number>();
           :icon="icons.current"
           :aria-label="$t('folder.done')"
           color="primary"
-          variant="ghost"
+          variant="soft"
+          size="xs"
           @click="done"
         />
         <slot v-else name="actions" />

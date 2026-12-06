@@ -67,7 +67,7 @@ setup:
 # Every run has a base and a Silo bucket of its own, removed after it, even on Ctrl+C: agents run the tests at once,
 # and the schema, purges and sweeps of one broke the others'. A migration being written never reaches the API's base.
 # -p 1: the packages of a run share its base, and deadlock when they create the schema and tags at the same time.
-# A plain go test (the note-app command) shares <POSTGRES_DB>_test and notes-test, one package at a time (postgrey).
+# A plain go test is refused (postgrey.checkTestBase) unless TIDE_TEST_SHARED=1 on a <base>_test base, one package at a time.
 test:
 	@set -a && . ./.env && set +a && db=$${POSTGRES_DB}_test_$$$$ && bucket=notes-test-$$$$ && \
 	trap 'docker compose exec -T -e DB=$$db postgres sh -c "dropdb -U \"\$$POSTGRES_USER\" --if-exists --force \$$DB"; \

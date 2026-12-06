@@ -22,6 +22,7 @@ jobs:
       POSTGRES_USER: app
       POSTGRES_PASSWORD: password
       POSTGRES_DB: notes_test
+      TIDE_TEST_SHARED: 1 # this job's own base, see postgrey.checkTestBase
       POSTGRES_HOST: localhost
       PORT: 5432
       TIDE_SECRET: dGVzdCBrZXkgb2YgdGhlIENJLCBub3QgYSBzZWNyZXQ=

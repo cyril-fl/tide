@@ -46,3 +46,22 @@ func TestConnect(t *testing.T) {
 		t.Fatalf("ping postgres: %v", err)
 	}
 }
+
+func TestCheckTestBase(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		shared bool
+		ok     bool
+	}{
+		{"notes_test_4242", false, true},
+		{"notes", false, false},
+		{"notes", true, false},
+		{"notes_test", false, false},
+		{"notes_test", true, true},
+		{"tide", false, false},
+	} {
+		if err := checkTestBase(c.name, c.shared); (err == nil) != c.ok {
+			t.Errorf("checkTestBase(%q, shared %v) = %v, want ok %v", c.name, c.shared, err, c.ok)
+		}
+	}
+}

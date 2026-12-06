@@ -3,9 +3,11 @@ package postgrey
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"github.com/cyril-fl/tide/v2/config"
 	"net/url"
 	"os"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -68,9 +70,25 @@ func (env *PostgresEnvironment) GetEnvDBName() string {
 func (env *PostgresEnvironment) Connect() *bun.DB {
 	sqldb := sql.OpenDB(pgdriver.NewConnector(pgdriver.WithDSN(env.GetEnvURI())))
 	if testing.Testing() {
+		if err := checkTestBase(env.GetEnvDBName(), os.Getenv("TIDE_TEST_SHARED") != ""); err != nil {
+			panic(err.Error())
+		}
 		lockTests.Do(func() { lockTests.conn = lockBase(sqldb) })
 	}
 	return bun.NewDB(sqldb, pgdialect.New())
+}
+
+// A run of make test names its base <POSTGRES_DB>_test_<pid>.
+var runBase = regexp.MustCompile(`_test_[0-9]+$`)
+
+// checkTestBase refuses any base but a run's own: a plain go test with the .env reaches the dev base, and agents
+// forget make test. shared allows the <base>_test base of CI and the note-app container.
+func checkTestBase(name string, shared bool) error {
+	if runBase.MatchString(name) || shared && strings.HasSuffix(name, "_test") {
+		return nil
+	}
+	return fmt.Errorf("postgrey: the tests refuse base %q: run make test ARGS=./<package>/..., which gives the run "+
+		"a base and a Silo bucket of its own (TIDE_TEST_SHARED=1 with POSTGRES_DB=<base>_test: CI, the note-app container)", name)
 }
 
 // The test binaries of every go test running on the machine (agents, worktrees) share the _test base and the Silo

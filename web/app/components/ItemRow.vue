@@ -5,7 +5,7 @@ const { icons } = useIcons();
 
 // columns: a row shows its creation and its last change apart, under the headers of FolderView.
 // detail: muted after a row's title, where its note is (a tag's, a search's) or what matched.
-// checkable: the selection mode's circle before the icon, where a finger starts the lasso (useLasso).
+// checkable: the selection mode's checkbox before the icon, where a finger starts the lasso (useLasso).
 const props = defineProps<{
   item: Item;
   selected?: boolean;
@@ -30,13 +30,9 @@ const { isFolder, pinned, to, isOver, format, date } = useItemLink(link, () => p
       'row-previewed': previewed && !selected && !isOver,
     }"
   >
-    <UIcon
-      v-if="checkable"
-      data-check
-      :name="selected ? icons.checked : icons.unchecked"
-      class="-my-2 -ml-2 box-content size-5 shrink-0 p-2"
-      :class="selected ? 'text-primary' : 'text-dimmed'"
-    />
+    <span v-if="checkable" data-check class="-my-2 -ml-2 flex shrink-0 p-2">
+      <UCheckbox :model-value="selected" tabindex="-1" aria-hidden="true" class="pointer-events-none" />
+    </span>
     <UIcon
       :name="isFolder ? icons.folder : icons.note"
       class="size-4 shrink-0"

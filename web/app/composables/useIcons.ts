@@ -75,7 +75,6 @@ export function useIcons() {
     appearance: 'i-reicon-palette',
     current: 'i-reicon-check',
     checked: 'i-reicon-check-circle-filled',
-    unchecked: 'i-lucide-circle',
     oneOf: 'i-lucide-circle-dashed',
     without: 'i-lucide-ban',
     save: 'i-reicon-floppy',

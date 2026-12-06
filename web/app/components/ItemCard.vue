@@ -3,7 +3,7 @@ import type { Item, User } from '~/types/items';
 
 const { icons } = useIcons();
 
-// checkable: the selection mode's circle in the top left corner, where a finger starts the lasso (useLasso).
+// checkable: the selection mode's checkbox in the top left corner, where a finger starts the lasso (useLasso).
 // text: what the card shows of a note (a search's snippet); the start of the note when none, or only the title line.
 const props = defineProps<{
   item: Item;
@@ -73,13 +73,9 @@ const html = computedAsync(
         class="size-10"
         :class="selected ? 'text-primary' : 'text-dimmed'"
       />
-      <UIcon
-        v-if="checkable"
-        data-check
-        :name="selected ? icons.checked : icons.unchecked"
-        class="absolute top-0 left-0 box-content size-5 p-2"
-        :class="selected ? 'text-primary' : 'text-dimmed'"
-      />
+      <span v-if="checkable" data-check class="absolute top-0 left-0 flex p-2">
+        <UCheckbox :model-value="selected" tabindex="-1" aria-hidden="true" class="pointer-events-none" />
+      </span>
       <div v-if="pinned || item.readonly" class="absolute top-2 right-2 flex gap-1 text-muted">
         <UIcon v-if="pinned" :name="icons.pin" :aria-label="$t('note.pinned')" class="size-4" />
         <UIcon v-if="item.readonly" :name="icons.lock" :aria-label="$t('note.readonly')" class="size-4" />

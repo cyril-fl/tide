@@ -7,7 +7,7 @@ const HOLD_SLOP = 8;
  * Click and drag on the empty space around a list, or on the blank part of a row between its title and its date, to
  * select the rows the square touches; ⌘, Ctrl or ⇧ keeps the selection already made. On a touch screen (#245), a
  * finger held on a row enters the selection mode with that row checked and draws the square as it moves on; in the
- * mode, a drag from the circles (`data-check`) adds the rows it touches. The rows carry their id in `data-id`.
+ * mode, a drag from the checkboxes (`data-check`) adds the rows it touches. The rows carry their id in `data-id`.
  * Returns the square's style while dragging.
  */
 export function useLasso(

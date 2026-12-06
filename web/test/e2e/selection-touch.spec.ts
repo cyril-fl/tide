@@ -55,8 +55,9 @@ test('a finger held on a row past its menu enters the selection mode and draws t
   await expect(main.getByText(/sélectionné/)).toBeHidden();
 });
 
-// Select in a row's menu enters the mode; a drag from the circles adds the rows it touches, the list does not scroll.
-test("a row's menu enters the selection mode, a drag from the circles checks the rows", async ({ page }) => {
+// In the mode, a drag from the checkboxes adds the rows it touches, the list does not scroll; a long press on a checked
+// row opens the menu of the whole selection.
+test('in the selection mode, a drag from the checkboxes checks the rows, their menu acts on all', async ({ page }) => {
   for (const title of ['Alpha', 'Bravo', 'Charlie']) await box.note(`# ${title}`);
   await page.goto(`/folders/${box.folder.id}`);
   const main = page.getByRole('main');
@@ -65,14 +66,12 @@ test("a row's menu enters the selection mode, a drag from the circles checks the
 
   let hand = await finger(page);
   await hand.down(...(await centre(page, /Alpha/)));
-  await expect(page.getByRole('menu')).toBeVisible();
-  await hand.up();
-  await page.getByRole('menuitem', { name: 'Sélectionner' }).tap();
   await expect(main.getByText('1 sélectionné', { exact: true })).toBeVisible();
+  await hand.up();
 
-  const circles = main.locator('[data-check]');
-  const from = (await circles.first().boundingBox())!;
-  const to = (await circles.last().boundingBox())!;
+  const boxes = main.locator('[data-check]');
+  const from = (await boxes.first().boundingBox())!;
+  const to = (await boxes.last().boundingBox())!;
   hand = await finger(page);
   await hand.down(from.x + from.width / 2, from.y + from.height / 2);
   for (let y = from.y; y <= to.y + to.height / 2; y += 10) await hand.move(from.x + from.width / 2, y);
@@ -80,4 +79,12 @@ test("a row's menu enters the selection mode, a drag from the circles checks the
   await expect(main.getByText('3 sélectionnés')).toBeVisible();
   await expect(links).toHaveCount(3);
   expect(page.url()).toContain(`/folders/${box.folder.id}`);
+
+  hand = await finger(page);
+  await hand.down(...(await centre(page, /Bravo/)));
+  await expect(page.getByRole('menuitem', { name: 'Déplacer vers…' })).toBeVisible();
+  await hand.up();
+  await expect(page.getByRole('menuitem', { name: 'Sélectionner' })).toHaveCount(0);
+  await page.getByRole('menuitem', { name: 'Supprimer' }).tap();
+  await expect(links).toHaveCount(0);
 });

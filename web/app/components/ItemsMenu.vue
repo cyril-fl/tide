@@ -4,8 +4,8 @@ import type { MenuItem } from '~/composables/useItems';
 
 // The one context menu of a list's panel, opened where it was asked, as the editor's link menu: the item's under the
 // pointer (ItemList's rows carry data-id), else the background's, else none and the browser shows its own.
-// selectable: an item's menu starts with Select, which enters the selection mode (useSelecting) with it checked; on an
-// item of a selection of several, or checked in the mode, the menu acts on the whole selection.
+// selectable: on an item of a selection of several, or checked in the selection mode (useSelecting), the menu acts on
+// the whole selection.
 type Row = Omit<MenuItem, 'kind'> & Partial<Pick<MenuItem, 'kind'>>;
 const props = defineProps<{
   items: (Row | undefined)[];
@@ -13,8 +13,6 @@ const props = defineProps<{
   selectable?: boolean;
 }>();
 
-const { t } = useI18n();
-const { icons } = useIcons();
 const selection = useSelection();
 const selecting = useSelecting();
 
@@ -42,15 +40,7 @@ function rowMenu(row: Row) {
       selecting.value = false;
     });
   }
-  return [...selectMenu(row.id), ...itemMenu({ ...row, kind: row.kind ?? 'note' })];
-}
-function selectMenu(id: string): ContextMenuItem[][] {
-  if (!props.selectable || selecting.value) return [];
-  const select = () => {
-    selecting.value = true;
-    selection.value = [id];
-  };
-  return [[{ label: t('items.select'), icon: icons.checked, onSelect: select }]];
+  return itemMenu({ ...row, kind: row.kind ?? 'note' });
 }
 // A finger held on past the menu enters the selection mode (useLasso): the menu gives way.
 watch(selecting, (on) => on && (at.value = null));

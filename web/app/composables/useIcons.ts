@@ -61,7 +61,7 @@ export function useIcons() {
     sort: 'i-lucide-arrow-down-up',
     ascending: 'i-lucide-arrow-up',
     descending: 'i-lucide-arrow-down',
-    reset: 'i-lucide-refresh-ccw',
+    reset: 'i-reicon-refresh',
     filter: 'i-reicon-sort',
     lightMode: 'i-reicon-sun',
     darkMode: 'i-reicon-moon',

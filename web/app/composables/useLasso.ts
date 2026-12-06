@@ -1,6 +1,7 @@
 /**
  * Click and drag on the empty space around a list, or on the blank part of a row between its title and its date
- * (mouse only), to select the rows the square touches; ⌘, Ctrl or ⇧ keeps the selection already made. The rows carry their id in `data-id`. Returns the square's style while dragging.
+ * (mouse only), to select the rows the square touches; ⌘, Ctrl or ⇧ keeps the selection already made. The rows
+ * carry their id in `data-id`. Returns the square's style while dragging.
  */
 export function useLasso(
   list: Ref<HTMLElement | null>,

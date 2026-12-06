@@ -5,12 +5,23 @@ type ReadNote = components['schemas']['readnotes.Note'];
 // The start of a note by id and version, read once; the tiles drawn in the same tick are read in one call.
 const previews = new Map<string, Ref<string | undefined>>();
 let batch: { id: string; key: string; text: Ref<string | undefined> }[] = [];
-// The version this tab last saved of each note: a text-only edit (the list's preview unlocked) reads no list again.
-const saved = reactive(new Map<string, string>());
+// What this tab holds of each note, saved or typed: its tiles follow the editor beside them (the list's preview unlocked)
+// at each key, the list being read again only when tags, links or title change. A version newer in the list (an edit
+// elsewhere) wins.
+const mine = reactive(new Map<string, { version: string; text: string }>());
 
-/** Tells the tiles that this tab saved a note: they read its start again without the lists. */
-export function notePreviewSaved(id: string, version: string) {
-  saved.set(id, version);
+// TODO: cuts at 400 runes where the API cuts at a space and never in a <tag>, the tile clips the rest; share cut if a tile shows a broken tag.
+const start = (text: string) => Array.from(text).slice(0, 400).join('');
+
+/** Tells the tiles the note as this tab read or saved it. */
+export function notePreviewSaved(id: string, version: string, text: string) {
+  mine.set(id, { version, text: start(text) });
+}
+
+/** Tells the tiles the text typed in the editor, before it is saved. */
+export function notePreviewTyped(id: string, text: string) {
+  const held = mine.get(id);
+  if (held) held.text = start(text);
 }
 
 async function flush(api: ReturnType<typeof useApi>) {
@@ -38,10 +49,9 @@ export function useNotePreview(source: () => { id: string; version?: string } | 
   return computed(() => {
     const note = source();
     if (!note) return undefined;
-    const mine = saved.get(note.id);
-    // The list read again after the save carries a version as new: the later of both wins.
-    const version = mine && Date.parse(mine) > Date.parse(note.version ?? '') ? mine : note.version;
-    const key = `${note.id}:${version ?? ''}`;
+    const held = mine.get(note.id);
+    if (held && Date.parse(held.version) >= Date.parse(note.version ?? '')) return held.text;
+    const key = `${note.id}:${note.version ?? ''}`;
     let text = previews.get(key);
     if (!text) {
       text = ref<string>();

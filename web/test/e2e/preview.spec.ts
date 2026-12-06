@@ -81,7 +81,7 @@ test('the Ultra preview shows a note read only beside its list', async ({ page }
   }
 });
 
-// Typed in the preview unlocked, the text shows in the note's tile beside it at once: a text-only save reads no list.
+// Typed in the preview unlocked, the text shows in the note's tile beside it as typed, before it is saved.
 test("the preview's edits show in the note's tile", async ({ page }) => {
   const note = await box.note(`# Tile ${box.prefix}\n\nAvant`);
   const preview = page.getByRole('region', { name: 'Aperçu' });
@@ -97,11 +97,20 @@ test("the preview's edits show in the note's tile", async ({ page }) => {
     await tile.getByRole('link').click();
     await preview.getByRole('button', { name: 'Modifier ici' }).click();
     await preview.locator('[contenteditable="true"]').getByText('Avant').click();
+    // The save is held until the tile shows the text: it cannot be what drew it.
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route(`**/api/notes/${note.id}`, async (route) => {
+      if (route.request().method() === 'PATCH') await held;
+      await route.continue();
+    });
     const saved = page.waitForResponse(
       (r) => r.url().endsWith(`/api/notes/${note.id}`) && r.request().method() === 'PATCH',
     );
     await page.keyboard.press('End');
     await page.keyboard.type(' Après');
+    await expect(tile).toContainText('Avant Après');
+    release();
     await saved;
     await expect(tile).toContainText('Avant Après');
   } finally {

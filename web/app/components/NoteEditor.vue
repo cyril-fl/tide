@@ -109,7 +109,7 @@ function remember(note: ItemDetail) {
   version = note.item.updated_at ?? note.item.created_at; // A note never edited has no updated_at.
   saved = note.content ?? '';
   savedAt.value = version;
-  if (version) notePreviewSaved(note.item.id, version);
+  if (version) notePreviewSaved(note.item.id, version, saved);
 }
 
 // The API turns the #tags of the text into tags and its [[links]] into note ids: the sidebar, the related notes and the graph follow when they or the title change.
@@ -176,6 +176,7 @@ const conflicts = useNoteConflicts({
 
 function save(content: string) {
   isEmpty.value = !content;
+  if (id.value) notePreviewTyped(id.value, content);
   saver.push({ content: content || undefined });
 }
 

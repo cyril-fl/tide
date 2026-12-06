@@ -4,11 +4,18 @@ import type { MenuItem } from '~/composables/useItems';
 
 // The one context menu of a list's panel, opened where it was asked, as the editor's link menu: the item's under the
 // pointer (ItemList's rows carry data-id), else the background's, else none and the browser shows its own.
+// selectable: an item's menu starts with Select, which enters the selection mode (useSelecting) with it checked.
 type Row = Omit<MenuItem, 'kind'> & Partial<Pick<MenuItem, 'kind'>>;
 const props = defineProps<{
   items: (Row | undefined)[];
   background?: ContextMenuItem[][];
+  selectable?: boolean;
 }>();
+
+const { t } = useI18n();
+const { icons } = useIcons();
+const selection = useSelection();
+const selecting = useSelecting();
 
 const { itemMenu } = useItemMenus();
 const at = shallowRef<{ items: ContextMenuItem[][]; left: number; top: number } | null>(null);
@@ -18,11 +25,23 @@ useMenuDismiss(at);
 function show(event: MouseEvent | PointerEvent) {
   const id = (event.target as Element).closest<HTMLElement>('[data-id]')?.dataset.id;
   const row = id ? props.items.find((item) => item?.id === id) : undefined;
-  const items = row ? itemMenu({ ...row, kind: row.kind ?? 'note' }) : (props.background ?? []);
+  const items = row
+    ? [...selectMenu(row.id), ...itemMenu({ ...row, kind: row.kind ?? 'note' })]
+    : (props.background ?? []);
   if (!items.length) return;
   event.preventDefault();
   at.value = { items, left: event.clientX, top: event.clientY };
 }
+function selectMenu(id: string): ContextMenuItem[][] {
+  if (!props.selectable || selecting.value) return [];
+  const select = () => {
+    selecting.value = true;
+    selection.value = [id];
+  };
+  return [[{ label: t('items.select'), icon: icons.checked, onSelect: select }]];
+}
+// A finger held on past the menu enters the selection mode (useLasso): the menu gives way.
+watch(selecting, (on) => on && (at.value = null));
 // Safari on iOS sends no contextmenu on a long press.
 onLongPress(useTemplateRef('panel'), (event) => event.pointerType !== 'mouse' && show(event), { delay: 700 });
 </script>

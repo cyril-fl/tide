@@ -117,7 +117,7 @@ const { backgroundMenu } = useItemMenus();
           />
         </UTooltip>
       </template>
-      <ItemsMenu :items="notes" :background="backgroundMenu()">
+      <ItemsMenu selectable :items="notes" :background="backgroundMenu()">
         <div class="flex flex-1 flex-col p-4 sm:p-8">
           <ItemList v-if="notes.length" :items="notes" :grid="view === 'grid'" :load="load" selectable />
           <UEmpty

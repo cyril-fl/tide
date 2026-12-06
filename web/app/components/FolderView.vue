@@ -45,6 +45,7 @@ const isOver = useDropFolder(panel, () => props.folderId ?? null);
         </UTooltip>
       </template>
       <ItemsMenu
+        selectable
         :items="items"
         :background="backgroundMenu(folderId ? { id: folderId, kind: 'folder', title, path: subtitle } : undefined)"
       >

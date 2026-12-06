@@ -3,12 +3,14 @@ import type { Item, User } from '~/types/items';
 
 const { icons } = useIcons();
 
+// checkable: the selection mode's circle in the top left corner, where a finger starts the lasso (useLasso).
 // text: what the card shows of a note (a search's snippet); the start of the note when none, or only the title line.
 const props = defineProps<{
   item: Item;
   selected?: boolean;
   previewed?: boolean;
   text?: string;
+  checkable?: boolean;
 }>();
 
 const { has } = usePlan();
@@ -69,6 +71,13 @@ const html = computedAsync(
         v-else
         :name="isFolder ? icons.folder : icons.note"
         class="size-10"
+        :class="selected ? 'text-primary' : 'text-dimmed'"
+      />
+      <UIcon
+        v-if="checkable"
+        data-check
+        :name="selected ? icons.checked : icons.unchecked"
+        class="absolute top-0 left-0 box-content size-5 p-2"
         :class="selected ? 'text-primary' : 'text-dimmed'"
       />
       <div v-if="pinned || item.readonly" class="absolute top-2 right-2 flex gap-1 text-muted">

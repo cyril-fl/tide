@@ -3,7 +3,8 @@ import type { Item } from '~/types/items';
 
 // Every list of folders and notes (a folder, a tag, a search, a smart folder, the related notes): the same rows, drag,
 // right click, and with `selectable`, ⌘-click (Ctrl elsewhere) to add or take out an item, ⇧-click for a range, the
-// lasso, ⌘A, Delete; SelectionBar acts on the selection. A plain click opens the item.
+// lasso, ⌘A, Delete; SelectionBar acts on the selection. A plain click opens the item, or checks it in the selection
+// mode of a touch screen (useSelecting).
 type Row = Pick<Item, 'id' | 'title'> &
   Partial<Pick<Item, 'kind' | 'readonly' | 'created_at' | 'updated_at'>> & { path?: string; snippet?: string };
 
@@ -25,6 +26,7 @@ const props = defineProps<{
 const kindOf = (row: Row) => row.kind ?? 'note';
 
 const selection = useSelection();
+const selecting = useSelecting();
 const preview = usePreview();
 const selectedIds = computed(() => new Set(selection.value));
 // One thing lit at a time: while a selection is made, the note shown in the preview stays readable but not lit.
@@ -35,7 +37,8 @@ watch(selection, (ids) => !ids.length && (anchor = -1));
 
 function select(event: MouseEvent, index: number) {
   const item = props.items[index];
-  if (!props.selectable || !item || (!event.metaKey && !event.ctrlKey && !event.shiftKey)) return;
+  const modified = event.metaKey || event.ctrlKey || event.shiftKey;
+  if (!props.selectable || !item || (!modified && !selecting.value)) return;
   event.preventDefault();
   event.stopPropagation(); // The link under it must not open.
   if (anchor < 0 && preview.active.value) anchor = props.items.findIndex((row) => row?.id === preview.shown.value);
@@ -66,7 +69,10 @@ async function removeSelection() {
 // field: defineShortcuts skips them unless asked.
 const { key } = useShortcuts();
 if (props.selectable) {
-  onKeyStroke('Escape', () => (selection.value = []));
+  onKeyStroke('Escape', () => {
+    selection.value = [];
+    selecting.value = false;
+  });
   defineShortcuts({
     [key('selectAll')]: async () => {
       if (props.items.length && selection.value.length === props.items.length) return (selection.value = []);
@@ -122,6 +128,7 @@ watchEffect(() => props.load?.(visible.value.start, visible.value.start + visibl
         :text="item.snippet"
         :selected="selectedIds.has(item.id)"
         :previewed="previewed === item.id"
+        :checkable="selectable && selecting"
       />
       <ItemRow
         v-else-if="item"
@@ -130,6 +137,7 @@ watchEffect(() => props.load?.(visible.value.start, visible.value.start + visibl
         :detail="item.snippet || item.path"
         :selected="selectedIds.has(item.id)"
         :previewed="previewed === item.id"
+        :checkable="selectable && selecting"
       />
       <!-- A tile is a square, then gap-2 and its lines of text. -->
       <USkeleton v-else :class="grid ? `${undated ? 'mb-6' : 'mb-10'} aspect-square` : 'h-9'" />

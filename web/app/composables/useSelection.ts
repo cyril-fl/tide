@@ -8,3 +8,17 @@ export const useSelection = createGlobalState(() => {
   );
   return ids;
 });
+
+/**
+ * The selection mode of a touch screen (#245): every row shows a circle, a tap checks it instead of opening it, a drag
+ * from the circles draws the lasso. Entered by a long hold on a row or from its menu, left by Done or a page change.
+ */
+export const useSelecting = createGlobalState(() => {
+  const on = ref(false);
+  const route = useRoute();
+  watch(
+    () => route.fullPath,
+    () => (on.value = false),
+  );
+  return on;
+});

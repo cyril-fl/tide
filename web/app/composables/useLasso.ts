@@ -1,7 +1,14 @@
+// A finger held still on a row for HOLD_MS enters the selection mode, past the menu ItemsMenu opens at 700 ms;
+// moving farther than HOLD_SLOP px first is a scroll.
+const HOLD_MS = 1200;
+const HOLD_SLOP = 8;
+
 /**
- * Click and drag on the empty space around a list, or on the blank part of a row between its title and its date
- * (mouse only), to select the rows the square touches; ⌘, Ctrl or ⇧ keeps the selection already made. The rows
- * carry their id in `data-id`. Returns the square's style while dragging.
+ * Click and drag on the empty space around a list, or on the blank part of a row between its title and its date, to
+ * select the rows the square touches; ⌘, Ctrl or ⇧ keeps the selection already made. On a touch screen (#245), a
+ * finger held on a row enters the selection mode with that row checked and draws the square as it moves on; in the
+ * mode, a drag from the circles (`data-check`) adds the rows it touches. The rows carry their id in `data-id`.
+ * Returns the square's style while dragging.
  */
 export function useLasso(
   list: Ref<HTMLElement | null>,
@@ -9,6 +16,7 @@ export function useLasso(
   ids: () => (string | undefined)[] = () => [],
 ) {
   const selection = useSelection();
+  const selecting = useSelecting();
   const square = ref<Record<string, string> | null>(null);
   let from: { x: number; y: number } | null = null;
   let base: string[] = [];
@@ -17,22 +25,60 @@ export function useLasso(
   let pointer = { x: 0, y: 0 };
   // A square drawn from a row ends on a click that must not open the row nor toggle it.
   let drawn = false;
+  let hold: { x: number; y: number; timer: ReturnType<typeof setTimeout> } | null = null;
+  const cancelHold = () => {
+    if (hold) clearTimeout(hold.timer);
+    hold = null;
+  };
+  onBeforeUnmount(cancelHold);
+
+  function begin(x: number, y: number, keep: string[]) {
+    from = { x, y: y + (scroller()?.scrollTop ?? 0) };
+    pointer = { x, y };
+    base = keep;
+  }
 
   useEventListener(
     () => list.value?.parentElement,
     'pointerdown',
     (event: PointerEvent) => {
       const target = event.target as HTMLElement;
-      if (!enabled() || event.pointerType !== 'mouse' || event.button !== 0) return;
+      if (!enabled() || !event.isPrimary) return;
       drawn = false;
+      cancelHold();
+      if (event.pointerType !== 'mouse') return touchDown(event, target);
+      if (event.button !== 0) return;
       // A list row (a.row) is the empty space under its own icon, title and dates: they still drag the item.
       if (!target.matches('a.row') && target.closest('li, a, button, input, textarea, [role=button]')) return;
-      from = { x: event.clientX, y: event.clientY + (scroller()?.scrollTop ?? 0) };
-      pointer = { x: event.clientX, y: event.clientY };
-      base = event.metaKey || event.ctrlKey || event.shiftKey ? selection.value : [];
+      begin(
+        event.clientX,
+        event.clientY,
+        selecting.value || event.metaKey || event.ctrlKey || event.shiftKey ? selection.value : [],
+      );
       if (!base.length) selection.value = [];
     },
   );
+
+  function touchDown(event: PointerEvent, target: HTMLElement) {
+    if (selecting.value) {
+      if (target.closest('[data-check]')) begin(event.clientX, event.clientY, selection.value);
+      return;
+    }
+    const id = target.closest<HTMLElement>('li[data-id]')?.dataset.id;
+    if (!id) return;
+    const [x, y] = [event.clientX, event.clientY];
+    hold = {
+      x,
+      y,
+      timer: setTimeout(() => {
+        hold = null;
+        selecting.value = true;
+        selection.value = [id];
+        begin(x, y, [id]);
+        drawn = true; // The click the finger may end with must not uncheck the row.
+      }, HOLD_MS),
+    };
+  }
 
   function draw() {
     if (!from || !list.value) return;
@@ -47,13 +93,15 @@ export function useLasso(
   }
 
   useEventListener(window, 'pointermove', (event: PointerEvent) => {
+    if (hold && Math.hypot(event.clientX - hold.x, event.clientY - hold.y) > HOLD_SLOP) cancelHold();
     pointer = { x: event.clientX, y: event.clientY };
     draw();
   });
   useEventListener(scroller, 'scroll', draw, { passive: true });
 
   const stop = () => {
-    drawn = !!square.value;
+    cancelHold();
+    drawn ||= !!square.value;
     from = null;
     square.value = null;
   };
@@ -62,6 +110,8 @@ export function useLasso(
   // No text selected under the square, and no drag of the row the square starts on.
   useEventListener(document, 'selectstart', (event) => from && event.preventDefault());
   useEventListener(document, 'mousedown', (event) => from && event.preventDefault(), { capture: true });
+  // A finger drawing the square does not scroll the list: the square scrolls it at the edges.
+  useEventListener(document, 'touchmove', (event) => from && event.preventDefault(), { passive: false });
   useEventListener(
     window,
     'click',

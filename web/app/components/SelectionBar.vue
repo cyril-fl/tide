@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { Item } from '~/types/items';
 
-// The actions on the items selected in an ItemList, in the page's footer: move, export, delete, clear.
+// The actions on the items selected in an ItemList, in the page's footer: move, export, delete, clear. In the selection
+// mode (useSelecting) it stays while nothing is checked, and Done leaves the mode.
 const props = defineProps<{
   items: ((Pick<Item, 'id'> & { kind?: Item['kind']; path?: string }) | undefined)[];
   /** The folder listed (null: the root), where the items come from; without it (a tag, a search), each item's parent is read from its path. */
@@ -11,6 +12,12 @@ const props = defineProps<{
 const { icons } = useIcons();
 const { moveItem, removeItems, exportItems } = useItems();
 const selection = useSelection();
+const selecting = useSelecting();
+// An action done or the selection cleared leaves the mode as well.
+function clear() {
+  selection.value = [];
+  selecting.value = false;
+}
 const selected = computed(() => {
   const ids = new Set(selection.value);
   return props.items.flatMap((item) => (item && ids.has(item.id) ? [{ ...item, kind: item.kind ?? 'note' }] : []));
@@ -45,23 +52,30 @@ const folders = computed(() =>
         folder.value === ROOT ? null : folder.value,
         origins(),
       );
-      selection.value = [];
+      clear();
     },
   })),
 );
 
 async function remove() {
   await removeItems(selected.value);
-  selection.value = [];
+  clear();
 }
 </script>
 
 <template>
-  <template v-if="selected.length">
+  <template v-if="selected.length || selecting">
     <span class="ml-auto shrink-0">{{ $t('folder.selected', selected.length) }}</span>
     <UPopover v-model:open="moving">
       <UTooltip :text="$t('folder.moveTo')">
-        <UButton :icon="icons.move" color="neutral" variant="ghost" size="xs" :aria-label="$t('folder.moveTo')" />
+        <UButton
+          :icon="icons.move"
+          :disabled="!selected.length"
+          color="neutral"
+          variant="ghost"
+          size="xs"
+          :aria-label="$t('folder.moveTo')"
+        />
       </UTooltip>
       <template #content>
         <UCommandPalette
@@ -74,6 +88,7 @@ async function remove() {
     <UTooltip :text="$t('settings.export')">
       <UButton
         :icon="icons.export"
+        :disabled="!selected.length"
         color="neutral"
         variant="ghost"
         size="xs"
@@ -84,6 +99,7 @@ async function remove() {
     <UTooltip :text="$t('common.delete')">
       <UButton
         :icon="icons.delete"
+        :disabled="!selected.length"
         color="error"
         variant="ghost"
         size="xs"
@@ -91,14 +107,15 @@ async function remove() {
         @click="remove"
       />
     </UTooltip>
-    <UTooltip :text="$t('folder.clearSelection')" :kbds="['esc']">
+    <UButton v-if="selecting" :label="$t('folder.done')" color="primary" variant="soft" size="xs" @click="clear" />
+    <UTooltip v-else :text="$t('folder.clearSelection')" :kbds="['esc']">
       <UButton
         :icon="icons.close"
         color="neutral"
         variant="ghost"
         size="xs"
         :aria-label="$t('folder.clearSelection')"
-        @click="selection = []"
+        @click="clear"
       />
     </UTooltip>
   </template>

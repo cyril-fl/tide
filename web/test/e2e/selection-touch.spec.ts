@@ -1,0 +1,83 @@
+import { expect, test, type Page } from '@playwright/test';
+import { sandbox } from './helpers';
+
+let box: Awaited<ReturnType<typeof sandbox>>;
+test.beforeEach(async () => (box = await sandbox()));
+test.afterEach(async () => box.dispose());
+test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+// A finger held down and moved: Playwright's tap is a short press only.
+async function finger(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number, y?: number) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x === undefined ? [] : [{ x, y: y! }] });
+  return {
+    down: (x: number, y: number) => touch('touchStart', x, y),
+    move: (x: number, y: number) => touch('touchMove', x, y),
+    up: async () => {
+      await touch('touchEnd');
+      await cdp.detach();
+    },
+  };
+}
+
+async function centre(page: Page, name: RegExp) {
+  const box = (await page.getByRole('main').getByRole('link', { name }).boundingBox())!;
+  return [box.x + box.width / 2, box.y + box.height / 2] as const;
+}
+
+// The menu at 700 ms, then the selection mode, the row held checked; the finger moving on draws the square (#245).
+test('a finger held on a row past its menu enters the selection mode and draws the square', async ({ page }) => {
+  for (const title of ['Alpha', 'Bravo', 'Charlie']) await box.note(`# ${title}`);
+  await page.goto(`/folders/${box.folder.id}`);
+  const main = page.getByRole('main');
+  await expect(main.getByRole('link', { name: /Charlie/ })).toBeVisible();
+  const links = main.getByRole('link', { name: /Alpha|Bravo|Charlie/ });
+  const first = (await links.first().boundingBox())!;
+  const last = (await links.last().boundingBox())!;
+
+  const hand = await finger(page);
+  // The menu shows only from 700 to 1200 ms, shorter than expect's retries: the next test sees it.
+  await hand.down(first.x + first.width / 2, first.y + first.height / 2);
+  await expect(main.getByText('1 sélectionné', { exact: true })).toBeVisible();
+  await expect(page.getByRole('menu')).toBeHidden();
+  await expect(main.locator('[data-check]')).toHaveCount(3);
+  for (let y = first.y; y <= last.y + last.height / 2; y += 10) await hand.move(first.x + first.width / 2, y);
+  await expect(main.getByText('3 sélectionnés')).toBeVisible();
+  await hand.up();
+
+  // A tap checks or unchecks a row, it does not open it; Done leaves the mode.
+  await page.touchscreen.tap(...(await centre(page, /Bravo/)));
+  await expect(main.getByText('2 sélectionnés')).toBeVisible();
+  expect(page.url()).toContain(`/folders/${box.folder.id}`);
+  await main.getByRole('button', { name: 'Terminé' }).tap();
+  await expect(main.locator('[data-check]')).toHaveCount(0);
+  await expect(main.getByText(/sélectionné/)).toBeHidden();
+});
+
+// Select in a row's menu enters the mode; a drag from the circles adds the rows it touches, the list does not scroll.
+test("a row's menu enters the selection mode, a drag from the circles checks the rows", async ({ page }) => {
+  for (const title of ['Alpha', 'Bravo', 'Charlie']) await box.note(`# ${title}`);
+  await page.goto(`/folders/${box.folder.id}`);
+  const main = page.getByRole('main');
+  await expect(main.getByRole('link', { name: /Charlie/ })).toBeVisible();
+  const links = main.getByRole('link', { name: /Alpha|Bravo|Charlie/ });
+
+  let hand = await finger(page);
+  await hand.down(...(await centre(page, /Alpha/)));
+  await expect(page.getByRole('menu')).toBeVisible();
+  await hand.up();
+  await page.getByRole('menuitem', { name: 'Sélectionner' }).tap();
+  await expect(main.getByText('1 sélectionné', { exact: true })).toBeVisible();
+
+  const circles = main.locator('[data-check]');
+  const from = (await circles.first().boundingBox())!;
+  const to = (await circles.last().boundingBox())!;
+  hand = await finger(page);
+  await hand.down(from.x + from.width / 2, from.y + from.height / 2);
+  for (let y = from.y; y <= to.y + to.height / 2; y += 10) await hand.move(from.x + from.width / 2, y);
+  await hand.up();
+  await expect(main.getByText('3 sélectionnés')).toBeVisible();
+  await expect(links).toHaveCount(3);
+  expect(page.url()).toContain(`/folders/${box.folder.id}`);
+});

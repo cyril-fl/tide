@@ -29,7 +29,7 @@ const { backgroundMenu } = useItemMenus();
       <template #actions>
         <ViewToggle />
       </template>
-      <ItemsMenu :items="matches" :background="backgroundMenu()">
+      <ItemsMenu selectable :items="matches" :background="backgroundMenu()">
         <div class="flex flex-1 flex-col p-4 sm:p-8">
           <ItemList v-if="matches.length" :items="matches" :grid="view === 'grid'" :load="load" selectable />
           <UEmpty

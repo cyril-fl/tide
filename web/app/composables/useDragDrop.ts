@@ -12,12 +12,14 @@ function elementOf(target: Target) {
 /** Lets an element be dragged as this item, with the rest of the selection when it is part of it. */
 export function useDragItem(target: Target, item: () => Item) {
   const selection = useSelection(); // Here, in setup: useRoute does not work during a drag.
+  const selecting = useSelecting(); // In the selection mode, a finger drawing the lasso drags nothing.
   watchEffect((onCleanup) => {
     const element = elementOf(target);
     if (!element) return;
     onCleanup(
       draggable({
         element,
+        canDrag: () => !selecting.value,
         getInitialData: () => {
           const ids = selection.value.includes(item().id) ? selection.value : [item().id];
           return { itemId: item().id, itemIds: ids, parentId: item().parent_id ?? null };

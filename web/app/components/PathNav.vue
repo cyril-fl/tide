@@ -69,12 +69,14 @@ const canGoForward = computed(() => route.fullPath && !!window.history.state?.fo
       />
     </UDropdownMenu>
     <UBreadcrumb
-      class="hidden sm:flex"
+      class="hidden min-w-0 sm:flex"
       :items="breadcrumb.map((crumb) => ({ ...crumb, active: false }))"
       :aria-label="$t('path.breadcrumb')"
       :ui="{
-        list: 'gap-1',
-        link: 'text-xs font-normal',
+        list: 'min-w-0 gap-1',
+        item: 'min-w-0',
+        link: 'min-w-0 text-xs font-normal',
+        linkLabel: 'truncate',
         separator: 'text-muted',
       }"
     >

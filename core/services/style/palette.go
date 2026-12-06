@@ -3,30 +3,49 @@ package style
 
 import (
 	"image/color"
+	"os"
 
 	"charm.land/lipgloss/v2"
 )
 
+// Pair is a color for a light and for a dark terminal.
+type Pair struct{ Light, Dark string }
+
 // Theme holds the UI colors, as hex or ANSI codes. Text has none: the terminal's own stays readable on light and dark.
 type Theme struct {
-	Accent  string
-	Muted   string
-	Subtle  string
-	Error   string
-	Success string
+	Accent  Pair
+	Muted   Pair
+	Subtle  Pair
+	Error   Pair
+	Success Pair
 }
 
-// Default is the only place colors live: change them here to follow the web theme.
+// Default follows the web's main theme (notes: web/app/assets/css/main.css, its 600 shades on light, 400 on dark,
+// the accent's dark one being 400 and its light one 600). It is the only place colors live.
 var Default = Theme{
-	Accent:  "#E5B33A",
-	Muted:   "#8E8E93",
-	Subtle:  "#636366",
-	Error:   "#FF453A",
-	Success: "#30D158",
+	Accent:  Pair{"#1269c7", "#d2e3b5"},
+	Muted:   Pair{"#57574f", "#a9a99e"},
+	Subtle:  Pair{"#6b6b62", "#6b6b62"},
+	Error:   Pair{"#9e3327", "#f09c8d"},
+	Success: Pair{"#306933", "#8fc48a"},
 }
 
-func ColorAccent() color.Color  { return lipgloss.Color(Default.Accent) }
-func ColorMuted() color.Color   { return lipgloss.Color(Default.Muted) }
-func ColorSubtle() color.Color  { return lipgloss.Color(Default.Subtle) }
-func ColorError() color.Color   { return lipgloss.Color(Default.Error) }
-func ColorSuccess() color.Color { return lipgloss.Color(Default.Success) }
+// dark is asked once, before any screen owns the terminal's input (true when it cannot tell, as lipgloss does).
+var dark = lipgloss.HasDarkBackground(os.Stdin, os.Stdout)
+
+func (p Pair) color() color.Color {
+	return lipgloss.LightDark(dark)(lipgloss.Color(p.Light), lipgloss.Color(p.Dark))
+}
+
+func ColorAccent() color.Color  { return Default.Accent.color() }
+func ColorMuted() color.Color   { return Default.Muted.color() }
+func ColorSubtle() color.Color  { return Default.Subtle.color() }
+func ColorError() color.Color   { return Default.Error.color() }
+func ColorSuccess() color.Color { return Default.Success.color() }
+
+func (p Pair) hex() string {
+	if dark {
+		return p.Dark
+	}
+	return p.Light
+}

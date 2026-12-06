@@ -108,7 +108,7 @@ func recentRows(notes []apiclient.ListrecentRecent) [][]string {
 func section(title string, rows [][]string) string {
 	body := "    " + style.Empty().Render("No note yet") + "\n"
 	if len(rows) > 0 {
-		lines := strings.Split(strings.TrimSuffix(style.Table(rows, -1, 0), "\n"), "\n")
+		lines := strings.Split(strings.TrimSuffix(style.Compact(rows, -1, 0), "\n"), "\n")
 		body = "    " + strings.Join(lines, "\n    ") + "\n"
 	}
 	return fmt.Sprintf("\n  %s\n%s", style.Title().Render(title), body)

@@ -114,7 +114,7 @@ func (m *model) table(header []string, cells [][]string, cursor, flex int) strin
 // the row at cursor (if any) on the accent.
 func (m *model) aligned(cells [][]string, cursor, flex int) []string {
 	render := func() []string {
-		return strings.Split(strings.TrimRight(style.Table(cells, len(cells), 0), "\n"), "\n")
+		return strings.Split(strings.TrimRight(style.Compact(cells, len(cells), 0), "\n"), "\n")
 	}
 	lines := render()
 	if extra := m.width - widest(lines); m.width > 0 && extra > 0 {

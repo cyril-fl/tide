@@ -10,7 +10,6 @@ import (
 
 	"charm.land/glamour/v2"
 	"charm.land/huh/v2"
-	"charm.land/lipgloss/v2"
 	plumcliutilsargs "github.com/cyril-fl/plum/cli/utils/args"
 	plumdebug "github.com/cyril-fl/plum/utils/debug"
 	cmdeditnote "github.com/cyril-fl/tide/v2/cli/cmd-edit-note"
@@ -256,8 +255,7 @@ func render(markdown string) (string, error) {
 		return markdown + "\n", nil
 	}
 
-	isDark := lipgloss.HasDarkBackground(os.Stdin, os.Stdout)
-	renderer, err := glamour.NewTermRenderer(glamour.WithStyles(style.Markdown(isDark)), glamour.WithWordWrap(width))
+	renderer, err := glamour.NewTermRenderer(glamour.WithStyles(style.Markdown()), glamour.WithWordWrap(width))
 	if err != nil {
 		return "", err
 	}

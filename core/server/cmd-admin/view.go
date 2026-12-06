@@ -433,9 +433,9 @@ func (m *model) accountCells(rows []listusers.Row) [][]string {
 	for _, row := range rows {
 		notes = max(notes, len(strconv.Itoa(row.Notes)))
 	}
-	cells := [][]string{{"NAME", "PLAN", "STATUS", fmt.Sprintf("%*s", notes, "NOTES"), "CREATED", "LAST ACT."}}
+	cells := [][]string{{"NAME", "PLAN", "STATUS", fmt.Sprintf("%*s", notes, "NOTES"), "STORAGE", "CREATED", "LAST ACT."}}
 	for _, row := range rows {
-		cells = append(cells, []string{row.Name, row.Plan, statusWord(row), fmt.Sprintf("%*d", notes, row.Notes), date(row.CreatedAt), date(row.LastActive)})
+		cells = append(cells, []string{row.Name, row.Plan, statusWord(row), fmt.Sprintf("%*d", notes, row.Notes), size(row.Storage()), date(row.CreatedAt), date(row.LastActive)})
 	}
 	m.fit(cells, 0)
 	return cells
@@ -498,7 +498,7 @@ func (m *model) sheetView() string {
 		{"plan", user.Plan}, {"status", statusWord(user)}, {"created", date(user.CreatedAt)}, {"last active", date(user.LastActive)},
 		{"notes", thousands(int64(user.Notes))}, {"sessions", strconv.Itoa(user.Sessions)}, {"tokens", strconv.Itoa(user.Tokens)},
 		{"notes size", size(user.NotesSize)}, {"files", plural(int64(user.Files), "file") + " · " + size(user.FilesSize)},
-		{"trash", plural(int64(user.Trash), "item") + " · " + size(user.TrashSize)}, {"storage", size(user.NotesSize + user.FilesSize + user.TrashSize)},
+		{"trash", plural(int64(user.Trash), "item") + " · " + size(user.TrashSize)}, {"storage", size(user.Storage())},
 	}
 	cells := [][]string{{"Plan", user.Plan + " ›"}, {"Reset password"}, {toggle}, {"Revoke sessions"}, {"Activity ›"}}
 	return m.wrap(m.table([]string{"FIELD", "VALUE"}, details, -1, 1)) + "\n\n" + strings.Join(m.aligned(cells, m.sheetCursor, 1), "\n")
@@ -588,7 +588,7 @@ func (m *model) hints() []hint {
 		return append(hints, tabs...)
 	}
 	if m.tab == tabAccounts {
-		return append([]hint{{"↑↓", "Move"}, {"⏎", "Open"}, {"/", "Filter"}, {"a", "Add"}}, tabs...)
+		return append([]hint{{"↑↓", "Move"}, {"⏎", "Open"}, {"/", "Filter"}, {"s", "Sort: " + m.sort}, {"a", "Add"}}, tabs...)
 	}
 	return append([]hint{{"↑↓", "Move"}, {"⏎", "Change"}}, tabs...)
 }

@@ -134,7 +134,7 @@ func ListUsers(cobra *cobra.Command, args []string) error {
 	for _, row := range process.GetResult() {
 		cells = append(cells, []string{row.Name, status(row), row.Plan, row.CreatedAt.Local().Format(time.DateOnly), lastActive(row.LastActive),
 			strconv.Itoa(row.Notes), strconv.Itoa(row.Sessions), strconv.Itoa(row.Tokens),
-			size(row.NotesSize + row.FilesSize + row.TrashSize)})
+			size(row.Storage())})
 	}
 	fmt.Print(style.Table(cells, -1, 0))
 	return nil

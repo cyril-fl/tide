@@ -30,6 +30,9 @@ type Row struct {
 	TrashSize int64 `json:"trash_size"`
 }
 
+// Storage is what the account holds in all, in bytes: its notes, its files and its trash.
+func (r Row) Storage() int64 { return r.NotesSize + r.FilesSize + r.TrashSize }
+
 type run struct {
 	plumprimitive.Process
 	cache

@@ -629,6 +629,35 @@ func TestAccountFilter(t *testing.T) {
 	}
 }
 
+// s sorts the accounts: the figures biggest first, the name in the alphabet, and the cursor stays on its account.
+func TestAccountSort(t *testing.T) {
+	m, name, _ := adminModel(t)
+	addAccounts(t, m, fmt.Sprintf("srt%d", time.Now().UnixNano()), 3)
+	user(t, m, name)
+	m.users[0].FilesSize, m.users[1].FilesSize, m.users[2].FilesSize = 10, 30, 20
+	picked := m.users[1].Name
+	m.cursor = 1
+
+	typeKeys(m, "s")
+	if m.sort != "name" || !slices.IsSortedFunc(m.visible(), func(a, b listusers.Row) int { return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)) }) {
+		t.Errorf("sort %q, want the names in the alphabet", m.sort)
+	}
+	if row, _ := m.selected(); row.Name != picked {
+		t.Errorf("the cursor is on %q after the sort, want %q", row.Name, picked)
+	}
+	typeKeys(m, "s", "s")
+	if rows := m.visible(); m.sort != "storage" || rows[0].Storage() != 30 || rows[1].Storage() != 20 {
+		t.Errorf("sort %q: storages %d, %d first, want 30 then 20", m.sort, rows[0].Storage(), rows[1].Storage())
+	}
+	if view := text(m); !strings.Contains(view, "STORAGE") || !strings.Contains(view, "s Sort: storage") {
+		t.Errorf("the table and its hint do not name the storage sort:\n%s", view)
+	}
+	typeKeys(m, "s", "s")
+	if m.sort != "created" {
+		t.Errorf("sort %q, want the cycle back to created", m.sort)
+	}
+}
+
 // Many accounts: the list scrolls with the cursor and never holds more than the height allows, names are cut at 60
 // columns and shown whole on a wide terminal.
 func TestAccountListScrolls(t *testing.T) {
@@ -640,7 +669,7 @@ func TestAccountListScrolls(t *testing.T) {
 		t.Fatal(err)
 	}
 	user(t, m, name)
-	m.width, m.height = 60, 20
+	m.width, m.height = 70, 20
 	typeKeys(m, "/")
 	for _, key := range prefix {
 		typeKeys(m, string(key))
@@ -674,7 +703,7 @@ func TestAccountListScrolls(t *testing.T) {
 		t.Errorf("the cursor is on %q after going down, want the last account %q", last.Name, long)
 	}
 	if view := text(m); !strings.Contains(view, "…") || strings.Contains(view, long) {
-		t.Errorf("at 60 columns the long name must be cut:\n%s", view)
+		t.Errorf("at 70 columns the long name must be cut:\n%s", view)
 	}
 
 	typeKeys(m, "pgup")

@@ -1,6 +1,7 @@
 package cmdadmin
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -147,6 +148,7 @@ type model struct {
 
 	users       []listusers.Row
 	filter      string // the accounts shown are those whose name holds it
+	sort        string // of sorts: the order of the accounts shown
 	filtering   bool   // the keys type into the filter
 	cursor      int    // in the accounts shown
 	view        accountView
@@ -176,7 +178,7 @@ type model struct {
 
 func newModel(ctx context.Context, db bun.IDB, connect func(context.Context) (silo.Store, error), clean func(context.Context) error) *model {
 	spin := spinner.New(spinner.WithSpinner(spinner.Dot), spinner.WithStyle(style.Accent()))
-	return &model{ctx: ctx, db: db, connect: connect, clean: clean, interval: refreshEvery, failing: map[string]time.Time{}, spin: spin, period: "7d"}
+	return &model{ctx: ctx, db: db, connect: connect, clean: clean, interval: refreshEvery, failing: map[string]time.Time{}, spin: spin, period: "7d", sort: sorts[0]}
 }
 
 func (m *model) Init() tea.Cmd {
@@ -278,18 +280,31 @@ func (m *model) setUsers(users []listusers.Row) {
 	}
 }
 
-// visible is the accounts whose name holds the filter, whatever its case.
+// sorts are the orders of the accounts, s goes to the next. The first is the base's: the oldest account first.
+var sorts = []string{"created", "name", "notes", "storage", "active"}
+
+// visible is the accounts whose name holds the filter, whatever its case, in the order of m.sort.
 func (m *model) visible() []listusers.Row {
-	if m.filter == "" {
-		return m.users
-	}
-	var rows []listusers.Row
-	for _, row := range m.users {
-		if strings.Contains(strings.ToLower(row.Name), strings.ToLower(m.filter)) {
-			rows = append(rows, row)
+	rows := m.users
+	if m.filter != "" {
+		rows = nil
+		for _, row := range m.users {
+			if strings.Contains(strings.ToLower(row.Name), strings.ToLower(m.filter)) {
+				rows = append(rows, row)
+			}
 		}
 	}
-	return rows
+	// The figures sort the biggest first, the zero last: the accounts to look at are on top.
+	less := map[string]func(a, b listusers.Row) int{
+		"name":    func(a, b listusers.Row) int { return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)) },
+		"notes":   func(a, b listusers.Row) int { return cmp.Compare(b.Notes, a.Notes) },
+		"storage": func(a, b listusers.Row) int { return cmp.Compare(b.Storage(), a.Storage()) },
+		"active":  func(a, b listusers.Row) int { return b.LastActive.Compare(a.LastActive) },
+	}[m.sort]
+	if less == nil {
+		return rows
+	}
+	return slices.SortedStableFunc(slices.Values(rows), less)
 }
 
 func (m *model) selected() (listusers.Row, bool) {
@@ -520,6 +535,14 @@ func (m *model) accountKey(key string) tea.Cmd {
 		m.filtering = true
 	case "esc":
 		m.setFilter("")
+	case "s":
+		// Like the filter, the cursor stays on its account.
+		name := ""
+		if row, ok := m.selected(); ok {
+			name = row.Name
+		}
+		m.sort = next(sorts, m.sort)
+		m.cursor = max(0, slices.IndexFunc(m.visible(), func(row listusers.Row) bool { return row.Name == name }))
 	case "a":
 		return m.leave(formAction{kind: formAddUser})
 	}

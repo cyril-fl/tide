@@ -22,3 +22,11 @@ export function moveSection(sections: SidebarSection[], draggedId: string, targe
   next.splice(to, 0, moved!);
   return next;
 }
+
+export type PanelPlace = 'left' | 'middle' | 'right' | 'top' | 'bottom';
+/** Where a panel of the editor sits, to name it in the sidebar: none past three side by side, two middles would be alike. */
+export function panelPlace(index: number, count: number, stacked: boolean): PanelPlace | undefined {
+  if (count < 2 || count > 3) return undefined;
+  if (stacked) return index ? 'bottom' : 'top';
+  return index === 0 ? 'left' : index === count - 1 ? 'right' : 'middle';
+}

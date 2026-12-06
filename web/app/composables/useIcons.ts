@@ -51,6 +51,7 @@ export function useIcons() {
     openBottom: 'i-lucide-panel-bottom',
     openLeft: 'i-lucide-panel-left',
     openRight: 'i-lucide-panel-right',
+    panelMiddle: 'i-lucide-columns-3',
     newTab: 'i-lucide-square-plus',
     calendar: 'i-reicon-calendar',
 

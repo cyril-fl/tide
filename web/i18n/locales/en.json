@@ -39,6 +39,8 @@
     "pinned": "Pinned",
     "open": "Open",
     "panel": "Panel {n}",
+    "closeTab": "Close tab",
+    "panelPlace": { "left": "Left", "middle": "Middle", "right": "Right", "top": "Top", "bottom": "Bottom" },
     "recent": "Recent",
     "lightTheme": "Light theme",
     "darkTheme": "Dark theme",

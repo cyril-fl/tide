@@ -39,6 +39,8 @@
     "pinned": "Épinglées",
     "open": "Ouvertes",
     "panel": "Panneau {n}",
+    "closeTab": "Fermer l'onglet",
+    "panelPlace": { "left": "Gauche", "middle": "Milieu", "right": "Droite", "top": "Haut", "bottom": "Bas" },
     "recent": "Récentes",
     "lightTheme": "Thème clair",
     "darkTheme": "Thème sombre",

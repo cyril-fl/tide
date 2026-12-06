@@ -40,16 +40,11 @@ function place() {
   const wrapper = el.parentElement!.getBoundingClientRect();
   const rect = el.getBoundingClientRect();
   const seen = (spot: Spot) => spot.top >= box.top && spot.top <= box.bottom;
+  // Measured once: this runs at every keystroke in the table.
   const cells = [...(el.rows[0]?.cells ?? [])].map((cell) => cell.getBoundingClientRect());
   const lines = [...el.rows].map((row) => row.getBoundingClientRect());
-  const columns = [...(el.rows[0]?.cells ?? [])].map((cell) => {
-    const r = cell.getBoundingClientRect();
-    return { left: r.left + r.width / 2, top: rect.top - 14 };
-  });
-  const rows = [...el.rows].map((row) => {
-    const r = row.getBoundingClientRect();
-    return { left: rect.left - 16, top: r.top + r.height / 2 };
-  });
+  const columns = cells.map((r) => ({ left: r.left + r.width / 2, top: rect.top - 14 }));
+  const rows = lines.map((r) => ({ left: rect.left - 16, top: r.top + r.height / 2 }));
   table.value = {
     pos: found.pos,
     node: found.node,

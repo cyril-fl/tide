@@ -81,6 +81,34 @@ test('the Ultra preview shows a note read only beside its list', async ({ page }
   }
 });
 
+// Typed in the preview unlocked, the text shows in the note's tile beside it at once: a text-only save reads no list.
+test("the preview's edits show in the note's tile", async ({ page }) => {
+  const note = await box.note(`# Tile ${box.prefix}\n\nAvant`);
+  const preview = page.getByRole('region', { name: 'Aperçu' });
+  const tile = page.locator(`[data-id="${note.id}"]`);
+  const before = await (await box.api.get('/api/me')).json();
+  try {
+    await box.api.patch('/api/me', { data: { plan: 'ultra', view: 'grid', note_previews: true } });
+    await page.goto(`/folders/${box.folder.id}`);
+    const toggle = page.getByRole('button', { name: 'Aperçu' });
+    if ((await toggle.getAttribute('aria-pressed')) !== 'true') await toggle.click();
+    await expect(tile).toContainText('Avant');
+
+    await tile.getByRole('link').click();
+    await preview.getByRole('button', { name: 'Modifier ici' }).click();
+    await preview.locator('[contenteditable="true"]').getByText('Avant').click();
+    const saved = page.waitForResponse(
+      (r) => r.url().endsWith(`/api/notes/${note.id}`) && r.request().method() === 'PATCH',
+    );
+    await page.keyboard.press('End');
+    await page.keyboard.type(' Après');
+    await saved;
+    await expect(tile).toContainText('Avant Après');
+  } finally {
+    await box.api.patch('/api/me', { data: { plan: before.plan, view: before.view, note_previews: true } });
+  }
+});
+
 // Unlocked, the preview writes in place (the grid stays offered beside it); locked again or at the next note, it
 // reads; a note locked has no padlock to open.
 test('the Ultra preview unlocks a note to edit it in place', async ({ page }) => {

@@ -109,6 +109,7 @@ function remember(note: ItemDetail) {
   version = note.item.updated_at ?? note.item.created_at; // A note never edited has no updated_at.
   saved = note.content ?? '';
   savedAt.value = version;
+  if (version) notePreviewSaved(note.item.id, version);
 }
 
 // The API turns the #tags of the text into tags and its [[links]] into note ids: the sidebar, the related notes and the graph follow when they or the title change.

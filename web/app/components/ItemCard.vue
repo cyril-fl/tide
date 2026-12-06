@@ -74,7 +74,13 @@ const html = computedAsync(
         :class="selected ? 'text-primary' : 'text-dimmed'"
       />
       <span v-if="checkable" data-check class="absolute top-0 left-0 flex p-2">
-        <UCheckbox :model-value="selected" tabindex="-1" aria-hidden="true" class="pointer-events-none" />
+        <UCheckbox
+          :model-value="selected"
+          :ui="{ base: 'bg-default' }"
+          tabindex="-1"
+          aria-hidden="true"
+          class="pointer-events-none"
+        />
       </span>
       <div v-if="pinned || item.readonly" class="absolute top-2 right-2 flex gap-1 text-muted">
         <UIcon v-if="pinned" :name="icons.pin" :aria-label="$t('note.pinned')" class="size-4" />

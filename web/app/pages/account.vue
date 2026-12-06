@@ -9,6 +9,7 @@
     <div class="space-y-8 p-4 sm:p-8">
       <AccountProfile />
       <AccountPassword />
+      <AccountData />
       <AccountSession />
     </div>
   </AppPage>

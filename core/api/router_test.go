@@ -1087,6 +1087,7 @@ func TestAPITokens(t *testing.T) {
 		{"PATCH", "/api/me", `{"locale":"en"}`},
 		{"PATCH", "/api/me/password", `{"current":"a","new":"b"}`},
 		{"DELETE", "/api/me/data", ""},
+		{"GET", "/api/me/export", ""},
 		{"POST", "/api/logout", ""},
 		{"GET", "/api/users", ""},
 		{"POST", "/api/invites", ""},
@@ -1569,4 +1570,32 @@ func TestDisabledAccount(t *testing.T) {
 	disable(false)
 	c.do("GET", "/api/me", "", http.StatusOK, nil)
 	c.do("POST", "/api/login", login, http.StatusOK, nil)
+}
+
+// account.json comes as a download, with the account and none of another's.
+func TestExportAccount(t *testing.T) {
+	alice := newClient(t)
+	var bob struct {
+		Name string `json:"name"`
+	}
+	alice.other(t).do("GET", "/api/me", "", http.StatusOK, &bob)
+
+	r := httptest.NewRequest("GET", "/api/me/export", nil)
+	r.Host = "localhost:8080"
+	w := httptest.NewRecorder()
+	alice.handler.ServeHTTP(w, r)
+	var account struct {
+		User struct {
+			Name string `json:"name"`
+		} `json:"user"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &account); w.Code != http.StatusOK || err != nil || account.User.Name == "" {
+		t.Fatalf("export: status %d, %v: %s", w.Code, err, w.Body)
+	}
+	if got := w.Header().Get("Content-Disposition"); got != `attachment; filename="account.json"` {
+		t.Errorf("Content-Disposition = %q", got)
+	}
+	if strings.Contains(w.Body.String(), bob.Name) {
+		t.Errorf("alice's account.json names bob: %s", w.Body)
+	}
 }

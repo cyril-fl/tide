@@ -16,6 +16,7 @@ import (
 	"github.com/cyril-fl/tide/v2/core/services/process/deletesession"
 	"github.com/cyril-fl/tide/v2/core/services/process/editpassword"
 	"github.com/cyril-fl/tide/v2/core/services/process/edituser"
+	"github.com/cyril-fl/tide/v2/core/services/process/exportaccount"
 	"github.com/cyril-fl/tide/v2/core/services/process/purgeaccount"
 	"github.com/uptrace/bun"
 )
@@ -210,5 +211,26 @@ func DeleteData(db bun.IDB) http.HandlerFunc {
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+// Export downloads the data of the account logged in besides its notes, as account.json: GET /api/me/export (#308).
+// @Summary  Download the data of the account logged in besides its notes
+// @Tags     account
+// @Produce  json
+// @Success  200 {object} exportaccount.Account
+// @Failure  401 {object} respond.Failure
+// @Failure  500 {object} respond.Failure
+// @Router   /api/me/export [get]
+func Export(db bun.IDB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		process := exportaccount.Process(r.Context(), db)
+		process.Run()
+		if process.HasErr() {
+			respond.Error(w, r, process.GetErr())
+			return
+		}
+		w.Header().Set("Content-Disposition", `attachment; filename="account.json"`)
+		respond.JSON(w, http.StatusOK, process.GetResult())
 	}
 }

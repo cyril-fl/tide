@@ -279,6 +279,24 @@ type DomainAPIToken struct {
 // password and the admin's routes (auth).
 type DomainAPITokenKind string
 
+// DomainActivity defines model for domain.Activity.
+type DomainActivity struct {
+	// At At is when it happened; an edit's, the latest save of its session.
+	At string `json:"at"`
+
+	// Count Count is how many notes an import, a replace or an emptied trash touched, 0 for one item.
+	Count int    `json:"count"`
+	Id    string `json:"id"`
+
+	// ItemId ItemID has no foreign key: the item may be purged, the entry stays.
+	ItemId string `json:"item_id"`
+	Kind   string `json:"kind"`
+	Source string `json:"source"`
+
+	// Title sealed: the base never holds a title in clear
+	Title string `json:"title"`
+}
+
 // DomainFile defines model for domain.File.
 type DomainFile struct {
 	ContentType string `json:"content_type"`
@@ -609,6 +627,34 @@ type EdituserInput struct {
 	// UpdatedAt UpdatedAt is the updated_at of the account as read: a 409 if its settings changed since, nothing written.
 	UpdatedAt *string `json:"updated_at,omitempty"`
 	View      *string `json:"view,omitempty"`
+}
+
+// ExportaccountAccount defines model for exportaccount.Account.
+type ExportaccountAccount struct {
+	Activity   []DomainActivity       `json:"activity"`
+	ExportedAt string                 `json:"exported_at"`
+	Sessions   []ExportaccountSession `json:"sessions"`
+	Tokens     []DomainAPIToken       `json:"tokens"`
+
+	// User profile, settings, snippets, skills, saved searches
+	User     DomainUser             `json:"user"`
+	Versions []ExportaccountVersion `json:"versions"`
+}
+
+// ExportaccountSession defines model for exportaccount.Session.
+type ExportaccountSession struct {
+	CreatedAt  string `json:"created_at"`
+	ExpiresAt  string `json:"expires_at"`
+	LastSeenAt string `json:"last_seen_at"`
+}
+
+// ExportaccountVersion defines model for exportaccount.Version.
+type ExportaccountVersion struct {
+	Conflict  bool   `json:"conflict"`
+	Content   string `json:"content"`
+	CreatedAt string `json:"created_at"`
+	NoteId    string `json:"note_id"`
+	Title     string `json:"title"`
 }
 
 // ForcelayoutPoint defines model for forcelayout.Point.
@@ -1607,6 +1653,11 @@ type ClientInterface interface {
 	//
 	// Corresponds with DELETE /api/me/data (the `DeleteApiMeData` operationId).
 	DeleteApiMeData(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetApiMeExport Download the data of the account logged in besides its notes
+	//
+	// Corresponds with GET /api/me/export (the `GetApiMeExport` operationId).
+	GetApiMeExport(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// PatchApiMePasswordWithBody Change the password of the account logged in
 	//
@@ -2664,6 +2715,21 @@ func (c *Client) PatchApiMe(ctx context.Context, body PatchApiMeJSONRequestBody,
 // Corresponds with DELETE /api/me/data (the `DeleteApiMeData` operationId).
 func (c *Client) DeleteApiMeData(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewDeleteApiMeDataRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetApiMeExport Download the data of the account logged in besides its notes
+//
+// Corresponds with GET /api/me/export (the `GetApiMeExport` operationId).
+func (c *Client) GetApiMeExport(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetApiMeExportRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -5019,6 +5085,33 @@ func NewDeleteApiMeDataRequest(server string) (*http.Request, error) {
 	}
 
 	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetApiMeExportRequest constructs an http.Request for the GetApiMeExport method
+func NewGetApiMeExportRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/me/export")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -7642,6 +7735,13 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with DELETE /api/me/data (the `DeleteApiMeData` operationId).
 	DeleteApiMeDataWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*DeleteApiMeDataResponse, error)
 
+	// GetApiMeExportWithResponse Download the data of the account logged in besides its notes
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/me/export (the `GetApiMeExport` operationId).
+	GetApiMeExportWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetApiMeExportResponse, error)
+
 	// PatchApiMePasswordWithBodyWithResponse Change the password of the account logged in
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -9739,6 +9839,61 @@ func (r DeleteApiMeDataResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r DeleteApiMeDataResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetApiMeExportResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ExportaccountAccount
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *RespondFailure
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *RespondFailure
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetApiMeExportResponse) GetJSON200() *ExportaccountAccount {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetApiMeExportResponse) GetJSON401() *RespondFailure {
+	return r.JSON401
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r GetApiMeExportResponse) GetJSON500() *RespondFailure {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r GetApiMeExportResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetApiMeExportResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetApiMeExportResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetApiMeExportResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -13422,6 +13577,19 @@ func (c *ClientWithResponses) DeleteApiMeDataWithResponse(ctx context.Context, r
 	return ParseDeleteApiMeDataResponse(rsp)
 }
 
+// GetApiMeExportWithResponse Download the data of the account logged in besides its notes
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/me/export (the `GetApiMeExport` operationId).
+func (c *ClientWithResponses) GetApiMeExportWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetApiMeExportResponse, error) {
+	rsp, err := c.GetApiMeExport(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetApiMeExportResponse(rsp)
+}
+
 // PatchApiMePasswordWithBodyWithResponse Change the password of the account logged in
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -15531,6 +15699,46 @@ func ParseDeleteApiMeDataResponse(rsp *http.Response) (*DeleteApiMeDataResponse,
 	switch {
 	case rsp.StatusCode == 204:
 		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest RespondFailure
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest RespondFailure
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetApiMeExportResponse parses an HTTP response from a GetApiMeExportWithResponse call
+func ParseGetApiMeExportResponse(rsp *http.Response) (*GetApiMeExportResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetApiMeExportResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ExportaccountAccount
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
 		var dest RespondFailure

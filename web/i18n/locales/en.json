@@ -635,7 +635,10 @@
     "tokenReadOnly": "Read only",
     "tokensOAuth": "Agents signed in with OAuth (ChatGPT, Claude…) are listed too, with the end of their connection: revoking one disconnects it.",
     "revokeToken": "Revoke the token “{name}”?",
-    "revoke": "Revoke"
+    "revoke": "Revoke",
+    "data": "My data",
+    "dataDescription": "Everything Tide keeps of this account besides the notes, as JSON: profile, settings, saved searches, note history, activity log, tokens and sessions. Notes are exported in Settings > Data.",
+    "exportData": "Export my data"
   },
   "features": {
     "graph": "The graph of the notes",

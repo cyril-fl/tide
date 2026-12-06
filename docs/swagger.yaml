@@ -285,6 +285,37 @@ components:
       - oauth
       - read_only
       type: object
+    domain.Activity:
+      properties:
+        at:
+          description: At is when it happened; an edit's, the latest save of its session.
+          type: string
+        count:
+          description: Count is how many notes an import, a replace or an emptied
+            trash touched, 0 for one item.
+          type: integer
+        id:
+          type: string
+        item_id:
+          description: 'ItemID has no foreign key: the item may be purged, the entry
+            stays.'
+          type: string
+        kind:
+          type: string
+        source:
+          type: string
+        title:
+          description: 'sealed: the base never holds a title in clear'
+          type: string
+      required:
+      - at
+      - count
+      - id
+      - item_id
+      - kind
+      - source
+      - title
+      type: object
     domain.File:
       properties:
         content_type:
@@ -849,6 +880,73 @@ components:
           type: string
         view:
           type: string
+      type: object
+    exportaccount.Account:
+      properties:
+        activity:
+          items:
+            $ref: '#/components/schemas/domain.Activity'
+          type: array
+          uniqueItems: false
+        exported_at:
+          type: string
+        sessions:
+          items:
+            $ref: '#/components/schemas/exportaccount.Session'
+          type: array
+          uniqueItems: false
+        tokens:
+          items:
+            $ref: '#/components/schemas/domain.APIToken'
+          type: array
+          uniqueItems: false
+        user:
+          $ref: '#/components/schemas/domain.User'
+          description: profile, settings, snippets, skills, saved searches
+        versions:
+          items:
+            $ref: '#/components/schemas/exportaccount.Version'
+          type: array
+          uniqueItems: false
+      required:
+      - activity
+      - exported_at
+      - sessions
+      - tokens
+      - user
+      - versions
+      type: object
+    exportaccount.Session:
+      properties:
+        created_at:
+          type: string
+        expires_at:
+          type: string
+        last_seen_at:
+          type: string
+      required:
+      - created_at
+      - expires_at
+      - last_seen_at
+      type: object
+    exportaccount.Version:
+      properties:
+        conflict:
+          type: boolean
+        content:
+          type: string
+        created_at:
+          type: string
+        note_id:
+          type: string
+        title:
+          type: string
+      required:
+      - conflict
+      - content
+      - created_at
+      - note_id
+      - title
       type: object
     forcelayout.Point:
       properties:
@@ -2791,6 +2889,30 @@ paths:
           description: Internal Server Error
       summary: Delete every note, folder, tag, image, snippet and saved search of
         the account logged in
+      tags:
+      - account
+  /api/me/export:
+    get:
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/exportaccount.Account'
+          description: OK
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/respond.Failure'
+          description: Unauthorized
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/respond.Failure'
+          description: Internal Server Error
+      summary: Download the data of the account logged in besides its notes
       tags:
       - account
   /api/me/password:

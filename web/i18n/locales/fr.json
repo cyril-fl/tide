@@ -635,7 +635,10 @@
     "tokenReadOnly": "Lecture seule",
     "tokensOAuth": "Les agents connectés par OAuth (ChatGPT, Claude…) y figurent aussi, avec la fin de leur connexion : en révoquer un le déconnecte.",
     "revokeToken": "Révoquer le jeton « {name} » ?",
-    "revoke": "Révoquer"
+    "revoke": "Révoquer",
+    "data": "Mes données",
+    "dataDescription": "Tout ce que Tide garde de ce compte hors notes, en JSON : profil, réglages, recherches enregistrées, historique des notes, journal d'activité, jetons et sessions. Les notes s'exportent dans Réglages > Données.",
+    "exportData": "Exporter mes données"
   },
   "features": {
     "graph": "Le graphe des notes",

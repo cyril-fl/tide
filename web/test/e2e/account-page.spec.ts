@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { API, APP } from '../../playwright.config';
 
@@ -80,4 +81,14 @@ test('the account page says when the avatar cannot be read', async ({ page }) =>
     .locator('input[type=file]')
     .setInputFiles({ name: 'broken.png', mimeType: 'image/png', buffer: Buffer.from('not an image') });
   await expect(page.getByText("broken.png n'a pas pu être envoyé").first()).toBeVisible();
+});
+
+test('the account page downloads account.json', async ({ page }) => {
+  await page.goto('/account');
+  const download = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'Exporter mes données' }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe('account.json');
+  const account = JSON.parse(await readFile(await file.path(), 'utf8'));
+  expect(account.user.name).toBeTruthy();
 });

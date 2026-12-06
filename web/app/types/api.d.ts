@@ -1709,6 +1709,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download the data of the account logged in besides its notes */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["exportaccount.Account"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["respond.Failure"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["respond.Failure"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/password": {
         parameters: {
             query?: never;
@@ -5126,6 +5180,19 @@ export interface components {
             /** @description ReadOnly refuses the token every request that changes something (auth), and the MCP its writing tools. */
             read_only: boolean;
         };
+        "domain.Activity": {
+            /** @description At is when it happened; an edit's, the latest save of its session. */
+            at: string;
+            /** @description Count is how many notes an import, a replace or an emptied trash touched, 0 for one item. */
+            count: number;
+            id: string;
+            /** @description ItemID has no foreign key: the item may be purged, the entry stays. */
+            item_id: string;
+            kind: string;
+            source: string;
+            /** @description sealed: the base never holds a title in clear */
+            title: string;
+        };
         "domain.File": {
             content_type: string;
             created_at: string;
@@ -5378,6 +5445,27 @@ export interface components {
             /** @description UpdatedAt is the updated_at of the account as read: a 409 if its settings changed since, nothing written. */
             updated_at?: string;
             view?: string;
+        };
+        "exportaccount.Account": {
+            activity: components["schemas"]["domain.Activity"][];
+            exported_at: string;
+            sessions: components["schemas"]["exportaccount.Session"][];
+            tokens: components["schemas"]["domain.APIToken"][];
+            /** @description profile, settings, snippets, skills, saved searches */
+            user: components["schemas"]["domain.User"];
+            versions: components["schemas"]["exportaccount.Version"][];
+        };
+        "exportaccount.Session": {
+            created_at: string;
+            expires_at: string;
+            last_seen_at: string;
+        };
+        "exportaccount.Version": {
+            conflict: boolean;
+            content: string;
+            created_at: string;
+            note_id: string;
+            title: string;
         };
         "forcelayout.Point": {
             x: number;

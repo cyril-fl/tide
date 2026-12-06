@@ -1106,6 +1106,12 @@ type PostApiFilesParams struct {
 	Name *string `form:"name,omitempty" json:"name,omitempty"`
 }
 
+// GetApiFilesIdParams defines parameters for GetApiFilesId.
+type GetApiFilesIdParams struct {
+	// W 256: the image shrunk to that width, for a tile (the original when no wider)
+	W *int `form:"w,omitempty" json:"w,omitempty"`
+}
+
 // GetApiGraphNotesParams defines parameters for GetApiGraphNotes.
 type GetApiGraphNotesParams struct {
 	// Layout false: no layout, the notes without x and y, sorted by id
@@ -1511,7 +1517,7 @@ type ClientInterface interface {
 	// GetApiFilesId Read an image
 	//
 	// Corresponds with GET /api/files/{id} (the `GetApiFilesId` operationId).
-	GetApiFilesId(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
+	GetApiFilesId(ctx context.Context, id string, params *GetApiFilesIdParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// DeleteApiFoldersWithBody Move notes or folders to the trash, a folder with its content
 	//
@@ -2336,8 +2342,8 @@ func (c *Client) PostApiFiles(ctx context.Context, params *PostApiFilesParams, b
 // GetApiFilesId Read an image
 //
 // Corresponds with GET /api/files/{id} (the `GetApiFilesId` operationId).
-func (c *Client) GetApiFilesId(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetApiFilesIdRequest(c.Server, id)
+func (c *Client) GetApiFilesId(ctx context.Context, id string, params *GetApiFilesIdParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetApiFilesIdRequest(c.Server, id, params)
 	if err != nil {
 		return nil, err
 	}
@@ -4367,7 +4373,7 @@ func NewPostApiFilesRequestWithBody(server string, params *PostApiFilesParams, c
 }
 
 // NewGetApiFilesIdRequest constructs an http.Request for the GetApiFilesId method
-func NewGetApiFilesIdRequest(server string, id string) (*http.Request, error) {
+func NewGetApiFilesIdRequest(server string, id string, params *GetApiFilesIdParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -4390,6 +4396,33 @@ func NewGetApiFilesIdRequest(server string, id string) (*http.Request, error) {
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.W != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "w", *params.W, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -7654,7 +7687,7 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with GET /api/files/{id} (the `GetApiFilesId` operationId).
-	GetApiFilesIdWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*GetApiFilesIdResponse, error)
+	GetApiFilesIdWithResponse(ctx context.Context, id string, params *GetApiFilesIdParams, reqEditors ...RequestEditorFn) (*GetApiFilesIdResponse, error)
 
 	// DeleteApiFoldersWithBodyWithResponse Move notes or folders to the trash, a folder with its content
 	//
@@ -13423,8 +13456,8 @@ func (c *ClientWithResponses) PostApiFilesWithResponse(ctx context.Context, para
 // Returns a wrapper object for the known response body format(s).
 //
 // Corresponds with GET /api/files/{id} (the `GetApiFilesId` operationId).
-func (c *ClientWithResponses) GetApiFilesIdWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*GetApiFilesIdResponse, error) {
-	rsp, err := c.GetApiFilesId(ctx, id, reqEditors...)
+func (c *ClientWithResponses) GetApiFilesIdWithResponse(ctx context.Context, id string, params *GetApiFilesIdParams, reqEditors ...RequestEditorFn) (*GetApiFilesIdResponse, error) {
+	rsp, err := c.GetApiFilesId(ctx, id, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}

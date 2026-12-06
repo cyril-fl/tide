@@ -81,6 +81,7 @@ var statuses = []struct {
 		moveitems.ErrNoValue, moveitems.ErrInvalidID, moveitems.ErrParentNotFound,
 		readitem.ErrNoValue,
 		readnotes.ErrInvalid,
+		readfile.ErrInvalidWidth,
 		readtag.ErrNoValue,
 		restoreitems.ErrNoValue, restoreitems.ErrInvalidID,
 		replacenotes.ErrNoValue,

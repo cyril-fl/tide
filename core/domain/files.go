@@ -34,6 +34,14 @@ func (f File) Key() string {
 	return f.UserID + "/" + f.ID
 }
 
+// ThumbnailWidth is the width of an image on a tile of the mosaic, asked as /api/files/<id>?w=256.
+const ThumbnailWidth = 256
+
+// ThumbnailKey is where Silo keeps the image shrunk to ThumbnailWidth, next to the original: purgefiles removes both.
+func (f File) ThumbnailKey() string {
+	return f.Key() + "/w256"
+}
+
 // FileTypes are the files accepted, as http.DetectContentType names them, with the extension of their export.
 // Not SVG nor HTML: they can hold scripts. A zip also holds the Office documents.
 var FileTypes = map[string]string{

@@ -87,6 +87,11 @@ func TestPurgeFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// The orphan was shown on a tile: its thumbnail goes with it.
+	if err := store.Put(ctx, files["orphan"].ThumbnailKey(), []byte("\x89PNG\r\n\x1a\n"), "image/png"); err != nil {
+		t.Fatal(err)
+	}
+
 	purge := Process(ctx, tx, store)
 	purge.Run()
 	if purge.HasErr() {
@@ -108,7 +113,7 @@ func TestPurgeFiles(t *testing.T) {
 		t.Errorf("left = %v, want %s", got, want)
 	}
 	if _, ok := store.Objects[files["orphan"].Key()]; ok || len(store.Objects) != 6 {
-		t.Errorf("objects = %v, want the orphan removed", store.Objects)
+		t.Errorf("objects = %v, want the orphan and its thumbnail removed", store.Objects)
 	}
 
 	// With a retention of 0, nothing goes.
@@ -167,8 +172,10 @@ func TestPurgeFiles(t *testing.T) {
 
 	// Bytes without a row, as an import killed before its cleanup leaves them: the old one goes, the one written
 	// just now may be an upload whose transaction is still open.
+	// A thumbnail goes with its file: kept for live, swept for the stray.
 	stray, fresh := domain.UserID(ctx)+"/stray", domain.UserID(ctx)+"/fresh"
-	for _, key := range []string{stray, fresh} {
+	strayThumbnail := domain.File{UserID: domain.UserID(ctx), ID: "stray"}.ThumbnailKey()
+	for _, key := range []string{stray, fresh, strayThumbnail, files["live"].ThumbnailKey()} {
 		if err := store.Put(ctx, key, []byte("\x89PNG\r\n\x1a\n"), "image/png"); err != nil {
 			t.Fatal(err)
 		}
@@ -179,7 +186,7 @@ func TestPurgeFiles(t *testing.T) {
 		if key != fresh {
 			store.Written[key] = time.Now().Add(-2 * strayAge)
 		}
-		cited[key] = key != stray
+		cited[key] = key != stray && key != strayThumbnail
 	}
 	sweep := Process(ctx, tx, store)
 	sweep.Run()
@@ -191,8 +198,8 @@ func TestPurgeFiles(t *testing.T) {
 			t.Errorf("object %s kept = %t, want %t", key, ok, keep)
 		}
 	}
-	if len(store.Objects) != len(cited)-1 {
-		t.Errorf("objects = %v, want all but the stray", store.Objects)
+	if len(store.Objects) != len(cited)-2 {
+		t.Errorf("objects = %v, want all but the stray and its thumbnail", store.Objects)
 	}
 }
 

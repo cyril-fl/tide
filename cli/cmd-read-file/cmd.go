@@ -74,7 +74,7 @@ func list(ctx context.Context, client *apiclient.ClientWithResponses, asJSON boo
 func download(ctx context.Context, client *apiclient.ClientWithResponses, id, output string) error {
 	ctx, cancel := apiclient.Long(ctx)
 	defer cancel()
-	response, err := client.GetApiFilesIdWithResponse(ctx, id)
+	response, err := client.GetApiFilesIdWithResponse(ctx, id, nil)
 	if err != nil {
 		return err
 	}

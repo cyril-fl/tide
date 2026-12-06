@@ -108,7 +108,7 @@ func (h handlers) readFile(ctx context.Context, _ *mcp.CallToolRequest, args fil
 	}
 	ctx, cancel := apiclient.Long(ctx)
 	defer cancel()
-	response, err := h.client.GetApiFilesIdWithResponse(ctx, args.File)
+	response, err := h.client.GetApiFilesIdWithResponse(ctx, args.File, nil)
 	if err != nil {
 		return nil, nil, err
 	}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"time"
 
 	plumprimitive "github.com/cyril-fl/plum/primitive"
@@ -90,7 +91,7 @@ func (p *run) findOrphans() {
 	p.SetErr(err)
 }
 
-// purge removes the bytes before the row: a failure leaves the row, and the next purge tries again.
+// purge removes the bytes, the thumbnail's first, before the row: a failure leaves the row, and the next purge tries again.
 func (p *run) purge() {
 	if p.HasErr() {
 		return
@@ -98,7 +99,10 @@ func (p *run) purge() {
 
 	var errs []error
 	for _, file := range p.cache.orphans {
-		err := p.store.Remove(p.ctx, file.Key())
+		err := p.store.Remove(p.ctx, file.ThumbnailKey())
+		if err == nil {
+			err = p.store.Remove(p.ctx, file.Key())
+		}
 		if err == nil {
 			_, err = p.db.NewDelete().Model((*domain.File)(nil)).Where("id = ?", file.ID).Exec(p.ctx)
 		}
@@ -141,7 +145,10 @@ func (p *run) purgeStrays() {
 		if time.Since(object.Written) < strayAge {
 			continue
 		}
-		if _, found := slices.BinarySearch(keys, object.Key); found {
+		// A thumbnail, <user>/<id>/w256, goes with its file's row.
+		user, rest, _ := strings.Cut(object.Key, "/")
+		id, _, _ := strings.Cut(rest, "/")
+		if _, found := slices.BinarySearch(keys, user+"/"+id); found {
 			continue
 		}
 		if err := p.store.Remove(p.ctx, object.Key); err != nil {

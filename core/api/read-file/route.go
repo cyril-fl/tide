@@ -21,7 +21,9 @@ import (
 // @Tags     files
 // @Produce  image/png,image/jpeg,image/gif,image/webp,application/pdf,application/zip,application/ogg,audio/mpeg,audio/wave,video/mp4,video/webm
 // @Param    id path string true "uuid"
+// @Param    w query int false "256: the image shrunk to that width, for a tile (the original when no wider)"
 // @Success  200 {file} binary
+// @Failure  400 {object} respond.Failure
 // @Failure  404 {object} respond.Failure
 // @Failure  500 {object} respond.Failure
 // @Router   /api/files/{id} [get]
@@ -32,7 +34,7 @@ func Handler(db bun.IDB, store silo.Store) http.HandlerFunc {
 			return
 		}
 
-		process := readfile.Process(r.Context(), db, store, id)
+		process := readfile.Process(r.Context(), db, store, id, r.URL.Query().Get("w"))
 		process.Run()
 		if process.HasErr() {
 			respond.Error(w, r, process.GetErr())

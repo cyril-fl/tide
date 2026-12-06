@@ -519,7 +519,10 @@ export interface paths {
         /** Read an image */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description 256: the image shrunk to that width, for a tile (the original when no wider) */
+                    w?: number;
+                };
                 header?: never;
                 path: {
                     /** @description uuid */
@@ -546,6 +549,25 @@ export interface paths {
                         "image/webp": Record<string, never>;
                         "video/mp4": Record<string, never>;
                         "video/webm": Record<string, never>;
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/ogg": components["schemas"]["respond.Failure"];
+                        "application/pdf": components["schemas"]["respond.Failure"];
+                        "application/zip": components["schemas"]["respond.Failure"];
+                        "audio/mpeg": components["schemas"]["respond.Failure"];
+                        "audio/wave": components["schemas"]["respond.Failure"];
+                        "image/gif": components["schemas"]["respond.Failure"];
+                        "image/jpeg": components["schemas"]["respond.Failure"];
+                        "image/png": components["schemas"]["respond.Failure"];
+                        "image/webp": components["schemas"]["respond.Failure"];
+                        "video/mp4": components["schemas"]["respond.Failure"];
+                        "video/webm": components["schemas"]["respond.Failure"];
                     };
                 };
                 /** @description Not Found */

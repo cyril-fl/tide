@@ -63,7 +63,7 @@ const linkColors = { unresolved: 'warning', ambiguous: 'info', missing: 'error',
           <UButton
             :label="$t('search.saved.add')"
             :ui="{ label: 'max-sm:sr-only' }"
-            :icon="icons.noteAdd"
+            :icon="icons.add"
             color="neutral"
             variant="outline"
             :disabled="!me"

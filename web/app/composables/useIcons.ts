@@ -4,7 +4,7 @@ export function useIcons() {
     // Items
     add: 'i-reicon-add',
     note: 'i-reicon-document-text',
-    noteAdd: 'i-reicon-add',
+    noteAdd: 'i-reicon-doc-add',
     noteNotFound: 'i-reicon-file-error',
     notes: 'i-reicon-notebook',
     folder: 'i-reicon-folder',

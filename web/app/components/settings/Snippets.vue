@@ -215,7 +215,7 @@ async function importSnippets(files: File[]) {
         <UButton
           :label="$t(skills ? 'settings.addSkill' : 'settings.addSnippet')"
           :ui="{ label: 'max-sm:sr-only' }"
-          :icon="icons.noteAdd"
+          :icon="icons.add"
           color="neutral"
           variant="outline"
           :disabled="!me"

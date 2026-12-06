@@ -1118,6 +1118,17 @@ commands:
       short: "Log an account out of every device"
       long: "Delete all the sessions and all the tokens (API, CLI and OAuth) of an account, and of no other: every device must log in again, the password stays."
       example: "{name}-server user revoke cyril"
+    user-sessions:
+      use: "sessions <name>"
+      short: "List the sessions and tokens of an account"
+      long: "List the sessions and the tokens (API, CLI and OAuth) of an account that did not expire, the newest first: the client, the creation, the last use and the expiry. Never the hash or the token. {name}-server user revoke deletes them all; the Sessions screen of the account in admin deletes one."
+      example: "{name}-server user sessions cyril\n{name}-server user sessions cyril --json"
+      args:
+        - name: "json"
+          shorthand: ""
+          value: ""
+          usage: "Display the sessions and tokens as JSON"
+          type: "bool"
     user-plan:
       use: "plan <name> <plan>"
       short: "Change the plan of an account"

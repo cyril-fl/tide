@@ -17,6 +17,7 @@ import (
 	"github.com/cyril-fl/tide/v2/core/services/process/editserversettings"
 	"github.com/cyril-fl/tide/v2/core/services/process/enableuser"
 	"github.com/cyril-fl/tide/v2/core/services/process/listactivity"
+	"github.com/cyril-fl/tide/v2/core/services/process/listsessions"
 	"github.com/cyril-fl/tide/v2/core/services/process/listusers"
 	"github.com/cyril-fl/tide/v2/core/services/process/readserversettings"
 	"github.com/cyril-fl/tide/v2/core/services/process/readserverstatus"
@@ -61,6 +62,7 @@ const (
 	viewList accountView = iota
 	viewSheet
 	viewPlans
+	viewSessions
 )
 
 // The rows of the settings tab, and of the sheet of an account.
@@ -79,6 +81,7 @@ const (
 	sheetReset
 	sheetToggle
 	sheetRevoke
+	sheetSessions
 	sheetActivity
 	sheetPurge
 	sheetDelete
@@ -116,6 +119,7 @@ type loadedMsg struct {
 	status   readserverstatus.Status
 	users    []listusers.Row
 	activity []listactivity.Row
+	sessions []listsessions.Row // of the account of the sheet, when its sessions are shown
 	settings domain.ServerSettings
 	err      error
 }
@@ -160,6 +164,9 @@ type model struct {
 	sheet       string // the account of the sheet
 	sheetCursor int
 	planCursor  int
+
+	sessions      []listsessions.Row // of the account of the sheet
+	sessionCursor int
 
 	settings domain.ServerSettings
 	setting  int // the row selected
@@ -261,6 +268,10 @@ func (m *model) loadedMsg(msg loadedMsg) {
 		m.message, m.failed = msg.err.Error(), true
 	case msg.tab == tabAccounts:
 		m.setUsers(msg.users)
+		if m.view == viewSessions && msg.sessions != nil {
+			m.sessions = msg.sessions
+			m.sessionCursor = min(m.sessionCursor, max(0, len(m.sessions)-1))
+		}
 	case msg.tab == tabActivity:
 		m.activity = msg.activity
 		m.activityCursor = min(m.activityCursor, max(0, len(m.visibleActivity())-1))
@@ -352,6 +363,8 @@ func (m *model) keyPress(msg tea.KeyPressMsg) tea.Cmd {
 		return m.sheetKey(key)
 	case m.tab == tabAccounts && m.view == viewPlans:
 		return m.planKey(key)
+	case m.tab == tabAccounts && m.view == viewSessions:
+		return m.sessionKey(key)
 	case m.tab == tabStatus && m.serviceSheet:
 		return m.serviceSheetKey(key)
 	}
@@ -587,6 +600,9 @@ func (m *model) choose() tea.Cmd {
 		})
 	case sheetRevoke:
 		return m.ask(fmt.Sprintf("Log %s out of every device?", user.Name), func() tea.Cmd { return m.revoke(user.Name) })
+	case sheetSessions:
+		m.view, m.sessions, m.sessionCursor = viewSessions, nil, 0
+		return m.load()
 	case sheetPurge:
 		return m.leave(formAction{kind: formPurgeUser, name: user.Name})
 	case sheetDelete:
@@ -717,6 +733,7 @@ func (m *model) tick() tea.Cmd {
 // with their settings. The storage tab reads the status, which holds its figures.
 func (m *model) load() tea.Cmd {
 	shown, activity := m.tab, listactivity.Input{Name: m.activityName, Period: m.period, Limit: activityLimit}
+	sheet, sessions := m.sheet, m.view == viewSessions
 	m.loads++
 	return func() tea.Msg {
 		msg := loadedMsg{tab: shown}
@@ -732,6 +749,9 @@ func (m *model) load() tea.Cmd {
 			users := listusers.Process(m.ctx, m.db)
 			users.Run()
 			msg.users, msg.err = users.GetResult(), errOf(users)
+			if sessions && msg.err == nil {
+				msg.sessions, msg.err = readSessions(m.ctx, m.db, sheet)
+			}
 		case tabActivity:
 			entries := listactivity.Process(m.ctx, m.db, activity)
 			entries.Run()

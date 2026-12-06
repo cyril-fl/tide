@@ -123,6 +123,7 @@ type serverCommands struct {
 	UserDisable       plumcliconfig.Cmdparams `yaml:"user-disable"`
 	UserEnable        plumcliconfig.Cmdparams `yaml:"user-enable"`
 	UserRevoke        plumcliconfig.Cmdparams `yaml:"user-revoke"`
+	UserSessions      plumcliconfig.Cmdparams `yaml:"user-sessions"`
 	UserPlan          plumcliconfig.Cmdparams `yaml:"user-plan"`
 	UserPurge         plumcliconfig.Cmdparams `yaml:"user-purge"`
 	UserDelete        plumcliconfig.Cmdparams `yaml:"user-delete"`

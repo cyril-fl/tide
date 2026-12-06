@@ -79,6 +79,8 @@ func (m *model) body() string {
 		return m.sheetView()
 	case m.view == viewPlans:
 		return m.plansView()
+	case m.view == viewSessions:
+		return m.sessionsView()
 	}
 	return m.listView()
 }
@@ -506,11 +508,11 @@ func (m *model) sheetView() string {
 	}
 	details := [][]string{
 		{"plan", user.Plan}, {"status", statusWord(user)}, {"created", date(user.CreatedAt)}, {"last active", date(user.LastActive)},
-		{"notes", thousands(int64(user.Notes))}, {"sessions", strconv.Itoa(user.Sessions)}, {"tokens", strconv.Itoa(user.Tokens)},
+		{"notes", thousands(int64(user.Notes))}, {"sessions", fmt.Sprintf("%d · %s", user.Sessions, plural(int64(user.Tokens), "token"))},
 		{"notes size", size(user.NotesSize)}, {"files", plural(int64(user.Files), "file") + " · " + size(user.FilesSize)},
 		{"trash", plural(int64(user.Trash), "item") + " · " + size(user.TrashSize)}, {"storage", size(user.Storage())},
 	}
-	cells := [][]string{{"Plan", user.Plan + " ›"}, {"Reset password"}, {toggle}, {"Revoke sessions"}, {"Activity ›"}, {"Purge"}, {"Delete"}}
+	cells := [][]string{{"Plan", user.Plan + " ›"}, {"Reset password"}, {toggle}, {"Revoke sessions"}, {"Sessions ›"}, {"Activity ›"}, {"Purge"}, {"Delete"}}
 	return m.wrap(m.table([]string{"FIELD", "VALUE"}, details, -1, 1)) + "\n" + strings.Join(m.aligned(cells, m.sheetCursor, 1), "\n")
 }
 

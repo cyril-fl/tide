@@ -17,10 +17,12 @@ import (
 	"github.com/cyril-fl/tide/v2/core/domain"
 	"github.com/cyril-fl/tide/v2/core/services/activity"
 	"github.com/cyril-fl/tide/v2/core/services/postgrey"
+	"github.com/cyril-fl/tide/v2/core/services/process/createapitoken"
 	"github.com/cyril-fl/tide/v2/core/services/process/createnote"
 	"github.com/cyril-fl/tide/v2/core/services/process/createsession"
 	"github.com/cyril-fl/tide/v2/core/services/process/deleteuser"
 	"github.com/cyril-fl/tide/v2/core/services/process/disableuser"
+	"github.com/cyril-fl/tide/v2/core/services/process/listsessions"
 	"github.com/cyril-fl/tide/v2/core/services/process/listusers"
 	"github.com/cyril-fl/tide/v2/core/services/process/readserversettings"
 	"github.com/cyril-fl/tide/v2/core/services/process/readserverstatus"
@@ -729,7 +731,7 @@ func TestAccountSheet(t *testing.T) {
 	m.width, m.height = 60, 24
 
 	view := text(m)
-	for _, want := range []string{"Account " + name, "FIELD", "plan         " + row.Plan, "created", "last active", "sessions     0", "tokens       0", "›Plan", row.Plan + " ›", "  Reset password", "  Disable", "  Revoke sessions", "  Activity ›", "  Purge", "  Delete", "⏎ Choose", "⎋ Back"} {
+	for _, want := range []string{"Account " + name, "FIELD", "plan         " + row.Plan, "created", "last active", "sessions     0 · 0 tokens", "›Plan", row.Plan + " ›", "  Reset password", "  Disable", "  Revoke sessions", "  Sessions ›", "  Activity ›", "  Purge", "  Delete", "⏎ Choose", "⎋ Back"} {
 		if !strings.Contains(view, want) {
 			t.Errorf("the sheet lacks %q:\n%s", want, view)
 		}
@@ -829,6 +831,59 @@ func TestAccountSheet(t *testing.T) {
 	settle(m, m.load())
 	if m.view != viewList {
 		t.Errorf("view %d, want the list once the account is gone", m.view)
+	}
+}
+
+// The sessions of an account, opened from its sheet: one row per session and token, enter revokes that one after a y,
+// esc or n keeps it, the other stays.
+func TestAccountSessions(t *testing.T) {
+	m, name, _ := adminModel(t)
+	m.width, m.height = 100, 24
+	session := &domain.Session{UserID: domain.UserID(m.ctx), CreatedAt: time.Now().Add(-time.Hour), TokenHash: "h-" + t.Name(), ExpiresAt: time.Now().Add(createsession.Lifetime)}
+	if _, err := m.db.NewInsert().Model(session).Returning("id").Exec(m.ctx); err != nil {
+		t.Fatal(err)
+	}
+	api := createapitoken.Process(m.ctx, m.db, createapitoken.Input{Name: "my-script"})
+	api.Run()
+	if api.HasErr() {
+		t.Fatal(api.GetErr())
+	}
+
+	sheetOf(t, m, name)
+	pick(m, sheetSessions)
+	view := text(m)
+	for _, want := range []string{"KIND", "CLIENT", "LAST USED", "EXPIRES", "session", "web", "token", "my-script", "⎋ Back"} {
+		if !strings.Contains(view, want) {
+			t.Errorf("the sessions lack %q:\n%s", want, view)
+		}
+	}
+	if m.view != viewSessions || len(m.sessions) != 2 || m.sessions[0].Kind != listsessions.KindToken {
+		t.Fatalf("view %d, rows %+v; want the token then the session", m.view, m.sessions)
+	}
+
+	// Canceled, nothing goes.
+	typeKeys(m, "enter")
+	if m.confirm == nil || !strings.Contains(m.confirm.ask, "my-script") {
+		t.Fatalf("confirm = %+v, want the question to revoke the token", m.confirm)
+	}
+	typeKeys(m, "n")
+	if len(m.sessions) != 2 || user(t, m, name).Tokens != 1 {
+		t.Fatalf("rows %+v after n, want both kept", m.sessions)
+	}
+
+	// The token goes, then the session.
+	sheetOf(t, m, name)
+	pick(m, sheetSessions)
+	typeKeys(m, "enter", "y")
+	if len(m.sessions) != 1 || m.sessions[0].Kind != listsessions.KindSession || m.message != `Revoked the token "my-script" of `+name {
+		t.Fatalf("rows %+v, message %q; want the session left", m.sessions, m.message)
+	}
+	typeKeys(m, "enter", "y")
+	if len(m.sessions) != 0 || !strings.Contains(text(m), "No session or token") {
+		t.Errorf("rows %+v, want none:\n%s", m.sessions, text(m))
+	}
+	if got := user(t, m, name); got.Sessions != 0 || got.Tokens != 0 {
+		t.Errorf("account = %+v, want no session nor token", got)
 	}
 }
 

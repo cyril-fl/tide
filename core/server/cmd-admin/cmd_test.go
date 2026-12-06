@@ -508,3 +508,39 @@ func TestAccountColumnsAreShared(t *testing.T) {
 		}
 	}
 }
+
+// user sessions lists the live sessions and tokens of an account, as a table or JSON, without the hash.
+func TestSessionsCommand(t *testing.T) {
+	ctx := setup(t)
+	name := account(t, ctx)
+	if _, err := run(t, ctx, AddUser, "a password\n", name); err != nil {
+		t.Fatal(err)
+	}
+	command := &cobra.Command{}
+	command.Flags().Bool("json", false, "")
+	command.SetContext(ctx)
+	sessions := func() (string, error) {
+		return run(t, ctx, func(_ *cobra.Command, args []string) error { return Sessions(command, args) }, "", name)
+	}
+
+	if printed, err := sessions(); err != nil || printed != "No session or token\n" {
+		t.Fatalf("no session: printed %q, err = %v", printed, err)
+	}
+	if err := logIn(t, ctx, name, "a password"); err != nil {
+		t.Fatal(err)
+	}
+	printed, err := sessions()
+	if err != nil || !strings.Contains(printed, "KIND") || !strings.Contains(printed, "session") || !strings.Contains(printed, "web") {
+		t.Errorf("table: printed %q, err = %v; want the session", printed, err)
+	}
+	if err := command.Flags().Set("json", "true"); err != nil {
+		t.Fatal(err)
+	}
+	printed, err = sessions()
+	if err != nil || !strings.Contains(printed, `"kind": "session"`) || !strings.Contains(printed, `"client": "web"`) || strings.Contains(strings.ToLower(printed), "hash") {
+		t.Errorf("--json: printed %q, err = %v; want the session without a hash", printed, err)
+	}
+	if _, err := run(t, ctx, func(_ *cobra.Command, args []string) error { return Sessions(command, args) }, "", "nobody-"+name); !errors.Is(err, ErrNotFound) {
+		t.Errorf("unknown account: err = %v, want ErrNotFound", err)
+	}
+}

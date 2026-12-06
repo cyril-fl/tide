@@ -135,6 +135,15 @@ var cmdUserRevoke = &cobra.Command{
 	RunE:    cmdadmin.RevokeSessions,
 }
 
+var cmdUserSessions = &cobra.Command{
+	Use:     cmd.UserSessions.Use,
+	Short:   cmd.UserSessions.Short,
+	Long:    cmd.UserSessions.Long,
+	Example: cmd.UserSessions.Example,
+	Args:    cobra.ExactArgs(1),
+	RunE:    cmdadmin.Sessions,
+}
+
 var cmdUserPlan = &cobra.Command{
 	Use:     cmd.UserPlan.Use,
 	Short:   cmd.UserPlan.Short,
@@ -256,8 +265,9 @@ func init() {
 	plumcliutilsargs.Makeflags(cmdUserResetPassword, cmd.UserResetPassword.Flags)
 
 	plumcliutilsargs.Makeflags(cmdUserList, cmd.UserList.Flags)
+	plumcliutilsargs.Makeflags(cmdUserSessions, cmd.UserSessions.Flags)
 
-	cmdUser.AddCommand(cmdUserAdd, cmdUserPerf, cmdUserResetPassword, cmdUserList, cmdUserDisable, cmdUserEnable, cmdUserRevoke, cmdUserPlan, cmdUserPurge, cmdUserDelete)
+	cmdUser.AddCommand(cmdUserAdd, cmdUserPerf, cmdUserResetPassword, cmdUserList, cmdUserDisable, cmdUserEnable, cmdUserRevoke, cmdUserSessions, cmdUserPlan, cmdUserPurge, cmdUserDelete)
 	cmdSettings.AddCommand(cmdSettingsSet)
 	cmdRoot.AddCommand(cmdServe, cmdUser, cmdRotateSecret, cmdSettings)
 	plumcliutilsargs.Makeflags(cmdStatus, cmd.Status.Flags)

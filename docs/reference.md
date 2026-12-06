@@ -38,6 +38,7 @@ tide-server user list [--json]          # every account: name, plan, status, not
 tide-server user disable cyril          # cannot log in, sessions and tokens refused (401), data kept; not the last active admin
 tide-server user enable cyril           # gives a disabled account back
 tide-server user revoke cyril           # deletes all its sessions and tokens: every device logs in again
+tide-server user sessions cyril [--json] # its sessions and tokens not expired: client, created, last used, expires (never the hash); the admin screen revokes one
 tide-server user plan cyril ultra       # changes its plan: base, pro or ultra
 tide-server user purge cyril            # empties it after typing its name (notes, folders, tags, images, snippets, saved searches), the account, sessions and journal stay; make backup first
 tide-server user delete cyril           # deletes it for good with its notes, files, sessions, tokens and journal, after typing its name; make backup first; not the last admin

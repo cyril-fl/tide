@@ -34,12 +34,14 @@ jobs:
           go-version-file: go.mod
           cache-dependency-path: go.sum
       # The commit-msg hook can be skipped (--no-verify): each pushed commit is checked again here.
-      - name: no test weakened without a Test-removed line
+      - name: no test weakened, every fix test red before its fix
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           git cat-file -e "$BASE^{commit}" 2>/dev/null || exit 0
-          for c in $(git rev-list --no-merges "$BASE..HEAD"); do scripts/tests-kept.sh --rev "$c" || exit 1; done
+          for c in $(git rev-list --no-merges "$BASE..HEAD"); do
+            scripts/tests-kept.sh --rev "$c" && scripts/fix-red.sh "$c" || exit 1
+          done
       - run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
       - run: go vet ./...
       - run: scripts/rules.sh

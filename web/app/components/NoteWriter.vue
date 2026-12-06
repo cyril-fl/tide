@@ -275,7 +275,7 @@ const toolbar = computed(() =>
       v-model:open="linkOpen"
       :items="linkAt?.items"
       :modal="false"
-      :content="{ align: 'start' }"
+      :content="{ align: 'start', onFocusOutside: (event: Event) => event.preventDefault() }"
     >
       <span class="fixed size-0" :style="{ left: `${linkAt?.left}px`, top: `${linkAt?.top}px` }" />
     </UDropdownMenu>

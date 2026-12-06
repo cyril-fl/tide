@@ -103,7 +103,7 @@ func (m *model) revokeOne(name string, row listsessions.Row) tea.Cmd {
 }
 
 func (m *model) sessionsView() string {
-	line := style.Subtle().Render(fmt.Sprintf("%s · %d sessions and tokens", m.sheet, len(m.sessions)))
+	line := style.Subtle().Render(fmt.Sprintf("%s · sessions and tokens: %d", m.sheet, len(m.sessions)))
 	return m.scrolled(line, scroll{total: len(m.sessions), shown: len(m.sessions), cursor: m.sessionCursor, flex: 1, empty: "No session or token"},
 		func(first, last int) [][]string {
 			cells := sessionCells(m.sessions[first:last])

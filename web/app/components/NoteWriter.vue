@@ -225,9 +225,12 @@ const toolbar = computed(() =>
             :class="[compact ? '' : 'mx-7', readonly && 'lg:hidden']"
           >
             <slot name="leading" />
-            <UEditorToolbar v-if="!readonly" :editor="editor" :items="toolbar" class="min-w-0 flex-1 overflow-x-auto" />
+            <UEditorToolbar v-if="!readonly" :editor="editor" :items="toolbar" class="min-w-0 flex-1 overflow-x-auto">
+              <template #table><NoteTablePicker :editor="editor" /></template>
+            </UEditorToolbar>
           </div>
           <NoteSearch v-model:open="searchOpen" :editor="editor" :readonly="readonly" />
+          <NoteTableHandles v-if="!readonly && has('tables')" :editor="editor" />
           <UEditorToolbar
             v-for="bubble in readonly ? [] : bubbles"
             :key="bubble.pluginKey"

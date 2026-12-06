@@ -380,30 +380,62 @@ test('the / commands turn a line into a block', async ({ page }) => {
   await expect.poll(() => box.content(note.id), { timeout: 5000 }).toContain('## Sous-titre');
 });
 
-// A table comes from the / menu, grows from the bar over it, and is saved as a markdown table.
+// A table comes from the / menu or the toolbar's grid, grows and shrinks from the handles of its columns and rows, and
+// is saved as a markdown table.
 test('a table from the / menu is saved as a markdown table', async ({ page }) => {
   const note = await box.note(`# Tableau ${box.prefix}\n\nTexte`);
   const editor = page.locator('.ProseMirror');
-  try {
-    await page.goto(`/notes/${note.id}`);
-    await cursorAtEnd(editor);
-    await page.keyboard.press('Enter');
-    await page.keyboard.type('/');
-    await page.getByRole('menuitem', { name: 'Tableau' }).click();
-    // Tiptap's focus() waits for the next frame: a key typed before goes to the closing menu.
-    await expect(editor).toBeFocused();
-    await page.keyboard.type('Nom');
-    await page.keyboard.press('Tab');
-    await page.keyboard.type('Âge');
-    await page.getByRole('button', { name: 'Ajouter une ligne' }).click();
-    await expect(editor.locator('tr')).toHaveCount(4);
-    await expect.poll(() => box.content(note.id), { timeout: 5000 }).toMatch(/\| *Nom *\| *Âge *\|/);
+  await page.goto(`/notes/${note.id}`);
+  await cursorAtEnd(editor);
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('/');
+  await page.getByRole('menuitem', { name: 'Tableau' }).click();
+  // Tiptap's focus() waits for the next frame: a key typed before goes to the closing menu.
+  await expect(editor).toBeFocused();
+  await page.keyboard.type('Nom');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('Âge');
+  await page.getByRole('button', { name: 'Ligne 2' }).click();
+  await page.getByRole('menuitem', { name: 'Insérer en dessous' }).click();
+  await expect(editor.locator('tr')).toHaveCount(4);
+  await expect.poll(() => box.content(note.id), { timeout: 5000 }).toMatch(/\| *Nom *\| *Âge *\|/);
 
-    await page.reload();
-    await expect(editor.getByRole('columnheader', { name: 'Âge' })).toBeVisible();
-  } finally {
-    await box.api.patch('/api/me', { data: { plan: 'base' } });
-  }
+  await page.reload();
+  await expect(editor.getByRole('columnheader', { name: 'Âge' })).toBeVisible();
+});
+
+// The delete is in the menu of a handle, and removes that column or row only; the header row cannot go.
+test('a table is sized from the toolbar grid, a handle removes only its own column or row', async ({ page }) => {
+  const note = await box.note(`# Grille ${box.prefix}\n\nTexte`);
+  const editor = page.locator('.ProseMirror');
+  await page.goto(`/notes/${note.id}`);
+  await cursorAtEnd(editor);
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Tableau' }).click();
+  await page.getByRole('button', { name: '3 × 2' }).click();
+  await expect(editor.locator('tr')).toHaveCount(2);
+  await expect(editor.locator('tr').first().locator('th')).toHaveCount(3);
+  await page.keyboard.type('A');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('B');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('C');
+
+  await page.getByRole('button', { name: 'Colonne 2' }).click();
+  await page.getByRole('menuitem', { name: 'Supprimer la colonne' }).click();
+  await expect(editor.locator('th')).toHaveText(['A', 'C']);
+  await page.getByRole('button', { name: 'Ligne 1' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Insérer en dessous' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Supprimer la ligne' })).toBeHidden();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Ligne 2' }).click();
+  await page.getByRole('menuitem', { name: 'Supprimer la ligne' }).click();
+  await expect(editor.locator('tr')).toHaveCount(1);
+  await expect.poll(() => box.content(note.id), { timeout: 5000 }).toMatch(/\| *A *\| *C *\|/);
+
+  await page.getByRole('button', { name: 'Supprimer le tableau' }).click();
+  await expect(editor.locator('table')).toHaveCount(0);
+  await expect(editor).toContainText('Texte');
 });
 
 // A code block is colored by its language for everyone, and its markdown stays the same.

@@ -429,6 +429,15 @@
     "$[].kind": "string",
     "$[].title": "string"
   },
+  "trash empty": {
+    "$": "array",
+    "$[]": "object",
+    "$[].deleted_at": "string",
+    "$[].id": "string",
+    "$[].inside": "number",
+    "$[].kind": "string",
+    "$[].title": "string"
+  },
   "whoami": {
     "$": "object",
     "$.admin": "bool",

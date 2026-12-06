@@ -774,6 +774,22 @@ commands:
           value: ""
           usage: "Display the result as JSON"
           type: "bool"
+    trash-empty:
+      use: "empty [<uuid>]"
+      short: "Delete the trash for good, or one removal of it"
+      long: "Delete for good what the trash holds, or with a <uuid> listed by {name} trash one removal with what went with it, without waiting for its purge. It cannot be undone: it asks first, --yes answers for you. --json prints the removals deleted."
+      example: "{name} trash empty\n{name} trash empty <uuid>\n{name} trash empty --yes --json"
+      args:
+        - name: "json"
+          shorthand: ""
+          value: ""
+          usage: "Display the result as JSON"
+          type: "bool"
+        - name: "yes"
+          shorthand: ""
+          value: ""
+          usage: "Do not ask for confirmation"
+          type: "bool"
     restore:
       use: "restore <uuid>..."
       short: "Take notes and folders out of the trash"

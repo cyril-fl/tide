@@ -133,6 +133,7 @@ func TestJSONContract(t *testing.T) {
 		{"remove tag", []string{"remove", "tag", "fresher", "--dry-run"}},
 		{"remove search", []string{"remove", "search", "Cuisine"}},
 		{"remove token", []string{"remove", "token", tokens[0].Id}},
+		{"trash empty", []string{"trash", "empty", "--yes"}}, // last: it deletes what the cases above trashed
 	}
 
 	// Every command with --json has a case.

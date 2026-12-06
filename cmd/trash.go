@@ -16,6 +16,15 @@ var cmdTrash = &cobra.Command{
 	RunE:    cmdtrash.Trash,
 }
 
+var cmdTrashEmpty = &cobra.Command{
+	Use:     cmd.TrashEmpty.Use,
+	Short:   cmd.TrashEmpty.Short,
+	Long:    cmd.TrashEmpty.Long,
+	Example: cmd.TrashEmpty.Example,
+	Args:    cobra.MaximumNArgs(1),
+	RunE:    cmdtrash.Empty,
+}
+
 var cmdRestore = &cobra.Command{
 	Use:     cmd.Restore.Use,
 	Short:   cmd.Restore.Short,
@@ -27,7 +36,10 @@ var cmdRestore = &cobra.Command{
 
 func init() {
 	plumcliutilsargs.Makeflags(cmdTrash, cmd.Trash.Flags)
+	plumcliutilsargs.Makeflags(cmdTrashEmpty, cmd.TrashEmpty.Flags)
 	plumcliutilsargs.Makeflags(cmdRestore, cmd.Restore.Flags)
+
+	cmdTrash.AddCommand(cmdTrashEmpty)
 
 	cmdRoot.AddCommand(cmdTrash, cmdRestore)
 }

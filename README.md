@@ -106,6 +106,7 @@ tide export ~/notes-md    # every note as markdown
 tide import ~/Obsidian/vault
 
 tide trash && tide restore <uuid>   # 50 removals by default, --limit 0 for all
+tide trash empty [<uuid>]   # delete the trash for good, or one removal of it; asks first, --yes for a script
 tide add note --content "# Idea" --json | jq -r .id   # every write takes --json too: what the API answered
 tide add token "backup script" --expires 30d   # an API token for a script
 ```

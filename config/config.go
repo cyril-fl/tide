@@ -95,6 +95,7 @@ type cliCommands struct {
 	ShowFinder     plumcliconfig.Cmdparams `yaml:"show-finder"`
 	ShowGraph      plumcliconfig.Cmdparams `yaml:"show-graph"`
 	Trash          plumcliconfig.Cmdparams `yaml:"trash"`
+	TrashEmpty     plumcliconfig.Cmdparams `yaml:"trash-empty"`
 	Restore        plumcliconfig.Cmdparams `yaml:"restore"`
 	Replace        plumcliconfig.Cmdparams `yaml:"replace"`
 	Search         plumcliconfig.Cmdparams `yaml:"search"`

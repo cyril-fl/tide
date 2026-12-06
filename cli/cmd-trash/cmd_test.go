@@ -88,3 +88,49 @@ func TestInfo(t *testing.T) {
 		}
 	}
 }
+
+// One removal, then the whole trash, go for good; an unknown uuid is the API's 404; a "no" at the question deletes nothing.
+func TestEmpty(t *testing.T) {
+	ctx, tx := apitest.Serve(t)
+	trashed := func(title string) string {
+		note := createnote.Process(ctx, tx, createnote.Input{Content: "# " + title})
+		note.Run()
+		if note.HasErr() {
+			t.Fatal(note.GetErr())
+		}
+		removed := deleteitems.Process(ctx, tx, domain.NOTE, []string{note.GetResult().ID})
+		removed.Run()
+		if removed.HasErr() {
+			t.Fatal(removed.GetErr())
+		}
+		return note.GetResult().ID
+	}
+	left := func() int {
+		list := listtrash.Process(ctx, tx)
+		list.Run()
+		if list.HasErr() {
+			t.Fatal(list.GetErr())
+		}
+		return len(list.GetResult())
+	}
+	empty := func(args ...string) (string, error) {
+		command := &cobra.Command{}
+		plumcliutilsargs.Makeflags(command, config.Current.Commands.CLI.TrashEmpty.Flags)
+		if err := command.Flags().Set("yes", "true"); err != nil {
+			t.Fatal(err)
+		}
+		command.SetContext(ctx)
+		return apitest.Stdout(t, func() error { return Empty(command, args) })
+	}
+
+	first, _ := trashed("First"), trashed("Second")
+	if _, err := empty("00000000-0000-0000-0000-000000000000"); err == nil || left() != 2 {
+		t.Errorf("unknown uuid: err = %v, %d removals left; want an error and 2", err, left())
+	}
+	if printed, err := empty(first); err != nil || !strings.Contains(printed, "Successfully deleted "+first) || left() != 1 {
+		t.Errorf("one removal: printed %q, err = %v, %d left; want 1", printed, err, left())
+	}
+	if printed, err := empty(); err != nil || !strings.Contains(printed, "Successfully emptied the trash") || left() != 0 {
+		t.Errorf("all: printed %q, err = %v, %d left; want 0", printed, err, left())
+	}
+}

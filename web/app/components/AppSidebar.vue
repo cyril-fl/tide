@@ -45,12 +45,21 @@ const darkMode = computed({
 });
 const { src: avatarSrc } = useAvatar();
 const { logout } = useSession();
+const notesPages = computed(() => [
+  { label: t('common.notes'), icon: icons.notes, to: '/' },
+  ...(has('graph') ? [{ label: t('common.graph'), icon: icons.graph, to: '/graph' }] : []),
+]);
 const accountMenu = computed(() => [
   [{ label: me.value?.name, type: 'label' as const }],
-  // The account is reached from the settings, which link to it: not repeated here.
+  // The settings list the notes' few pages flat; the notes open the settings' sections in a submenu. The trash is in both
+  // sidebars, not here.
   [
-    ...(inSettings.value ? [{ label: t('common.notes'), icon: icons.notes, to: '/' }] : []),
-    ...(inSettings.value ? [] : [{ label: t('common.settings'), icon: icons.settings, to: '/settings' }]),
+    ...(inSettings.value ? notesPages.value : []),
+    ...(inSettings.value
+      ? []
+      : has('settingsNav')
+        ? [{ label: t('common.settings'), icon: icons.settings, children: settingsLinks.value }]
+        : [{ label: t('common.settings'), icon: icons.settings, to: '/settings' }]),
     { label: t('settings.logout'), icon: icons.logout, onSelect: logout },
   ],
 ]);

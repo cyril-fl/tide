@@ -510,7 +510,7 @@ func (m *model) sheetView() string {
 		{"notes size", size(user.NotesSize)}, {"files", plural(int64(user.Files), "file") + " · " + size(user.FilesSize)},
 		{"trash", plural(int64(user.Trash), "item") + " · " + size(user.TrashSize)}, {"storage", size(user.Storage())},
 	}
-	cells := [][]string{{"Plan", user.Plan + " ›"}, {"Reset password"}, {toggle}, {"Revoke sessions"}, {"Activity ›"}}
+	cells := [][]string{{"Plan", user.Plan + " ›"}, {"Reset password"}, {toggle}, {"Revoke sessions"}, {"Activity ›"}, {"Delete"}}
 	return m.wrap(m.table([]string{"FIELD", "VALUE"}, details, -1, 1)) + "\n\n" + strings.Join(m.aligned(cells, m.sheetCursor, 1), "\n")
 }
 

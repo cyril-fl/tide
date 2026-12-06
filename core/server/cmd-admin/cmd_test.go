@@ -20,11 +20,13 @@ import (
 	"github.com/cyril-fl/tide/v2/core/services/process/adduser"
 	"github.com/cyril-fl/tide/v2/core/services/process/createschema"
 	"github.com/cyril-fl/tide/v2/core/services/process/createsession"
+	"github.com/cyril-fl/tide/v2/core/services/process/deleteuser"
 	"github.com/cyril-fl/tide/v2/core/services/process/editserversettings"
 	"github.com/cyril-fl/tide/v2/core/services/process/edituser"
 	"github.com/cyril-fl/tide/v2/core/services/process/listactivity"
 	"github.com/cyril-fl/tide/v2/core/services/process/resetpassword"
 	"github.com/cyril-fl/tide/v2/core/services/process/restartserver"
+	"github.com/cyril-fl/tide/v2/core/services/silo"
 	"github.com/cyril-fl/tide/v2/core/services/testlisten"
 	"github.com/spf13/cobra"
 )
@@ -236,6 +238,62 @@ func TestManageAccounts(t *testing.T) {
 	}
 	if _, err := run(t, ctx, DisableUser, "", "nobody-"+name); err == nil {
 		t.Error("disable of an unknown account: no error")
+	}
+}
+
+// Delete asks the name of the account: a wrong one or esc keeps it, the right one deletes it with its sessions; the last
+// admin stays.
+func TestDeleteUser(t *testing.T) {
+	ctx := setup(t)
+	openSilo = func(context.Context) (silo.Store, error) { return silo.NewMemory(), nil }
+	t.Cleanup(func() { openSilo = silo.New })
+	admin, name := account(t, ctx), account(t, ctx)
+	for _, each := range []string{admin, name} {
+		if _, err := run(t, ctx, AddUser, "a password\n", each); err != nil {
+			t.Fatal(err)
+		}
+	}
+	db := postgrey.GetDb()
+	// Exactly one admin: the first account of the base, whatever the other tests left.
+	if _, err := db.NewUpdate().Model((*domain.User)(nil)).Set("admin = (name = ?)", admin).Where("true").Exec(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := logIn(t, ctx, name, "a password"); err != nil {
+		t.Fatal(err)
+	}
+	exists := func(who string) bool {
+		found, err := db.NewSelect().Model((*domain.User)(nil)).Where("name = ?", who).Exists(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return found
+	}
+	sessions := func() int64 {
+		count, err := db.NewSelect().Model((*domain.Session)(nil)).Where("user_id IN (SELECT id FROM users WHERE name = ?)", name).Count(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return count
+	}
+
+	keys(t, "not the name\r", "\x03")
+	if _, err := run(t, ctx, DeleteUser, "", name); !errors.Is(err, huh.ErrUserAborted) || !exists(name) {
+		t.Errorf("a name not typed: err = %v, exists %v; want the account kept", err, exists(name))
+	}
+	if _, err := run(t, ctx, DeleteUser, "", "nobody-"+name); !errors.Is(err, ErrNotFound) {
+		t.Errorf("unknown account: err = %v, want %v", err, ErrNotFound)
+	}
+	keys(t, admin+"\r")
+	if _, err := run(t, ctx, DeleteUser, "", admin); !errors.Is(err, deleteuser.ErrLastAdmin) || !exists(admin) {
+		t.Errorf("the last admin: err = %v, exists %v; want it refused", err, exists(admin))
+	}
+	if sessions() != 1 {
+		t.Fatalf("sessions = %d, want 1", sessions())
+	}
+	keys(t, name+"\r")
+	printed, err := run(t, ctx, DeleteUser, "", strings.ToUpper(name))
+	if err != nil || printed != "Successfully deleted account "+name+"\n" || exists(name) || sessions() != 0 {
+		t.Errorf("printed %q, err = %v, exists %v, sessions %d; want the account and its sessions gone", printed, err, exists(name), sessions())
 	}
 }
 

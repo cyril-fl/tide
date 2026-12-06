@@ -65,6 +65,13 @@ func (m *model) runForm(action formAction) (string, error) {
 		return "Created account " + name, err
 	case formResetPassword:
 		return resetPasswordForm(m.ctx, m.db, action.name)
+	case formDeleteUser:
+		store, err := m.connect(m.ctx)
+		if err != nil {
+			return "", err
+		}
+		name, err := deleteAccount(m.ctx, m.db, store, action.name)
+		return "Deleted account " + name, err
 	}
 	return rotateSecretForm(m.ctx, m.db)
 }

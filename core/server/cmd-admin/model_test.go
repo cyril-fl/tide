@@ -18,6 +18,7 @@ import (
 	"github.com/cyril-fl/tide/v2/core/services/activity"
 	"github.com/cyril-fl/tide/v2/core/services/postgrey"
 	"github.com/cyril-fl/tide/v2/core/services/process/createsession"
+	"github.com/cyril-fl/tide/v2/core/services/process/deleteuser"
 	"github.com/cyril-fl/tide/v2/core/services/process/disableuser"
 	"github.com/cyril-fl/tide/v2/core/services/process/listusers"
 	"github.com/cyril-fl/tide/v2/core/services/process/readserversettings"
@@ -727,7 +728,7 @@ func TestAccountSheet(t *testing.T) {
 	m.width, m.height = 60, 24
 
 	view := text(m)
-	for _, want := range []string{"Account " + name, "FIELD", "plan         " + row.Plan, "created", "last active", "sessions     0", "tokens       0", "›Plan", row.Plan + " ›", "  Reset password", "  Disable", "  Revoke sessions", "⏎ Choose", "⎋ Back"} {
+	for _, want := range []string{"Account " + name, "FIELD", "plan         " + row.Plan, "created", "last active", "sessions     0", "tokens       0", "›Plan", row.Plan + " ›", "  Reset password", "  Disable", "  Revoke sessions", "  Activity ›", "  Delete", "⏎ Choose", "⎋ Back"} {
 		if !strings.Contains(view, want) {
 			t.Errorf("the sheet lacks %q:\n%s", want, view)
 		}
@@ -872,6 +873,68 @@ func TestAccountForms(t *testing.T) {
 	m.finish(m.runForm(formAction{kind: formAddUser}))
 	if m.message != "" || m.failed {
 		t.Errorf("an aborted form: message %q, failed = %v; want nothing said", m.message, m.failed)
+	}
+}
+
+// Delete is a form: the name of the account typed, esc or a wrong name keeps it, the last admin stays, and the cursor
+// goes to the neighbour of the account gone.
+func TestAccountDelete(t *testing.T) {
+	m, name, _ := adminModel(t)
+	addAccounts(t, m, "z-"+name, 3)
+	m.sort = "name"
+	neighbours := []string{"z-" + name + "-000", "z-" + name + "-001", "z-" + name + "-002"}
+	exists := func(who string) bool {
+		found, err := m.db.NewSelect().Model((*domain.User)(nil)).Where("name = ?", who).Exists(m.ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return found
+	}
+	deleteSheet := func(who string) {
+		t.Helper()
+		sheetOf(t, m, who)
+		pick(m, sheetDelete)
+		if m.action != (formAction{kind: formDeleteUser, name: who}) {
+			t.Fatalf("delete: action = %+v; want the form of %s", m.action, who)
+		}
+	}
+
+	// Left unconfirmed, nothing goes.
+	deleteSheet(neighbours[1])
+	keys(t, "not the name\r", "\x03")
+	m.finish(m.runForm(m.action))
+	if !exists(neighbours[1]) || m.failed || m.message != "" {
+		t.Errorf("a name not typed: exists %v, message %q; want it kept", exists(neighbours[1]), m.message)
+	}
+
+	// The middle one: the cursor lands on the account after it, then on the one before at the end of the list.
+	deleteSheet(neighbours[1])
+	keys(t, neighbours[1]+"\r")
+	m.finish(m.runForm(m.action))
+	if exists(neighbours[1]) || m.failed || m.message != "Deleted account "+neighbours[1] {
+		t.Fatalf("delete: exists %v, message %q, failed %v", exists(neighbours[1]), m.message, m.failed)
+	}
+	settle(m, m.load())
+	if row, ok := m.selected(); m.view != viewList || !ok || row.Name != neighbours[2] {
+		t.Errorf("view %d, cursor on %q; want the list, on %s", m.view, row.Name, neighbours[2])
+	}
+	deleteSheet(neighbours[2])
+	keys(t, neighbours[2]+"\r")
+	m.finish(m.runForm(m.action))
+	settle(m, m.load())
+	if row, _ := m.selected(); exists(neighbours[2]) || row.Name != neighbours[0] {
+		t.Errorf("the last of the list gone: cursor on %q; want %s", row.Name, neighbours[0])
+	}
+
+	// The last admin stays, and the error is shown.
+	if _, err := m.db.NewUpdate().Model((*domain.User)(nil)).Set("admin = (id = ?)", domain.UserID(m.ctx)).Where("true").Exec(m.ctx); err != nil {
+		t.Fatal(err)
+	}
+	deleteSheet(name)
+	keys(t, name+"\r")
+	m.finish(m.runForm(m.action))
+	if !exists(name) || !m.failed || !strings.HasPrefix(m.message, deleteuser.ErrLastAdmin.Error()) {
+		t.Errorf("the last admin: exists %v, message %q, failed %v; want it refused", exists(name), m.message, m.failed)
 	}
 }
 

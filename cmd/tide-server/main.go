@@ -144,6 +144,15 @@ var cmdUserPlan = &cobra.Command{
 	RunE:    cmdadmin.SetPlan,
 }
 
+var cmdUserDelete = &cobra.Command{
+	Use:     cmd.UserDelete.Use,
+	Short:   cmd.UserDelete.Short,
+	Long:    cmd.UserDelete.Long,
+	Example: cmd.UserDelete.Example,
+	Args:    cobra.ExactArgs(1),
+	RunE:    cmdadmin.DeleteUser,
+}
+
 var cmdRotateSecret = &cobra.Command{
 	Use:     cmd.RotateSecret.Use,
 	Short:   cmd.RotateSecret.Short,
@@ -239,7 +248,7 @@ func init() {
 
 	plumcliutilsargs.Makeflags(cmdUserList, cmd.UserList.Flags)
 
-	cmdUser.AddCommand(cmdUserAdd, cmdUserPerf, cmdUserResetPassword, cmdUserList, cmdUserDisable, cmdUserEnable, cmdUserRevoke, cmdUserPlan)
+	cmdUser.AddCommand(cmdUserAdd, cmdUserPerf, cmdUserResetPassword, cmdUserList, cmdUserDisable, cmdUserEnable, cmdUserRevoke, cmdUserPlan, cmdUserDelete)
 	cmdSettings.AddCommand(cmdSettingsSet)
 	cmdRoot.AddCommand(cmdServe, cmdUser, cmdRotateSecret, cmdSettings)
 	plumcliutilsargs.Makeflags(cmdStatus, cmd.Status.Flags)

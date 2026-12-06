@@ -22,6 +22,7 @@ import (
 	"github.com/cyril-fl/tide/v2/core/services/huhform"
 	"github.com/cyril-fl/tide/v2/core/services/postgrey"
 	"github.com/cyril-fl/tide/v2/core/services/process/adduser"
+	"github.com/cyril-fl/tide/v2/core/services/process/deleteuser"
 	"github.com/cyril-fl/tide/v2/core/services/process/disableuser"
 	"github.com/cyril-fl/tide/v2/core/services/process/editserversettings"
 	"github.com/cyril-fl/tide/v2/core/services/process/edituser"
@@ -192,13 +193,18 @@ func SetPlan(cobra *cobra.Command, args []string) error {
 	return nil
 }
 
+// findAccount resolves the name, whatever its case, to the id and the name as stored.
+func findAccount(ctx context.Context, db bun.IDB, name string) (id, stored string, err error) {
+	err = db.NewSelect().Model((*domain.User)(nil)).Column("id", "name").Where("lower(name) = lower(?)", strings.TrimSpace(name)).Scan(ctx, &id, &stored)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", "", fmt.Errorf("%w: %q", ErrNotFound, name)
+	}
+	return id, stored, err
+}
+
 // setPlan acts as the account named: edituser changes the account of the context, so the name is resolved to it first.
 func setPlan(ctx context.Context, db bun.IDB, name, plan string) (string, error) {
-	var id string
-	err := db.NewSelect().Model((*domain.User)(nil)).Column("id").Where("lower(name) = lower(?)", strings.TrimSpace(name)).Scan(ctx, &id)
-	if errors.Is(err, sql.ErrNoRows) {
-		return "", fmt.Errorf("%w: %q", ErrNotFound, name)
-	}
+	id, _, err := findAccount(ctx, db, name)
 	if err != nil {
 		return "", err
 	}
@@ -209,6 +215,53 @@ func setPlan(ctx context.Context, db bun.IDB, name, plan string) (string, error)
 		return "", edit.GetErr()
 	}
 	return edit.GetResult().Plan, nil
+}
+
+// DeleteUser deletes an account for good, once its name is typed.
+func DeleteUser(cobra *cobra.Command, args []string) error {
+	ctx := cobra.Context()
+	store, err := openSilo(ctx)
+	if err != nil {
+		return err
+	}
+	name, err := deleteAccount(ctx, postgrey.GetDb(), store, args[0])
+	if err != nil {
+		return err
+	}
+	fmt.Printf("Successfully deleted account %s\n", name)
+	return nil
+}
+
+// openSilo is silo.New, a variable for the tests.
+var openSilo = silo.New
+
+// deleteAccount asks for the name of the account, then deletes it with what it holds and returns its name as stored.
+// ErrLastAdmin refuses the last admin, after the name is typed: only the process knows it.
+func deleteAccount(ctx context.Context, db bun.IDB, store silo.Store, name string) (string, error) {
+	id, name, err := findAccount(ctx, db, name)
+	if err != nil {
+		return "", err
+	}
+	if err := typeName(name, "delete the account for good, with its notes, folders, tags, images, sessions, tokens and journal: nothing comes back"); err != nil {
+		return "", err
+	}
+
+	process := deleteuser.Process(ctx, db, store, id)
+	process.Run()
+	return name, errOf(process)
+}
+
+// typeName asks to type the name of the account, as the app's danger zone and tide account purge do.
+func typeName(name, what string) error {
+	var typed string
+	return huhform.New(
+		huh.NewInput().Title(fmt.Sprintf("Type %s to %s", name, what)).Value(&typed).Validate(func(value string) error {
+			if value != name {
+				return errors.New("not the account's name")
+			}
+			return nil
+		}),
+	).Run()
 }
 
 // Settings prints the settings of the server, one key: value per line. With no row yet they are the defaults, said on

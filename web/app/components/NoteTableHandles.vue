@@ -3,6 +3,7 @@ import type { DropdownMenuItem } from '@nuxt/ui';
 import { findParentNode, type ChainedCommands } from '@tiptap/core';
 import { CellSelection, TableMap, moveTableColumn, moveTableRow } from '@tiptap/pm/tables';
 import type { Node } from '@tiptap/pm/model';
+import type { Transaction } from '@tiptap/pm/state';
 import type { Editor } from '@tiptap/vue-3';
 
 // The handles of the table the cursor is in: one over each column, one beside each row, the table's trash in the corner.
@@ -101,8 +102,7 @@ const drag = shallowRef<{ kind: Kind; from: number; x: number; y: number; moved:
 let dropped = false;
 function press(kind: Kind, index: number, event: PointerEvent) {
   dropped = false;
-  // The header row stays first, as markdown wants.
-  if (event.button !== 0 || (kind === 'row' && index === 0)) return;
+  if (event.button !== 0) return;
   (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
   drag.value = { kind, from: index, x: event.clientX, y: event.clientY, moved: false, gap: index };
 }
@@ -115,7 +115,7 @@ function pull(event: PointerEvent) {
   const at = pressed.kind === 'column' ? event.clientX : event.clientY;
   let gap = 0;
   edges.forEach((edge, index) => Math.abs(edge - at) < Math.abs(edges[gap]! - at) && (gap = index));
-  drag.value = { ...pressed, moved: true, gap: pressed.kind === 'row' ? Math.max(1, gap) : gap };
+  drag.value = { ...pressed, moved: true, gap };
 }
 function drop() {
   const pressed = drag.value;
@@ -125,8 +125,22 @@ function drop() {
   const to = pressed.gap > pressed.from ? pressed.gap - 1 : pressed.gap;
   if (to === pressed.from) return;
   const move = pressed.kind === 'column' ? moveTableColumn : moveTableRow;
-  move({ from: pressed.from, to })(props.editor.state, props.editor.view.dispatch);
+  const pos = table.value!.pos;
+  move({ from: pressed.from, to })(props.editor.state, (tr) => props.editor.view.dispatch(headerFirst(tr, pos)));
   props.editor.commands.focus();
+}
+
+// Markdown wants the header first: whichever row lands there becomes it, the one it was a plain row.
+// In the same transaction, so one undo puts both back.
+function headerFirst(tr: Transaction, pos: number) {
+  const { tableHeader, tableCell } = tr.doc.type.schema.nodes;
+  tr.doc.nodeAt(pos)?.forEach((row, rowOffset, index) =>
+    row.forEach((cell, cellOffset) => {
+      const type = index === 0 ? tableHeader! : tableCell!;
+      if (cell.type !== type) tr.setNodeMarkup(pos + 1 + rowOffset + 1 + cellOffset, type, cell.attrs);
+    }),
+  );
+  return tr;
 }
 const dropLine = computed(() => {
   const pressed = drag.value;

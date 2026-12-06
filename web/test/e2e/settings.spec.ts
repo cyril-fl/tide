@@ -438,7 +438,8 @@ test('a table is sized from the toolbar grid, a handle removes only its own colu
   await expect(editor).toContainText('Texte');
 });
 
-// A handle pressed and moved drags its column or row to the border nearest the pointer; the header row stays first.
+// A handle pressed and moved drags its column or row to the border nearest the pointer; the row that lands first is
+// the header.
 test('a column or a row is dragged by its handle', async ({ page }) => {
   const note = await box.note(
     `# Glisser ${box.prefix}\n\n| A | B | C |\n| --- | --- | --- |\n| a1 | b1 | c1 |\n| a2 | b2 | c2 |`,
@@ -458,11 +459,14 @@ test('a column or a row is dragged by its handle', async ({ page }) => {
   await expect(editor.locator('th')).toHaveText(['B', 'C', 'A']);
   await expect(page.getByRole('menu')).toBeHidden();
 
-  const header = (await editor.locator('tr').first().boundingBox())!;
-  await dragTo('Ligne 3', header.x - 16, header.y + 2);
-  await expect(editor.locator('tr').first()).toContainText('BCA');
-  await expect(editor.locator('tr').nth(1)).toContainText('b2');
-  await expect.poll(() => box.content(note.id), { timeout: 5000 }).toMatch(/\| *B *\| *C *\| *A *\|[^]*b2[^]*b1/);
+  // The header dragged to the bottom: the row now first becomes the header, as markdown wants.
+  const last = (await editor.locator('tr').last().boundingBox())!;
+  await dragTo('Ligne 1', last.x - 16, last.y + last.height - 2);
+  await expect(editor.locator('th')).toHaveText(['b1', 'c1', 'a1']);
+  await expect(editor.locator('tr').last().locator('td')).toHaveText(['B', 'C', 'A']);
+  await expect
+    .poll(() => box.content(note.id), { timeout: 5000 })
+    .toMatch(/\| *b1 *\| *c1 *\| *a1 *\|\n\| *-+ *\|[^]*b2[^]*\| *B *\| *C *\| *A *\|/);
 });
 
 // A code block is colored by its language for everyone, and its markdown stays the same.

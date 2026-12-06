@@ -154,7 +154,11 @@ func TestLoginBeforeKeyLoaded(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := tx.NewUpdate().Model((*domain.User)(nil)).Set("snippets = ?", snippets).Set("saved_searches = ?", searches).Where("id = ?", userID).Exec(ctx); err != nil {
+	skills, err := domain.Skills{{Name: "index", Description: "d", Content: "c"}}.Seal(userID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.NewUpdate().Model((*domain.User)(nil)).Set("snippets = ?", snippets).Set("skills = ?", skills).Set("plan = ?", "ultra").Set("saved_searches = ?", searches).Where("id = ?", userID).Exec(ctx); err != nil {
 		t.Fatal(err)
 	}
 	secret.Forget(userID)
@@ -165,7 +169,7 @@ func TestLoginBeforeKeyLoaded(t *testing.T) {
 		t.Fatalf("login: %v", login.GetErr())
 	}
 	user := login.GetResult().User
-	if len(user.Snippets) != 1 || user.Snippets[0].Content != "Cyril" || len(user.SavedSearches) != 1 || user.SavedSearches[0].Name != "Go" {
-		t.Errorf("login = %+v, %+v; want the snippets and saved searches in clear", user.Snippets, user.SavedSearches)
+	if len(user.Snippets) != 1 || user.Snippets[0].Content != "Cyril" || len(user.SavedSearches) != 1 || user.SavedSearches[0].Name != "Go" || len(user.Skills) != 1 || user.Skills[0].Content != "c" {
+		t.Errorf("login = %+v, %+v, %+v; want the snippets, saved searches and skills in clear", user.Snippets, user.SavedSearches, user.Skills)
 	}
 }

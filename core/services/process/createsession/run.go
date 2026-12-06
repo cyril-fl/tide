@@ -88,7 +88,7 @@ func (p *run) loadKey() {
 	user := &p.cache.result.User
 	err := secret.Load(p.ctx, p.db, user.ID)
 	if err == nil {
-		err = p.db.NewSelect().Model(user).Column("snippets", "saved_searches").WherePK().Scan(p.ctx)
+		err = p.db.NewSelect().Model(user).Column("plan", "snippets", "skills", "saved_searches").WherePK().Scan(p.ctx)
 	}
 	p.SetErr(err)
 }
@@ -116,7 +116,7 @@ func (p *run) saveSession() {
 // ErrBadCredentials either way, and domain.ErrDisabled for a right password of a disabled account. The OAuth consent logs in with it, without a session.
 func CheckPassword(ctx context.Context, db bun.IDB, name, pass string) (domain.User, error) {
 	var user domain.User
-	err := db.NewSelect().Model(&user).ExcludeColumn("snippets", "saved_searches").Where("lower(name) = lower(?)", strings.TrimSpace(name)).Scan(ctx)
+	err := db.NewSelect().Model(&user).ExcludeColumn("plan", "snippets", "skills", "saved_searches").Where("lower(name) = lower(?)", strings.TrimSpace(name)).Scan(ctx)
 	if errors.Is(err, sql.ErrNoRows) {
 		password.Verify(pass, dummyHash)
 		return user, ErrBadCredentials

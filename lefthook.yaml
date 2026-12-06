@@ -29,3 +29,5 @@ commit-msg:
       run: >-
         head -1 {1} | grep -qE '^((feat|fix|refactor|test|docs|chore|style)(\(.+\))?!?: .+|Merge |Revert )' ||
         { echo "commit message must start with feat:, fix:, refactor:, test:, docs:, chore: or style:"; exit 1; }
+    tests-kept:
+      run: scripts/tests-kept.sh {1}

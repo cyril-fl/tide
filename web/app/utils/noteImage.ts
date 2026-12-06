@@ -1,6 +1,6 @@
 import Image from '@tiptap/extension-image';
 import { NodeSelection, Plugin } from '@tiptap/pm/state';
-import type { Editor } from '@tiptap/core';
+import type { Editor, NodeViewRenderer } from '@tiptap/core';
 import { mergeAttributes, type JSONContent } from '@tiptap/vue-3';
 
 const FILES = '/api/files/';
@@ -99,6 +99,36 @@ function filesPlugin(editor: Editor, baseURL: string, upload: (file: File) => Pr
   });
 }
 
+/** A PDF cited as an image: Safari draws its first page, other browsers fail to, and get the link to the file instead. */
+function imageView(baseURL: string, options: Record<string, unknown>): NodeViewRenderer {
+  return ({ node, HTMLAttributes }) => {
+    const dom = document.createElement('span');
+    dom.className = 'note-image';
+    let shown: HTMLElement = document.createElement('img');
+    const src = node.attrs.src as string | null;
+    shown.addEventListener('error', () => {
+      if (!isFileLink(src)) return;
+      const link = document.createElement('a');
+      link.href = src!;
+      link.textContent = node.attrs.alt || src!;
+      // Out of the editable text the browser would follow it to the app's origin: handleClick opens it from the API.
+      link.addEventListener('click', (event) => event.preventDefault());
+      shown.replaceWith(link);
+      shown = link;
+    });
+    for (const [name, value] of Object.entries(mergeAttributes(options, HTMLAttributes)))
+      if (value != null) shown.setAttribute(name, String(value));
+    shown.setAttribute('src', imageSrc(src ?? '', baseURL));
+    dom.append(shown);
+    return {
+      dom,
+      // On the image itself, not the wrapper: the editor theme outlines a selected img.
+      selectNode: () => shown.classList.add('ProseMirror-selectednode'),
+      deselectNode: () => shown.classList.remove('ProseMirror-selectednode'),
+    };
+  };
+}
+
 /**
  * The images of a note: pasting or dropping one sends it to the API with upload, which gives what the
  * markdown cites, or null when it failed (and said so). Any other file goes the same way and becomes a link to it.
@@ -135,6 +165,10 @@ export function noteImage(baseURL: string, upload: (file: File) => Promise<strin
           src: imageSrc(HTMLAttributes.src ?? '', baseURL),
         }),
       ];
+    },
+
+    addNodeView() {
+      return imageView(baseURL, this.options.HTMLAttributes);
     },
 
     addProseMirrorPlugins() {

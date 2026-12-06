@@ -835,6 +835,11 @@
     @apply hidden!;
   }
 
+  /* The wrapper of an image lays out nothing: the img or its fallback link sits in the note as before. */
+  .ProseMirror .note-image {
+    @apply contents;
+  }
+
   /* An image's size, as a share of the note's width: without one it keeps its own width. */
   .ProseMirror img.note-image-large {
     @apply w-full;

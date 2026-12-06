@@ -78,3 +78,24 @@ test('a link to a file the API no longer has leaves the note open', async ({ pag
   await expect(page).toHaveURL(`/notes/${note.id}`);
   await expect(page.locator('.ProseMirror')).toContainText('absent.pdf');
 });
+
+test('a PDF cited as an image that the browser cannot draw shows as the link to the file', async ({ page }) => {
+  const upload = await box.api.post('/api/files?name=menu.pdf', {
+    data: Buffer.from('%PDF-1.7 ...'),
+    headers: { 'Content-Type': 'application/pdf' },
+  });
+  const src = `/api/files/${((await upload.json()) as { id: string }).id}`;
+  const note = await box.note(`# ${box.prefix} pdf image\n\n![menu.pdf](${src} "medium")`);
+  await page.goto(`/notes/${note.id}`);
+
+  // Chrome does not draw a PDF in an img, unlike Safari: the broken image gives way to the link.
+  const link = page.locator('.ProseMirror a', { hasText: 'menu.pdf' });
+  await expect(link).toBeVisible();
+  await expect(page.locator('.ProseMirror img')).toHaveCount(0);
+  const download = page.waitForEvent('download');
+  await link.click();
+  expect((await download).suggestedFilename()).toBe('menu.pdf');
+  await expect(page).toHaveURL(`/notes/${note.id}`);
+  // Only the rendering falls back: the note keeps its image form, the preview of Safari.
+  expect(await box.content(note.id)).toContain(`![menu.pdf](${src} "medium")`);
+});

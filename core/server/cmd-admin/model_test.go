@@ -20,7 +20,6 @@ import (
 	"github.com/cyril-fl/tide/v2/core/services/process/createapitoken"
 	"github.com/cyril-fl/tide/v2/core/services/process/createnote"
 	"github.com/cyril-fl/tide/v2/core/services/process/createsession"
-	"github.com/cyril-fl/tide/v2/core/services/process/deleteuser"
 	"github.com/cyril-fl/tide/v2/core/services/process/disableuser"
 	"github.com/cyril-fl/tide/v2/core/services/process/listsessions"
 	"github.com/cyril-fl/tide/v2/core/services/process/listusers"
@@ -963,7 +962,7 @@ func TestAccountPurge(t *testing.T) {
 	}
 }
 
-// Delete is a form: the name of the account typed, esc or a wrong name keeps it, the last admin stays, and the cursor
+// Delete is a form: the name of the account typed, esc or a wrong name keeps it, the last admin's Delete is disabled, and the cursor
 // goes to the neighbour of the account gone.
 func TestAccountDelete(t *testing.T) {
 	m, name, _ := adminModel(t)
@@ -1017,11 +1016,11 @@ func TestAccountDelete(t *testing.T) {
 	if _, err := m.db.NewUpdate().Model((*domain.User)(nil)).Set("admin = (id = ?)", domain.UserID(m.ctx)).Where("true").Exec(m.ctx); err != nil {
 		t.Fatal(err)
 	}
-	deleteSheet(name)
-	keys(t, name+"\r")
-	m.finish(m.runForm(m.action))
-	if !exists(name) || !m.failed || !strings.HasPrefix(m.message, deleteuser.ErrLastAdmin.Error()) {
-		t.Errorf("the last admin: exists %v, message %q, failed %v; want it refused", exists(name), m.message, m.failed)
+	m.action = formAction{}
+	sheetOf(t, m, name)
+	pick(m, sheetDelete)
+	if m.action.kind != formNone || !exists(name) || !strings.Contains(text(m), "last admin") {
+		t.Errorf("the last admin: action %+v, exists %v; want no form and the row marked:\n%s", m.action, exists(name), text(m))
 	}
 }
 

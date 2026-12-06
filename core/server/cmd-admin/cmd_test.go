@@ -243,7 +243,7 @@ func TestManageAccounts(t *testing.T) {
 }
 
 // Delete asks the name of the account: a wrong one or esc keeps it, the right one deletes it with its sessions; the last
-// admin stays.
+// admin is refused before the name is asked.
 func TestDeleteUser(t *testing.T) {
 	ctx := setup(t)
 	openSilo = func(context.Context) (silo.Store, error) { return silo.NewMemory(), nil }
@@ -284,7 +284,7 @@ func TestDeleteUser(t *testing.T) {
 	if _, err := run(t, ctx, DeleteUser, "", "nobody-"+name); !errors.Is(err, ErrNotFound) {
 		t.Errorf("unknown account: err = %v, want %v", err, ErrNotFound)
 	}
-	keys(t, admin+"\r")
+	// Refused before the name is asked: no keys are given, a form would fail on them.
 	if _, err := run(t, ctx, DeleteUser, "", admin); !errors.Is(err, deleteuser.ErrLastAdmin) || !exists(admin) {
 		t.Errorf("the last admin: err = %v, exists %v; want it refused", err, exists(admin))
 	}

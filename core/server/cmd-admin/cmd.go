@@ -262,11 +262,18 @@ func purgeAccount(ctx context.Context, db bun.IDB, name string) (string, error) 
 var openSilo = silo.New
 
 // deleteAccount asks for the name of the account, then deletes it with what it holds and returns its name as stored.
-// ErrLastAdmin refuses the last admin, after the name is typed: only the process knows it.
+// ErrLastAdmin refuses the last admin before the name is typed, deleteuser being the real guard.
 func deleteAccount(ctx context.Context, db bun.IDB, store silo.Store, name string) (string, error) {
 	id, name, err := findAccount(ctx, db, name)
 	if err != nil {
 		return "", err
+	}
+	var only bool
+	if err := db.NewRaw("SELECT admin AND (SELECT count(*) FROM users WHERE admin) <= 1 FROM users WHERE id = ?", id).Scan(ctx, &only); err != nil {
+		return "", err
+	}
+	if only {
+		return "", deleteuser.ErrLastAdmin
 	}
 	if err := typeName(name, "delete the account for good, with its notes, folders, tags, images, sessions, tokens and journal: nothing comes back"); err != nil {
 		return "", err

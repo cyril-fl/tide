@@ -513,7 +513,15 @@ func (m *model) sheetView() string {
 		{"trash", plural(int64(user.Trash), "item") + " · " + size(user.TrashSize)}, {"storage", size(user.Storage())},
 	}
 	cells := [][]string{{"Plan", user.Plan + " ›"}, {"Reset password"}, {toggle}, {"Revoke sessions"}, {"Sessions ›"}, {"Activity ›"}, {"Purge"}, {"Delete"}}
-	return m.wrap(m.table([]string{"FIELD", "VALUE"}, details, -1, 1)) + "\n" + strings.Join(m.aligned(cells, m.sheetCursor, 1), "\n")
+	actions := m.aligned(cells, m.sheetCursor, 1)
+	if m.onlyAdmin(user) {
+		cells[sheetDelete] = []string{"Delete", "last admin"}
+		actions = m.aligned(cells, m.sheetCursor, 1)
+		if m.sheetCursor != sheetDelete {
+			actions[sheetDelete] = style.Muted().Render(ansi.Strip(actions[sheetDelete]))
+		}
+	}
+	return m.wrap(m.table([]string{"FIELD", "VALUE"}, details, -1, 1)) + "\n" + strings.Join(actions, "\n")
 }
 
 func (m *model) plansView() string {

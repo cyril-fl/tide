@@ -606,12 +606,20 @@ func (m *model) choose() tea.Cmd {
 	case sheetPurge:
 		return m.leave(formAction{kind: formPurgeUser, name: user.Name})
 	case sheetDelete:
+		if m.onlyAdmin(user) {
+			return nil
+		}
 		return m.leave(formAction{kind: formDeleteUser, name: user.Name})
 	default:
 		m.view, m.activityName, m.activityFilter, m.activityCursor = viewList, user.Name, "", 0
 		return m.show(tabActivity)
 	}
 	return nil
+}
+
+// onlyAdmin is an admin account no other one backs up: it cannot be deleted (deleteuser counts the disabled ones too).
+func (m *model) onlyAdmin(user listusers.Row) bool {
+	return user.Admin && !slices.ContainsFunc(m.users, func(row listusers.Row) bool { return row.Admin && row.Name != user.Name })
 }
 
 func (m *model) revoke(name string) tea.Cmd {

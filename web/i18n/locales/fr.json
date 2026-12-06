@@ -80,44 +80,6 @@
       "locked": "Une note verrouillée reste telle quelle. | {n} notes verrouillées restent telles quelles.",
       "none": "Aucune note modifiable ne contient « {find} ».",
       "done": "{n} note modifiée | {n} notes modifiées"
-    },
-    "saved": {
-      "addGroup": "Groupe",
-      "editGroup": "Modifier le groupe",
-      "addInside": "Nouveau dossier intelligent",
-      "add": "Dossier intelligent",
-      "edit": "Modifier le dossier intelligent",
-      "delete": "Supprimer « {name} » ?",
-      "name": "Nom",
-      "pickTags": "Choisir des tags…",
-      "tags": "Tags",
-      "tagState": {
-        "all": "Doit avoir {tag} : cliquer pour l'un des tags",
-        "any": "L'un des tags, {tag} : cliquer pour l'exclure",
-        "not": "Sans {tag} : cliquer pour l'exiger"
-      },
-      "tagRemove": "Retirer {tag}",
-      "folders": "Dossiers",
-      "pickFolders": "Choisir des dossiers…",
-      "folderState": {
-        "in": "Dans {folder} : cliquer pour l'exclure",
-        "out": "Hors de {folder} : cliquer pour l'inclure"
-      },
-      "folderRemove": "Retirer {folder}",
-      "created": "Créée",
-      "edited": "Modifiée",
-      "text": "Texte",
-      "textPlaceholder": "Contient le texte…",
-      "notText": "Sans le texte",
-      "notTextPlaceholder": "Ne contient pas le texte…",
-      "addCriterion": "Ajouter un critère",
-      "removeCriterion": "Retirer le critère {name}",
-      "matches": "Aucune note | {n} note | {n} notes",
-      "matchesAtMost": "Aucune note | Au plus {n} note | Au plus {n} notes",
-      "notFound": "Ce dossier intelligent n'existe pas",
-      "notFoundDescription": "Il a peut-être été supprimé.",
-      "empty": "Aucune note ne correspond",
-      "emptyDescription": "Change les critères de cette recherche dans les réglages."
     }
   },
   "items": {

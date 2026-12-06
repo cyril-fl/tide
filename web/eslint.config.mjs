@@ -24,6 +24,11 @@ export default withNuxt(
     rules: { 'max-lines-per-function': ['error', { max: 150, ...size }] },
   },
   {
+    // Nuxt names a page after its route (`[id].vue`) and lifts this rule for app/pages only, not for a layer's.
+    files: ['layers/*/app/pages/**'],
+    rules: { 'vue/multi-word-component-names': 'off' },
+  },
+  {
     // Generated, and tests long and alike on purpose (as the Go tests).
     files: ['app/types/api.d.ts', 'test/**'],
     rules: { 'max-lines': 'off', 'max-lines-per-function': 'off', complexity: 'off' },

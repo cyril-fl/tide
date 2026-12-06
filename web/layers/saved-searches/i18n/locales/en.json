@@ -1,0 +1,42 @@
+{
+  "search": {
+    "saved": {
+      "addGroup": "Group",
+      "editGroup": "Edit the group",
+      "addInside": "New smart folder",
+      "add": "Smart folder",
+      "edit": "Edit the smart folder",
+      "delete": "Delete “{name}”?",
+      "name": "Name",
+      "pickTags": "Pick tags…",
+      "tags": "Tags",
+      "tagState": {
+        "all": "Must have {tag}: click for one of the tags",
+        "any": "One of the tags, {tag}: click to exclude it",
+        "not": "Without {tag}: click to require it"
+      },
+      "tagRemove": "Remove {tag}",
+      "folders": "Folders",
+      "pickFolders": "Pick folders…",
+      "folderState": {
+        "in": "In {folder}: click to leave it out",
+        "out": "Out of {folder}: click to keep it"
+      },
+      "folderRemove": "Remove {folder}",
+      "created": "Created",
+      "edited": "Edited",
+      "text": "Text",
+      "textPlaceholder": "Contains the text…",
+      "notText": "Without text",
+      "notTextPlaceholder": "Does not contain the text…",
+      "addCriterion": "Add a criterion",
+      "removeCriterion": "Remove the {name} criterion",
+      "matches": "No note | {n} note | {n} notes",
+      "matchesAtMost": "No note | At most {n} note | At most {n} notes",
+      "notFound": "This smart folder does not exist",
+      "notFoundDescription": "It may have been deleted.",
+      "empty": "No note matches",
+      "emptyDescription": "Change this search's criteria in the settings."
+    }
+  }
+}

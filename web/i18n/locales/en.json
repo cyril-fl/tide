@@ -194,27 +194,6 @@
     "back": "Back",
     "forward": "Forward"
   },
-  "graph": {
-    "backToNote": "Back to the note",
-    "subtitle": "Drag to move around, wheel or pinch to zoom",
-    "empty": "No notes yet",
-    "emptyDescription": "Add #tags to your notes: the ones sharing a tag are linked here.",
-    "link": "link",
-    "noLink": "No link",
-    "zoomOut": "Zoom out",
-    "zoomIn": "Zoom in",
-    "zoomLevel": "Zoom level",
-    "recenter": "Recenter",
-    "loading": "Placing the notes…",
-    "showAll": "Whole graph",
-    "notes": "{n} note | {n} notes",
-    "more": "{n} more · click to zoom in | {n} more · click to zoom in",
-    "links": "No link | {n} link to other notes | {n} links to other notes",
-    "perCell": "{range} note per square | {range} notes per square",
-    "unusedShade": "No square of this shade at this zoom",
-    "fewer": "Fewer",
-    "denser": "More"
-  },
   "related": {
     "links": "Links",
     "backlinks": "Backlinks",

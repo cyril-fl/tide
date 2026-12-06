@@ -20,7 +20,7 @@ export default withNuxt(
   },
   {
     // A composable holds a whole feature, as a component's script does: its function gets a component's room.
-    files: ['app/composables/**'],
+    files: ['app/composables/**', 'layers/*/app/composables/**'],
     rules: { 'max-lines-per-function': ['error', { max: 150, ...size }] },
   },
   {

@@ -194,27 +194,6 @@
     "back": "Précédent",
     "forward": "Suivant"
   },
-  "graph": {
-    "backToNote": "Retour à la note",
-    "subtitle": "Glissez pour vous déplacer, molette ou pincement pour zoomer",
-    "empty": "Aucune note pour le moment",
-    "emptyDescription": "Ajoutez des #tags à vos notes : celles qui en partagent un sont reliées ici.",
-    "link": "lien",
-    "noLink": "Aucun lien",
-    "zoomOut": "Dézoomer",
-    "zoomIn": "Zoomer",
-    "zoomLevel": "Niveau de zoom",
-    "recenter": "Recentrer",
-    "loading": "Placement des notes…",
-    "showAll": "Tout le graphe",
-    "notes": "{n} note | {n} notes",
-    "more": "{n} autre · cliquer pour zoomer | {n} autres · cliquer pour zoomer",
-    "links": "Aucun lien | {n} lien vers d'autres notes | {n} liens vers d'autres notes",
-    "perCell": "{range} note par case | {range} notes par case",
-    "unusedShade": "Aucune case de cette teinte à ce zoom",
-    "fewer": "Moins",
-    "denser": "Plus"
-  },
   "related": {
     "links": "Liens",
     "backlinks": "Rétroliens",

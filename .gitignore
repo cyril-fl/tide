@@ -44,3 +44,6 @@ go.work.sum
 !.vscode/launch.json
 .cursor/ 
 *.swp
+
+# The CLI built at the root (go build ./cmd/tide)
+/tide

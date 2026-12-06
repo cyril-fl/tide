@@ -3,6 +3,7 @@ package thumbnail
 
 import (
 	"bytes"
+	"context"
 	"encoding/binary"
 	"image"
 	"image/color"
@@ -31,8 +32,9 @@ func tooLarge(config image.Config) bool {
 var slots = make(chan struct{}, 2)
 
 // Make shrinks data to width, as a JPEG, or a PNG when it has transparency, turned as its EXIF says. ok is false when
-// the image is no wider, cannot be decoded or is too large to: the caller serves the original.
-func Make(data []byte, width int) (thumbnail []byte, ok bool, err error) {
+// the image is no wider, cannot be decoded or is too large to, or ctx ends while it waits its turn: the caller serves
+// the original.
+func Make(ctx context.Context, data []byte, width int) (thumbnail []byte, ok bool, err error) {
 	config, _, err := image.DecodeConfig(bytes.NewReader(data))
 	if err != nil || tooLarge(config) {
 		return nil, false, nil
@@ -46,7 +48,12 @@ func Make(data []byte, width int) (thumbnail []byte, ok bool, err error) {
 		return nil, false, nil
 	}
 
-	slots <- struct{}{}
+	// A tile scrolled away cancels its ask: nobody waits for its photo any more.
+	select {
+	case slots <- struct{}{}:
+	case <-ctx.Done():
+		return nil, false, nil
+	}
 	defer func() { <-slots }()
 	src, _, err := image.Decode(bytes.NewReader(data))
 	if err != nil {

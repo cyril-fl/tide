@@ -2,6 +2,7 @@ package thumbnail
 
 import (
 	"bytes"
+	"context"
 	"image"
 	"image/color"
 	"image/jpeg"
@@ -40,7 +41,7 @@ func TestMake(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, ok, err := Make(photo.Bytes(), 256)
+	got, ok, err := Make(context.Background(), photo.Bytes(), 256)
 	if err != nil || !ok {
 		t.Fatalf("Make = %v, %v", ok, err)
 	}
@@ -50,7 +51,7 @@ func TestMake(t *testing.T) {
 	}
 
 	// Turned a quarter clockwise: shown 600 wide, the left half (red) on top.
-	got, ok, err = Make(withOrientation(photo.Bytes(), 6), 256)
+	got, ok, err = Make(context.Background(), withOrientation(photo.Bytes(), 6), 256)
 	if err != nil || !ok {
 		t.Fatalf("Make turned = %v, %v", ok, err)
 	}
@@ -71,7 +72,7 @@ func TestMakeKeepsTransparency(t *testing.T) {
 	if err := png.Encode(&logo, halves(600, 300, 128)); err != nil {
 		t.Fatal(err)
 	}
-	got, ok, err := Make(logo.Bytes(), 256)
+	got, ok, err := Make(context.Background(), logo.Bytes(), 256)
 	if _, format, _ := image.Decode(bytes.NewReader(got)); err != nil || !ok || format != "png" {
 		t.Errorf("Make = %s, %v, %v, want a png", format, ok, err)
 	}
@@ -84,7 +85,7 @@ func TestMakeKeepsOriginal(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, data := range map[string][]byte{"narrow": small.Bytes(), "not an image": []byte("%PDF-1.7")} {
-		if got, ok, err := Make(data, 256); ok || err != nil || got != nil {
+		if got, ok, err := Make(context.Background(), data, 256); ok || err != nil || got != nil {
 			t.Errorf("%s: Make = %d bytes, %v, %v, want the original kept", name, len(got), ok, err)
 		}
 	}
@@ -124,5 +125,26 @@ func TestTooLarge(t *testing.T) {
 		if got := tooLarge(c.config); got != c.want {
 			t.Errorf("%s: tooLarge = %v, want %v", name, got, c.want)
 		}
+	}
+}
+
+// An ask cancelled while every slot is taken gives up without decoding.
+func TestMakeCancelledWhileWaiting(t *testing.T) {
+	var photo bytes.Buffer
+	if err := jpeg.Encode(&photo, halves(1000, 600, 255), nil); err != nil {
+		t.Fatal(err)
+	}
+	for range cap(slots) {
+		slots <- struct{}{}
+	}
+	defer func() {
+		for range cap(slots) {
+			<-slots
+		}
+	}()
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if got, ok, err := Make(ctx, photo.Bytes(), 256); ok || err != nil || got != nil {
+		t.Errorf("Make = %d bytes, %v, %v, want nothing", len(got), ok, err)
 	}
 }

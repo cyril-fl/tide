@@ -124,7 +124,7 @@ func (p *run) makeThumbnail() {
 		return
 	}
 	// A thumbnail that fails to encode leaves the original: the tile still shows the image.
-	data, ok, _ := thumbnail.Make(original, domain.ThumbnailWidth)
+	data, ok, _ := thumbnail.Make(p.ctx, original, domain.ThumbnailWidth)
 	if !ok {
 		p.cache.body = io.NopCloser(bytes.NewReader(original))
 		return

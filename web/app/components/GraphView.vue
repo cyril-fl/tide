@@ -65,7 +65,11 @@ const selectedKey = computed(() => {
   const note = props.selected ? byId.value.get(props.selected) : undefined;
   return note ? noteKey(note) : null;
 });
-const from = computed(() => (hoveredTag.value ? null : (hovered.value ?? selectedKey.value)));
+// A finger hovers nothing: a long press on a square shows it as the pointer would, until a tap on the background or a zoom.
+const press = useGraphPress(keyUnder);
+watch(level, press.clear);
+const shown = computed(() => hovered.value ?? press.pressed.value);
+const from = computed(() => (hoveredTag.value ? null : (shown.value ?? selectedKey.value)));
 // The squares reached, with how many links reach each: by the [[links]] of the active square, or holding the tag.
 const lit = computed(() => {
   const reached = new Map<string, number>();
@@ -151,11 +155,11 @@ const tagLabels = computed(() => {
 });
 
 // The card of the hovered square.
-const cardNotes = computed(() => (hovered.value && cells.value.get(hovered.value)) || null);
+const cardNotes = computed(() => (shown.value && cells.value.get(shown.value)) || null);
 // mini: the popover hangs on the hovered square, out of the panel.
 const anchor = computed(() => {
-  if (!hovered.value || !view.value) return undefined;
-  const { x, y } = cellAt(hovered.value);
+  if (!shown.value || !view.value) return undefined;
+  const { x, y } = cellAt(shown.value);
   const rect = view.value.getBoundingClientRect();
   const box = new DOMRect(rect.left + x, rect.top + y, CELL, CELL);
   return { getBoundingClientRect: () => box };
@@ -177,7 +181,13 @@ function keyUnder(event: MouseEvent) {
   );
 }
 
+function pointerDown(event: PointerEvent) {
+  startDrag(event);
+  press.down(event);
+}
+
 function pointerMove(event: PointerEvent) {
+  press.move(event);
   if (dragging() || (event.target as HTMLElement).closest('[data-tag], [data-tools]')) return;
   hoverLater(keyUnder(event));
 }
@@ -187,7 +197,10 @@ function openCell(event: MouseEvent) {
   if ((event.target as HTMLElement).closest('a, button')) return;
   const key = keyUnder(event);
   const list = key && cells.value.get(key);
-  if (!key || !list) return;
+  if (!key || !list) {
+    press.clear();
+    return;
+  }
   if (list.length === 1) return navigateTo(`/notes/${list[0]!.id}`);
   const { x, y } = cellAt(key);
   zoomTo(level.value + 1, x + CELL / 2, y + CELL / 2);
@@ -276,13 +289,14 @@ function draw() {
 <template>
   <div
     ref="view"
-    class="relative size-full cursor-grab touch-none overflow-hidden select-none active:cursor-grabbing"
+    class="relative size-full cursor-grab touch-none overflow-hidden select-none [-webkit-touch-callout:none] active:cursor-grabbing"
     :class="{ 'rounded-md bg-muted': mini }"
     data-settled
-    @pointerdown="startDrag"
+    @pointerdown="pointerDown"
     @pointermove="pointerMove"
     @pointerleave="leave"
-    @click.capture="swallowClickAfterDrag"
+    @contextmenu="press.contextMenu"
+    @click.capture="press.swallowClick($event) || swallowClickAfterDrag($event)"
     @click="openCell"
   >
     <canvas ref="canvas" class="pointer-events-none absolute inset-0 size-full" aria-hidden="true" />

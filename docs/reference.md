@@ -34,7 +34,7 @@ The admin commands of `tide-server`, run in the container (`docker exec -it tide
 ```sh
 tide-server user add cyril              # asks for the password twice (8 characters at least)
 tide-server user reset-password cyril   # forgotten password: new password, all devices logged out
-tide-server user list [--json]          # every account: status, plan, last activity, notes, sessions and tokens
+tide-server user list [--json]          # every account: name, plan, status, notes, storage, created, active, sessions and tokens
 tide-server user disable cyril          # cannot log in, sessions and tokens refused (401), data kept; not the last active admin
 tide-server user enable cyril           # gives a disabled account back
 tide-server user revoke cyril           # deletes all its sessions and tokens: every device logs in again

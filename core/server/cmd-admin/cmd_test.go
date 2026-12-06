@@ -6,11 +6,13 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"charm.land/huh/v2"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/cyril-fl/tide/v2/config"
 	"github.com/cyril-fl/tide/v2/core/domain"
 	"github.com/cyril-fl/tide/v2/core/services/huhform"
@@ -208,7 +210,7 @@ func TestManageAccounts(t *testing.T) {
 		return printed
 	}
 
-	if printed := list(); !strings.Contains(printed, name) || !strings.Contains(printed, "Last active") {
+	if printed := list(); !strings.Contains(printed, name) || !strings.Contains(printed, "Active") {
 		t.Errorf("list printed %q; want the account in a table", printed)
 	}
 	printed, err := run(t, ctx, DisableUser, "", name)
@@ -377,5 +379,29 @@ func TestActivityCells(t *testing.T) {
 		{"2026-12-02 09:05", "cyril", "login", "-", "app"}}
 	if fmt.Sprint(cells) != fmt.Sprint(want) {
 		t.Errorf("cells = %v, want %v", cells, want)
+	}
+}
+
+// user list and the Accounts screen show the same columns in the same order: the screen's header is the command's, upper-cased.
+func TestAccountColumnsAreShared(t *testing.T) {
+	ctx := setup(t)
+	account(t, ctx)
+	command := &cobra.Command{}
+	command.Flags().Bool("json", false, "")
+	command.SetContext(ctx)
+	printed, err := run(t, ctx, func(_ *cobra.Command, args []string) error { return ListUsers(command, args) }, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := strings.Fields(ansi.Strip(strings.SplitN(printed, "\n", 2)[0]))
+	want := accountColumns
+	if len(got) < len(want) || !slices.Equal(got[:len(want)], want) {
+		t.Errorf("user list header = %q, want it to start with %q", got, want)
+	}
+	screen := (&model{width: 200}).accountCells(nil)[0]
+	for i, column := range accountColumns {
+		if strings.TrimSpace(screen[i]) != strings.ToUpper(column) {
+			t.Errorf("screen column %d = %q, want %q", i, screen[i], strings.ToUpper(column))
+		}
 	}
 }

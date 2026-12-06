@@ -1095,7 +1095,7 @@ commands:
     user-list:
       use: "list"
       short: "List the accounts"
-      long: "List every account of the base: its status (admin, disabled), plan, creation, last activity (the latest use of a session or token the base still holds), live notes, and sessions and tokens not expired."
+      long: "List every account of the base: its name, plan, status (admin, disabled), live notes, storage, creation and last activity (the latest use of a session or token the base still holds), the columns of the Accounts screen of admin, then the sessions and tokens not expired."
       example: "{name}-server user list\n{name}-server user list --json"
       args:
         - name: "json"

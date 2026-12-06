@@ -433,7 +433,12 @@ func (m *model) accountCells(rows []listusers.Row) [][]string {
 	for _, row := range rows {
 		notes = max(notes, len(strconv.Itoa(row.Notes)))
 	}
-	cells := [][]string{{"NAME", "PLAN", "STATUS", fmt.Sprintf("%*s", notes, "NOTES"), "STORAGE", "CREATED", "LAST ACT."}}
+	header := make([]string, len(accountColumns))
+	for i, column := range accountColumns {
+		header[i] = strings.ToUpper(column)
+	}
+	header[3] = fmt.Sprintf("%*s", notes, header[3])
+	cells := [][]string{header}
 	for _, row := range rows {
 		cells = append(cells, []string{row.Name, row.Plan, statusWord(row), fmt.Sprintf("%*d", notes, row.Notes), size(row.Storage()), date(row.CreatedAt), date(row.LastActive)})
 	}
@@ -441,8 +446,13 @@ func (m *model) accountCells(rows []listusers.Row) [][]string {
 	return cells
 }
 
+// accountColumns are the columns, in order, of the Accounts screen (upper-cased) and of user list, which adds sessions and tokens.
+var accountColumns = []string{"Name", "Plan", "Status", "Notes", "Storage", "Created", "Active"}
+
 func statusWord(row listusers.Row) string {
 	switch {
+	case row.Disabled && row.Admin:
+		return "admin, disabled"
 	case row.Disabled:
 		return "disabled"
 	case row.Admin:

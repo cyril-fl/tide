@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -130,26 +131,14 @@ func ListUsers(cobra *cobra.Command, args []string) error {
 		return nil
 	}
 
-	cells := [][]string{{"Name", "Status", "Plan", "Created", "Last active", "Notes", "Sessions", "Tokens", "Storage"}}
+	// The columns of the Accounts screen (accountColumns), then the two the screen leaves to the sheet of an account.
+	cells := [][]string{append(slices.Clone(accountColumns), "Sessions", "Tokens")}
 	for _, row := range process.GetResult() {
-		cells = append(cells, []string{row.Name, status(row), row.Plan, row.CreatedAt.Local().Format(time.DateOnly), lastActive(row.LastActive),
-			strconv.Itoa(row.Notes), strconv.Itoa(row.Sessions), strconv.Itoa(row.Tokens),
-			size(row.Storage())})
+		cells = append(cells, []string{row.Name, row.Plan, statusWord(row), strconv.Itoa(row.Notes), size(row.Storage()),
+			row.CreatedAt.Local().Format(time.DateOnly), lastActive(row.LastActive), strconv.Itoa(row.Sessions), strconv.Itoa(row.Tokens)})
 	}
 	fmt.Print(style.Table(cells, -1, 0))
 	return nil
-}
-
-func status(row listusers.Row) string {
-	switch {
-	case row.Disabled && row.Admin:
-		return "admin, disabled"
-	case row.Disabled:
-		return "disabled"
-	case row.Admin:
-		return "admin"
-	}
-	return "active"
 }
 
 func lastActive(at time.Time) string {

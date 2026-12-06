@@ -11,7 +11,8 @@ test('a note dragged onto a folder moves into it', async ({ page }) => {
   await page.goto(`/folders/${box.folder.id}`);
   const main = page.getByRole('main');
 
-  await main.getByRole('link', { name: /Voyageuse/ }).dragTo(main.getByRole('link', { name: /Destination/ }));
+  // By its title: the blank of a row starts the lasso (#245).
+  await main.getByText('Voyageuse').dragTo(main.getByRole('link', { name: /Destination/ }));
   await expect(main.getByRole('link', { name: /Voyageuse/ })).toBeHidden();
   await main.getByRole('link', { name: /Destination/ }).click();
   await expect(main.getByRole('link', { name: /Voyageuse/ })).toBeVisible();

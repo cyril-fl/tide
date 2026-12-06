@@ -1,6 +1,6 @@
 /**
- * Click and drag on the empty space around a list (mouse only) to select the rows the square touches; ⌘, Ctrl or ⇧
- * keeps the selection already made. The rows carry their id in `data-id`. Returns the square's style while dragging.
+ * Click and drag on the empty space around a list, or on the blank part of a row between its title and its date
+ * (mouse only), to select the rows the square touches; ⌘, Ctrl or ⇧ keeps the selection already made. The rows carry their id in `data-id`. Returns the square's style while dragging.
  */
 export function useLasso(
   list: Ref<HTMLElement | null>,
@@ -14,6 +14,8 @@ export function useLasso(
   // The panel that scrolls: the square starts where the content was, not where the screen was, and follows a scroll.
   const scroller = () => list.value?.closest<HTMLElement>('[data-slot="body"]') ?? null;
   let pointer = { x: 0, y: 0 };
+  // A square drawn from a row ends on a click that must not open the row nor toggle it.
+  let drawn = false;
 
   useEventListener(
     () => list.value?.parentElement,
@@ -21,7 +23,9 @@ export function useLasso(
     (event: PointerEvent) => {
       const target = event.target as HTMLElement;
       if (!enabled() || event.pointerType !== 'mouse' || event.button !== 0) return;
-      if (target.closest('li, a, button, input, textarea, [role=button]')) return;
+      drawn = false;
+      // A list row (a.row) is the empty space under its own icon, title and dates: they still drag the item.
+      if (!target.matches('a.row') && target.closest('li, a, button, input, textarea, [role=button]')) return;
       from = { x: event.clientX, y: event.clientY + (scroller()?.scrollTop ?? 0) };
       pointer = { x: event.clientX, y: event.clientY };
       base = event.metaKey || event.ctrlKey || event.shiftKey ? selection.value : [];
@@ -48,13 +52,26 @@ export function useLasso(
   useEventListener(scroller, 'scroll', draw, { passive: true });
 
   const stop = () => {
+    drawn = !!square.value;
     from = null;
     square.value = null;
   };
   useEventListener(window, 'pointerup', stop);
   useEventListener(window, 'pointercancel', stop);
-  // No text selected under the square.
+  // No text selected under the square, and no drag of the row the square starts on.
   useEventListener(document, 'selectstart', (event) => from && event.preventDefault());
+  useEventListener(document, 'mousedown', (event) => from && event.preventDefault(), { capture: true });
+  useEventListener(
+    window,
+    'click',
+    (event) => {
+      if (!drawn) return;
+      drawn = false;
+      event.preventDefault();
+      event.stopPropagation();
+    },
+    { capture: true },
+  );
 
   // A virtual list renders only the rows in sight: the others are placed from the first rendered ones (`data-index`),
   // rows and tiles all of one size, so a row scrolled away or never rendered under the square is hit as well.

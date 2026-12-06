@@ -142,6 +142,24 @@ test('dragging a square over the empty space selects the rows it touches', async
   await expect(page).toHaveURL(new RegExp(box.folder.id));
 });
 
+// A list row is as wide as the list: the blank between its title and its date starts a square too (#245), without
+// dragging the row nor opening it.
+test('a square dragged from the blank part of a row selects the rows it touches', async ({ page }) => {
+  await box.notes(['# Alpha', '# Bravo', '# Charlie']);
+  await page.goto(`/folders/${box.folder.id}`);
+  const main = page.getByRole('main');
+  await expect(main.getByRole('link', { name: /Charlie/ })).toBeVisible();
+  const alpha = (await main.getByRole('link', { name: /Alpha/ }).boundingBox())!;
+  const charlie = (await main.getByRole('link', { name: /Charlie/ }).boundingBox())!;
+
+  await page.mouse.move(charlie.x + charlie.width / 2, charlie.y + charlie.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(alpha.x + alpha.width / 2, alpha.y + alpha.height / 2, { steps: 5 });
+  await page.mouse.up();
+  await expect(main.getByText('3 sélectionnés')).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(box.folder.id));
+});
+
 // The square starts where the content was: scrolled while dragging, it grows over the rows that come, and the rows
 // gone out of the virtual list stay selected.
 test('a square dragged while the list scrolls keeps the rows gone out of sight', async ({ page }) => {

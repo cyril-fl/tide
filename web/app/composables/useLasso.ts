@@ -50,6 +50,8 @@ export function useLasso(
       if (event.button !== 0) return;
       // A list row (a.row) is the empty space under its own icon, title and dates: they still drag the item.
       if (!target.matches('a.row') && target.closest('li, a, button, input, textarea, [role=button]')) return;
+      // A selected row drags the selection from its blank part as well.
+      if (selection.value.includes(target.closest<HTMLElement>('li[data-id]')?.dataset.id ?? '')) return;
       begin(
         event.clientX,
         event.clientY,

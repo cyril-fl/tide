@@ -187,3 +187,21 @@ test('a square dragged while the list scrolls keeps the rows gone out of sight',
   await page.mouse.up();
   await expect(page).toHaveURL(new RegExp(box.folder.id));
 });
+
+// The blank part of a selected row drags the selection, it does not start a square.
+test('several selected rows dragged from the blank part of one move together', async ({ page }) => {
+  await box.api.post('/api/folders', { data: { title: 'Destination', parent_id: box.folder.id } });
+  await box.note('# Alpha');
+  await box.note('# Bravo');
+  await page.goto(`/folders/${box.folder.id}`);
+  const main = page.getByRole('main');
+  await main.getByRole('link', { name: /Alpha/ }).click({ modifiers: ['ControlOrMeta'] });
+  await main.getByRole('link', { name: /Bravo/ }).click({ modifiers: ['ControlOrMeta'] });
+  await expect(main.getByText('2 sélectionnés')).toBeVisible();
+
+  await main
+    .getByRole('link', { name: /Bravo/ })
+    .dragTo(main.getByRole('link', { name: /Destination/ }), { sourcePosition: { x: 250, y: 10 } });
+  await expect(main.getByRole('link', { name: /Alpha/ })).toBeHidden();
+  await expect(main.getByRole('link', { name: /Bravo/ })).toBeHidden();
+});

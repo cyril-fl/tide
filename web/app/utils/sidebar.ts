@@ -1,13 +1,15 @@
 /** The lists of the sidebar, in their default order. Repeated by domain.SidebarSectionIDs of core/domain. */
-export const sidebarSectionIds = ['favorites', 'pinned', 'open', 'recent', 'folders', 'savedSearches', 'tags'] as const;
+export const sidebarSectionIds = ['open', 'favorites', 'pinned', 'recent', 'folders', 'savedSearches', 'tags'] as const;
 export type SidebarSectionId = (typeof sidebarSectionIds)[number];
 export type SidebarSection = { id: SidebarSectionId; shown: boolean };
 
-/** The saved sections in their order, the missing ones shown at the end, the unknown ones left out. */
+/** The saved sections in their order, the missing ones (a new list) shown at their default place, the unknown ones left out. */
 export function mergeSidebar(saved: { id: string; shown: boolean }[]): SidebarSection[] {
-  const known = saved.filter((s): s is SidebarSection => sidebarSectionIds.includes(s.id as SidebarSectionId));
-  const missing = sidebarSectionIds.filter((id) => !known.some((s) => s.id === id));
-  return [...known, ...missing.map((id) => ({ id, shown: true }))];
+  const merged = saved.filter((s): s is SidebarSection => sidebarSectionIds.includes(s.id as SidebarSectionId));
+  sidebarSectionIds.forEach((id, index) => {
+    if (!merged.some((s) => s.id === id)) merged.splice(index, 0, { id, shown: true });
+  });
+  return merged;
 }
 
 /** Moves the dragged section right before the target one. */

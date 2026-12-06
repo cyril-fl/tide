@@ -1088,6 +1088,7 @@ func TestAPITokens(t *testing.T) {
 		{"PATCH", "/api/me/password", `{"current":"a","new":"b"}`},
 		{"DELETE", "/api/me/data", ""},
 		{"GET", "/api/me/export", ""},
+		{"DELETE", "/api/me", `{"password":"x"}`},
 		{"POST", "/api/logout", ""},
 		{"GET", "/api/users", ""},
 		{"POST", "/api/invites", ""},
@@ -1598,4 +1599,24 @@ func TestExportAccount(t *testing.T) {
 	if strings.Contains(w.Body.String(), bob.Name) {
 		t.Errorf("alice's account.json names bob: %s", w.Body)
 	}
+}
+
+// An account deletes itself with its password, and its session goes with it.
+func TestDeleteMe(t *testing.T) {
+	c := newClient(t)
+	if _, err := c.db.NewUpdate().Table("users").Set("password_hash = ?", password.Hash("my-password")).Where("id = ?", domain.UserID(c.ctx)).Exec(c.ctx); err != nil {
+		t.Fatal(err)
+	}
+	c.do("DELETE", "/api/me", `{"password":"wrong"}`, http.StatusBadRequest, nil)
+
+	r := httptest.NewRequest("DELETE", "/api/me", strings.NewReader(`{"password":"my-password"}`))
+	r.Host = "localhost:8080"
+	w := httptest.NewRecorder()
+	c.handler.ServeHTTP(w, r)
+	// auth refreshes the cookie first, the route clears it last: the browser keeps the last one.
+	cookies := w.Result().Cookies()
+	if w.Code != http.StatusNoContent || len(cookies) == 0 || cookies[len(cookies)-1].MaxAge >= 0 {
+		t.Fatalf("delete: status %d, cookies %v: %s", w.Code, cookies, w.Body)
+	}
+	c.do("GET", "/api/me", "", http.StatusUnauthorized, nil)
 }

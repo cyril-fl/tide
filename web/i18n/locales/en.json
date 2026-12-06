@@ -638,7 +638,11 @@
     "revoke": "Revoke",
     "data": "My data",
     "dataDescription": "Everything Tide keeps of this account besides the notes, as JSON: profile, settings, saved searches, note history, activity log, tokens and sessions. Notes are exported in Settings > Data.",
-    "exportData": "Export my data"
+    "exportData": "Export my data",
+    "deleteAccount": "Delete my account",
+    "deleteAccountDescription": "The account and all it holds: notes, folders, tags, files, history, tokens. Nothing comes back.",
+    "deleteAccountConfirm": "The account, its notes, folders, tags, files, history and tokens go for good: nothing comes back. Export your notes (Settings > Data) and your data (My data, above) first.",
+    "lastAdmin": "The last admin cannot leave: make another account admin first."
   },
   "features": {
     "graph": "The graph of the notes",

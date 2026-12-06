@@ -49,6 +49,9 @@ function createDialogs() {
       expected?: string;
       alternative?: string;
     }) => confirmDialog.open(props).result as Promise<boolean | 'alternative' | undefined>,
+    // The password typed, undefined when cancelled.
+    confirmPassword: (props: { title: string; description?: string; action: string }) =>
+      confirmDialog.open({ ...props, password: true }).result as Promise<string | undefined>,
     snippet: (props: { title: string; value?: Snippet }) =>
       snippetDialog.open(props).result as Promise<Snippet | undefined>,
     skill: (props: { title: string; value?: Skill }) =>

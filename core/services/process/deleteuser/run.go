@@ -7,15 +7,22 @@ import (
 
 	plumprimitive "github.com/cyril-fl/plum/primitive"
 	"github.com/cyril-fl/tide/v2/core/domain"
+	"github.com/cyril-fl/tide/v2/core/services/password"
+	"github.com/cyril-fl/tide/v2/core/services/process/editpassword"
 	"github.com/cyril-fl/tide/v2/core/services/silo"
 	"github.com/uptrace/bun"
 )
 
 var (
 	ErrNotFound  = errors.New("no account with this id")
-	ErrSelf      = errors.New("an account cannot delete itself")
+	ErrSelf      = errors.New("an admin deletes its own account from its account page")
 	ErrLastAdmin = errors.New("the last admin account cannot be deleted")
 )
+
+// SelfInput is the body of DELETE /api/me: the account's password.
+type SelfInput struct {
+	Password string `json:"password"`
+}
 
 type run struct {
 	plumprimitive.Process
@@ -25,6 +32,8 @@ type run struct {
 	db     bun.IDB // *bun.DB or bun.Tx: tests run inside a rolled-back transaction
 	store  silo.Store
 	userID string
+	self   bool   // the account deletes itself: password checked
+	pass   string // its password, when self
 }
 
 type cache struct {
@@ -32,8 +41,8 @@ type cache struct {
 	files []domain.File
 }
 
-// Process deletes an account for good, with its notes, folders, tags, images and sessions: the admin of ctx asks it,
-// for another account than its own.
+// Process deletes an account for good, with its notes, folders, tags, images and sessions: the admin asks it, the
+// route refusing its own account (ErrSelf).
 func Process(ctx context.Context, db bun.IDB, store silo.Store, userID string) *run {
 	return &run{
 		ctx:    ctx,
@@ -43,8 +52,16 @@ func Process(ctx context.Context, db bun.IDB, store silo.Store, userID string) *
 	}
 }
 
+// Self deletes the account of ctx, once its password is checked (#309).
+func Self(ctx context.Context, db bun.IDB, store silo.Store, pass string) *run {
+	p := Process(ctx, db, store, domain.UserID(ctx))
+	p.self, p.pass = true, pass
+	return p
+}
+
 func (p *run) Run() {
 	p.loadUser()
+	p.checkPassword()
 	p.loadFiles()
 	p.removeBytes()
 	p.deleteUser()
@@ -60,11 +77,6 @@ func (p *run) GetResult() domain.User {
 // Methods
 
 func (p *run) loadUser() {
-	if p.userID == domain.UserID(p.ctx) {
-		p.SetErr(ErrSelf)
-		return
-	}
-
 	err := p.db.NewSelect().Model(&p.cache.user).ExcludeColumn("snippets", "skills", "saved_searches").Where("id = ?", p.userID).Scan(p.ctx)
 	if errors.Is(err, sql.ErrNoRows) {
 		p.SetErr(ErrNotFound)
@@ -83,6 +95,15 @@ func (p *run) loadUser() {
 		if admins <= 1 {
 			p.SetErr(ErrLastAdmin)
 		}
+	}
+}
+
+func (p *run) checkPassword() {
+	if p.HasErr() || !p.self {
+		return
+	}
+	if !password.Verify(p.pass, p.cache.user.PasswordHash) {
+		p.SetErr(editpassword.ErrWrongPassword)
 	}
 }
 

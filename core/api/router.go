@@ -64,7 +64,7 @@ import (
 // The images of the notes are in store. How accounts are created is read from the server's settings at each request.
 func New(db bun.IDB, store silo.Store, origin string) http.Handler {
 	mux := http.NewServeMux()
-	accountRoutes(mux, db, origin)
+	accountRoutes(mux, db, store, origin)
 	userRoutes(mux, db, store)
 	noteRoutes(mux, db)
 	folderRoutes(mux, db)
@@ -79,11 +79,12 @@ func New(db bun.IDB, store silo.Store, origin string) http.Handler {
 }
 
 // accountRoutes are the session, the account and its devices.
-func accountRoutes(mux *http.ServeMux, db bun.IDB, origin string) {
+func accountRoutes(mux *http.ServeMux, db bun.IDB, store silo.Store, origin string) {
 	mux.Handle("POST /api/login", apilogin.Handler(db))
 	mux.Handle("POST /api/logout", apilogin.Logout(db))
 	mux.Handle("GET /api/me", apilogin.Me(db))
 	mux.Handle("PATCH /api/me", apilogin.EditMe(db))
+	mux.Handle("DELETE /api/me", apilogin.DeleteMe(db, store))
 	mux.Handle("GET /api/me/stats", apilogin.Stats(db))
 	mux.Handle("GET /api/me/export", apilogin.Export(db))
 	mux.Handle("GET /api/plans", apireadplans.Handler())

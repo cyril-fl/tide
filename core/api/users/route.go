@@ -192,6 +192,11 @@ func Delete(db bun.IDB, store silo.Store) http.HandlerFunc {
 			return
 		}
 
+		if id == domain.UserID(r.Context()) {
+			respond.Error(w, r, deleteuser.ErrSelf)
+			return
+		}
+
 		process := deleteuser.Process(r.Context(), db, store, id)
 		process.Run()
 		if process.HasErr() {

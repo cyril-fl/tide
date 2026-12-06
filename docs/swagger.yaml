@@ -245,6 +245,13 @@ components:
       - path
       - title
       type: object
+    deleteuser.SelfInput:
+      properties:
+        password:
+          type: string
+      required:
+      - password
+      type: object
     domain.APIToken:
       properties:
         created_at:
@@ -2797,6 +2804,52 @@ paths:
       tags:
       - account
   /api/me:
+    delete:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/deleteuser.SelfInput'
+              description: body
+              summary: body
+        description: body
+        required: true
+      responses:
+        "204":
+          description: No Content
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/respond.Failure'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/respond.Failure'
+          description: Unauthorized
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/respond.Failure'
+          description: Conflict
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/respond.Failure'
+          description: Too Many Requests
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/respond.Failure'
+          description: Internal Server Error
+      summary: Delete the account logged in and all its data
+      tags:
+      - account
     get:
       responses:
         "200":

@@ -75,3 +75,24 @@ test("an account never sees nor touches another account's notes", async ({ brows
     await box.dispose();
   }
 });
+
+test('the account page deletes the account with its password, then the login fails', async ({ browser }) => {
+  const page = await (await browser.newContext({ storageState: account.storageState })).newPage();
+  await page.goto('/account');
+  await page.getByRole('button', { name: 'Supprimer', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  const action = dialog.getByRole('button', { name: 'Supprimer mon compte' });
+  await expect(action).toBeDisabled();
+  await dialog.getByLabel('Mot de passe actuel').fill('wrong-password');
+  await action.click();
+  await expect(page.getByText('Le mot de passe actuel est faux.').first()).toBeVisible();
+  expect((await account.api.get('/api/me')).ok()).toBe(true);
+
+  await page.getByRole('button', { name: 'Supprimer', exact: true }).click();
+  await dialog.getByLabel('Mot de passe actuel').fill(account.password);
+  await dialog.getByRole('button', { name: 'Supprimer mon compte' }).click();
+  await page.waitForURL(/\/login/);
+  const login = await account.api.post('/api/login', { data: { name: account.name, password: account.password } });
+  expect(login.status()).toBe(401);
+  await page.context().close();
+});

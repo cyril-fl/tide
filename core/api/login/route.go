@@ -14,10 +14,12 @@ import (
 	"github.com/cyril-fl/tide/v2/core/services/process/countnotes"
 	"github.com/cyril-fl/tide/v2/core/services/process/createsession"
 	"github.com/cyril-fl/tide/v2/core/services/process/deletesession"
+	"github.com/cyril-fl/tide/v2/core/services/process/deleteuser"
 	"github.com/cyril-fl/tide/v2/core/services/process/editpassword"
 	"github.com/cyril-fl/tide/v2/core/services/process/edituser"
 	"github.com/cyril-fl/tide/v2/core/services/process/exportaccount"
 	"github.com/cyril-fl/tide/v2/core/services/process/purgeaccount"
+	"github.com/cyril-fl/tide/v2/core/services/silo"
 	"github.com/uptrace/bun"
 )
 
@@ -232,5 +234,45 @@ func Export(db bun.IDB) http.HandlerFunc {
 		}
 		w.Header().Set("Content-Disposition", `attachment; filename="account.json"`)
 		respond.JSON(w, http.StatusOK, process.GetResult())
+	}
+}
+
+// DeleteMe deletes the account logged in for good, with all its data, once its password is checked: DELETE /api/me (#309).
+// The last admin cannot leave: it names another admin first.
+// @Summary  Delete the account logged in and all its data
+// @Tags     account
+// @Accept   json
+// @Param    body body deleteuser.SelfInput true "body"
+// @Success  204
+// @Failure  400 {object} respond.Failure
+// @Failure  401 {object} respond.Failure
+// @Failure  409 {object} respond.Failure
+// @Failure  429 {object} respond.Failure
+// @Failure  500 {object} respond.Failure
+// @Router   /api/me [delete]
+func DeleteMe(db bun.IDB, store silo.Store) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		key := "account " + domain.UserID(r.Context())
+		var input deleteuser.SelfInput
+		if !respond.Decode(w, r, &input) {
+			return
+		}
+		failed := throttle.Passwords(db)
+		if failed.Blocked(w, r, key) {
+			return
+		}
+
+		process := deleteuser.Self(r.Context(), db, store, input.Password)
+		process.Run()
+		if process.HasErr() {
+			if !errors.Is(process.GetErr(), editpassword.ErrWrongPassword) {
+				failed.Forgive(r.Context(), key)
+			}
+			respond.Error(w, r, process.GetErr())
+			return
+		}
+		failed.Reset(r.Context(), key)
+		auth.SetCookie(w, "", time.Time{})
+		w.WriteHeader(http.StatusNoContent)
 	}
 }

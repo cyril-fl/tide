@@ -11,6 +11,7 @@
       <AccountPassword />
       <AccountData />
       <AccountSession />
+      <AccountDelete />
     </div>
   </AppPage>
 </template>

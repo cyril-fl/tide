@@ -638,7 +638,11 @@
     "revoke": "Révoquer",
     "data": "Mes données",
     "dataDescription": "Tout ce que Tide garde de ce compte hors notes, en JSON : profil, réglages, recherches enregistrées, historique des notes, journal d'activité, jetons et sessions. Les notes s'exportent dans Réglages > Données.",
-    "exportData": "Exporter mes données"
+    "exportData": "Exporter mes données",
+    "deleteAccount": "Supprimer mon compte",
+    "deleteAccountDescription": "Le compte et tout ce qu'il contient : notes, dossiers, tags, fichiers, historique, jetons. Rien ne revient.",
+    "deleteAccountConfirm": "Le compte, ses notes, dossiers, tags, fichiers, historique et jetons partent pour de bon : rien ne revient. Exportez d'abord vos notes (Réglages > Données) et vos données (Mes données, plus haut).",
+    "lastAdmin": "Le dernier admin ne peut pas partir : nommez d'abord un autre admin."
   },
   "features": {
     "graph": "Le graphe des notes",

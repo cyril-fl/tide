@@ -1,5 +1,5 @@
 /**
- * The session of this device: log in, sign up, log out. Each tells the pages, which read again what they read without a
+ * The session of this device: log in, sign up, log out, delete the account. Each tells the pages, which read again what they read without a
  * session, then opens the next page. The login and sign-up errors are thrown, quiet, for the page to word them.
  */
 export function useSession() {
@@ -19,6 +19,12 @@ export function useSession() {
       await api('/api/logout', { method: 'POST' });
       await nuxtApp.callHook('session:changed');
       await navigateTo('/login');
+    },
+    // Thrown, quiet: the page words a wrong password or the last admin.
+    async deleteAccount(password: string) {
+      await api('/api/me', { method: 'DELETE', body: { password }, quiet: true });
+      await nuxtApp.callHook('session:changed');
+      await navigateTo('/login', { replace: true });
     },
   };
 }

@@ -101,7 +101,7 @@ const isOver = useDropFolder(panel, () => props.folderId ?? null);
       <template #footer>
         <!-- Like the editor's footer: the path on the left, the tools on the right, the selection's before the menu. -->
         <div class="ml-auto flex shrink-0 items-center gap-2">
-          <SelectionBar :items="items" :from="folderId ?? null" />
+          <SelectionBar :items="items" />
           <SortMenu v-model:kind="kind" typed size="xs" />
         </div>
       </template>

@@ -9,7 +9,7 @@ export function useItemMenus() {
   const { t } = useI18n();
   const { openMenu } = useSplit();
   const { has } = usePlan();
-  const { createFolder, renameFolder, removeItem, moveItem, pinItem, lockItem, exportItems } = useItems();
+  const { createFolder, renameFolder, removeItem, removeItems, moveItem, pinItem, lockItem, exportItems } = useItems();
   const { renameTag, removeTag } = useTagChanges();
   const { shareItem, copy, parentOf, copyMenu } = useItemCopy();
 
@@ -115,6 +115,42 @@ export function useItemMenus() {
     ];
   }
 
+  /** What right-clicking one of several selected items offers: the actions on all of them. done: after a move or a delete. */
+  function selectionMenu(items: MenuItem[], done: () => void): ContextMenuItem[][] {
+    const ids = items.map((item) => item.id);
+    // Each item's folder, for ⌘Z to put it back.
+    const origins = async () =>
+      Object.fromEntries(
+        await Promise.all(items.map(async (item) => [item.id, item.parent_id ?? (await parentOf(item))])),
+      );
+    return [
+      [
+        {
+          label: t('search.moveTo'),
+          icon: icons.move,
+          onSelect: async () => {
+            const folder = await pickFolder(items.filter((item) => item.kind === 'folder').map((item) => item.id));
+            if (!folder) return;
+            await moveItem(ids, folder === ROOT ? null : folder, await origins());
+            done();
+          },
+        },
+        { label: t('settings.export'), icon: icons.export, onSelect: () => exportItems(ids) },
+      ],
+      [
+        {
+          label: t('common.delete'),
+          icon: icons.delete,
+          color: 'error' as const,
+          onSelect: async () => {
+            await removeItems(items);
+            done();
+          },
+        },
+      ],
+    ];
+  }
+
   function tagMenu(value: string): ContextMenuItem[][] {
     return [
       [
@@ -125,7 +161,7 @@ export function useItemMenus() {
     ];
   }
 
-  return { itemMenu, backgroundMenu, tagMenu };
+  return { itemMenu, selectionMenu, backgroundMenu, tagMenu };
 }
 
 function isPinned(id: string) {

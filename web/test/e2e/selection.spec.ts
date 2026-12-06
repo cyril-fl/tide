@@ -18,6 +18,7 @@ test('a ⇧-click range spans the pages read', async ({ page }) => {
   await expect(main.getByText('201 sélectionnés')).toBeVisible();
 });
 
+// The actions on several items are in the context menu of one of them.
 test('several items are selected, moved, then removed together', async ({ page }) => {
   const sub = await (
     await box.api.post('/api/folders', { data: { title: 'Rangement', parent_id: box.folder.id } })
@@ -32,7 +33,8 @@ test('several items are selected, moved, then removed together', async ({ page }
   await expect(main.getByText('2 sélectionnés')).toBeVisible();
   await expect(page).toHaveURL(new RegExp(box.folder.id)); // ⌘-click selects, it does not open.
 
-  await main.getByRole('button', { name: 'Déplacer vers' }).click();
+  await main.getByRole('link', { name: /Bravo/ }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Déplacer vers…' }).click();
   await page.getByPlaceholder('Déplacer vers…').fill('Rangement');
   await page.getByRole('option', { name: `/${box.prefix}/Rangement` }).click();
   await expect(main.getByRole('link', { name: /Alpha/ })).toBeHidden();
@@ -40,7 +42,8 @@ test('several items are selected, moved, then removed together', async ({ page }
   await page.goto(`/folders/${sub.id}`);
   await main.getByRole('link', { name: /Alpha/ }).click({ modifiers: ['ControlOrMeta'] });
   await main.getByRole('link', { name: /Bravo/ }).click({ modifiers: ['Shift'] });
-  await main.getByRole('button', { name: 'Supprimer' }).click();
+  await main.getByRole('link', { name: /Bravo/ }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Supprimer' }).click();
   await expect(main.getByText('Ce dossier est vide')).toBeVisible();
 });
 
@@ -68,8 +71,8 @@ test('⌘Z takes back a move and a deletion, ⌘Y does them again', async ({ pag
   const main = page.getByRole('main');
   const alpha = main.getByRole('link', { name: /Alpha/ });
 
-  await alpha.click({ modifiers: ['ControlOrMeta'] });
-  await main.getByRole('button', { name: 'Déplacer vers' }).click();
+  await alpha.click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Déplacer vers…' }).click();
   await page.getByPlaceholder('Déplacer vers…').fill('Rangement');
   await page.getByRole('option', { name: `/${box.prefix}/Rangement` }).click();
   await expect(alpha).toBeHidden();
@@ -80,8 +83,8 @@ test('⌘Z takes back a move and a deletion, ⌘Y does them again', async ({ pag
   await page.keyboard.press('ControlOrMeta+z');
   await expect(alpha).toBeVisible();
 
-  await alpha.click({ modifiers: ['ControlOrMeta'] });
-  await main.getByRole('button', { name: 'Supprimer' }).click();
+  await alpha.click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Supprimer' }).click();
   await expect(alpha).toBeHidden();
   await page.keyboard.press('ControlOrMeta+z');
   await expect(alpha).toBeVisible();
@@ -110,7 +113,8 @@ test('notes of a tag from two folders are moved, ⌘Z puts each one back', async
     await expect(main.locator('footer').getByText('2 sélectionnés')).toBeVisible();
     await expect(page).toHaveURL(`/tags/${tag}`);
 
-    await main.getByRole('button', { name: 'Déplacer vers' }).click();
+    await main.getByRole('link', { name: /Alpha/ }).click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Déplacer vers…' }).click();
     await page.getByPlaceholder('Déplacer vers…').fill('Rangement');
     await page.getByRole('option', { name: `/${box.prefix}/Rangement` }).click();
     await expect.poll(() => parent(bravo.id)).toBe(into.id);

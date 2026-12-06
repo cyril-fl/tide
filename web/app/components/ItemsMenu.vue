@@ -4,7 +4,8 @@ import type { MenuItem } from '~/composables/useItems';
 
 // The one context menu of a list's panel, opened where it was asked, as the editor's link menu: the item's under the
 // pointer (ItemList's rows carry data-id), else the background's, else none and the browser shows its own.
-// selectable: an item's menu starts with Select, which enters the selection mode (useSelecting) with it checked.
+// selectable: an item's menu starts with Select, which enters the selection mode (useSelecting) with it checked; on an
+// item of a selection of several, or checked in the mode, the menu acts on the whole selection.
 type Row = Omit<MenuItem, 'kind'> & Partial<Pick<MenuItem, 'kind'>>;
 const props = defineProps<{
   items: (Row | undefined)[];
@@ -17,7 +18,7 @@ const { icons } = useIcons();
 const selection = useSelection();
 const selecting = useSelecting();
 
-const { itemMenu } = useItemMenus();
+const { itemMenu, selectionMenu } = useItemMenus();
 const at = shallowRef<{ items: ContextMenuItem[][]; left: number; top: number } | null>(null);
 const open = computed({ get: () => !!at.value, set: (value) => !value && (at.value = null) });
 useMenuDismiss(at);
@@ -25,12 +26,23 @@ useMenuDismiss(at);
 function show(event: MouseEvent | PointerEvent) {
   const id = (event.target as Element).closest<HTMLElement>('[data-id]')?.dataset.id;
   const row = id ? props.items.find((item) => item?.id === id) : undefined;
-  const items = row
-    ? [...selectMenu(row.id), ...itemMenu({ ...row, kind: row.kind ?? 'note' })]
-    : (props.background ?? []);
+  const items = row ? rowMenu(row) : (props.background ?? []);
   if (!items.length) return;
   event.preventDefault();
   at.value = { items, left: event.clientX, top: event.clientY };
+}
+function rowMenu(row: Row) {
+  const ids = new Set(selection.value);
+  if (props.selectable && ids.has(row.id) && (ids.size > 1 || selecting.value)) {
+    const items = props.items.flatMap((item) =>
+      item && ids.has(item.id) ? [{ ...item, kind: item.kind ?? 'note' }] : [],
+    );
+    return selectionMenu(items, () => {
+      selection.value = [];
+      selecting.value = false;
+    });
+  }
+  return [...selectMenu(row.id), ...itemMenu({ ...row, kind: row.kind ?? 'note' })];
 }
 function selectMenu(id: string): ContextMenuItem[][] {
   if (!props.selectable || selecting.value) return [];

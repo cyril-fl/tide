@@ -5,6 +5,7 @@
  */
 const groups = {
   graph: 'navigation',
+  newNoteButton: 'navigation',
   tabs: 'display',
   splitView: 'display',
   focusMode: 'display',

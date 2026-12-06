@@ -165,6 +165,7 @@ func SortList(sort string) ([]string, bool) {
 // gives each account its features (User.Features) and each plan its own (GET /api/plans) for the app to show.
 var Features = map[string]string{
 	"graph":             "base",
+	"newNoteButton":     "pro",
 	"tabs":              "pro",
 	"splitView":         "ultra",
 	"focusMode":         "pro",

@@ -49,6 +49,8 @@ const notesPages = computed(() => [
   { label: t('common.notes'), icon: icons.notes, to: '/' },
   ...(has('graph') ? [{ label: t('common.graph'), icon: icons.graph, to: '/graph' }] : []),
 ]);
+// In the folder shown, like the shortcut.
+const newNote = computed(() => newNotePath(currentFolder(route)));
 const accountMenu = computed(() => [
   [{ label: me.value?.name, type: 'label' as const }],
   // The settings list the notes' few pages flat; the notes open the settings' sections in a submenu. The trash is in both
@@ -114,6 +116,15 @@ const accountMenu = computed(() => [
           variant="ghost"
           active-variant="soft"
           :aria-label="$t('common.graph')"
+        />
+      </UTooltip>
+      <UTooltip v-if="has('newNoteButton')" :text="$t('common.newNote')" :content="{ side: 'right' }">
+        <UButton
+          :icon="icons.noteAdd"
+          :to="newNote"
+          color="neutral"
+          variant="ghost"
+          :aria-label="$t('common.newNote')"
         />
       </UTooltip>
     </template>
@@ -192,6 +203,10 @@ const accountMenu = computed(() => [
       >
         <UIcon :name="icons.graph" class="size-4 shrink-0" />
         {{ $t('common.graph') }}
+      </NuxtLink>
+      <NuxtLink v-if="has('newNoteButton')" :to="newNote" class="row -mt-3 font-medium">
+        <UIcon :name="icons.noteAdd" class="size-4 shrink-0" />
+        {{ $t('common.newNote') }}
       </NuxtLink>
 
       <SidebarSections :pinned="pinned" :recent="recent" :tag-counts="tagCounts" />

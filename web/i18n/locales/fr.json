@@ -634,6 +634,7 @@
   },
   "features": {
     "graph": "Le graphe des notes",
+    "newNoteButton": "Le bouton « Nouvelle note » de la barre latérale, sous le graphe",
     "tabs": "Les onglets de l'éditeur, qui gardent plusieurs notes ouvertes",
     "splitView": "La vue scindée : ⌘ + clic ou clic droit sur un lien [[…]] ouvre la note à côté, en dessous sur un écran étroit",
     "focusMode": "Le mode focus, qui ne laisse que la note à l'écran",

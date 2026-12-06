@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"charm.land/bubbles/v2/key"
+	tea "charm.land/bubbletea/v2"
 	"charm.land/huh/v2"
 	"charm.land/lipgloss/v2"
 	plumtypes "github.com/cyril-fl/plum/types"
@@ -54,6 +55,8 @@ func build(fields []huh.Field) *huh.Form {
 	keys := keyMap()
 	form := huh.NewForm(huh.NewGroup(fields...)).WithKeyMap(keys).WithTheme(huh.ThemeFunc(theme)).WithShowHelp(false)
 	form = form.WithLayout(cancelLayout{huh.LayoutDefault, keys})
+	// The form is as tall as the terminal: inline, coming back from the editor (^E) redraws it under the old one.
+	form = form.WithViewHook(func(v tea.View) tea.View { v.AltScreen = true; return v })
 	if Input != nil {
 		form = form.WithInput(Input).WithOutput(io.Discard)
 	}

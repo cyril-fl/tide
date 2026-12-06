@@ -30,12 +30,19 @@ export function useLasso(
     if (hold) clearTimeout(hold.timer);
     hold = null;
   };
-  onBeforeUnmount(cancelHold);
+  // A finger drawing the square does not scroll the list: the square scrolls it at the edges. Only while it draws: a
+  // touchmove listener that can cancel makes every scroll of the page wait for it.
+  const still = (event: TouchEvent) => event.preventDefault();
+  onBeforeUnmount(() => {
+    cancelHold();
+    document.removeEventListener('touchmove', still);
+  });
 
   function begin(x: number, y: number, keep: string[]) {
     from = { x, y: y + (scroller()?.scrollTop ?? 0) };
     pointer = { x, y };
     base = keep;
+    document.addEventListener('touchmove', still, { passive: false });
   }
 
   // Any new press forgets the click to swallow: a long press on Android ends with no click, and the next tap (Done,
@@ -108,6 +115,7 @@ export function useLasso(
     cancelHold();
     drawn ||= !!square.value;
     from = null;
+    document.removeEventListener('touchmove', still);
     square.value = null;
   };
   useEventListener(window, 'pointerup', stop);
@@ -115,8 +123,6 @@ export function useLasso(
   // No text selected under the square, and no drag of the row the square starts on.
   useEventListener(document, 'selectstart', (event) => from && event.preventDefault());
   useEventListener(document, 'mousedown', (event) => from && event.preventDefault(), { capture: true });
-  // A finger drawing the square does not scroll the list: the square scrolls it at the edges.
-  useEventListener(document, 'touchmove', (event) => from && event.preventDefault(), { passive: false });
   useEventListener(
     window,
     'click',

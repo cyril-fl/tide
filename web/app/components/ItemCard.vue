@@ -34,7 +34,11 @@ const labels = computed(() =>
   Object.fromEntries(['note', 'tip', 'warning', 'danger'].map((type) => [type, t(`note.callouts.${type}`)])),
 );
 // A search's snippet is a fragment, kept as text; the start of the note is drawn like the note.
-const html = computedAsync(() => (!given.value && preview.value ? tileHTML(preview.value, labels.value) : ''), '');
+const apiBase = useRuntimeConfig().public.apiBase;
+const html = computedAsync(
+  () => (!given.value && preview.value ? tileHTML(preview.value, labels.value, apiBase) : ''),
+  '',
+);
 </script>
 
 <template>
@@ -48,8 +52,16 @@ const html = computedAsync(() => (!given.value && preview.value ? tileHTML(previ
         'tile-previewed': previewed && !selected && !isOver,
       }"
     >
-      <!-- eslint-disable-next-line vue/no-v-html -- built by ProseMirror from the note, its text escaped (tilePreview) -->
-      <div v-if="html" class="tile-text" :class="badges" v-html="html" />
+      <!-- An image that fails to load (a PDF cited as one, #261) leaves the tile: error does not bubble, captured here. -->
+      <!-- eslint-disable vue/no-v-html -- built by ProseMirror from the note, its text escaped (tilePreview) -->
+      <div
+        v-if="html"
+        class="tile-text"
+        :class="badges"
+        @error.capture="($event.target as HTMLElement).remove()"
+        v-html="html"
+      />
+      <!-- eslint-enable vue/no-v-html -->
       <p v-else-if="shown" class="line-clamp-6 text-muted" :class="badges">
         {{ shown }}
       </p>

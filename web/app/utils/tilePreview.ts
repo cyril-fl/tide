@@ -1,4 +1,5 @@
-import { generateHTML, type JSONContent } from '@tiptap/core';
+import { generateHTML, mergeAttributes, type JSONContent } from '@tiptap/core';
+import Image from '@tiptap/extension-image';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
 import { TableKit } from '@tiptap/extension-table';
 import { MarkdownManager } from '@tiptap/markdown';
@@ -10,7 +11,7 @@ import { noteEmbed } from './noteEmbed';
 import { WikiLink } from './wikiLink';
 
 // What a tile draws of a note, Apple Notes style: the blocks of the editor, comments hidden, a ```mermaid as its code
-// (drawn by the editor alone), a folded callout as its title, an embed as its link; images left out.
+// (drawn by the editor alone), a folded callout as its title, an embed as its link, an image shrunk by the API.
 const shared = [
   StarterKit.configure({ link: { openOnClick: false }, blockquote: false }),
   TaskList,
@@ -23,7 +24,7 @@ const shared = [
   noteEmbed(),
   WikiLink,
 ];
-const markdown = new MarkdownManager({ extensions: [...shared, Callout] });
+const markdown = new MarkdownManager({ extensions: [...shared, Image, Callout] });
 const BLOCKS = new Set([
   'paragraph',
   'heading',
@@ -34,6 +35,24 @@ const BLOCKS = new Set([
   'table',
   'codeBlock',
 ]);
+// Blocks without content of their own.
+const EMPTY = new Set(['horizontalRule', 'image']);
+
+/** An image of the account at the width of a tile (?w=256, the original when no wider), loaded when its tile shows. */
+function tileImage(baseURL: string) {
+  return Image.extend({
+    renderHTML({ HTMLAttributes }) {
+      const src: string = HTMLAttributes.src ?? '';
+      return [
+        'img',
+        mergeAttributes(HTMLAttributes, {
+          src: src.startsWith('/api/files/') ? `${baseURL}${src}?w=256` : src,
+          loading: 'lazy',
+        }),
+      ];
+    },
+  });
+}
 
 /** A callout folded when the note opens (> [!note]-) keeps its title, or its label alone when it has none, as the editor shows it. */
 function folded(block: JSONContent): JSONContent {
@@ -48,17 +67,17 @@ export function tileDoc(source: string): JSONContent {
   return {
     ...doc,
     content: (doc.content ?? [])
-      .filter((block) => block.type === 'horizontalRule' || (BLOCKS.has(block.type ?? '') && block.content?.length))
+      .filter((block) => EMPTY.has(block.type ?? '') || (BLOCKS.has(block.type ?? '') && block.content?.length))
       .map(folded),
   };
 }
 
 /**
  * The tile's HTML: built by ProseMirror from the document, its text escaped; the callouts named in the account's
- * language, the formulas drawn by KaTeX (loaded with the first one).
+ * language, the formulas drawn by KaTeX (loaded with the first one), the images from the API at baseURL.
  */
-export async function tileHTML(source: string, labels: Record<string, string>) {
-  const html = generateHTML(tileDoc(source), [...shared, Callout.configure({ labels })]);
+export async function tileHTML(source: string, labels: Record<string, string>, baseURL: string) {
+  const html = generateHTML(tileDoc(source), [...shared, tileImage(baseURL), Callout.configure({ labels })]);
   if (!/data-math|language-math/.test(html)) return html;
   const [{ default: katex }] = await Promise.all([import('katex'), import('katex/dist/katex.min.css')]);
   const box = document.createElement('div');

@@ -118,6 +118,39 @@ test("the preview's edits show in the note's tile", async ({ page }) => {
   }
 });
 
+// A note's tile shows its image shrunk by the API (#271), loaded lazily; a PDF cited as an image leaves the tile.
+test("a note's tile shows its image at the tile's width", async ({ page }) => {
+  await page.goto('/');
+  const png = await page.evaluate(() => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 600, height: 300 });
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = '#c33';
+    ctx.fillRect(0, 0, 600, 300);
+    return canvas.toDataURL('image/png').split(',')[1]!;
+  });
+  const upload = async (name: string, data: Buffer, type: string) => {
+    const response = await box.api.post(`/api/files?name=${name}`, { data, headers: { 'Content-Type': type } });
+    return `/api/files/${((await response.json()) as { id: string }).id}`;
+  };
+  const image = await upload('photo.png', Buffer.from(png, 'base64'), 'image/png');
+  const pdf = await upload('menu.pdf', Buffer.from('%PDF-1.7 ...'), 'application/pdf');
+  const note = await box.note(`# Photo ${box.prefix}\n\n![photo](${image})\n\n![menu](${pdf})\n\nTexte`);
+  const tile = page.locator(`[data-id="${note.id}"] .tile-text`);
+  const before = await (await box.api.get('/api/me')).json();
+  try {
+    await box.api.patch('/api/me', { data: { plan: 'ultra', view: 'grid', note_previews: true } });
+    await page.goto(`/folders/${box.folder.id}`);
+    await expect(tile).toContainText('Texte');
+    const img = tile.locator('img');
+    await expect(img).toHaveCount(1);
+    await expect(img).toHaveAttribute('src', new RegExp(`${image}\\?w=256$`));
+    await expect(img).toHaveAttribute('loading', 'lazy');
+    await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBe(256);
+  } finally {
+    await box.api.patch('/api/me', { data: { plan: before.plan, view: before.view, note_previews: true } });
+  }
+});
+
 // Unlocked, the preview writes in place (the grid stays offered beside it); locked again or at the next note, it
 // reads; a note locked has no padlock to open.
 test('the Ultra preview unlocks a note to edit it in place', async ({ page }) => {

@@ -762,6 +762,9 @@
     .katex-display {
       @apply my-0 overflow-hidden;
     }
+    img {
+      @apply max-w-full rounded-sm;
+    }
   }
 
   .tile-over {

@@ -4,7 +4,7 @@ import { tileDoc } from '../app/utils/tilePreview.ts';
 
 const types = (source: string) => tileDoc(source).content?.map((block) => block.type);
 
-test('a tile keeps the blocks of the editor and drops images and comments', () => {
+test('a tile keeps the blocks of the editor and its images, drops comments', () => {
   assert.deepEqual(types('## Étapes\n\n- un\n- deux\n\n- [ ] tâche\n\n**gras** et [[Note]]'), [
     'heading',
     'bulletList',
@@ -15,7 +15,7 @@ test('a tile keeps the blocks of the editor and drops images and comments', () =
     types(
       '![img](/api/files/x)\n\n```go\nx\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n---\n\n$$\nx^2\n$$\n\n%%\ncaché\n%%\n\nfin',
     ),
-    ['codeBlock', 'table', 'horizontalRule', 'codeBlock', 'paragraph'],
+    ['image', 'codeBlock', 'table', 'horizontalRule', 'codeBlock', 'paragraph'],
   );
 });
 

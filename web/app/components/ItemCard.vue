@@ -76,7 +76,7 @@ const html = computedAsync(
       <span v-if="checkable" data-check class="absolute top-0 left-0 flex p-2">
         <UCheckbox
           :model-value="selected"
-          :ui="{ base: 'bg-default/60 backdrop-blur-sm' }"
+          :ui="{ base: 'bg-default/80' }"
           tabindex="-1"
           aria-hidden="true"
           class="pointer-events-none"

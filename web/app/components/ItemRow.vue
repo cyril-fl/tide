@@ -33,7 +33,7 @@ const { isFolder, pinned, to, isOver, format, date } = useItemLink(link, () => p
     <span v-if="checkable" data-check class="-my-2 -ml-2 flex shrink-0 p-2">
       <UCheckbox
         :model-value="selected"
-        :ui="{ base: 'bg-default/60 backdrop-blur-sm' }"
+        :ui="{ base: 'bg-default/80' }"
         tabindex="-1"
         aria-hidden="true"
         class="pointer-events-none"

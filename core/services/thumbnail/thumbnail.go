@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"encoding/binary"
 	"image"
+	"image/color"
 	_ "image/gif" // the formats of domain.FileTypes
 	"image/jpeg"
 	"image/png"
@@ -13,8 +14,18 @@ import (
 	_ "golang.org/x/image/webp"
 )
 
-// maxPixels caps what is decoded: a 48 MP phone photo fits, a crafted PNG of a few KB that claims 100k × 100k does not.
+// maxPixels caps what is decoded, 4 bytes a pixel: a 48 MP phone photo fits, a crafted PNG of a few KB that claims
+// 100k × 100k does not.
 const maxPixels = 50_000_000
+
+// tooLarge tells an image too large to decode: a 16-bit PNG takes 8 bytes a pixel, so it counts twice.
+func tooLarge(config image.Config) bool {
+	pixels := config.Width * config.Height
+	if config.ColorModel == color.RGBA64Model || config.ColorModel == color.NRGBA64Model {
+		pixels *= 2
+	}
+	return pixels > maxPixels
+}
 
 // slots bounds the decodings at once: a mosaic asks for every tile together, each photo takes tens of MB decoded.
 var slots = make(chan struct{}, 2)
@@ -23,7 +34,7 @@ var slots = make(chan struct{}, 2)
 // the image is no wider, cannot be decoded or is too large to: the caller serves the original.
 func Make(data []byte, width int) (thumbnail []byte, ok bool, err error) {
 	config, _, err := image.DecodeConfig(bytes.NewReader(data))
-	if err != nil || config.Width*config.Height > maxPixels {
+	if err != nil || tooLarge(config) {
 		return nil, false, nil
 	}
 	turn := orientation(data)

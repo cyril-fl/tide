@@ -110,3 +110,19 @@ func TestOrientation(t *testing.T) {
 		}
 	}
 }
+
+func TestTooLarge(t *testing.T) {
+	for name, c := range map[string]struct {
+		config image.Config
+		want   bool
+	}{
+		"48 MP photo":     {image.Config{ColorModel: color.YCbCrModel, Width: 8000, Height: 6000}, false},
+		"30 MP 8-bit":     {image.Config{ColorModel: color.NRGBAModel, Width: 6000, Height: 5000}, false},
+		"30 MP 16-bit":    {image.Config{ColorModel: color.NRGBA64Model, Width: 6000, Height: 5000}, true},
+		"100k × 100k PNG": {image.Config{ColorModel: color.NRGBAModel, Width: 100_000, Height: 100_000}, true},
+	} {
+		if got := tooLarge(c.config); got != c.want {
+			t.Errorf("%s: tooLarge = %v, want %v", name, got, c.want)
+		}
+	}
+}

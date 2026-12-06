@@ -2,6 +2,8 @@ package cmdmcp
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/cyril-fl/tide/v2/cli/services/apiclient"
@@ -117,5 +119,22 @@ func TestTagsHistoryLinks(t *testing.T) {
 	call(t, agent, "delete_tag", map[string]any{"tags": []string{"golang"}}, &deleted)
 	if len(renamed.Tags) != 1 || renamed.Tags[0].Value != "golang" || len(deleted.Tags) != 1 || deleted.Changed != dry.Changed {
 		t.Errorf("rename_tag = %+v, delete_tag = %+v", renamed, deleted)
+	}
+}
+
+// TestTagNotesOpsCheckedFirst refuses an invalid tag of an op before any request: its API fails the test if called.
+func TestTagNotesOpsCheckedFirst(t *testing.T) {
+	api := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		t.Errorf("tag_notes with an invalid tag sent %s %s", r.Method, r.URL.Path)
+	}))
+	t.Cleanup(api.Close)
+	client, err := apiclient.NewClientWithResponses(api.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bad := []map[string]any{{"notes": []string{"00000000-0000-0000-0000-000000000001"}, "add": []string{"a b"}}}
+	result, err := serve(t, client, false).CallTool(context.Background(), &mcp.CallToolParams{Name: "tag_notes", Arguments: map[string]any{"ops": bad}})
+	if err != nil || !result.IsError {
+		t.Errorf("tag_notes ops with an invalid tag = %+v, %v", result, err)
 	}
 }

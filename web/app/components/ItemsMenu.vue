@@ -44,8 +44,19 @@ function rowMenu(row: Row) {
 }
 // A finger held on past the menu enters the selection mode (useLasso): the menu gives way.
 watch(selecting, (on) => on && (at.value = null));
-// Safari on iOS sends no contextmenu on a long press.
-onLongPress(useTemplateRef('panel'), (event) => event.pointerType !== 'mouse' && show(event), { delay: 700 });
+// Safari on iOS sends no contextmenu on a long press. The finger moving on from there drags the row: the menu gives way.
+// A menu closed otherwise (the selection mode past it, a tap) no longer lifts: the finger then draws the lasso.
+let unlift = () => {};
+watch(open, (on) => !on && unlift());
+onLongPress(
+  useTemplateRef('panel'),
+  (event) => {
+    if (event.pointerType === 'mouse') return;
+    show(event);
+    unlift = liftOnMove(event, () => (at.value = null));
+  },
+  { delay: 700 },
+);
 </script>
 
 <template>

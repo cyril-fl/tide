@@ -88,3 +88,38 @@ test('in the selection mode, a drag from the checkboxes checks the rows, their m
   await page.getByRole('menuitem', { name: 'Supprimer' }).tap();
   await expect(links).toHaveCount(0);
 });
+
+// The finger moving on after the menu of a long press drags the row into a folder; in the selection mode, a checked
+// row drags the whole selection (#245).
+test('a finger moving on past the menu drags the row, a checked one the selection', async ({ page }) => {
+  await box.api.post('/api/folders', { data: { title: 'Destination', parent_id: box.folder.id } });
+  for (const title of ['Alpha', 'Bravo', 'Charlie']) await box.note(`# ${title}`);
+  await page.goto(`/folders/${box.folder.id}`);
+  const main = page.getByRole('main');
+  await expect(main.getByRole('link', { name: /Charlie/ })).toBeVisible();
+
+  const drag = async (name: RegExp) => {
+    const [x, y] = await centre(page, name);
+    const [toX, toY] = await centre(page, /Destination/);
+    const hand = await finger(page);
+    await hand.down(x, y);
+    await expect(page.getByRole('menu')).toBeVisible();
+    for (let step = 1; step <= 10; step++) await hand.move(x + ((toX - x) * step) / 10, y + ((toY - y) * step) / 10);
+    await expect(page.getByRole('menu')).toBeHidden();
+    await hand.up();
+  };
+
+  await drag(/Alpha/);
+  await expect(main.getByRole('link', { name: /Alpha/ })).toBeHidden();
+  await expect(page).toHaveURL(new RegExp(box.folder.id)); // Let go, the finger opens nothing.
+
+  // Into the mode on Bravo, Charlie checked by a tap, then Charlie dragged with Bravo.
+  const hand = await finger(page);
+  await hand.down(...(await centre(page, /Bravo/)));
+  await expect(main.getByText('1 sélectionné', { exact: true })).toBeVisible();
+  await hand.up();
+  await page.touchscreen.tap(...(await centre(page, /Charlie/)));
+  await expect(main.getByText('2 sélectionnés')).toBeVisible();
+  await drag(/Charlie/);
+  await expect(main.getByRole('link', { name: /Bravo|Charlie/ })).toHaveCount(0);
+});

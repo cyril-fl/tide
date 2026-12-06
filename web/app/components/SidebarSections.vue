@@ -250,7 +250,21 @@ const isOverRoot = useDropFolder(rootLink, () => null);
       </section>
 
       <section v-if="s.id === 'tags' && s.shown && tags.length" :class="{ 'mt-auto': s.id === bottom }">
-        <h2 class="px-2 pb-2 text-xs font-medium text-muted">{{ $t('common.tags') }}</h2>
+        <!-- Laid out like the smart folders' header; always there, so selecting a tag moves nothing. -->
+        <div class="flex items-center justify-between ps-2">
+          <h2 class="text-xs font-medium text-muted">{{ $t('common.tags') }}</h2>
+          <UTooltip :text="$t('sidebar.resetTags')">
+            <UButton
+              :icon="icons.reset"
+              color="neutral"
+              variant="ghost"
+              size="xs"
+              :disabled="!tagFilter.and.length && !tagFilter.not.length"
+              :aria-label="$t('sidebar.resetTags')"
+              @click="navigateTo('/')"
+            />
+          </UTooltip>
+        </div>
         <div class="flex flex-wrap gap-1.5 px-2">
           <UContextMenu v-for="tag in tags" :key="tag.value" :items="tagMenu(tag.value)">
             <UButton

@@ -48,6 +48,7 @@
     "collapse": "Collapse the sidebar",
     "removeFavorite": "Remove from favorites",
     "unpin": "Unpin",
+    "resetTags": "Reset tags",
     "account": "Account",
     "accountMenu": "Account menu",
     "savedSearches": "Smart folders"

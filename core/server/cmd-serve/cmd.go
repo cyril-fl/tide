@@ -189,7 +189,6 @@ func Cleanup(ctx context.Context, db *bun.DB, store silo.Store) error {
 	}{
 		{"purge", purgeitems.Process(ctx, db)},
 		{"purge files", purgefiles.Process(ctx, db, store)},
-		// Before the sessions go: an expired one still tells when its account was last seen.
 		{"purge inactive accounts", purgeinactive.Process(ctx, db, store)},
 		{"purge sessions and API tokens", purgesessions.Process(ctx, db)},
 		{"purge invites", purgeinvites.Process(ctx, db)},

@@ -60,6 +60,8 @@ type User struct {
 	CreatedAt       time.Time        `bun:",notnull,default:current_timestamp" json:"created_at"`
 	// The version of the settings, bumped by every PATCH /api/me: sent back there, it refuses a write made over an older read.
 	UpdatedAt time.Time `bun:",notnull,default:current_timestamp" json:"updated_at"`
+	// The last use of a session or token purgesessions deleted: purgeinactive still sees it once the row is gone.
+	LastSeenAt time.Time `bun:",nullzero" json:"-"`
 	// Bumped by the triggers of createschema at every write that changes a path, from any process: Paths reads it to
 	// know its cache is still right. From a sequence, so a rolled-back write never hands its number to another.
 	ItemsVersion int64 `bun:",notnull,default:0" json:"-"`

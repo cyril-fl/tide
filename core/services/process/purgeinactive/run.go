@@ -69,7 +69,7 @@ func (p *run) loadInactive() {
 
 	p.SetErr(p.db.NewSelect().TableExpr("users AS u").Column("u.id").
 		Where("NOT u.admin").
-		Where(`greatest(u.created_at, u.updated_at,
+		Where(`greatest(u.created_at, u.updated_at, u.last_seen_at,
 			(SELECT max(s.last_seen_at) FROM sessions AS s WHERE s.user_id = u.id),
 			(SELECT max(t.last_used_at) FROM api_tokens AS t WHERE t.user_id = u.id),
 			(SELECT max(a.at) FROM activities AS a WHERE a.user_id = u.id)

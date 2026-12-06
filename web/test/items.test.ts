@@ -44,7 +44,7 @@ function fake({
       prompt: async (props: unknown) => (prompts.push(props), answer),
       confirm: async () => answer,
     }),
-    usePro: () => ({ has: (feature: string) => feature !== 'noteLock' || lock }),
+    usePlan: () => ({ has: (feature: string) => feature !== 'noteLock' || lock }),
     useIcons: () => ({ icons: new Proxy({}, { get: (_, name) => name }) }),
     useI18n: () => ({ t: (key: string) => key }),
     useToast: () => ({ add: () => {} }),

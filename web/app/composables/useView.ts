@@ -14,7 +14,7 @@ const previewState = createGlobalState(() => ({
  * whether the lists show it now; below 1024px it sits above the list (ListPreview).
  */
 export function usePreview() {
-  const { has } = usePro();
+  const { has } = usePlan();
   const { on, shown } = previewState();
   const available = computed(() => has('listPreview'));
   const active = computed(() => on.value && available.value);

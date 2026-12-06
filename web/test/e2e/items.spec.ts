@@ -166,7 +166,7 @@ test('the sidebar tree opens a folder without reading its notes', async ({ page 
   expect(reads.filter((url) => !url.includes('kind=folder') && url.includes(box.folder.id))).toEqual([]);
 });
 
-// Every row asks for the account (through usePro): the app reads it once, not once per row (#156).
+// Every row asks for the account (through usePlan): the app reads it once, not once per row (#156).
 test('opening a folder reads the account once', async ({ page }) => {
   await box.notes(Array.from({ length: 40 }, (_, i) => `# Ligne ${i}`));
   const reads = { me: 0, folders: 0, recent: 0 };

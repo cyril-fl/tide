@@ -13,7 +13,7 @@ const { createFolder, pinItem } = useItems();
 const { tagMenu, itemMenu } = useItemMenus();
 const { addSavedSearch } = useSavedSearches();
 const { besideClick } = useSplit();
-const { has } = usePro();
+const { has } = usePlan();
 const { data: me } = useNuxtData<User>('me');
 
 const { sections } = useSidebarSections();

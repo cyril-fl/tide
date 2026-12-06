@@ -18,7 +18,7 @@ defineEmits<{ lock: []; restore: [content: string]; source: [] }>();
 
 const { icons } = useIcons();
 const { shortcuts } = useShortcuts();
-const { has } = usePro();
+const { has } = usePlan();
 const focus = useState('focus', () => false);
 const panel = useContextPanel();
 const { pinItem } = useItems();

@@ -51,7 +51,7 @@ const linksOf = computed(() => {
 // The hovered square's lines, an Ultra feature (none without it), as the account chose (Settings > Appearance): at all,
 // then its [[links]], its #tags.
 const me = useNuxtData<User>('me').data;
-const { has } = usePro();
+const { has } = usePlan();
 const lines = computed(() => has('graphLinks') && (me.value?.graph_links ?? true));
 const noteLines = computed(() => lines.value && (me.value?.graph_note_links ?? true));
 const tagLines = computed(() => lines.value && (me.value?.graph_tag_links ?? true));

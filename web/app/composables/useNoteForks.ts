@@ -18,7 +18,7 @@ type ForkedNote = {
 export function useNoteForks(note: ForkedNote) {
   const { id, readonly, failed, saver, showSaved } = note;
   const { icons } = useIcons();
-  const { has } = usePro();
+  const { has } = usePlan();
   const { locale, t } = useI18n();
   const api = useApi();
   const toast = useToast();

@@ -7,7 +7,7 @@ const api = useApi();
 const toast = useToast();
 const patchMe = usePatchMe();
 const { data: me } = useMe();
-const { has } = usePro();
+const { has } = usePlan();
 const { confirm, importNotes } = useDialogs();
 const apiBase = useRuntimeConfig().public.apiBase;
 // The API sends the zip as an attachment: a plain link downloads it.

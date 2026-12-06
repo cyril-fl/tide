@@ -12,7 +12,7 @@ const props = defineProps<{
 }>();
 defineEmits<{ restore: [content: string]; scroll: [pos: number] }>();
 
-const { has } = usePro();
+const { has } = usePlan();
 // Laid out by the server, only when the panel shows it.
 const { data: graph, status: graphStatus } = useNoteGraph(() => (has('graph') ? props.noteId : undefined));
 // The graph of the previous note until this one's comes, rather than none (#154).

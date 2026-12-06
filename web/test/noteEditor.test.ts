@@ -42,7 +42,7 @@ function fake(answers: Record<string, Answer[]> = {}, { pro = true, neighbors = 
     rebaseFork,
     useIcons: () => ({ icons: new Proxy({}, { get: (_, name) => name }) }),
     useI18n: () => ({ t: (key: string) => key, locale: ref('fr') }),
-    usePro: () => ({ has: () => pro }),
+    usePlan: () => ({ has: () => pro }),
     useContextPanel: () => ref(panel),
     useNeighbors: () => ({ data: ref({ forks: [], original: [], ...neighbors }) }),
     useToast: () => ({ add: (toast: (typeof toasts)[0]) => void toasts.push(toast), remove: () => {} }),

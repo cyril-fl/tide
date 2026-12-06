@@ -20,7 +20,7 @@ export function useWikiLinkMenu(id: Ref<string | undefined>) {
     { watch: [search] },
   );
   const { data: neighbors } = useNeighbors(id);
-  const { has } = usePro();
+  const { has } = usePlan();
   const noteItems = computed(() =>
     linkTargets(
       notes.value,

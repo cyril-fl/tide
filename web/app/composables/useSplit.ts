@@ -1,6 +1,6 @@
 /** The Ultra panels of the editor side by side (#253): how many the screen holds, and opening a note at an edge. */
 export function useSplit() {
-  const { has } = usePro();
+  const { has } = usePlan();
   const { icons } = useIcons();
   const { t } = useI18n();
   const tabs = useTabs();

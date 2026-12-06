@@ -10,7 +10,7 @@ const { t } = useI18n();
 const { exportItems } = useItems();
 const { renameTag, removeTag } = useTagChanges();
 const { addSavedSearch } = useSavedSearches();
-const { has } = usePro();
+const { has } = usePlan();
 const view = useView();
 const { data: tags } = useTags();
 

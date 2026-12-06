@@ -16,7 +16,7 @@ const isCurrent = computed(() => tabs.layout.value.current === props.panel);
 
 // The sidebar's toggle (small screen) belongs to the page: the first panel's tab bar holds it once the bar shows (from a
 // second tab or panel), else the toolbar. Not on the bar's drag-only display, or the toggle would jump while dragging.
-const { has } = usePro();
+const { has } = usePlan();
 const inBar = computed(
   () => props.index === 0 && has('tabs') && ((own.value?.tabs.length ?? 0) > 1 || split.panels.value.length > 1),
 );

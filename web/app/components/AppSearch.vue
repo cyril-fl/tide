@@ -9,7 +9,7 @@ const { t } = useI18n();
 const api = useApi();
 
 const patchMe = usePatchMe();
-const { has } = usePro();
+const { has } = usePlan();
 const route = useRoute();
 const { createFolder, moveItem, renameFolder } = useItems();
 const { itemMenu } = useItemMenus();

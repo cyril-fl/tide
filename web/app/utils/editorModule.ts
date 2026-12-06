@@ -20,7 +20,7 @@ export type EditorMenu = Omit<EditorSuggestionMenuProps, 'editor' | 'items'> & {
 
 /** What a feature of the note editor adds to it: the editor merges them, a new feature does not touch NoteEditor.vue. */
 export interface EditorModule {
-  /** Left out when the account lacks it, as usePro().has says. */
+  /** Left out when the account lacks it, as usePlan().has says. */
   feature?: Feature;
   extensions?: Extensions;
   starterKit?: object;

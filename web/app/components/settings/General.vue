@@ -7,7 +7,7 @@ const api = useApi();
 const patchMe = usePatchMe();
 const { data: me } = useMe();
 const { src: avatarSrc } = useAvatar();
-const { plan, has } = usePro();
+const { plan, has } = usePlan();
 
 // Each language in its own words. The layout watches me: it switches the interface once the API saved the choice.
 const languages = [

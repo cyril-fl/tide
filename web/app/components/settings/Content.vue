@@ -6,7 +6,7 @@ const { t } = useI18n();
 const api = useApi();
 const patchMe = usePatchMe();
 const { data: me } = useMe();
-const { has } = usePro();
+const { has } = usePlan();
 const { addSavedSearch, addSavedGroup } = useSavedSearches();
 
 // As domain.AfterMerges.

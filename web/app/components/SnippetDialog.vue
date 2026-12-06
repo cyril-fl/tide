@@ -6,7 +6,7 @@ const props = defineProps<{ title: string; value?: Snippet | Skill; skill?: bool
 const emit = defineEmits<{ close: [value?: Snippet | Skill] }>();
 
 const { icons } = useIcons();
-const { has } = usePro();
+const { has } = usePlan();
 const api = useApi();
 
 const name = ref(props.value?.name ?? '');

@@ -11,7 +11,7 @@ const api = useApi();
 const route = useRoute();
 const searchOpen = useState('search-open', () => false);
 const colorMode = useColorMode();
-const { has } = usePro();
+const { has } = usePlan();
 // The account, loaded by the layout: its avatar opens the account menu, and an admin gets the accounts section.
 const { data: me } = useNuxtData<User>('me');
 // Pro: on the settings, the sidebar becomes their nav, like Kaneo's.

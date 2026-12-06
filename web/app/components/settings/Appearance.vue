@@ -5,7 +5,7 @@ const { icons } = useIcons();
 const { t } = useI18n();
 const patchMe = usePatchMe();
 const { data: me } = useMe();
-const { has } = usePro();
+const { has } = usePlan();
 
 // The layout applies the theme of me, and saves the mode to the account whenever it changes.
 const colorMode = useColorMode();

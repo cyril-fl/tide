@@ -6,7 +6,7 @@ const emit = defineEmits<{ close: [choice?: { trash: boolean; remember: boolean 
 
 const trash = ref(props.trash);
 const remember = ref(false);
-const { has } = usePro();
+const { has } = usePlan();
 const changes = computed(() => lineChanges(props.before, props.after));
 const changed = computed(() => changes.value.some((change) => change.kind !== 'same'));
 </script>

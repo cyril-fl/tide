@@ -11,7 +11,7 @@ const props = defineProps<{
   text?: string;
 }>();
 
-const { has } = usePro();
+const { has } = usePlan();
 const me = useNuxtData<User>('me').data;
 // An Ultra feature the account may turn off: without it, every card shows its icon, a search's included.
 const previews = computed(() => has('notePreviews') && !!me.value?.note_previews);

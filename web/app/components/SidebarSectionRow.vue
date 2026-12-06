@@ -1,7 +1,7 @@
 <script setup lang="ts">
 const { icons } = useIcons();
 const props = defineProps<{ section: SidebarSection }>();
-const { has } = usePro();
+const { has } = usePlan();
 const { toggle, move } = useSidebarSections();
 
 // Reordered from the Pro mode on: below it, the row is not draggable.

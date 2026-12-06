@@ -18,7 +18,7 @@ watch(
 );
 
 // The focus mode leaves only the note: it ends with the page, or with the Pro mode. Wide screens only: below, the sidebar is already a closed drawer.
-const { has } = usePro();
+const { has } = usePlan();
 const focus = useState('focus', () => false);
 const wide = useMediaQuery('(min-width: 1024px)');
 const focused = computed(() => focus.value && has('focusMode') && wide.value);

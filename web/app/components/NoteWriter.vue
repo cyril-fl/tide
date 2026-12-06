@@ -19,7 +19,7 @@ const props = defineProps<{
 const emit = defineEmits<{ 'update:modelValue': [markdown: string]; touch: [] }>();
 
 const { icons } = useIcons();
-const { has, ready } = usePro();
+const { has, ready } = usePlan();
 const { t } = useI18n();
 const { confirm } = useDialogs();
 const baseURL = useRuntimeConfig().public.apiBase;

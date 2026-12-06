@@ -8,7 +8,7 @@ export function useItemMenus() {
   const { icons } = useIcons();
   const { t } = useI18n();
   const { openMenu } = useSplit();
-  const { has } = usePro();
+  const { has } = usePlan();
   const { createFolder, renameFolder, removeItem, moveItem, pinItem, lockItem, exportItems } = useItems();
   const { renameTag, removeTag } = useTagChanges();
   const { shareItem, copy, parentOf, copyMenu } = useItemCopy();

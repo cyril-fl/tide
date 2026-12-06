@@ -7,7 +7,7 @@ const { t } = useI18n();
 // panel: in the context panel, open, without the graph link: the mini graph below has its own, and shown even empty once read, like the history below.
 const props = defineProps<{ noteId: string; panel?: boolean }>();
 
-const { has } = usePro();
+const { has } = usePlan();
 const { data: neighbors, status } = useNeighbors(() => props.noteId);
 // The related notes of the previous note until this one's come, rather than an empty section (#154).
 const last = useState<Neighbors | null | undefined>('related-shown');

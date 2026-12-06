@@ -3,7 +3,7 @@ import type { User } from '~/types/items';
 /** The sidebar lists, saved to the account: the same on every device. Their order is the Pro mode's, hiding the folders the Ultra mode's. */
 export function useSidebarSections() {
   const { data: me } = useNuxtData<User>('me');
-  const { has } = usePro();
+  const { has } = usePlan();
   const patchMe = usePatchMe();
   const saved = computed(() => mergeSidebar(me.value?.sidebar_sections ?? []));
 

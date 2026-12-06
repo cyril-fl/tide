@@ -41,7 +41,7 @@ function fake({ notes = [] as NoteRef[], details = {} as Record<string, string> 
     useIcons: () => ({ icons: new Proxy({}, { get: (_, name) => name }) }),
     useI18n: () => ({ t: (key: string) => key }),
     useDialogs: () => ({}),
-    usePro: () => ({ has: () => false }),
+    usePlan: () => ({ has: () => false }),
     useNeighbors: () => ({ data: ref() }),
     useApi:
       () =>

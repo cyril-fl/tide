@@ -1,6 +1,6 @@
 import type { MeInput, User } from '~/types/items';
 
-/** The account, loaded once for the whole app: every row of a folder asks for it, through usePro. */
+/** The account, loaded once for the whole app: every row of a folder asks for it, through usePlan. */
 export function useMe() {
   const api = useApi();
   return useLazyAsyncData('me', () => api<User>('/api/me'), {

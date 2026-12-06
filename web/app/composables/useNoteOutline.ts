@@ -5,7 +5,7 @@ export function useNoteOutline(
   editorRef: Readonly<ShallowRef<{ editor?: Editor } | null>>,
   id: Ref<string | undefined>,
 ) {
-  const { has } = usePro();
+  const { has } = usePlan();
 
   const outline = ref<{ level: number; text: string; pos: number }[]>([]);
   function readOutline(editor: Editor) {

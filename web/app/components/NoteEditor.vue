@@ -4,7 +4,7 @@ import type { Item, ItemDetail } from '~/types/items';
 import type { Changes } from '~/utils/saver';
 
 const { icons } = useIcons();
-const { has, ready } = usePro();
+const { has, ready } = usePlan();
 const { t } = useI18n();
 
 // start: the starting text of a new note, saved only once typed in. note: the note already read by the page, shown at once.

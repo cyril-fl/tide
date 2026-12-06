@@ -9,7 +9,7 @@ type Entry = Snippet & { description?: string };
 
 const { icons } = useIcons();
 const { t, locale } = useI18n();
-const { has } = usePro();
+const { has } = usePlan();
 const { data: me } = useMe();
 const dialogs = useDialogs();
 const { confirm } = dialogs;

@@ -2,7 +2,7 @@
 import type { Tab } from '~/composables/useTabs';
 
 const { icons } = useIcons();
-const { has } = usePro();
+const { has } = usePlan();
 const { t } = useI18n();
 const tabs = useTabs();
 const { dragged } = tabs;

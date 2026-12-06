@@ -24,5 +24,8 @@ rule '^web/test/e2e/.*\.ts$' 'waitForTimeout\(' \
 	'An e2e waits for what the app shows (the url, a toast, waitForResponse, a request event), never a fixed timeout: it hides races and flakes on a slow runner.' "$@"
 rule '^web/playwright\.config\.ts$' '^\s*retries\s*:' \
 	'No Playwright retries: they hide the real races (the ⌘Z one was a bug of the app). Reproduce a flake with --repeat-each 10 instead.' "$@"
+rule '^web/test/.*\.ts$' '\b(test|it|describe)(\.describe)?\.only\(' \
+	'No .only in a test: it silently skips every other test of the file, in CI too.' "$@"
+# Skips and removed tests or assertions: scripts/tests-kept.sh, on each commit's diff.
 
 exit $fail

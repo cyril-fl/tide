@@ -37,6 +37,8 @@
   "sidebar": {
     "favorites": "Favoris",
     "pinned": "Épinglées",
+    "open": "Ouvertes",
+    "panel": "Panneau {n}",
     "recent": "Récentes",
     "lightTheme": "Thème clair",
     "darkTheme": "Thème sombre",
@@ -456,6 +458,7 @@
       "description": "Les listes de la barre latérale, sur tous les appareils",
       "favorites": "Favoris",
       "pinned": "Notes épinglées",
+      "open": "Notes ouvertes",
       "recent": "Notes récentes",
       "folders": "Dossiers",
       "reorder": "Déplacer",

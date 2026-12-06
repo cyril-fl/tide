@@ -37,6 +37,8 @@
   "sidebar": {
     "favorites": "Favorites",
     "pinned": "Pinned",
+    "open": "Open",
+    "panel": "Panel {n}",
     "recent": "Recent",
     "lightTheme": "Light theme",
     "darkTheme": "Dark theme",
@@ -456,6 +458,7 @@
       "description": "The lists of the sidebar, on every device",
       "favorites": "Favorites",
       "pinned": "Pinned notes",
+      "open": "Open notes",
       "recent": "Recent notes",
       "folders": "Folders",
       "reorder": "Move",

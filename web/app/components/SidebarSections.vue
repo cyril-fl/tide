@@ -26,6 +26,19 @@ const recentNotes = computed(() =>
 );
 // The API gives the most used first (the editor's suggestions want that), the sidebar reads them by name.
 const tags = computed(() => props.tagCounts.toSorted((a, b) => a.value.localeCompare(b.value, locale.value)));
+// Ultra: the tabs of the editor's panels, back to one without changing the others; a note being created has no page yet.
+const tabs = useTabs();
+const openPanels = computed(() =>
+  has('splitView')
+    ? tabs.layout.value.panels
+        .map((panel) => ({ ...panel, tabs: panel.tabs.filter((tab) => tab.id !== 'new') }))
+        .filter((panel) => panel.tabs.length)
+    : [],
+);
+// Shown in its panel first: from the note page the address follows, elsewhere it goes there.
+async function openTab(panelId: string, id: string) {
+  if (await tabs.select(panelId, id)) await navigateTo(`/notes/${id}`);
+}
 // On a tag page, a click on a tag includes it, excludes it, then leaves it (utils/tagFilter.ts).
 const tagFilter = computed(() => readTagFilter(route));
 
@@ -86,6 +99,26 @@ const isOverRoot = useDropFolder(rootLink, () => null);
             </NuxtLink>
           </div>
         </UContextMenu>
+      </section>
+
+      <section v-if="s.id === 'open' && s.shown && openPanels.length" :class="{ 'mt-auto': s.id === bottom }">
+        <h2 class="px-2 pb-1 text-xs font-medium text-muted">{{ $t('sidebar.open') }}</h2>
+        <template v-for="(panel, index) in openPanels" :key="panel.id">
+          <p v-if="openPanels.length > 1" class="px-2 pt-1 text-xs text-dimmed">
+            {{ $t('sidebar.panel', { n: index + 1 }) }}
+          </p>
+          <NuxtLink
+            v-for="tab in panel.tabs"
+            :key="tab.id"
+            :to="`/notes/${tab.id}`"
+            class="row"
+            :class="{ 'row-active': route.params.id === tab.id }"
+            @click.prevent="openTab(panel.id, tab.id)"
+          >
+            <UIcon :name="icons.note" class="size-4 shrink-0 text-muted" />
+            <span class="truncate">{{ displayTitle(tab.title, $t('untitled')) }}</span>
+          </NuxtLink>
+        </template>
       </section>
 
       <section v-if="s.id === 'recent' && s.shown && recentNotes.length" :class="{ 'mt-auto': s.id === bottom }">

@@ -10,7 +10,11 @@ const { has } = usePlan();
 // The layout applies the theme of me, and saves the mode to the account whenever it changes.
 const colorMode = useColorMode();
 const { sections: sidebar } = useSidebarSections();
-const sidebarSections = computed(() => sidebar.value.filter((s) => s.id !== 'savedSearches' || has('savedSearches')));
+const sidebarSections = computed(() =>
+  sidebar.value.filter(
+    (s) => (s.id !== 'savedSearches' || has('savedSearches')) && (s.id !== 'open' || has('splitView')),
+  ),
+);
 const modes = computed(() => [
   { label: t('settings.modeSystem'), value: 'system', icon: icons.systemMode },
   { label: t('settings.modeLight'), value: 'light', icon: icons.lightMode },

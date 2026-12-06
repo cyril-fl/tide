@@ -1131,12 +1131,12 @@ commands:
     settings:
       use: "settings"
       short: "Show the settings of the server"
-      long: "Show the settings stored in the base, one key: value per line: mcp_enabled (the MCP is served on --mcp-addr or not), web_enabled (the web app of --web is served or not), add_user_mode (invitation or public) and cli_token_lifetime (7d, 30d, 90d, 1y or never). The first serve stores its flags as the initial values, then the base decides. With none stored yet, the defaults are shown."
+      long: "Show the settings stored in the base, one key: value per line: mcp_enabled (the MCP is served on --mcp-addr or not), web_enabled (the web app of --web is served or not), add_user_mode (invitation or public), cli_token_lifetime (7d, 30d, 90d, 1y or never) and inactive_accounts (never, 90d, 180d, 1y or 2y: the hourly cleanup deletes the accounts unused that long, never an admin). The first serve stores its flags as the initial values, then the base decides. With none stored yet, the defaults are shown."
       example: "{name}-server settings"
     settings-set:
       use: "set <key> <value>"
       short: "Change a setting of the server"
-      long: "Change mcp_enabled or web_enabled (true or false), add_user_mode (invitation or public) or cli_token_lifetime (7d, 30d, 90d, 1y or never). A running server applies it at once, without a restart. Before the first serve, the other settings are stored at their defaults."
+      long: "Change mcp_enabled or web_enabled (true or false), add_user_mode (invitation or public) cli_token_lifetime (7d, 30d, 90d, 1y or never) or inactive_accounts (never, 90d, 180d, 1y or 2y). A running server applies it at once, without a restart. Before the first serve, the other settings are stored at their defaults."
       example: "{name}-server settings set mcp_enabled false\n{name}-server settings set add_user_mode public"
     status:
       use: "status"
@@ -1188,7 +1188,7 @@ commands:
     admin:
       use: "admin"
       short: "Open the admin's screen: state, accounts, settings and activity"
-      long: "Open a screen in the terminal with five tabs: Status (api, mcp and web, then postgres and silo, one row each with its state, version, address and ping, refreshed every 5 seconds; enter opens the sheet of a row: why it fails, the last errors of serve, and its actions: restart the API, turn the MCP or the web app on or off, restart the MCP, or the command to run on the host), Accounts (the list, filtered with /; enter opens the sheet of an account: change its plan, reset its password, disable or enable it, log it out of every device, read its activity; a adds one), Storage (database, files, trash; clean up now) and Settings (mcp_enabled, web_enabled, add_user_mode and cli_token_lifetime, changed live; rotate the secret, asking the old one and the word rotate) and Activity (what {name}-server activity shows, the newest first: p changes the period, a day to all time, / filters, esc goes back to every account). A destructive action asks to confirm. It acts on the base like the other admin commands and needs a terminal: with a container, exec it with -it."
+      long: "Open a screen in the terminal with five tabs: Status (api, mcp and web, then postgres and silo, one row each with its state, version, address and ping, refreshed every 5 seconds; enter opens the sheet of a row: why it fails, the last errors of serve, and its actions: restart the API, turn the MCP or the web app on or off, restart the MCP, or the command to run on the host), Accounts (the list, filtered with /; enter opens the sheet of an account: change its plan, reset its password, disable or enable it, log it out of every device, read its activity; a adds one), Storage (database, files, trash; clean up now) and Settings (mcp_enabled, web_enabled, add_user_mode, cli_token_lifetime and inactive_accounts, changed live; rotate the secret, asking the old one and the word rotate) and Activity (what {name}-server activity shows, the newest first: p changes the period, a day to all time, / filters, esc goes back to every account). A destructive action asks to confirm. It acts on the base like the other admin commands and needs a terminal: with a container, exec it with -it."
       example: "{name}-server admin\npodman compose exec notes /{name}-server admin"
     root:
       use: "{name}-server"

@@ -16,11 +16,12 @@ import (
 const Channel = "server_settings"
 
 var (
-	ErrUnknownKey         = errors.New("the key must be one of mcp_enabled, web_enabled, add_user_mode, cli_token_lifetime")
+	ErrUnknownKey         = errors.New("the key must be one of mcp_enabled, web_enabled, add_user_mode, cli_token_lifetime, inactive_accounts")
 	ErrInvalidBool        = errors.New("mcp_enabled and web_enabled must be true or false")
 	ErrNothingToChange    = errors.New("no setting to change")
 	ErrInvalidAddUserMode = readserversettings.ErrInvalidAddUserMode
 	ErrInvalidLifetime    = readserversettings.ErrInvalidLifetime
+	ErrInvalidInactive    = readserversettings.ErrInvalidInactive
 )
 
 // Input holds the settings to change: a nil field stays as it is.
@@ -29,6 +30,7 @@ type Input struct {
 	WebEnabled       *bool
 	AddUserMode      *string
 	CLITokenLifetime *string
+	InactiveAccounts *string
 }
 
 // ParseInput makes the Input of `tide-server settings set <key> <value>`.
@@ -47,6 +49,8 @@ func ParseInput(key, value string) (Input, error) {
 		return Input{AddUserMode: &value}, nil
 	case "cli_token_lifetime":
 		return Input{CLITokenLifetime: &value}, nil
+	case "inactive_accounts":
+		return Input{InactiveAccounts: &value}, nil
 	}
 	return Input{}, fmt.Errorf("%w: %q", ErrUnknownKey, key)
 }
@@ -138,6 +142,9 @@ func (p *run) applyInput() {
 	if p.input.CLITokenLifetime != nil {
 		settings.CLITokenLifetime = *p.input.CLITokenLifetime
 	}
+	if p.input.InactiveAccounts != nil {
+		settings.InactiveAccounts = *p.input.InactiveAccounts
+	}
 	p.SetErr(readserversettings.Check(*settings))
 }
 
@@ -146,7 +153,7 @@ func (p *run) save(tx bun.Tx) {
 		return
 	}
 
-	_, err := tx.NewUpdate().Model(&p.cache.settings).Column("mcp_enabled", "web_enabled", "add_user_mode", "cli_token_lifetime").Where("id").Exec(p.ctx)
+	_, err := tx.NewUpdate().Model(&p.cache.settings).Column("mcp_enabled", "web_enabled", "add_user_mode", "cli_token_lifetime", "inactive_accounts").Where("id").Exec(p.ctx)
 	p.SetErr(err)
 }
 

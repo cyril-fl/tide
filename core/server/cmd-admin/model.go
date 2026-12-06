@@ -69,6 +69,7 @@ const (
 	rowWeb
 	rowAddUserMode
 	rowLifetime
+	rowInactive
 	rowRotate
 	settingRows
 )
@@ -666,6 +667,9 @@ func (m *model) change() tea.Cmd {
 	case rowAddUserMode:
 		mode := next(domain.AddUserModes, m.settings.AddUserMode)
 		input, text = editserversettings.Input{AddUserMode: &mode}, "add_user_mode: "+mode
+	case rowInactive:
+		after := next(domain.InactiveAccounts, m.settings.InactiveAccounts)
+		input, text = editserversettings.Input{InactiveAccounts: &after}, "inactive_accounts: "+after
 	default:
 		lifetime := next(lifetimes, m.settings.CLITokenLifetime)
 		input, text = editserversettings.Input{CLITokenLifetime: &lifetime}, "cli_token_lifetime: "+lifetime

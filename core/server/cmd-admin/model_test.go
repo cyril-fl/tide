@@ -890,7 +890,7 @@ func TestSettingsTab(t *testing.T) {
 	before := stored()
 
 	view := text(m)
-	for _, want := range []string{"  Server", "›mcp_enabled", "  web_enabled", "  add_user_mode", "  cli_token_lifetime", "  Maintenance", "  Rotate secret", "⏎ Change"} {
+	for _, want := range []string{"  Server", "›mcp_enabled", "  web_enabled", "  add_user_mode", "  cli_token_lifetime", "  inactive_accounts", "  Maintenance", "  Rotate secret", "⏎ Change"} {
 		if !strings.Contains(view, want) {
 			t.Errorf("the settings lack %q:\n%s", want, view)
 		}
@@ -920,6 +920,10 @@ func TestSettingsTab(t *testing.T) {
 		t.Errorf("c: confirm %v, cleaned %d; the letter keys are gone", m.confirm, *cleaned)
 	}
 
+	typeKeys(m, "down", "enter")
+	if got := stored(); got.InactiveAccounts != "90d" || m.message != "inactive_accounts: 90d" {
+		t.Errorf("enter on inactive_accounts: stored %+v, message %q; want never, then 90d", got, m.message)
+	}
 	typeKeys(m, "down", "down")
 	if m.setting != rowRotate {
 		t.Fatalf("setting = %d, want it bounded at the last row", m.setting)

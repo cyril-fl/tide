@@ -25,6 +25,7 @@ import (
 	"github.com/cyril-fl/tide/v2/core/services/postgrey"
 	"github.com/cyril-fl/tide/v2/core/services/process/adduser"
 	"github.com/cyril-fl/tide/v2/core/services/process/purgefiles"
+	"github.com/cyril-fl/tide/v2/core/services/process/purgeinactive"
 	"github.com/cyril-fl/tide/v2/core/services/process/purgeinvites"
 	"github.com/cyril-fl/tide/v2/core/services/process/purgeitems"
 	"github.com/cyril-fl/tide/v2/core/services/process/purgesessions"
@@ -163,6 +164,7 @@ func readOptions(cobra *cobra.Command) (options, error) {
 	}
 	opts.initial.McpEnabled = opts.mcpAddr != ""
 	opts.initial.WebEnabled = true
+	opts.initial.InactiveAccounts = domain.InactiveAccounts[0] // no flag: the admin turns it on
 	if err := readserversettings.Check(opts.initial); err != nil {
 		return opts, fmt.Errorf("--add-user-mode or --cli-token-lifetime: %w", err)
 	}
@@ -187,6 +189,8 @@ func Cleanup(ctx context.Context, db *bun.DB, store silo.Store) error {
 	}{
 		{"purge", purgeitems.Process(ctx, db)},
 		{"purge files", purgefiles.Process(ctx, db, store)},
+		// Before the sessions go: an expired one still tells when its account was last seen.
+		{"purge inactive accounts", purgeinactive.Process(ctx, db, store)},
 		{"purge sessions and API tokens", purgesessions.Process(ctx, db)},
 		{"purge invites", purgeinvites.Process(ctx, db)},
 	} {

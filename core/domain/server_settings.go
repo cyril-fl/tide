@@ -14,4 +14,12 @@ type ServerSettings struct {
 	WebEnabled       bool   `bun:"web_enabled,notnull,default:true" json:"web_enabled"`                // serve serves its --web folder
 	AddUserMode      string `bun:"add_user_mode,notnull,default:'invitation'" json:"add_user_mode"`    // one of AddUserModes
 	CLITokenLifetime string `bun:"cli_token_lifetime,notnull,default:'90d'" json:"cli_token_lifetime"` // a key of createapitoken.Lifetimes
+	InactiveAccounts string `bun:"inactive_accounts,notnull,default:'never'" json:"inactive_accounts"` // one of InactiveAccounts
 }
+
+// InactiveAccounts are the values of the inactive_accounts setting, in the order the admin cycles through them: how
+// long an account goes unused before purgeinactive deletes it, never by default (a server of one, at home).
+var InactiveAccounts = []string{"never", "90d", "180d", "1y", "2y"}
+
+// InactiveDays is the days of an InactiveAccounts value, 0 for never.
+var InactiveDays = map[string]int{"never": 0, "90d": 90, "180d": 180, "1y": 365, "2y": 730}

@@ -301,7 +301,7 @@ func TestSettings(t *testing.T) {
 	ctx := setup(t)
 	clearSettings(t, ctx)
 
-	defaults := "mcp_enabled: true\nweb_enabled: true\nadd_user_mode: invitation\ncli_token_lifetime: 90d\n"
+	defaults := "mcp_enabled: true\nweb_enabled: true\nadd_user_mode: invitation\ncli_token_lifetime: 90d\ninactive_accounts: never\n"
 	if printed, err := run(t, ctx, Settings, ""); err != nil || printed != defaults {
 		t.Fatalf("no row: printed %q, err = %v; want the defaults %q", printed, err, defaults)
 	}
@@ -310,14 +310,14 @@ func TestSettings(t *testing.T) {
 	}
 
 	printed, err := run(t, ctx, SettingsSet, "", "mcp_enabled", "false")
-	want := "mcp_enabled: false\nweb_enabled: true\nadd_user_mode: invitation\ncli_token_lifetime: 90d\nSuccessfully changed the setting: a running server applies it now\n"
+	want := "mcp_enabled: false\nweb_enabled: true\nadd_user_mode: invitation\ncli_token_lifetime: 90d\ninactive_accounts: never\nSuccessfully changed the setting: a running server applies it now\n"
 	if err != nil || printed != want {
 		t.Fatalf("set: printed %q, err = %v; want %q", printed, err, want)
 	}
 	if _, err := run(t, ctx, SettingsSet, "", "add_user_mode", "public"); err != nil {
 		t.Fatal(err)
 	}
-	shown := "mcp_enabled: false\nweb_enabled: true\nadd_user_mode: public\ncli_token_lifetime: 90d\n"
+	shown := "mcp_enabled: false\nweb_enabled: true\nadd_user_mode: public\ncli_token_lifetime: 90d\ninactive_accounts: never\n"
 	if printed, err := run(t, ctx, Settings, ""); err != nil || printed != shown {
 		t.Errorf("after the sets: printed %q, err = %v; want %q", printed, err, shown)
 	}
@@ -331,10 +331,11 @@ func TestSettingsSetRefusesInvalid(t *testing.T) {
 		key, value string
 		want       error
 	}{
-		"unknown key":   {"colour", "red", editserversettings.ErrUnknownKey},
-		"not a bool":    {"mcp_enabled", "maybe", editserversettings.ErrInvalidBool},
-		"unknown mode":  {"add_user_mode", "anyone", editserversettings.ErrInvalidAddUserMode},
-		"unknown delay": {"cli_token_lifetime", "2d", editserversettings.ErrInvalidLifetime},
+		"unknown key":        {"colour", "red", editserversettings.ErrUnknownKey},
+		"not a bool":         {"mcp_enabled", "maybe", editserversettings.ErrInvalidBool},
+		"unknown mode":       {"add_user_mode", "anyone", editserversettings.ErrInvalidAddUserMode},
+		"unknown delay":      {"cli_token_lifetime", "2d", editserversettings.ErrInvalidLifetime},
+		"unknown inactivity": {"inactive_accounts", "3d", editserversettings.ErrInvalidInactive},
 	} {
 		printed, err := run(t, ctx, SettingsSet, "", test.key, test.value)
 		if !errors.Is(err, test.want) || printed != "" {

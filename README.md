@@ -146,10 +146,10 @@ The variables of `tide-server` (the CLI needs none, its session comes from `tide
 | `WEB_ORIGIN` | Origin of the web app | none |
 | `CONFIG_FILE` | Replaces the embedded configuration | `config/config.yaml`, built into the binary |
 
-Four settings live in the database, not in the variables, and change on a running server without a restart: `mcp_enabled` (the MCP over HTTP is served or not, on the address of `--mcp-addr`), `web_enabled` (the web app of `--web` is served or not; the API stays), `add_user_mode` and `cli_token_lifetime`. The first start stores the flags of `serve` (the two variables above) as their initial values, then the database decides.
+Five settings live in the database, not in the variables, and change on a running server without a restart: `mcp_enabled` (the MCP over HTTP is served or not, on the address of `--mcp-addr`), `web_enabled` (the web app of `--web` is served or not; the API stays), `add_user_mode`, `cli_token_lifetime` and `inactive_accounts` (`never` by default, or `90d`, `180d`, `1y`, `2y`: the hourly cleanup deletes for good, with all its data, an account unused that long, no login, request, token use or recorded action; never an admin, and no notice before). The first start stores the flags of `serve` (the two variables above) as their initial values, then the database decides.
 
 ```sh
-tide-server settings                        # mcp_enabled: true, web_enabled: true, add_user_mode: invitation, cli_token_lifetime: 90d
+tide-server settings                        # mcp_enabled: true, web_enabled: true, add_user_mode: invitation, cli_token_lifetime: 90d, inactive_accounts: never
 tide-server settings set mcp_enabled false  # a running server applies it at once
 ```
 

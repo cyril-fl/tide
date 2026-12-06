@@ -208,7 +208,7 @@ func TestReadOptionsInitialSettings(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := (domain.ServerSettings{McpEnabled: true, WebEnabled: true, AddUserMode: "public", CLITokenLifetime: "7d"}); opts.initial != want {
+	if want := (domain.ServerSettings{McpEnabled: true, WebEnabled: true, AddUserMode: "public", CLITokenLifetime: "7d", InactiveAccounts: "never"}); opts.initial != want {
 		t.Errorf("initial = %+v, want %+v", opts.initial, want)
 	}
 	if opts, _ = readOptions(command("", "invitation", "never")); opts.initial.McpEnabled {

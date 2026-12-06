@@ -69,7 +69,7 @@ func TestEditChangesTheRow(t *testing.T) {
 
 	read := readserversettings.Process(ctx, tx, nil)
 	read.Run()
-	want := domain.ServerSettings{ID: true, McpEnabled: false, WebEnabled: false, AddUserMode: "public", CLITokenLifetime: "never"}
+	want := domain.ServerSettings{ID: true, McpEnabled: false, WebEnabled: false, AddUserMode: "public", CLITokenLifetime: "never", InactiveAccounts: "never"}
 	if read.HasErr() || read.GetResult() != want {
 		t.Fatalf("row = %+v, %v, want %+v", read.GetResult(), read.GetErr(), want)
 	}
@@ -132,7 +132,7 @@ func TestConcurrentEdits(t *testing.T) {
 
 		read := readserversettings.Process(ctx, db, nil)
 		read.Run()
-		want := domain.ServerSettings{ID: true, McpEnabled: false, WebEnabled: true, AddUserMode: "public", CLITokenLifetime: "never"}
+		want := domain.ServerSettings{ID: true, McpEnabled: false, WebEnabled: true, AddUserMode: "public", CLITokenLifetime: "never", InactiveAccounts: "never"}
 		if read.GetResult() != want {
 			t.Fatalf("row = %+v, want %+v", read.GetResult(), want)
 		}

@@ -534,6 +534,7 @@ func (m *model) settingsView() string {
 		{"web_enabled", strconv.FormatBool(m.settings.WebEnabled), "web app served on --web"},
 		{"add_user_mode", m.settings.AddUserMode, "who can create an account"},
 		{"cli_token_lifetime", m.settings.CLITokenLifetime, "life of a tide login"},
+		{"inactive_accounts", m.settings.InactiveAccounts, "delete accounts unused this long"},
 		{"Rotate secret", "›", ""},
 	}
 	rows := strings.Split(m.table([]string{"SETTING", "VALUE", "WHAT IT DOES"}, cells, m.setting, 2), "\n")

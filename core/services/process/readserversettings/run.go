@@ -15,6 +15,7 @@ import (
 var (
 	ErrInvalidAddUserMode = errors.New("add_user_mode must be one of invitation, public")
 	ErrInvalidLifetime    = errors.New("cli_token_lifetime must be one of 7d, 30d, 90d, 1y, never")
+	ErrInvalidInactive    = errors.New("inactive_accounts must be one of never, 90d, 180d, 1y, 2y")
 )
 
 // Defaults are the settings of a server that has none yet and is given no initial values.
@@ -25,6 +26,7 @@ func Defaults() domain.ServerSettings {
 		WebEnabled:       true,
 		AddUserMode:      domain.AddUserModes[0],
 		CLITokenLifetime: createapitoken.DefaultLifetime,
+		InactiveAccounts: domain.InactiveAccounts[0],
 	}
 }
 
@@ -35,6 +37,9 @@ func Check(settings domain.ServerSettings) error {
 	}
 	if _, ok := createapitoken.Lifetimes[settings.CLITokenLifetime]; !ok {
 		return ErrInvalidLifetime
+	}
+	if !slices.Contains(domain.InactiveAccounts, settings.InactiveAccounts) {
+		return ErrInvalidInactive
 	}
 	return nil
 }

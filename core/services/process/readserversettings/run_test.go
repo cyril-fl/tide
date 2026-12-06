@@ -49,13 +49,13 @@ func read(t *testing.T, ctx context.Context, tx bun.Tx, initial *domain.ServerSe
 func TestFirstReadStoresInitial(t *testing.T) {
 	ctx, tx := newTx(t)
 
-	got := read(t, ctx, tx, &domain.ServerSettings{McpEnabled: false, AddUserMode: "public", CLITokenLifetime: "7d"})
-	if got.McpEnabled || got.AddUserMode != "public" || got.CLITokenLifetime != "7d" {
+	got := read(t, ctx, tx, &domain.ServerSettings{McpEnabled: false, AddUserMode: "public", CLITokenLifetime: "7d", InactiveAccounts: "1y"})
+	if got.McpEnabled || got.AddUserMode != "public" || got.CLITokenLifetime != "7d" || got.InactiveAccounts != "1y" {
 		t.Fatalf("first read = %+v", got)
 	}
 
 	// The row is there: other initial values are ignored.
-	got = read(t, ctx, tx, &domain.ServerSettings{McpEnabled: true, AddUserMode: "invitation", CLITokenLifetime: "never"})
+	got = read(t, ctx, tx, &domain.ServerSettings{McpEnabled: true, AddUserMode: "invitation", CLITokenLifetime: "never", InactiveAccounts: "never"})
 	if got.McpEnabled || got.AddUserMode != "public" || got.CLITokenLifetime != "7d" {
 		t.Fatalf("second read = %+v, want the stored row", got)
 	}
@@ -82,6 +82,7 @@ func TestInvalidInitial(t *testing.T) {
 	}{
 		"mode":     {domain.ServerSettings{AddUserMode: "open", CLITokenLifetime: "7d"}, ErrInvalidAddUserMode},
 		"lifetime": {domain.ServerSettings{AddUserMode: "public", CLITokenLifetime: "2d"}, ErrInvalidLifetime},
+		"inactive": {domain.ServerSettings{AddUserMode: "public", CLITokenLifetime: "7d", InactiveAccounts: "3d"}, ErrInvalidInactive},
 	} {
 		settings := tc.settings
 		process := Process(ctx, tx, &settings)

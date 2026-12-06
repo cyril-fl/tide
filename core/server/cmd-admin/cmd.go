@@ -250,7 +250,7 @@ func SettingsSet(cobra *cobra.Command, args []string) error {
 }
 
 func printSettings(settings domain.ServerSettings) {
-	fmt.Printf("mcp_enabled: %t\nweb_enabled: %t\nadd_user_mode: %s\ncli_token_lifetime: %s\n", settings.McpEnabled, settings.WebEnabled, settings.AddUserMode, settings.CLITokenLifetime)
+	fmt.Printf("mcp_enabled: %t\nweb_enabled: %t\nadd_user_mode: %s\ncli_token_lifetime: %s\ninactive_accounts: %s\n", settings.McpEnabled, settings.WebEnabled, settings.AddUserMode, settings.CLITokenLifetime, settings.InactiveAccounts)
 }
 
 // newPassword reads it from stdin with --password-stdin (scripts), else asks it twice.

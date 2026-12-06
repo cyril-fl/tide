@@ -44,7 +44,7 @@ function deletedOn(item: Trashed) {
     <template #actions>
       <UButton v-if="items.length" :label="$t('trash.emptyAction')" color="error" variant="ghost" @click="askEmpty" />
     </template>
-    <div class="p-4 sm:p-8">
+    <div class="flex flex-1 flex-col p-4 sm:p-8">
       <ul v-if="items.length">
         <li v-for="item in items" :key="item.id" class="row h-10 border-b border-muted last:border-0">
           <UIcon :name="item.kind === 'folder' ? icons.folder : icons.note" class="size-4 shrink-0 text-muted" />

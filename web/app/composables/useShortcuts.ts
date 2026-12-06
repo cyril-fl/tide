@@ -8,6 +8,7 @@ export function useShortcuts() {
     fromSnippet: ['alt', 't'],
     toggleSidebar: ['meta', '\\'],
     focusMode: ['meta', '.'],
+    toggleSource: ['meta', 'shift', 'e'],
     selectAll: ['meta', 'a'],
     undo: ['meta', 'z'],
     redo: ['meta', 'y'],

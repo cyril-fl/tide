@@ -750,6 +750,20 @@ test('the source mode edits the markdown', async ({ page }) => {
   await expect(page.locator('.ProseMirror input[type="checkbox"]')).toBeVisible();
 });
 
+// Cmd+Shift+E switches modes even while typing in either editor.
+test('Cmd+Shift+E switches between the editor and the source mode', async ({ page }) => {
+  const note = await box.note(`# ${box.prefix} shortcut\n\n**gras**`);
+  await page.goto(`/notes/${note.id}`);
+  await page.locator('.ProseMirror').getByText('gras').click();
+  await page.keyboard.press('ControlOrMeta+Shift+e');
+  const source = page.getByRole('textbox', { name: 'Mode source' });
+  await expect.poll(() => sourceText(source)).toBe(`# ${box.prefix} shortcut\n\n**gras**`);
+  await expect(source).toBeFocused();
+  await page.keyboard.press('ControlOrMeta+Shift+e');
+  await expect(page.locator('.ProseMirror strong')).toHaveText('gras');
+  await expect(page.locator('.ProseMirror code')).toHaveCount(0);
+});
+
 // The reason the source mode is a code editor (#112): one cursor per occurrence, which the rich editor cannot carry.
 test('Ctrl+G adds a cursor on the next occurrence of the source mode, Ctrl+Shift+G on all of them', async ({
   page,

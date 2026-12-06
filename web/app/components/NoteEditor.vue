@@ -237,6 +237,7 @@ function toggleSource() {
   const markdown = editorRef.value?.editor?.getMarkdown();
   source.value = markdown === undefined ? initialContent.value : cleanMarkdown(markdown);
 }
+useSourceShortcut(() => props.current, toggleSource);
 function onSource(text: string) {
   source.value = text;
   if (has('wordCount')) words.value = countWords(text);

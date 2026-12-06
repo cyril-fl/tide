@@ -71,7 +71,11 @@ defineExpose({ showHistory: () => history.value?.show() });
           <UButton :icon="icons.fork" color="neutral" variant="ghost" size="xs" :aria-label="$t('fork.menu')" />
         </UTooltip>
       </UDropdownMenu>
-      <UTooltip v-if="has('sourceMode')" :text="!sourceMode ? $t('note.source') : $t('note.editor')">
+      <UTooltip
+        v-if="has('sourceMode')"
+        :text="!sourceMode ? $t('note.source') : $t('note.editor')"
+        :kbds="shortcuts.toggleSource"
+      >
         <UButton
           :icon="!sourceMode ? icons.source : icons.editor"
           color="neutral"

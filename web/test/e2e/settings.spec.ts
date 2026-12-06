@@ -438,6 +438,33 @@ test('a table is sized from the toolbar grid, a handle removes only its own colu
   await expect(editor).toContainText('Texte');
 });
 
+// A handle pressed and moved drags its column or row to the border nearest the pointer; the header row stays first.
+test('a column or a row is dragged by its handle', async ({ page }) => {
+  const note = await box.note(
+    `# Glisser ${box.prefix}\n\n| A | B | C |\n| --- | --- | --- |\n| a1 | b1 | c1 |\n| a2 | b2 | c2 |`,
+  );
+  const editor = page.locator('.ProseMirror');
+  await page.goto(`/notes/${note.id}`);
+  await editor.getByText('a1').click();
+  const dragTo = async (handle: string, x: number, y: number) => {
+    await page.getByRole('button', { name: handle }).hover();
+    await page.mouse.down();
+    await page.mouse.move(x, y, { steps: 8 });
+    await page.mouse.up();
+  };
+
+  const right = (await editor.locator('th').nth(2).boundingBox())!;
+  await dragTo('Colonne 1', right.x + right.width - 2, right.y - 14);
+  await expect(editor.locator('th')).toHaveText(['B', 'C', 'A']);
+  await expect(page.getByRole('menu')).toBeHidden();
+
+  const header = (await editor.locator('tr').first().boundingBox())!;
+  await dragTo('Ligne 3', header.x - 16, header.y + 2);
+  await expect(editor.locator('tr').first()).toContainText('BCA');
+  await expect(editor.locator('tr').nth(1)).toContainText('b2');
+  await expect.poll(() => box.content(note.id), { timeout: 5000 }).toMatch(/\| *B *\| *C *\| *A *\|[^]*b2[^]*b1/);
+});
+
 // A code block is colored by its language for everyone, and its markdown stays the same.
 test('the code blocks are colored by their language', async ({ page }) => {
   const note = await box.note(`# Code ${box.prefix}\n\n\`\`\`go\nfunc main() {}\n\`\`\``);

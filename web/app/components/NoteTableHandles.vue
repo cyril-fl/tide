@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui';
 import { findParentNode, type ChainedCommands } from '@tiptap/core';
-import { CellSelection, TableMap } from '@tiptap/pm/tables';
+import { CellSelection, TableMap, moveTableColumn, moveTableRow } from '@tiptap/pm/tables';
 import type { Node } from '@tiptap/pm/model';
 import type { Editor } from '@tiptap/vue-3';
 
 // The handles of the table the cursor is in: one over each column, one beside each row, the table's trash in the corner.
-// Rows and columns are added or removed only from them, never from the text of a cell.
+// Rows and columns are added, removed or dragged elsewhere only from them, never from the text of a cell.
 const props = defineProps<{ editor: Editor }>();
 
 const { icons } = useIcons();
@@ -20,6 +20,10 @@ const table = shallowRef<{
   pos: number;
   node: Node;
   corner: Spot;
+  // The table's box and the borders between its columns and rows, where a dragged one can land.
+  rect: DOMRect;
+  columnEdges: number[];
+  rowEdges: number[];
   columns: (Spot | null)[];
   rows: (Spot | null)[];
 } | null>(null);
@@ -35,6 +39,8 @@ function place() {
   const wrapper = el.parentElement!.getBoundingClientRect();
   const rect = el.getBoundingClientRect();
   const seen = (spot: Spot) => spot.top >= box.top && spot.top <= box.bottom;
+  const cells = [...(el.rows[0]?.cells ?? [])].map((cell) => cell.getBoundingClientRect());
+  const lines = [...el.rows].map((row) => row.getBoundingClientRect());
   const columns = [...(el.rows[0]?.cells ?? [])].map((cell) => {
     const r = cell.getBoundingClientRect();
     return { left: r.left + r.width / 2, top: rect.top - 14 };
@@ -47,6 +53,9 @@ function place() {
     pos: found.pos,
     node: found.node,
     corner: { left: rect.left - 16, top: rect.top - 14 },
+    rect,
+    columnEdges: [rect.left, ...cells.map((r) => r.right)],
+    rowEdges: [rect.top, ...lines.map((r) => r.bottom)],
     columns: columns.map((spot) =>
       seen(spot) && spot.left >= wrapper.left && spot.left <= wrapper.right ? spot : null,
     ),
@@ -73,14 +82,65 @@ function run(command: (chain: ChainedCommands) => ChainedCommands) {
   return () => command(props.editor.chain().focus()).run();
 }
 
-// Selects the whole column or row, so the menu shows what it acts on, then opens it.
-function open(kind: 'column' | 'row', index: number, spot: Spot) {
+type Kind = 'column' | 'row';
+
+// The whole column or row, so the menu or the drag shows what it acts on.
+function select(kind: Kind, index: number) {
   if (!table.value) return;
   const { pos, node } = table.value;
   const map = TableMap.get(node);
   const cell = props.editor.state.doc.resolve(pos + 1 + map.map[kind === 'column' ? index : index * map.width]!);
   const selection = kind === 'column' ? CellSelection.colSelection(cell) : CellSelection.rowSelection(cell);
   props.editor.view.dispatch(props.editor.state.tr.setSelection(selection));
+}
+
+// A press that moves becomes a drag: the column or row lands on the border nearest the pointer, a line shows which.
+// gap: the index of that border, 0 before the first.
+const drag = shallowRef<{ kind: Kind; from: number; x: number; y: number; moved: boolean; gap: number } | null>(null);
+// The click that follows the drop must not open the menu.
+let dropped = false;
+function press(kind: Kind, index: number, event: PointerEvent) {
+  dropped = false;
+  // The header row stays first, as markdown wants.
+  if (event.button !== 0 || (kind === 'row' && index === 0)) return;
+  (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+  drag.value = { kind, from: index, x: event.clientX, y: event.clientY, moved: false, gap: index };
+}
+function pull(event: PointerEvent) {
+  const pressed = drag.value;
+  if (!pressed || !table.value) return;
+  if (!pressed.moved && Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) < 6) return;
+  if (!pressed.moved) select(pressed.kind, pressed.from);
+  const edges = pressed.kind === 'column' ? table.value.columnEdges : table.value.rowEdges;
+  const at = pressed.kind === 'column' ? event.clientX : event.clientY;
+  let gap = 0;
+  edges.forEach((edge, index) => Math.abs(edge - at) < Math.abs(edges[gap]! - at) && (gap = index));
+  drag.value = { ...pressed, moved: true, gap: pressed.kind === 'row' ? Math.max(1, gap) : gap };
+}
+function drop() {
+  const pressed = drag.value;
+  drag.value = null;
+  if (!pressed?.moved) return;
+  dropped = true;
+  const to = pressed.gap > pressed.from ? pressed.gap - 1 : pressed.gap;
+  if (to === pressed.from) return;
+  const move = pressed.kind === 'column' ? moveTableColumn : moveTableRow;
+  move({ from: pressed.from, to })(props.editor.state, props.editor.view.dispatch);
+  props.editor.commands.focus();
+}
+const dropLine = computed(() => {
+  const pressed = drag.value;
+  if (!pressed?.moved || !table.value) return null;
+  const { rect, columnEdges, rowEdges } = table.value;
+  return pressed.kind === 'column'
+    ? { left: `${columnEdges[pressed.gap]! - 1}px`, top: `${rect.top}px`, width: '2px', height: `${rect.height}px` }
+    : { left: `${rect.left}px`, top: `${rowEdges[pressed.gap]! - 1}px`, width: `${rect.width}px`, height: '2px' };
+});
+
+// Selects the whole column or row, then opens its menu.
+function open(kind: Kind, index: number, spot: Spot) {
+  if (dropped) return void (dropped = false);
+  select(kind, index);
   // Markdown wants the header row first: nothing goes above it, and it stays.
   const header = kind === 'row' && index === 0;
   const add: DropdownMenuItem[] =
@@ -133,9 +193,13 @@ function open(kind: 'column' | 'row', index: number, spot: Spot) {
         variant="ghost"
         size="xs"
         :aria-label="t('note.tableColumn', { n: index + 1 })"
-        class="fixed z-10 -translate-1/2"
+        class="fixed z-10 -translate-1/2 touch-none"
         :style="{ left: `${spot.left}px`, top: `${spot.top}px` }"
         @mousedown.prevent
+        @pointerdown="press('column', index, $event)"
+        @pointermove="pull"
+        @pointerup="drop"
+        @pointercancel="drag = null"
         @click="open('column', index, spot)"
       />
     </template>
@@ -147,12 +211,17 @@ function open(kind: 'column' | 'row', index: number, spot: Spot) {
         variant="ghost"
         size="xs"
         :aria-label="t('note.tableRow', { n: index + 1 })"
-        class="fixed z-10 -translate-1/2"
+        class="fixed z-10 -translate-1/2 touch-none"
         :style="{ left: `${spot.left}px`, top: `${spot.top}px` }"
         @mousedown.prevent
+        @pointerdown="press('row', index, $event)"
+        @pointermove="pull"
+        @pointerup="drop"
+        @pointercancel="drag = null"
         @click="open('row', index, spot)"
       />
     </template>
+    <div v-if="dropLine" class="pointer-events-none fixed z-10 bg-primary" :style="dropLine" />
   </template>
   <UDropdownMenu
     v-model:open="menuOpen"

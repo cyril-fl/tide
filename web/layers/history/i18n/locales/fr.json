@@ -1,0 +1,42 @@
+{
+  "fork": {
+    "menu": "Versions",
+    "create": "Nouvelle branche de cette note",
+    "merge": "Fusionner une branche ici…",
+    "dialogTitle": "Fusionner « {fork} »",
+    "dialogDescription": "L'ancien texte reste dans l'historique.",
+    "preview": "Aperçu",
+    "noChange": "La branche n'a rien changé.",
+    "trash": "Mettre la branche à la corbeille",
+    "remember": "Ne plus demander",
+    "confirm": "Fusionner",
+    "merged": "Branche fusionnée dans l'original, l'ancien texte reste dans l'historique.",
+    "mergedNoHistory": "Branche fusionnée dans l'original.",
+    "mergedTrashed": "Branche fusionnée dans l'original et mise à la corbeille, l'ancien texte reste dans l'historique.",
+    "mergedTrashedNoHistory": "Branche fusionnée dans l'original et mise à la corbeille.",
+    "undo": "Annuler",
+    "originGone": "L'original est dans la corbeille ou supprimé : rien à fusionner.",
+    "originLocked": "L'original est verrouillé : déverrouille-le pour y fusionner une branche.",
+    "originChanged": "L'original a encore changé pendant la fusion : réessaie.",
+    "unmerge": "Annuler la dernière fusion",
+    "unmerged": "Fusion annulée : l'original a retrouvé son texte, la branche est sortie de la corbeille si elle y était.",
+    "noMerge": "Aucune fusion à annuler.",
+    "originWritten": "L'original a été modifié depuis la fusion : l'annuler écraserait ce qui a été écrit après.",
+    "rebase": "Récupérer les changements de l'original",
+    "rebased": "Changements de l'original récupérés dans la branche, l'ancien texte reste dans l'historique.",
+    "rebasedNoHistory": "Changements de l'original récupérés dans la branche.",
+    "rebaseGone": "L'original est dans la corbeille ou supprimé : rien à récupérer.",
+    "changed": "La branche a encore changé pendant la récupération : réessaie."
+  },
+  "history": {
+    "title": "Historique des versions",
+    "restore": "Restaurer cette version",
+    "all": "Tout l'historique ({count})",
+    "fork": "Nouvelle note depuis cette version",
+    "forkTitle": "{title} (version du {date})",
+    "panelTitle": "Historique ({count})",
+    "conflict": "conflit",
+    "compare": "Comparer au texte actuel",
+    "content": "Texte"
+  }
+}

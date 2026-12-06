@@ -10,7 +10,7 @@ Nuxt 4, Nuxt UI 4 (Tailwind 4), `@nuxtjs/i18n`, VueUse; client only, the Go API 
 
 - API calls go through `useApi()`: cookies included, toast on errors, `/login` on a 401. Types come from `app/types/items.ts` (aliases of the generated `api.d.ts`), never written by hand.
 - Every text is in `i18n/locales/fr.json` **and** `en.json`; French is the default.
-- `layers/<feature>/` (Nuxt loads them alone, no `extends`): a feature's pages, components, composables and i18n keys (its own `i18n/locales/`), auto-imported under the same names. The graph lives in `layers/graph/` (#315); the app keeps the places that cite it.
+- `layers/<feature>/` (Nuxt loads them alone, no `extends`): a feature's pages, components, composables and i18n keys (its own `i18n/locales/`), auto-imported under the same names. The graph lives in `layers/graph/` (#315), the note history and the merge of copies in `layers/history/` (#320); the app keeps the places that cite them.
 - Icons are named once in `composables/useIcons.ts`.
 - Use Nuxt UI components and its tokens (`text-muted`, `bg-elevated`, `ring-primary`…), not raw colors: the themes change them.
 - The account drives the app: `layouts/default.vue` loads `me` and applies locale, theme, mode and view. Settings: the `schema-column` skill.

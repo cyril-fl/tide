@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ItemDetail } from '../app/types/items.ts';
-import { useMergeTrash } from '../app/composables/useMergeTrash.ts';
+import { useMergeTrash } from '../layers/history/app/composables/useMergeTrash.ts';
 import { displayTitle } from '../app/utils/title.ts';
 
 // The Nuxt auto-imports useMergeTrash reads, faked: the account's after_merge, a merge dialog that answers as told.

@@ -4,7 +4,7 @@ import { computed, ref } from 'vue';
 import type { ItemDetail } from '../app/types/items.ts';
 import { useLeaveNote } from '../app/composables/useLeaveNote.ts';
 import { useNoteConflicts } from '../app/composables/useNoteConflicts.ts';
-import { useNoteForks } from '../app/composables/useNoteForks.ts';
+import { useNoteForks } from '../layers/history/app/composables/useNoteForks.ts';
 import { merge, mergedText, mergeFork, rebaseFork } from '../app/utils/merge.ts';
 import { displayTitle, retitle } from '../app/utils/title.ts';
 

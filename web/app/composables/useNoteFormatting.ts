@@ -1,5 +1,5 @@
-import { Code } from '@tiptap/extension-code';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
+import '../utils/inlineCode';
 
 /** The formatting of the note editor: headings, marks and lists, in the toolbar above the text. */
 export function useNoteFormatting(): EditorModule {
@@ -7,14 +7,7 @@ export function useNoteFormatting(): EditorModule {
   const { t } = useI18n();
 
   return {
-    // Inline code ends where it ends: kept on, Enter carried it to the next line, where ``` no longer made a code block.
-    extensions: [
-      TaskList,
-      TaskItem.configure({ nested: true }),
-      Code.extend({ inclusive: false }),
-      MarkdownPaste,
-      ListBackspace,
-    ],
+    extensions: [TaskList, TaskItem.configure({ nested: true }), MarkdownPaste, ListBackspace],
     starterKit: { underline: false, code: false },
     toolbar: [
       [

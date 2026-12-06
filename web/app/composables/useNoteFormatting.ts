@@ -8,7 +8,13 @@ export function useNoteFormatting(): EditorModule {
 
   return {
     // Inline code ends where it ends: kept on, Enter carried it to the next line, where ``` no longer made a code block.
-    extensions: [TaskList, TaskItem.configure({ nested: true }), Code.extend({ inclusive: false }), MarkdownPaste],
+    extensions: [
+      TaskList,
+      TaskItem.configure({ nested: true }),
+      Code.extend({ inclusive: false }),
+      MarkdownPaste,
+      ListBackspace,
+    ],
     starterKit: { underline: false, code: false },
     toolbar: [
       [

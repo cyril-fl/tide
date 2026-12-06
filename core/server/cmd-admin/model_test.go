@@ -17,6 +17,7 @@ import (
 	"github.com/cyril-fl/tide/v2/core/domain"
 	"github.com/cyril-fl/tide/v2/core/services/activity"
 	"github.com/cyril-fl/tide/v2/core/services/postgrey"
+	"github.com/cyril-fl/tide/v2/core/services/process/createnote"
 	"github.com/cyril-fl/tide/v2/core/services/process/createsession"
 	"github.com/cyril-fl/tide/v2/core/services/process/deleteuser"
 	"github.com/cyril-fl/tide/v2/core/services/process/disableuser"
@@ -728,7 +729,7 @@ func TestAccountSheet(t *testing.T) {
 	m.width, m.height = 60, 24
 
 	view := text(m)
-	for _, want := range []string{"Account " + name, "FIELD", "plan         " + row.Plan, "created", "last active", "sessions     0", "tokens       0", "›Plan", row.Plan + " ›", "  Reset password", "  Disable", "  Revoke sessions", "  Activity ›", "  Delete", "⏎ Choose", "⎋ Back"} {
+	for _, want := range []string{"Account " + name, "FIELD", "plan         " + row.Plan, "created", "last active", "sessions     0", "tokens       0", "›Plan", row.Plan + " ›", "  Reset password", "  Disable", "  Revoke sessions", "  Activity ›", "  Purge", "  Delete", "⏎ Choose", "⎋ Back"} {
 		if !strings.Contains(view, want) {
 			t.Errorf("the sheet lacks %q:\n%s", want, view)
 		}
@@ -873,6 +874,37 @@ func TestAccountForms(t *testing.T) {
 	m.finish(m.runForm(formAction{kind: formAddUser}))
 	if m.message != "" || m.failed {
 		t.Errorf("an aborted form: message %q, failed = %v; want nothing said", m.message, m.failed)
+	}
+}
+
+// Purge is a form too: the name typed, esc or a wrong name keeps the notes, then they go and the account stays. The
+// model's transaction hands the account of its context to the process, so it empties its own account.
+func TestAccountPurge(t *testing.T) {
+	m, name, _ := adminModel(t)
+	note := createnote.Process(m.ctx, m.db, createnote.Input{Content: "# A note to purge"})
+	note.Run()
+	if note.HasErr() {
+		t.Fatal(note.GetErr())
+	}
+	notes := func() int { return user(t, m, name).Notes }
+	if notes() != 1 {
+		t.Fatalf("notes = %d, want 1", notes())
+	}
+
+	sheetOf(t, m, name)
+	pick(m, sheetPurge)
+	if m.confirm != nil || m.action != (formAction{kind: formPurgeUser, name: name}) {
+		t.Fatalf("purge: confirm %+v, action = %+v; want the form of %s", m.confirm, m.action, name)
+	}
+	keys(t, "not the name\r", "\x03")
+	m.finish(m.runForm(m.action))
+	if notes() != 1 || m.failed || m.message != "" {
+		t.Errorf("a name not typed: notes %d, message %q; want them kept", notes(), m.message)
+	}
+	keys(t, name+"\r")
+	m.finish(m.runForm(m.action))
+	if notes() != 0 || m.failed || m.message != "Emptied account "+name {
+		t.Errorf("purge: notes %d, message %q, failed %v; want the notes gone", notes(), m.message, m.failed)
 	}
 }
 

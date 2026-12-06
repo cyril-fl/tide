@@ -80,6 +80,7 @@ const (
 	sheetToggle
 	sheetRevoke
 	sheetActivity
+	sheetPurge
 	sheetDelete
 	sheetRows
 )
@@ -91,13 +92,14 @@ const (
 	formNone formKind = iota
 	formAddUser
 	formResetPassword
+	formPurgeUser
 	formDeleteUser
 	formRotateSecret
 )
 
 type formAction struct {
 	kind formKind
-	name string // the account of formResetPassword and formDeleteUser
+	name string // the account of the forms on one
 }
 
 // pending is an action waiting for a "y".
@@ -564,7 +566,7 @@ func (m *model) sheetKey(key string) tea.Cmd {
 	return nil
 }
 
-// choose does the row of the sheet selected: a plan is chosen next, a password or the name to delete asked by a form, the others confirmed.
+// choose does the row of the sheet selected: a plan is chosen next, a password or the name to purge or delete asked by a form, the others confirmed.
 func (m *model) choose() tea.Cmd {
 	user, ok := m.sheetRow()
 	if !ok {
@@ -585,6 +587,8 @@ func (m *model) choose() tea.Cmd {
 		})
 	case sheetRevoke:
 		return m.ask(fmt.Sprintf("Log %s out of every device?", user.Name), func() tea.Cmd { return m.revoke(user.Name) })
+	case sheetPurge:
+		return m.leave(formAction{kind: formPurgeUser, name: user.Name})
 	case sheetDelete:
 		return m.leave(formAction{kind: formDeleteUser, name: user.Name})
 	default:

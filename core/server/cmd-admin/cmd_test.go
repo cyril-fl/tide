@@ -18,6 +18,7 @@ import (
 	"github.com/cyril-fl/tide/v2/core/services/huhform"
 	"github.com/cyril-fl/tide/v2/core/services/postgrey"
 	"github.com/cyril-fl/tide/v2/core/services/process/adduser"
+	"github.com/cyril-fl/tide/v2/core/services/process/createnote"
 	"github.com/cyril-fl/tide/v2/core/services/process/createschema"
 	"github.com/cyril-fl/tide/v2/core/services/process/createsession"
 	"github.com/cyril-fl/tide/v2/core/services/process/deleteuser"
@@ -294,6 +295,49 @@ func TestDeleteUser(t *testing.T) {
 	printed, err := run(t, ctx, DeleteUser, "", strings.ToUpper(name))
 	if err != nil || printed != "Successfully deleted account "+name+"\n" || exists(name) || sessions() != 0 {
 		t.Errorf("printed %q, err = %v, exists %v, sessions %d; want the account and its sessions gone", printed, err, exists(name), sessions())
+	}
+}
+
+// Purge asks the name of the account: a wrong one or esc keeps its notes, the right one empties it, the account and its
+// sessions staying.
+func TestPurgeUser(t *testing.T) {
+	ctx := setup(t)
+	name := account(t, ctx)
+	if _, err := run(t, ctx, AddUser, "a password\n", name); err != nil {
+		t.Fatal(err)
+	}
+	if err := logIn(t, ctx, name, "a password"); err != nil {
+		t.Fatal(err)
+	}
+	var id string
+	db := postgrey.GetDb()
+	if err := db.NewSelect().Model((*domain.User)(nil)).Column("id").Where("name = ?", name).Scan(ctx, &id); err != nil {
+		t.Fatal(err)
+	}
+	note := createnote.Process(domain.WithUser(ctx, id), db, createnote.Input{Content: "# A note to purge"})
+	note.Run()
+	if note.HasErr() {
+		t.Fatal(note.GetErr())
+	}
+	count := func(model any) int64 {
+		n, err := db.NewSelect().Model(model).Where("user_id = ?", id).Count(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+
+	keys(t, "not the name\r", "\x03")
+	if _, err := run(t, ctx, PurgeUser, "", name); !errors.Is(err, huh.ErrUserAborted) || count((*domain.Item)(nil)) != 1 {
+		t.Errorf("a name not typed: err = %v, notes %d; want them kept", err, count((*domain.Item)(nil)))
+	}
+	if _, err := run(t, ctx, PurgeUser, "", "nobody-"+name); !errors.Is(err, ErrNotFound) {
+		t.Errorf("unknown account: err = %v, want %v", err, ErrNotFound)
+	}
+	keys(t, name+"\r")
+	printed, err := run(t, ctx, PurgeUser, "", strings.ToUpper(name))
+	if err != nil || printed != "Successfully emptied account "+name+"\n" || count((*domain.Item)(nil)) != 0 || count((*domain.Session)(nil)) != 1 {
+		t.Errorf("printed %q, err = %v, notes %d, sessions %d; want the notes gone, the account and its session kept", printed, err, count((*domain.Item)(nil)), count((*domain.Session)(nil)))
 	}
 }
 

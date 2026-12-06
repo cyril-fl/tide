@@ -65,6 +65,9 @@ func (m *model) runForm(action formAction) (string, error) {
 		return "Created account " + name, err
 	case formResetPassword:
 		return resetPasswordForm(m.ctx, m.db, action.name)
+	case formPurgeUser:
+		name, err := purgeAccount(m.ctx, m.db, action.name)
+		return "Emptied account " + name, err
 	case formDeleteUser:
 		store, err := m.connect(m.ctx)
 		if err != nil {

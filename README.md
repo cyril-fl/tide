@@ -58,7 +58,7 @@ Tide listens on `127.0.0.1:8080`: put Tailscale or an HTTPS proxy in front, and 
 
 > ⚠️ **`TIDE_SECRET` encrypts the notes.** Keep a copy in a password manager, never in a backup: without it, the notes are unreadable.
 
-New accounts come from invitation links that the admin makes in the app's settings. Accounts, the admin commands (`tide-server user add`, `list`, `disable`, `enable`, `revoke`, `plan`, `delete`, `reset-password`, `rotate-secret`) and the encryption are detailed in the [reference](./docs/reference.md#accounts).
+New accounts come from invitation links that the admin makes in the app's settings. Accounts, the admin commands (`tide-server user add`, `list`, `disable`, `enable`, `revoke`, `plan`, `purge`, `delete`, `reset-password`, `rotate-secret`) and the encryption are detailed in the [reference](./docs/reference.md#accounts).
 
 ## Use it from the terminal
 

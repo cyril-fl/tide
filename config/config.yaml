@@ -1123,6 +1123,11 @@ commands:
       short: "Change the plan of an account"
       long: "Change the plan of an account: base, pro or ultra. The features of the new plan apply at its next request; nothing is deleted when the plan goes down."
       example: "{name}-server user plan cyril ultra"
+    user-purge:
+      use: "purge <name>"
+      short: "Empty an account, keeping it"
+      long: "Delete for good every note, folder, tag and image of an account, the trash included, and empty its snippets and saved searches, once its name is typed. The account, its settings, sessions, tokens and journal stay, and the images' bytes leave Silo at the next cleanup. Nothing comes back: make backup first."
+      example: "{name}-server user purge cyril"
     user-delete:
       use: "delete <name>"
       short: "Delete an account for good"

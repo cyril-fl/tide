@@ -29,6 +29,7 @@ import (
 	"github.com/cyril-fl/tide/v2/core/services/process/enableuser"
 	"github.com/cyril-fl/tide/v2/core/services/process/listactivity"
 	"github.com/cyril-fl/tide/v2/core/services/process/listusers"
+	"github.com/cyril-fl/tide/v2/core/services/process/purgeaccount"
 	"github.com/cyril-fl/tide/v2/core/services/process/readserversettings"
 	"github.com/cyril-fl/tide/v2/core/services/process/resetpassword"
 	"github.com/cyril-fl/tide/v2/core/services/process/restartserver"
@@ -230,6 +231,31 @@ func DeleteUser(cobra *cobra.Command, args []string) error {
 	}
 	fmt.Printf("Successfully deleted account %s\n", name)
 	return nil
+}
+
+// PurgeUser empties an account, once its name is typed: its data goes, the account stays.
+func PurgeUser(cobra *cobra.Command, args []string) error {
+	name, err := purgeAccount(cobra.Context(), postgrey.GetDb(), args[0])
+	if err != nil {
+		return err
+	}
+	fmt.Printf("Successfully emptied account %s\n", name)
+	return nil
+}
+
+// purgeAccount asks for the name of the account, then purges it and returns its name as stored.
+func purgeAccount(ctx context.Context, db bun.IDB, name string) (string, error) {
+	id, name, err := findAccount(ctx, db, name)
+	if err != nil {
+		return "", err
+	}
+	if err := typeName(name, "delete every note, folder, tag and image for good and empty its snippets and saved searches: the account, its sessions, tokens and journal stay, nothing comes back"); err != nil {
+		return "", err
+	}
+
+	process := purgeaccount.Process(domain.WithUser(ctx, id), db)
+	process.Run()
+	return name, errOf(process)
 }
 
 // openSilo is silo.New, a variable for the tests.

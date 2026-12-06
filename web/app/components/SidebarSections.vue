@@ -4,7 +4,7 @@ import type { Pinned, Recent, TagCount, User } from '~/types/items';
 // The lists come from AppSidebar, which outlives this component (gone with the rail or the settings' nav) and keeps them loaded.
 const props = defineProps<{ pinned: Pinned[]; recent: Recent[]; tagCounts: TagCount[] }>();
 
-// The sections of the notes' sidebar, in the account's order: favorites, pinned, recent, folders, saved searches, tags.
+// The sections of the notes' sidebar, in the account's order: open, favorites, pinned, recent, folders, saved searches, tags.
 const { icons } = useIcons();
 const { locale, t } = useI18n();
 

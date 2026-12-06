@@ -12,6 +12,13 @@ defineProps<{
 
 // The body scrolls, not the window: the router cannot keep its place, so the page puts it back when shown again.
 const key = useRoute().fullPath;
+const { icons } = useIcons();
+const selection = useSelection();
+const selecting = useSelecting();
+function done() {
+  selection.value = [];
+  selecting.value = false;
+}
 const body = useTemplateRef('body');
 onBeforeUnmount(() => body.value && positions.set(key, body.value.scrollTop));
 onMounted(() => {
@@ -53,7 +60,16 @@ const positions = new Map<string, number>();
         <span class="shrink-0 text-sm font-normal text-muted">{{ headline }}</span>
       </template>
       <template #right>
-        <slot name="actions" />
+        <!-- The selection mode of a touch screen (useSelecting) puts its Done in place of the page's actions. -->
+        <UButton
+          v-if="selecting"
+          :icon="icons.current"
+          :aria-label="$t('folder.done')"
+          color="primary"
+          variant="soft"
+          @click="done"
+        />
+        <slot v-else name="actions" />
       </template>
     </UDashboardNavbar>
     <div ref="body" data-slot="body" class="flex min-h-0 flex-1 flex-col overflow-y-auto">

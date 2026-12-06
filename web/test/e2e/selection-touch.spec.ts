@@ -50,7 +50,7 @@ test('a finger held on a row past its menu enters the selection mode and draws t
   await page.touchscreen.tap(...(await centre(page, /Bravo/)));
   await expect(main.getByText('2 sélectionnés')).toBeVisible();
   expect(page.url()).toContain(`/folders/${box.folder.id}`);
-  await main.getByRole('button', { name: 'Terminé' }).tap();
+  await page.getByRole('button', { name: 'Terminé' }).tap();
   await expect(main.locator('[data-check]')).toHaveCount(0);
   await expect(main.getByText(/sélectionné/)).toBeHidden();
 });

@@ -55,6 +55,25 @@ test('a finger held on a row past its menu enters the selection mode and draws t
   await expect(main.getByText(/sélectionné/)).toBeHidden();
 });
 
+// A finger that drew the square ends with no click: the first tap after it, on Done out of the list, still counts.
+test('the first tap after a square drawn by a finger leaves the selection mode', async ({ page }) => {
+  for (const title of ['Alpha', 'Bravo']) await box.note(`# ${title}`);
+  await page.goto(`/folders/${box.folder.id}`);
+  const main = page.getByRole('main');
+  await expect(main.getByRole('link', { name: /Bravo/ })).toBeVisible();
+  const [x, y] = await centre(page, /Alpha/);
+  const [, toY] = await centre(page, /Bravo/);
+
+  const hand = await finger(page);
+  await hand.down(x, y);
+  await expect(main.getByText('1 sélectionné', { exact: true })).toBeVisible();
+  for (let at = y; at <= toY; at += 10) await hand.move(x, at);
+  await expect(main.getByText('2 sélectionnés')).toBeVisible();
+  await hand.up();
+  await page.getByRole('button', { name: 'Terminé' }).tap();
+  await expect(main.locator('[data-check]')).toHaveCount(0);
+});
+
 // In the mode, a drag from the checkboxes adds the rows it touches, the list does not scroll; a long press on a checked
 // row opens the menu of the whole selection.
 test('in the selection mode, a drag from the checkboxes checks the rows, their menu acts on all', async ({ page }) => {

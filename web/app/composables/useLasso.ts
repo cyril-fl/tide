@@ -38,13 +38,16 @@ export function useLasso(
     base = keep;
   }
 
+  // Any new press forgets the click to swallow: a long press on Android ends with no click, and the next tap (Done,
+  // out of the list) must go through.
+  useEventListener(window, 'pointerdown', () => (drawn = false), { capture: true });
+
   useEventListener(
     () => list.value?.parentElement,
     'pointerdown',
     (event: PointerEvent) => {
       const target = event.target as HTMLElement;
       if (!enabled() || !event.isPrimary) return;
-      drawn = false;
       cancelHold();
       if (event.pointerType !== 'mouse') return touchDown(event, target);
       if (event.button !== 0) return;

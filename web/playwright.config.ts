@@ -19,6 +19,10 @@ export default defineConfig({
   outputDir: OUTPUT,
   fullyParallel: false,
   workers: 1,
+  // Twice Playwright's defaults: the suite grows with the features, and a loaded machine (agents, a stack per branch)
+  // made sound tests time out.
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
   use: {
     baseURL: APP,
     channel: 'chrome',

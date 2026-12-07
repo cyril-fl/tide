@@ -35,9 +35,10 @@ dev:
 admin:
 	@docker exec -it note-api /tide-server admin
 
-# The browser tests run against the stack, in the installed Chrome.
+# The browser tests run against the stack, in the installed Chrome. caffeinate (macOS): an idle Mac sleeps after a
+# minute, and a run left alone froze 15 min at each sleep (3.9 h instead of 16 min, timeouts everywhere).
 e2e: up
-	@cd web && bun run e2e
+	@cd web && $(shell command -v caffeinate >/dev/null && echo caffeinate -i) bun run e2e
 
 # The app at scale (#138): the account perf of 50,000 generated notes, made once (14 s), then the timings of its API
 # and pages, a table to paste in an issue. PERF_NOTES only counts when the account does not exist yet.

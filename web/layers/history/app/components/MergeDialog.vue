@@ -12,15 +12,16 @@ const changed = computed(() => changes.value.some((change) => change.kind !== 's
 </script>
 
 <template>
-  <UModal
+  <AppDialog
     :title="$t('fork.dialogTitle', { fork })"
     :description="has('noteHistory') ? $t('fork.dialogDescription') : undefined"
-    :ui="{ content: 'max-w-2xl', header: 'pe-12 sm:pe-12', wrapper: 'min-w-0', title: 'truncate' }"
-    @update:open="emit('close')"
+    wide
+    :ui="{ wrapper: 'min-w-0', title: 'truncate' }"
+    @close="emit('close')"
   >
     <template #body>
       <p class="mb-2 text-xs font-medium text-muted">{{ $t('fork.preview') }}</p>
-      <div v-if="changed" class="max-h-[50vh] overflow-y-auto rounded-md border border-default p-2 text-sm">
+      <div v-if="changed" class="max-h-[50vh] overflow-y-auto rounded-md border border-muted p-2 text-sm">
         <component
           :is="{ same: 'span', removed: 'del', added: 'ins' }[change.kind]"
           v-for="(change, index) in changes"
@@ -38,11 +39,8 @@ const changed = computed(() => changes.value.some((change) => change.kind !== 's
         <UCheckbox v-model="remember" :label="$t('fork.remember')" />
       </div>
     </template>
-    <template #footer>
-      <div class="flex w-full justify-end gap-2">
-        <UButton :label="$t('common.cancel')" color="neutral" variant="ghost" @click="emit('close')" />
-        <UButton :label="$t('fork.confirm')" @click="emit('close', { trash, remember })" />
-      </div>
+    <template #actions>
+      <UButton :label="$t('fork.confirm')" @click="emit('close', { trash, remember })" />
     </template>
-  </UModal>
+  </AppDialog>
 </template>

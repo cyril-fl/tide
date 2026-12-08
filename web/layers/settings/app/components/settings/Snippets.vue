@@ -61,12 +61,15 @@ function saveSnippets(change: (snippets: Entry[]) => Entry[]) {
 }
 
 async function addSnippet() {
-  const added = await editSnippet({ title: t(skills.value ? 'settings.addSkill' : 'settings.addSnippet') });
+  const added = await editSnippet({ title: t(skills.value ? 'settings.newSkill' : 'settings.newSnippet') });
   if (added) await saveSnippets((snippets) => [...snippets, added]);
 }
 
 async function changeSnippet(old: Entry) {
-  const changed = await editSnippet({ title: t('settings.editSnippet'), value: old });
+  const changed = await editSnippet({
+    title: t(skills.value ? 'settings.editSkill' : 'settings.editSnippetTitle'),
+    value: old,
+  });
   if (!changed) return;
   await saveSnippets((snippets) => {
     const at = snippets.findIndex((s) => s.name === old.name);

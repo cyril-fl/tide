@@ -65,27 +65,21 @@ async function applyAll() {
 </script>
 
 <template>
-  <UModal
+  <AppDialog
     :title="$t('search.replace.action')"
-    :ui="{ content: 'max-w-2xl', body: 'flex flex-col gap-3' }"
-    @update:open="emit('close')"
+    :cancel="$t('common.close')"
+    wide
+    :ui="{ body: 'flex flex-col gap-3' }"
+    @close="emit('close')"
   >
     <template #body>
       <div class="flex flex-col gap-2">
-        <UInput
-          v-model="find"
-          autofocus
-          class="w-full"
-          :placeholder="$t('search.replace.find')"
-          :aria-label="$t('search.replace.find')"
-        />
-        <UInput
-          v-model="replace"
-          class="w-full"
-          :placeholder="$t('search.replace.with')"
-          :aria-label="$t('search.replace.with')"
-          @keydown.enter.prevent="applyAll"
-        />
+        <UFormField :label="$t('search.replace.find')">
+          <UInput v-model="find" autofocus class="w-full" />
+        </UFormField>
+        <UFormField :label="$t('search.replace.with')">
+          <UInput v-model="replace" class="w-full" @keydown.enter.prevent="applyAll" />
+        </UFormField>
       </div>
       <p v-if="result" class="text-sm text-muted">
         {{
@@ -144,17 +138,13 @@ async function applyAll() {
         </li>
       </ul>
     </template>
-    <template #footer>
-      <div class="flex w-full justify-end gap-2">
-        <UButton :label="$t('common.close')" color="neutral" variant="ghost" @click="emit('close')" />
-        <UButton
-          :label="$t('search.replace.submit')"
-          :icon="icons.replace"
-          :disabled="!result?.notes || busy"
-          :loading="busy"
-          @click="applyAll"
-        />
-      </div>
+    <template #actions>
+      <UButton
+        :label="$t('search.replace.submit')"
+        :disabled="!result?.notes || busy"
+        :loading="busy"
+        @click="applyAll"
+      />
     </template>
-  </UModal>
+  </AppDialog>
 </template>

@@ -128,7 +128,7 @@ function close() {
 </script>
 
 <template>
-  <UModal :title="$t('settings.import')" :close="false" @update:open="close">
+  <AppDialog :title="$t('settings.import')" @close="close">
     <template #body>
       <form id="import" class="flex flex-col gap-4" @submit.prevent="submit" @drop="addDropped">
         <UFormField :label="$t('settings.importInto')">
@@ -177,17 +177,14 @@ function close() {
         </div>
       </form>
     </template>
-    <template #footer>
-      <div class="flex w-full justify-end gap-2">
-        <UButton :label="$t('common.cancel')" color="neutral" variant="ghost" @click="close" />
-        <UButton
-          type="submit"
-          form="import"
-          :label="$t('settings.import')"
-          :loading="importing"
-          :disabled="!files.length || mixed || !!duplicate"
-        />
-      </div>
+    <template #actions>
+      <UButton
+        type="submit"
+        form="import"
+        :label="$t('settings.import')"
+        :loading="importing"
+        :disabled="!files.length || mixed || !!duplicate"
+      />
     </template>
-  </UModal>
+  </AppDialog>
 </template>

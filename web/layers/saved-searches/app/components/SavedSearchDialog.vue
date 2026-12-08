@@ -134,7 +134,7 @@ function submit() {
 </script>
 
 <template>
-  <UModal :title="title" :close="false" :ui="{ content: 'max-w-xl' }" @update:open="emit('close')">
+  <AppDialog :title="title" wide @close="emit('close')">
     <template #body>
       <!-- Laid out like the settings: a framed list, the label on the left, the field on the right.
            Muted, not default: in dark the default border is the modal's own background (both neutral-800). -->
@@ -228,21 +228,19 @@ function submit() {
         </ul>
       </form>
     </template>
-    <template #footer>
-      <div class="flex w-full items-center gap-2">
-        <!-- With a text criterion the total also counts the notes after the page that may match. -->
-        <span
-          v-if="!group"
-          class="me-auto text-sm"
-          :class="status === 'pending' ? 'text-dimmed' : 'text-muted'"
-          aria-live="polite"
-        >
-          {{ $t(criteria.text ? 'search.saved.matchesAtMost' : 'search.saved.matches', total) }}
-        </span>
-        <span v-else class="me-auto" />
-        <UButton :label="$t('common.cancel')" color="neutral" variant="ghost" @click="emit('close')" />
-        <UButton type="submit" form="saved-search" :label="$t('settings.save')" :disabled="!name.trim()" />
-      </div>
+    <template #aside>
+      <!-- With a text criterion the total also counts the notes after the page that may match. -->
+      <span
+        v-if="!group"
+        class="text-sm"
+        :class="status === 'pending' ? 'text-dimmed' : 'text-muted'"
+        aria-live="polite"
+      >
+        {{ $t(criteria.text ? 'search.saved.matchesAtMost' : 'search.saved.matches', total) }}
+      </span>
     </template>
-  </UModal>
+    <template #actions>
+      <UButton type="submit" form="saved-search" :label="$t('settings.save')" :disabled="!name.trim()" />
+    </template>
+  </AppDialog>
 </template>

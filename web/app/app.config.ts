@@ -24,14 +24,18 @@ export default defineAppConfig({
       slots: {
         overlay: 'backdrop-blur-[2px]',
         content: 'divide-y-0 dark:bg-elevated',
-        header: 'min-h-0 px-5 pt-5 pb-0 sm:px-6',
-        body: 'px-5 py-4 sm:px-6',
-        footer: 'px-5 pt-2 pb-5 sm:px-6',
+        // One margin all around (20, 24 from sm), 12 under the title, 24 before the actions; the body keeps 4 for a
+        // field's focus ring. Set for sm too: Nuxt UI's sm:p-6 on the body wins over plain ones from sm up.
+        header: 'min-h-0 px-5 pt-5 pb-0 sm:px-6 sm:pt-6',
+        body: 'px-5 pt-3 pb-1 sm:px-6 sm:pt-3 sm:pb-1',
+        footer: 'px-5 pt-5 pb-5 sm:px-6 sm:pb-6',
         title: 'text-base',
       },
       variants: {
         overlay: { true: { overlay: 'bg-black/30 dark:bg-black/50' } },
-        fullscreen: { false: { content: 'rounded-xl shadow-2xl' } },
+        // The dialogs' two widths: sm for a question or a field (the default), max-w-2xl for rich content. The palettes:
+        // paletteSize.
+        fullscreen: { false: { content: 'max-w-sm rounded-xl shadow-2xl' } },
       },
     },
   },

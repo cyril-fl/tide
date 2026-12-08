@@ -16,12 +16,14 @@ const folders = computed(() =>
 </script>
 
 <template>
-  <UModal :title="$t('folder.moveTo')" :ui="{ content: 'max-w-sm' }" @update:open="emit('close')">
+  <UModal :title="$t('folder.moveTo')" :ui="{ content: paletteSize }" @update:open="emit('close')">
     <template #content>
       <UCommandPalette
         :groups="[{ id: 'folders', items: folders }]"
         :placeholder="$t('folder.moveToPlaceholder')"
-        class="max-h-96"
+        close
+        class="h-full"
+        @update:open="emit('close')"
       />
     </template>
   </UModal>

@@ -56,13 +56,14 @@ const keepTheirs = () =>
 </script>
 
 <template>
-  <UModal
+  <AppDialog
     :title="$t('conflict.title', { count: left })"
     :description="$t(fork ? 'conflict.forkDescription' : 'conflict.description')"
+    :no-cancel="!fork"
     :fullscreen="phone"
     :dismissible="false"
-    :close="false"
     :ui="{ content: 'sm:max-w-6xl' }"
+    @close="emit('close')"
   >
     <template #body>
       <div class="flex flex-col gap-2 text-sm">
@@ -71,7 +72,7 @@ const keepTheirs = () =>
           <section
             v-else
             class="flex flex-col gap-2 rounded-md border p-3"
-            :class="touched[indexOf(part)] ? 'border-default' : 'border-warning'"
+            :class="touched[indexOf(part)] ? 'border-muted' : 'border-warning'"
             :aria-label="$t('conflict.block', { number: indexOf(part) + 1 })"
           >
             <div class="grid gap-3 sm:grid-cols-3">
@@ -135,19 +136,16 @@ const keepTheirs = () =>
         </template>
       </div>
     </template>
-    <template #footer>
-      <div class="flex w-full flex-wrap justify-between gap-2">
-        <UButton
-          :label="$t(fork ? 'conflict.keepOriginalEverywhere' : 'conflict.keepTheirs')"
-          color="neutral"
-          variant="ghost"
-          @click="keepTheirs"
-        />
-        <div class="flex gap-2">
-          <UButton v-if="fork" :label="$t('common.cancel')" color="neutral" variant="outline" @click="emit('close')" />
-          <UButton :label="$t('conflict.save')" :disabled="left > 0" @click="save" />
-        </div>
-      </div>
+    <template #aside>
+      <UButton
+        :label="$t(fork ? 'conflict.keepOriginalEverywhere' : 'conflict.keepTheirs')"
+        color="neutral"
+        variant="ghost"
+        @click="keepTheirs"
+      />
     </template>
-  </UModal>
+    <template #actions>
+      <UButton :label="$t('conflict.save')" :disabled="left > 0" @click="save" />
+    </template>
+  </AppDialog>
 </template>

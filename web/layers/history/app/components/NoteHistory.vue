@@ -161,7 +161,7 @@ async function fork() {
   </UCollapsible>
   <IconButton v-else-if="!menu" :icon="icons.history" :label="$t('history.title')" size="xs" @click="show()" />
 
-  <UModal v-model:open="open" :title="$t('history.title')" :ui="{ content: 'max-w-3xl' }">
+  <AppDialog v-model:open="open" :title="$t('history.title')" wide @close="open = false">
     <template #body>
       <div class="flex flex-col gap-4 sm:flex-row">
         <nav class="flex shrink-0 flex-col sm:w-48" :aria-label="$t('history.title')">
@@ -192,33 +192,32 @@ async function fork() {
           >{{ text }}</pre>
       </div>
     </template>
-    <template #footer>
-      <div class="flex w-full flex-wrap justify-end gap-2">
-        <IconButton
-          :icon="icons.compare"
-          :label="$t('history.compare')"
-          variant="outline"
-          :disabled="!selected || selected === latest"
-          :aria-pressed="current !== undefined"
-          @click="compare"
-        />
-        <UButton :label="$t('common.cancel')" color="neutral" variant="ghost" class="ml-auto" @click="open = false" />
-        <IconButton
-          :icon="icons.fork"
-          :label="$t('history.fork')"
-          variant="outline"
-          :disabled="text === undefined"
-          @click="fork"
-        />
-        <IconButton
-          :icon="icons.restore"
-          :label="$t('history.restore')"
-          color="primary"
-          variant="solid"
-          :disabled="text === undefined || readonly || selected === latest"
-          @click="restore"
-        />
-      </div>
+    <template #aside>
+      <IconButton
+        :icon="icons.compare"
+        :label="$t('history.compare')"
+        variant="outline"
+        :disabled="!selected || selected === latest"
+        :aria-pressed="current !== undefined"
+        @click="compare"
+      />
     </template>
-  </UModal>
+    <template #actions>
+      <IconButton
+        :icon="icons.fork"
+        :label="$t('history.fork')"
+        variant="outline"
+        :disabled="text === undefined"
+        @click="fork"
+      />
+      <IconButton
+        :icon="icons.restore"
+        :label="$t('history.restore')"
+        color="primary"
+        variant="solid"
+        :disabled="text === undefined || readonly || selected === latest"
+        @click="restore"
+      />
+    </template>
+  </AppDialog>
 </template>

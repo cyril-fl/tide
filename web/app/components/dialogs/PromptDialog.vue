@@ -19,7 +19,7 @@ function submit() {
 </script>
 
 <template>
-  <UModal :title="title" :ui="{ content: 'max-w-sm' }" :close="false" @update:open="emit('close')">
+  <AppDialog :title="title" @close="emit('close')">
     <template #body>
       <form id="prompt" @submit.prevent="submit">
         <!-- Several lines: Enter goes to the next one, Ctrl or ⌘ Enter confirms. -->
@@ -38,11 +38,8 @@ function submit() {
         <UInput v-else v-model="text" autofocus class="w-full" :placeholder="placeholder" :aria-label="title" />
       </form>
     </template>
-    <template #footer>
-      <div class="flex w-full justify-end gap-2">
-        <UButton :label="$t('common.cancel')" color="neutral" variant="ghost" @click="emit('close')" />
-        <UButton type="submit" form="prompt" :label="action ?? $t('common.confirm')" :disabled="!raw && !text.trim()" />
-      </div>
+    <template #actions>
+      <UButton type="submit" form="prompt" :label="action ?? $t('common.confirm')" :disabled="!raw && !text.trim()" />
     </template>
-  </UModal>
+  </AppDialog>
 </template>

@@ -260,7 +260,7 @@ const groups = computed<CommandPaletteGroup[]>(() => {
     :placeholder="$t('search.placeholder')"
     :shortcut="key('search')"
     :fuse="{ resultLimit: Infinity }"
-    :ui="{ input: '[&:has([data-tag-chips])_input]:ps-1.5' }"
+    :ui="{ modal: paletteSize, input: '[&:has([data-tag-chips])_input]:ps-1.5' }"
   >
     <!-- A theme row has nothing at its end: the place holds what shows its theme while it is highlighted. -->
     <template #theme-trailing="{ item }">

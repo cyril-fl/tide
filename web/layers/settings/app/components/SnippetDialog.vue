@@ -72,13 +72,7 @@ function submit() {
 </script>
 
 <template>
-  <UModal
-    :title="title"
-    :close="false"
-    :fullscreen="fullscreen"
-    :ui="{ content: fullscreen ? undefined : 'max-w-2xl' }"
-    @update:open="emit('close')"
-  >
+  <AppDialog :title="title" :wide="!fullscreen" :fullscreen="fullscreen" @close="emit('close')">
     <template #body>
       <form id="snippet" class="flex flex-col gap-2" :class="{ 'h-full': fullscreen }" @submit.prevent="submit">
         <div class="flex items-center gap-1 border-b border-muted">
@@ -107,7 +101,7 @@ function submit() {
         </div>
         <!-- The box holds the height: the content fills it, flex-1 would ignore a height of its own. -->
         <div
-          class="flex flex-col divide-y divide-accented overflow-hidden rounded-md ring ring-accented"
+          class="flex flex-col divide-y divide-muted overflow-hidden rounded-md ring ring-muted"
           :class="fullscreen ? 'min-h-0 flex-1' : 'h-[36rem] max-h-[65vh]'"
         >
           <LazyNoteSource v-if="source" v-model="file" compact :label="$t('note.source')" />
@@ -149,24 +143,23 @@ function submit() {
         </div>
       </form>
     </template>
-    <template #footer>
-      <div class="flex w-full items-center gap-2">
-        <IconButton
-          v-if="has('sourceMode')"
-          :icon="icons.source"
-          :label="$t('note.source')"
-          :tooltip="source ? $t('note.editor') : $t('note.source')"
-          size="xs"
-          :aria-pressed="source"
-          @click="toggleSource"
-        />
-        <!-- Beside the save it holds back: under the block, the full height editor pushed it out of sight. -->
-        <p v-if="skill" class="text-xs" :class="nameError ? 'text-error' : 'text-muted'">
-          {{ $t('settings.skillNameHelp') }}
-        </p>
-        <UButton class="ms-auto" :label="$t('common.cancel')" color="neutral" variant="ghost" @click="emit('close')" />
-        <UButton type="submit" form="snippet" :label="$t('settings.save')" :disabled="!ready" />
-      </div>
+    <template #aside>
+      <IconButton
+        v-if="has('sourceMode')"
+        :icon="icons.source"
+        :label="$t('note.source')"
+        :tooltip="source ? $t('note.editor') : $t('note.source')"
+        size="xs"
+        :aria-pressed="source"
+        @click="toggleSource"
+      />
+      <!-- Beside the save it holds back: under the block, the full height editor pushed it out of sight. -->
+      <p v-if="skill" class="text-xs" :class="nameError ? 'text-error' : 'text-muted'">
+        {{ $t('settings.skillNameHelp') }}
+      </p>
     </template>
-  </UModal>
+    <template #actions>
+      <UButton type="submit" form="snippet" :label="$t('settings.save')" :disabled="!ready" />
+    </template>
+  </AppDialog>
 </template>

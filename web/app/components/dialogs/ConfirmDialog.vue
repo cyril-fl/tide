@@ -18,13 +18,7 @@ const disabled = computed(
 </script>
 
 <template>
-  <UModal
-    :title="title"
-    :description="description"
-    :ui="{ content: 'max-w-sm' }"
-    :close="false"
-    @update:open="emit('close')"
-  >
+  <AppDialog :title="title" :description="description" @close="emit('close')">
     <template v-if="expected" #body>
       <UFormField :label="$t('common.typeToConfirm', { text: expected })">
         <UInput v-model="typed" autofocus class="w-full" autocomplete="off" />
@@ -37,18 +31,15 @@ const disabled = computed(
         </UFormField>
       </form>
     </template>
-    <template #footer>
-      <div class="flex w-full justify-end gap-2">
-        <UButton :label="$t('common.cancel')" color="neutral" variant="ghost" @click="emit('close')" />
-        <UButton
-          v-if="alternative"
-          :label="alternative"
-          color="neutral"
-          variant="outline"
-          @click="emit('close', 'alternative')"
-        />
-        <UButton :label="action" color="error" :disabled="disabled" @click="emit('close', password ? typed : true)" />
-      </div>
+    <template #actions>
+      <UButton
+        v-if="alternative"
+        :label="alternative"
+        color="neutral"
+        variant="outline"
+        @click="emit('close', 'alternative')"
+      />
+      <UButton :label="action" color="error" :disabled="disabled" @click="emit('close', password ? typed : true)" />
     </template>
-  </UModal>
+  </AppDialog>
 </template>

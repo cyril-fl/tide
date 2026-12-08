@@ -66,11 +66,6 @@ watch([() => colorMode.preference, view, sort], async ([mode, next, order]) => {
   await patchMe({ color_mode: mode, view: next, sort: order });
 });
 
-// Offline, or calls left unanswered: one badge instead of a toast per failed call.
-const { icons } = useIcons();
-const online = useOnline();
-const slow = useSlowNetwork();
-
 // Option (Alt) + a letter: not a single key a stray hit fires; Cmd+N, Cmd+Shift+N and Cmd+T are the browser's.
 // Nuxt UI matches alt shortcuts on e.code, so the Mac's dead keys (Option+N types ˜) still match. It skips them while typing in a field or the editor.
 // Not in an open menu either (the / menu, the right click): it takes the focus out of the editor, the keys are for it.
@@ -150,15 +145,5 @@ defineShortcuts({
     </UDashboardSidebar>
 
     <AppSearch />
-
-    <UBadge
-      v-if="!online || slow"
-      role="status"
-      color="warning"
-      variant="subtle"
-      :icon="online ? icons.slowNetwork : icons.offline"
-      :label="online ? $t('api.slowNetwork') : $t('api.offline')"
-      class="fixed bottom-3 left-1/2 z-50 -translate-x-1/2"
-    />
   </UDashboardGroup>
 </template>

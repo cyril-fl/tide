@@ -1160,12 +1160,15 @@ test.describe('on a touch screen', () => {
 
   // The footer's buttons fold the same way, the word count and the status stay.
   test('on a phone the footer buttons that do not fit are in its ⋯ menu', async ({ page }) => {
-    await page.setViewportSize({ width: 320, height: 700 });
+    // Narrower than a phone: at 320 the base plan's four buttons fit beside the tag's icon.
+    await page.setViewportSize({ width: 280, height: 700 });
     const note = await box.note(`# ${box.prefix} pied\n\ntexte`);
     await page.goto(`/notes/${note.id}`);
     const footer = page.locator('footer');
+    const more = footer.getByRole('button', { name: 'Plus d’outils' });
+    await expect(more).toBeVisible();
     await expect(footer.getByRole('button', { name: 'Mode source' })).toBeHidden();
-    await footer.getByRole('button', { name: 'Plus d’outils' }).click();
+    await more.click();
     await page.getByRole('menuitem', { name: 'Mode source' }).click();
     await expect(page.getByRole('textbox', { name: 'Mode source' })).toBeVisible();
   });

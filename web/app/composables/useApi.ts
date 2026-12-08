@@ -94,7 +94,7 @@ export function useApi() {
           await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY));
           continue;
         }
-        // Offline: the layout's badge says it once, not a toast per call; online, no answer means a slow network.
+        // Offline: the footer's tag says it once, not a toast per call; online, no answer means a slow network.
         const offline = !status && !navigator.onLine;
         if (!status && !offline) slow.value = true;
         if (!offline) {

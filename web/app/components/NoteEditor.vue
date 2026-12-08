@@ -22,7 +22,6 @@ const props = defineProps<{
 const emit = defineEmits<{ created: [id: string] }>();
 
 const api = useApi();
-
 const nuxtApp = useNuxtApp();
 const tabs = useTabs();
 
@@ -247,26 +246,16 @@ function onSource(text: string) {
 const { outline, words, scrollTo } = useNoteOutline(editorRef, id);
 useRenameNote({ current: () => props.current, title, readonly, touched, source, onSource, editorRef, outline });
 
-useLeaveNote({
-  id,
-  parent,
-  isEmpty,
-  failed,
-  saver,
-  panelId: props.panelId,
-  version: () => version,
-  remember,
-  created,
-});
+useLeaveNote({ id, parent, isEmpty, failed, saver, panelId: props.panelId, version: () => version, remember, created });
 
 const panel = useContextPanel();
 const panelDrawn = useState('context-drawn', () => false);
 
 const status = computed(() => {
-  if (failed.value) return t('note.notSaved');
-  if (isEmpty.value && id.value) return t('note.emptyWillTrash');
-  if (saving.value) return t('note.saving');
-  return '';
+  if (failed.value) return 'notSaved';
+  if (isEmpty.value && id.value) return 'emptyWillTrash';
+  if (saving.value) return 'saving';
+  return id.value ? 'saved' : undefined;
 });
 </script>
 
@@ -279,6 +268,7 @@ const status = computed(() => {
       :description="$t('note.notFoundDescription')"
       :actions="[{ label: $t('common.backToNotes'), icon: icons.home, color: 'neutral', variant: 'subtle', to: '/' }]"
     />
+    <PageFooter class="mt-auto" :crumbs="[{ label: $t('common.notes'), to: '/' }]" />
   </div>
 
   <!-- Only the text scrolls: a sticky toolbar inside the scroll moves with Safari's elastic bounce. -->
@@ -321,7 +311,6 @@ const status = computed(() => {
       :note-id="id"
       :path="path"
       :status="status"
-      :failed="failed"
       :words="words"
       :readonly="readonly"
       :source-mode="source !== undefined"

@@ -76,11 +76,8 @@ const positions = new Map<string, number>();
     <div ref="body" data-slot="body" class="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <slot />
     </div>
-    <footer class="shrink-0 border-t border-default px-4 sm:px-8">
-      <div class="flex h-9 items-center gap-2 text-xs text-muted">
-        <PathNav :path="path" :crumbs="crumbs" />
-        <slot name="footer" />
-      </div>
-    </footer>
+    <PageFooter :path="path" :crumbs="crumbs">
+      <slot name="footer" />
+    </PageFooter>
   </div>
 </template>

@@ -257,6 +257,7 @@
     "notSaved": "Not saved",
     "emptyWillTrash": "Empty: goes to the trash when you leave it",
     "saving": "Saving…",
+    "saved": "Saved",
     "notFound": "This note cannot be found",
     "notFoundDescription": "It does not exist or it is in the trash.",
     "placeholder": "Start with a title…",

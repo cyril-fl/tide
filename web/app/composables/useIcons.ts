@@ -149,7 +149,11 @@ export function useIcons() {
     calloutWarning: 'i-lucide-triangle-alert',
     calloutDanger: 'i-lucide-octagon-alert',
 
-    // Network
+    // The footer's tag: the note's save, then the network
+    saved: 'i-reicon-floppy',
+    saving: 'i-reicon-refresh',
+    notSaved: 'i-lucide-octagon-alert',
+    emptyWillTrash: 'i-reicon-trash2',
     offline: 'i-lucide-wifi-off',
     slowNetwork: 'i-lucide-wifi-low',
   };

@@ -3,13 +3,14 @@ import type { DropdownMenuItem } from '@nuxt/ui';
 import { breakpointsTailwind } from '@vueuse/core';
 import type { Pinned } from '~/types/items';
 
-// The footer of the note editor: its related notes without the context panel, its path, save status and word count, and its actions.
+// The footer of the note editor, a PageFooter: its related notes without the context panel above, its save status as the tag,
+// its word count and actions on the right.
 // branchMenu: the history and the branch actions, from useNoteForks, which opens the history through showHistory.
 const props = defineProps<{
   noteId?: string;
   path: string;
-  status: string;
-  failed: boolean;
+  /** The save's state, a key of the i18n `note` and of useIcons. */
+  status?: 'saved' | 'saving' | 'notSaved' | 'emptyWillTrash';
   words: number;
   readonly: boolean;
   sourceMode: boolean;
@@ -29,6 +30,22 @@ defineExpose({ showHistory: () => history.value?.show() });
 
 const { t } = useI18n();
 const emit = defineEmits<{ lock: []; restore: [content: string]; source: [] }>();
+// A save is shown only once it lasts: a quick one would flash the tag; the state before it stays meanwhile.
+const longSave = refDebounced(
+  computed(() => props.status === 'saving'),
+  400,
+);
+const shown = computed<typeof props.status>((previous) =>
+  props.status === 'saving' && !longSave.value ? previous : props.status,
+);
+const tag = computed(
+  () =>
+    shown.value && {
+      label: t(`note.${shown.value}`),
+      icon: icons[shown.value],
+      color: shown.value === 'notSaved' ? ('error' as const) : ('neutral' as const),
+    },
+);
 const wide = useBreakpoints(breakpointsTailwind).greaterOrEqual('lg');
 // The word count and the buttons, in the order they show; those the width does not hold go, from the end, into ⋯.
 // tooltip, the action's name in the ⋯ menu; label, the button's aria-label (and the word count's text).
@@ -130,64 +147,60 @@ const more = computed((): DropdownMenuItem[][] => {
 </script>
 
 <template>
-  <footer class="shrink-0 border-t border-default px-8">
-    <RelatedNotes v-if="noteId && !panel" :key="noteId" :note-id="noteId" />
-    <div class="flex h-9 items-center gap-2 text-xs text-muted">
-      <!-- Half the row at most: the rest holds the status and the buttons, which fold into ⋯ when it is short. -->
-      <PathNav :path="path" class="max-w-1/2" />
-      <div ref="actionsBox" class="relative flex min-w-0 flex-1 items-center justify-end gap-2 overflow-hidden">
-        <span class="shrink-0" :class="{ 'text-error': failed }" role="status">{{ status }}</span>
-        <template v-for="action in actions.slice(0, fit)" :key="action.key">
-          <span v-if="!action.icon" class="shrink-0 tabular-nums">{{ action.label }}</span>
-          <UDropdownMenu v-else-if="action.children" :items="action.children" :ui="{ content: 'max-w-72' }">
-            <UTooltip :text="action.tooltip">
-              <UButton :icon="action.icon" color="neutral" variant="ghost" size="xs" :aria-label="action.label" />
-            </UTooltip>
-          </UDropdownMenu>
-          <UTooltip v-else :text="action.tooltip" :kbds="action.kbds">
-            <UButton
-              :icon="action.icon"
-              color="neutral"
-              variant="ghost"
-              size="xs"
-              :aria-label="action.label"
-              :aria-pressed="action.pressed"
-              @click="action.onSelect?.()"
-            />
-          </UTooltip>
-        </template>
-        <UDropdownMenu
-          v-if="fit < actions.length"
-          :items="more"
-          :content="{ align: 'end' }"
-          :ui="{ content: 'max-w-72' }"
-        >
-          <UTooltip :text="$t('note.moreTools')">
-            <UButton :icon="icons.more" color="neutral" variant="ghost" size="xs" :aria-label="$t('note.moreTools')" />
+  <PageFooter :path="path" :status="tag">
+    <template #above>
+      <RelatedNotes v-if="noteId && !panel" :key="noteId" :note-id="noteId" />
+    </template>
+    <div ref="actionsBox" class="relative flex min-w-0 flex-1 items-center justify-end gap-2 overflow-hidden">
+      <template v-for="action in actions.slice(0, fit)" :key="action.key">
+        <span v-if="!action.icon" class="shrink-0 tabular-nums">{{ action.label }}</span>
+        <UDropdownMenu v-else-if="action.children" :items="action.children" :ui="{ content: 'max-w-72' }">
+          <UTooltip :text="action.tooltip">
+            <UButton :icon="action.icon" color="neutral" variant="ghost" size="xs" :aria-label="action.label" />
           </UTooltip>
         </UDropdownMenu>
-        <!-- The full row, unseen, gives where each item ends: the status first, it always shows. -->
-        <div
-          ref="measure"
-          class="pointer-events-none invisible absolute top-0 left-0 flex w-max items-center gap-2"
-          inert
-          aria-hidden="true"
-        >
-          <span class="shrink-0">{{ status }}</span>
-          <template v-for="action in actions" :key="action.key">
-            <span v-if="!action.icon" data-fit class="shrink-0 tabular-nums">{{ action.label }}</span>
-            <UButton v-else data-fit :icon="action.icon" color="neutral" variant="ghost" size="xs" />
-          </template>
-        </div>
+        <UTooltip v-else :text="action.tooltip" :kbds="action.kbds">
+          <UButton
+            :icon="action.icon"
+            color="neutral"
+            variant="ghost"
+            size="xs"
+            :aria-label="action.label"
+            :aria-pressed="action.pressed"
+            @click="action.onSelect?.()"
+          />
+        </UTooltip>
+      </template>
+      <UDropdownMenu
+        v-if="fit < actions.length"
+        :items="more"
+        :content="{ align: 'end' }"
+        :ui="{ content: 'max-w-72' }"
+      >
+        <UTooltip :text="$t('note.moreTools')">
+          <UButton :icon="icons.more" color="neutral" variant="ghost" size="xs" :aria-label="$t('note.moreTools')" />
+        </UTooltip>
+      </UDropdownMenu>
+      <!-- The full row, unseen, gives where each item ends. -->
+      <div
+        ref="measure"
+        class="pointer-events-none invisible absolute top-0 left-0 flex w-max items-center gap-2"
+        inert
+        aria-hidden="true"
+      >
+        <template v-for="action in actions" :key="action.key">
+          <span v-if="!action.icon" data-fit class="shrink-0 tabular-nums">{{ action.label }}</span>
+          <UButton v-else data-fit :icon="action.icon" color="neutral" variant="ghost" size="xs" />
+        </template>
       </div>
-      <NoteHistory
-        v-if="noteId && has('noteHistory') && !panel"
-        ref="history"
-        menu
-        :note-id="noteId"
-        :readonly="readonly"
-        @restore="$emit('restore', $event)"
-      />
     </div>
-  </footer>
+    <NoteHistory
+      v-if="noteId && has('noteHistory') && !panel"
+      ref="history"
+      menu
+      :note-id="noteId"
+      :readonly="readonly"
+      @restore="$emit('restore', $event)"
+    />
+  </PageFooter>
 </template>

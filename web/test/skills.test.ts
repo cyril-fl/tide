@@ -19,4 +19,9 @@ test('the source mode shows a skill as its SKILL.md and reads its fields back', 
   });
   assert.deepEqual(parseSkillFile(skillFile('jour', 'x')), { name: 'jour', description: undefined, content: 'x' });
   assert.deepEqual(parseSkillFile('no header'), { content: 'no header' });
+  // A description of several paragraphs comes back whole.
+  assert.equal(
+    parseSkillFile(skillFile('cuisine', 'x', 'Index cooking.\n\nBy region.')).description,
+    'Index cooking.\n\nBy region.',
+  );
 });

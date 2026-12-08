@@ -12,10 +12,14 @@ export function skillFile(name: string, content: string, description?: string) {
 }
 
 /** Reads skillFile back: without a frontmatter the whole text is the content, the fields stay as they were. */
-// TODO: one line per field, a description on several lines keeps its first, fix it when a skill needs one.
 export function parseSkillFile(text: string): { name?: string; description?: string; content: string } {
   const match = /^---\n([\s\S]*?)\n---\n*/.exec(text);
   if (!match) return { content: text };
-  const field = (key: string) => new RegExp(`^${key}:[ \\t]*(.*)$`, 'm').exec(match[1] ?? '')?.[1]?.trim();
-  return { name: field('name'), description: field('description'), content: text.slice(match[0].length) };
+  const head = match[1] ?? '';
+  // skillFile writes the description last: it takes the rest of the frontmatter, its paragraphs with it.
+  return {
+    name: /^name:[ \t]*(.*)$/m.exec(head)?.[1]?.trim(),
+    description: /^description:[ \t]*([\s\S]*)/m.exec(head)?.[1]?.trim(),
+    content: text.slice(match[0].length),
+  };
 }

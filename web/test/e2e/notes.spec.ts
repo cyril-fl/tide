@@ -1158,6 +1158,24 @@ test.describe('on a touch screen', () => {
     await expect(page.locator('.ProseMirror')).not.toContainText('texte');
   });
 
+  // On a phone back and forward are in the path's menu, under the folders, nearest the thumb.
+  test('on a phone the path menu goes back and forward', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    const note = await box.note(`# ${box.prefix} retour`);
+    await page.goto(`/notes/${note.id}`);
+    const path = page.getByRole('button', { name: "Fil d'Ariane" });
+    // A page load starts a history of its own: the folder is opened from the menu, inside the app.
+    await path.click();
+    await page.getByRole('menuitem', { name: box.prefix }).click();
+    await expect(page).toHaveURL(/\/folders\//);
+    await path.click();
+    await page.getByRole('menu').getByRole('button', { name: 'Précédent' }).click();
+    await expect(page).toHaveURL(new RegExp(note.id));
+    await path.click();
+    await page.getByRole('menu').getByRole('button', { name: 'Suivant' }).click();
+    await expect(page).toHaveURL(/\/folders\//);
+  });
+
   test('a toolbar button empties the note once confirmed', async ({ page }) => {
     const note = await box.note(`# ${box.prefix} vider\n\ntexte`);
     await page.goto(`/notes/${note.id}`);

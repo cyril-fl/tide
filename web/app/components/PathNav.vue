@@ -37,7 +37,7 @@ const canGoForward = computed(() => route.fullPath && !!window.history.state?.fo
       color="neutral"
       variant="link"
       size="xs"
-      class="shrink-0 p-0 text-muted"
+      class="shrink-0 p-0 text-muted max-sm:hidden"
       :aria-label="$t('path.back')"
       :disabled="!canGoBack"
       @click="router.back()"
@@ -47,20 +47,50 @@ const canGoForward = computed(() => route.fullPath && !!window.history.state?.fo
       color="neutral"
       variant="link"
       size="xs"
-      class="mr-1 shrink-0 p-0 text-muted"
+      class="mr-1 shrink-0 p-0 text-muted max-sm:hidden"
       :aria-label="$t('path.forward')"
       :disabled="!canGoForward"
       @click="router.forward()"
     />
-    <!-- On a phone the path is a menu on its last folder, the full crumbs do not fit beside the footer's buttons. -->
+    <!-- On a phone the path is a menu on its last folder, the full crumbs do not fit beside the footer's buttons; back and
+         forward close its list, nearest the thumb, side by side. -->
     <UDropdownMenu
       v-if="breadcrumb.length"
-      :items="breadcrumb.map((crumb) => ({ label: crumb.label, to: crumb.to, disabled: !crumb.to }))"
+      :items="[
+        breadcrumb.map((crumb, index) =>
+          // The current folder stands out, with the button's icon; its parents are dimmer.
+          index === breadcrumb.length - 1
+            ? { label: crumb.label, to: crumb.to, disabled: !crumb.to, icon: icons.folder }
+            : { label: crumb.label, to: crumb.to, disabled: !crumb.to, class: 'text-muted' },
+        ),
+        [{ slot: 'history' as const }],
+      ]"
+      :content="{ side: 'top', align: 'start' }"
       :ui="{ content: 'max-w-72' }"
     >
+      <template #history>
+        <div class="flex w-full justify-around">
+          <UButton
+            :icon="icons.back"
+            color="neutral"
+            variant="ghost"
+            :aria-label="$t('path.back')"
+            :disabled="!canGoBack"
+            @click="router.back()"
+          />
+          <UButton
+            :icon="icons.forward"
+            color="neutral"
+            variant="ghost"
+            :aria-label="$t('path.forward')"
+            :disabled="!canGoForward"
+            @click="router.forward()"
+          />
+        </div>
+      </template>
       <UButton
         :label="breadcrumb.at(-1)!.label"
-        :trailing-icon="icons.chevronDown"
+        :icon="icons.folder"
         :aria-label="$t('path.breadcrumb')"
         color="neutral"
         variant="link"

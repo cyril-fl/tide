@@ -6,9 +6,10 @@ const props = defineProps<{ tagCounts: TagCount[] }>();
 const { icons } = useIcons();
 const { locale } = useI18n();
 const route = useRoute();
-const { tagMenu } = useItemMenus();
 // The API gives the most used first (the editor's suggestions want that), the sidebar reads them by name.
-const tags = computed(() => props.tagCounts.toSorted((a, b) => a.value.localeCompare(b.value, locale.value)));
+const tags = computed(() =>
+  props.tagCounts.map((tag) => tag.value).toSorted((a, b) => a.localeCompare(b, locale.value)),
+);
 // On a tag page, a click on a tag includes it, excludes it, then leaves it (utils/tagFilter.ts).
 const tagFilter = computed(() => readTagFilter(route));
 </script>
@@ -25,20 +26,11 @@ const tagFilter = computed(() => readTagFilter(route));
         @click="navigateTo('/')"
       />
     </template>
-    <div class="flex flex-wrap gap-1.5 px-2">
-      <UContextMenu v-for="tag in tags" :key="tag.value" :items="tagMenu(tag.value)">
-        <UButton
-          :to="tagFilterPath(nextTagFilter(tagFilter, tag.value))"
-          :label="`#${tag.value}`"
-          size="xs"
-          :color="tagFilter.not.includes(tag.value) ? 'error' : 'primary'"
-          :variant="tagFilter.and.includes(tag.value) ? 'solid' : 'soft'"
-          :aria-pressed="tagFilter.and.includes(tag.value) || tagFilter.not.includes(tag.value)"
-          class="max-w-full font-normal"
-          :class="{ 'line-through': tagFilter.not.includes(tag.value) }"
-          :ui="{ label: 'truncate' }"
-        />
-      </UContextMenu>
-    </div>
+    <TagCloud
+      :tags="tags"
+      :filter="tagFilter"
+      :to="(tag) => tagFilterPath(nextTagFilter(tagFilter, tag))"
+      class="px-2"
+    />
   </SidebarBlock>
 </template>

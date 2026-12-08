@@ -1270,7 +1270,9 @@ test('the Ultra palette replaces a text in every note (#113)', async ({ page }) 
   }
 });
 
-test('a # in the palette offers the tags, a tag alone lists its notes and goes to its page', async ({ page }) => {
+test('a tag picked after a # in the palette becomes a chip of the field, cycled as in the sidebar', async ({
+  page,
+}) => {
   const tag = box.prefix.replace('-', '');
   await box.note(`# Étiquetée ${box.prefix}\n\n#${tag}`);
   try {
@@ -1278,11 +1280,22 @@ test('a # in the palette offers the tags, a tag alone lists its notes and goes t
     await expect(page.getByRole('button', { name: /Rechercher/ })).toBeVisible();
     await page.keyboard.press('ControlOrMeta+k');
     const search = page.getByPlaceholder('Chercher une note, une action…');
+    const chip = page.getByRole('dialog').getByRole('button', { name: `#${tag}`, exact: true });
+    const note = page.getByRole('option', { name: new RegExp(`^Étiquetée ${box.prefix}`) });
     await search.fill(`#${tag.slice(0, -2)}`);
     await page.getByRole('option', { name: `#${tag}`, exact: true }).click();
-    // Picked, the tag ends the search and the palette stays open on the notes carrying it.
-    await expect(search).toHaveValue(`#${tag} `);
-    await expect(page.getByRole('option', { name: new RegExp(`^Étiquetée ${box.prefix}`) })).toBeVisible();
+    // Picked, the tag leaves the text for a chip, included, and the palette lists the notes carrying it.
+    await expect(search).toHaveValue('');
+    await expect(chip).toHaveAttribute('aria-pressed', 'true');
+    await expect(note).toBeVisible();
+    await chip.click();
+    await expect(chip).toHaveClass(/line-through/);
+    await expect(note).toBeHidden();
+    // Backspace in the empty field takes the chip away; picked again, the action opens the tag's page.
+    await search.press('Backspace');
+    await expect(chip).toBeHidden();
+    await search.fill(`#${tag.slice(0, -2)}`);
+    await page.getByRole('option', { name: `#${tag}`, exact: true }).click();
     await page.getByRole('option', { name: `Aller à #${tag}` }).click();
     await expect(page).toHaveURL(`/tags/${tag}`);
   } finally {

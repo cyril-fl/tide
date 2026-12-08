@@ -36,10 +36,9 @@ export function tagFilterPath({ and: [first, ...rest], not }: TagFilter) {
   return { path: first ? `/tags/${encodeURIComponent(first)}` : '/tags', query };
 }
 
-/** What the palette reads of its search: the #tag being typed (no space after it yet), and the tags when it holds them alone. */
-export function paletteTags(term: string) {
-  const words = term.split(/\s+/).filter(Boolean);
-  const last = /(?:^|\s)#(\S*)$/.exec(term);
-  const only = words.length > 0 && words.every((word) => word.length > 1 && word.startsWith('#'));
-  return { typing: last ? last[1]! : undefined, only: only ? words.map((word) => word.slice(1)) : [] };
+/** The #tag typed at the end of the palette's search (-#tag to exclude it), and the search before it. */
+export function typedTag(term: string) {
+  const typed = /(?:^|\s)(-?)#(\S*)$/.exec(term);
+  if (!typed) return undefined;
+  return { prefix: typed[2]!, exclude: typed[1] === '-', rest: term.slice(0, typed.index).trim() };
 }

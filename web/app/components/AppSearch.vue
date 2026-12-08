@@ -24,54 +24,20 @@ const besideOnly = ref(false);
 const split = useSplit();
 watch(open, (isOpen) => isOpen || (snippetsOnly.value = besideOnly.value = false));
 const term = ref('');
-const query = refDebounced(term, 200);
+const debounced = refDebounced(term, 200);
 
-// #tags alone search the notes carrying them all, as the sidebar's tags do; with words they are text like the rest.
-const { data: tags } = useTags();
-const typed = computed(() => paletteTags(term.value));
-async function search(q: string) {
-  const only = paletteTags(q).only;
-  if (!only.length) return api<Match[]>('/api/search', { query: { q, limit: 20 }, quiet: true });
-  const ids = only.flatMap((value) => tags.value.find((tag) => tag.value === value)?.id ?? []);
-  // A tag no note carries leaves no note, where its missing id would leave the filter out.
-  if (ids.length < only.length) return [];
-  return api<Match[]>('/api/search', { query: { tags_all: ids, limit: 20 }, quiet: true });
-}
+// The tags picked after a # sit as chips in the field and filter the notes; the words typed search the text.
+const { chips, tagItems, goToTags, field, searching, text, tagQuery, cycleTag } = usePaletteTags(term, open);
 
 const { data: matches, status } = useLazyAsyncData(
   'palette-search',
   // The first matches only: "all results" opens /search for the rest.
-  () => (query.value.trim() ? search(query.value) : Promise.resolve([])),
-  { watch: [query], default: () => [] as Match[] },
+  () =>
+    searching.value
+      ? api<Match[]>('/api/search', { query: { q: text(debounced.value), ...tagQuery(), limit: 20 }, quiet: true })
+      : Promise.resolve([]),
+  { watch: [debounced, chips], deep: true, default: () => [] as Match[] },
 );
-
-// After a #, the tags that start with what follows it: picked, the tag ends the search and the palette stays open.
-const tagItems = computed<CommandPaletteItem[]>(() => {
-  const { typing, only } = typed.value;
-  const suggested =
-    typing === undefined
-      ? []
-      : tags.value
-          .filter((tag) => tag.value.toLowerCase().startsWith(typing.toLowerCase()))
-          .map((tag) => ({
-            label: `#${tag.value}`,
-            icon: icons.tag,
-            onSelect: (event: Event) => {
-              event.preventDefault();
-              term.value = `${term.value.slice(0, term.value.length - typing.length)}${tag.value} `;
-            },
-          }));
-  const goTo = only.length
-    ? [
-        {
-          label: t('search.goToTags', { tags: only.map((tag) => `#${tag}`).join(' ') }),
-          icon: icons.tag,
-          to: tagFilterPath({ and: only, not: [] }),
-        },
-      ]
-    : [];
-  return [...suggested, ...goTo];
-});
 const { data: recent } = useRecent();
 
 const { data: me } = useMe();
@@ -222,6 +188,7 @@ const openBeside = (event: Event) => {
 
 // The actions the palette offers under the notes found.
 const actions = computed<CommandPaletteItem[]>(() => [
+  ...goToTags.value,
   {
     label: t('common.newNote'),
     icon: icons.noteAdd,
@@ -272,7 +239,7 @@ const actions = computed<CommandPaletteItem[]>(() => [
 // The API searches the text: the palette shows what it found as is, not filtered again on titles.
 const groups = computed<CommandPaletteGroup[]>(() => {
   if (snippetsOnly.value) return [{ id: 'snippets', label: t('search.fromSnippet'), items: snippets.value }];
-  const notes = term.value.trim()
+  const notes = searching.value
     ? { id: 'notes', label: t('common.notes'), items: matches.value.map(toNote), ignoreFilter: true, slot: 'note' }
     : { id: 'recent', label: t('sidebar.recent'), items: recent.value.slice(0, 8).map(toNote), slot: 'note' };
   if (besideOnly.value) return [{ ...notes, label: t(split.stacked.value ? 'note.openBottom' : 'note.openRight') }];
@@ -291,6 +258,7 @@ const groups = computed<CommandPaletteGroup[]>(() => {
     :loading="status === 'pending'"
     :placeholder="$t('search.placeholder')"
     :shortcut="key('search')"
+    :ui="{ input: '[&:has([data-tag-chips])_input]:ps-1.5' }"
   >
     <!-- A theme row has nothing at its end: the place holds what shows its theme while it is highlighted. -->
     <template #theme-trailing="{ item }">
@@ -325,4 +293,14 @@ const groups = computed<CommandPaletteGroup[]>(() => {
       </UDropdownMenu>
     </template>
   </UDashboardSearch>
+  <!-- Before the text of the field, which then starts after them. -->
+  <Teleport v-if="field" :to="field">
+    <TagCloud
+      :tags="[...chips.and, ...chips.not]"
+      :filter="chips"
+      data-tag-chips
+      class="order-first shrink-0 flex-nowrap ps-9"
+      @pick="cycleTag"
+    />
+  </Teleport>
 </template>

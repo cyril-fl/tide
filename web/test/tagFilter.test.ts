@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { nextTagFilter, paletteTags, readTagFilter, tagFilterPath } from '../app/utils/tagFilter.ts';
+import { nextTagFilter, readTagFilter, tagFilterPath, typedTag } from '../app/utils/tagFilter.ts';
 
 test('readTagFilter reads the path and the query, nothing outside the tags', () => {
   assert.deepEqual(readTagFilter({ path: '/tags/a', params: { value: 'a' }, query: { and: 'b,c', not: 'd' } }), {
@@ -37,11 +37,10 @@ test('tagFilterPath puts the first included tag in the path, an empty filter goe
   assert.equal(tagFilterPath({ and: [], not: [] }), '/');
 });
 
-test('paletteTags reads the tag typed and a search of tags alone', () => {
-  assert.deepEqual(paletteTags('#'), { typing: '', only: [] });
-  assert.deepEqual(paletteTags('pasta #cui'), { typing: 'cui', only: [] });
-  assert.deepEqual(paletteTags('#a #b'), { typing: 'b', only: ['a', 'b'] });
-  assert.deepEqual(paletteTags('#a '), { typing: undefined, only: ['a'] });
-  assert.deepEqual(paletteTags('pasta'), { typing: undefined, only: [] });
-  assert.deepEqual(paletteTags('a#b'), { typing: undefined, only: [] });
+test('typedTag reads the #tag typed at the end of the search, nothing once a space follows it', () => {
+  assert.deepEqual(typedTag('#'), { prefix: '', exclude: false, rest: '' });
+  assert.deepEqual(typedTag('pasta  #cu'), { prefix: 'cu', exclude: false, rest: 'pasta' });
+  assert.deepEqual(typedTag('-#do'), { prefix: 'do', exclude: true, rest: '' });
+  assert.equal(typedTag('#a '), undefined);
+  assert.equal(typedTag('a#b'), undefined);
 });

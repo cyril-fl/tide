@@ -112,7 +112,13 @@ function sizeMenu(event: MouseEvent) {
 }
 // A left click in the text closes it, not one on its buttons: they keep it open for another size.
 function closeSizeMenu(event: PointerEvent) {
-  if (event.button === 0 && editorRef.value?.editor?.view.dom.contains(event.target as Node)) sizedAt.value = null;
+  const editor = editorRef.value?.editor;
+  if (event.button !== 0 || sizedAt.value === null || !editor?.view.dom.contains(event.target as Node)) return;
+  sizedAt.value = null;
+  // The menu looks again only when the selection moves, which Ctrl+click on the image does not outside a Mac.
+  const { tr } = editor.state;
+  for (const bubble of bubbles.value) if (bubble.contextMenu) tr.setMeta(bubble.pluginKey, 'hide');
+  editor.view.dispatch(tr);
 }
 function linkMenu(event: MouseEvent) {
   if (sizeMenu(event)) {

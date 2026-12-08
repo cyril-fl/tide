@@ -76,17 +76,6 @@ function submit() {
     <template #body>
       <form id="snippet" class="flex flex-col gap-2" :class="{ 'h-full': fullscreen }" @submit.prevent="submit">
         <div class="flex items-center gap-1 border-b border-muted">
-          <UTooltip v-if="has('sourceMode')" :text="source ? $t('note.editor') : $t('note.source')">
-            <UButton
-              :icon="icons.source"
-              color="neutral"
-              variant="ghost"
-              size="xs"
-              :aria-label="$t('note.source')"
-              :aria-pressed="source"
-              @click="toggleSource"
-            />
-          </UTooltip>
           <UTooltip :text="fullscreen ? $t('settings.snippetExitFullscreen') : $t('settings.snippetFullscreen')">
             <UButton
               :icon="fullscreen ? icons.unfocus : icons.focus"
@@ -115,7 +104,7 @@ function submit() {
         </div>
         <!-- The box holds the height: the content fills it, flex-1 would ignore a height of its own. -->
         <div
-          class="flex flex-col divide-y divide-default overflow-hidden rounded-md ring ring-accented"
+          class="flex flex-col divide-y divide-accented overflow-hidden rounded-md ring ring-accented"
           :class="fullscreen ? 'min-h-0 flex-1' : 'h-[36rem] max-h-[65vh]'"
         >
           <LazyNoteSource v-if="source" v-model="file" compact :label="$t('note.source')" />
@@ -159,6 +148,17 @@ function submit() {
     </template>
     <template #footer>
       <div class="flex w-full items-center gap-2">
+        <UTooltip v-if="has('sourceMode')" :text="source ? $t('note.editor') : $t('note.source')">
+          <UButton
+            :icon="icons.source"
+            color="neutral"
+            variant="ghost"
+            size="xs"
+            :aria-label="$t('note.source')"
+            :aria-pressed="source"
+            @click="toggleSource"
+          />
+        </UTooltip>
         <!-- Beside the save it holds back: under the block, the full height editor pushed it out of sight. -->
         <p v-if="skill" class="text-xs" :class="nameError ? 'text-error' : 'text-muted'">
           {{ $t('settings.skillNameHelp') }}

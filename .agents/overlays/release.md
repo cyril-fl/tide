@@ -1,7 +1,7 @@
 Notes (tide).
 
 - Repo `cyril-fl/tide`, branch `develop` (not the default: `Fixes #n` closes nothing, close by hand). Issues and comments in French; the subagent talks to the caller in English.
-- Checks by kind (the stack up, `make up`). Never the whole `make e2e` locally: the CI runs every spec, and the image of a tag is built only once its commit's CI is green (`image.yml`).
+- Checks by kind (the stack up, `make up`), never the whole `make e2e` (the CI runs it; a Claude hook refuses it, Vibe has none):
   - patch: only the targeted tests, `make test ARGS="./<touched package>/..."`, `cd web && bun run test <file>` for a unit, `bunx playwright test <spec> -g "<name>"` for a behavior change; none for a cosmetic one. Never the whole suites.
   - minor or major (`0.x.0`, `x.0.0`): `make test`, then `cd web && bun run test && bun run typecheck && bun run lint`, plus the targeted e2e of a patch.
 - Before the tag, the last CI of `develop` (`gh run list -R cyril-fl/tide -w CI -b develop -L 1`): red, fix it first, unless this release is that fix. Still running: tag anyway, `image.yml` waits for it.

@@ -112,6 +112,26 @@ test('[[ offers the notes and links by id', async ({ page }) => {
   await expect(page).toHaveURL(`/notes/${target.id}`);
 });
 
+// A fork keeps its original's title: [[ offers it by its number, and [[Title@n]] typed by hand reaches it too.
+test('[[ offers a fork by its number and a typed [[Title@n]] reaches it', async ({ page }) => {
+  const original = await box.note(`# ${box.prefix} tarte`);
+  const response = await box.api.post(`/api/notes/${original.id}/forks`, {
+    data: { content: `# ${box.prefix} tarte` },
+  });
+  const fork = (await response.json()) as { id: string };
+  const typed = await box.note(`# ${box.prefix} typed\n\n[[${box.prefix} tarte@1]]`);
+  await expect.poll(() => box.content(typed.id)).toContain(`[${box.prefix} tarte@1](note:${fork.id})`);
+
+  const source = await box.note(`# ${box.prefix} source\n\nVoir`);
+  await page.goto(`/notes/${source.id}`);
+  const editor = page.locator('.ProseMirror');
+  await cursorAtEnd(editor);
+  await page.keyboard.type(' [[tarte@1');
+  await page.getByRole('option', { name: new RegExp(`${box.prefix} tarte@1`) }).click();
+  await expect(editor.locator(`a[data-note="${fork.id}"]`)).toHaveText(`${box.prefix} tarte@1`);
+  await expect.poll(() => box.content(source.id), { timeout: 5000 }).toContain(`](note:${fork.id})`);
+});
+
 // A tag deleted from the sidebar is erased from the text of its notes: the note open beside shows it gone, and typing then
 // does not write it back.
 test('a tag deleted from the sidebar leaves the open note', async ({ page }) => {
@@ -812,16 +832,15 @@ test('the empty Pro context panel explains the related notes, the history lists 
   }
 });
 
-// A phone has no panel: the history opens from the footer's Versions menu.
-test('on a phone the Pro history opens from the Versions menu', async ({ page }) => {
+// A phone has no panel: the history opens from the footer's button.
+test('on a phone the Pro history opens from the footer', async ({ page }) => {
   const note = await box.note(`# ${box.prefix} history phone\n\nfirst`);
   try {
     await box.api.patch('/api/me', { data: { plan: 'pro' } });
     await page.setViewportSize({ width: 390, height: 800 });
     await page.goto(`/notes/${note.id}`);
-    // The phone's width folds the Versions menu into ⋯.
-    await page.getByRole('button', { name: 'Plus d’outils' }).click();
-    await page.getByRole('menuitem', { name: 'Versions', exact: true }).click();
+    // The phone's width folds the history button into ⋯.
+    await page.locator('footer').getByRole('button', { name: 'Plus d’outils' }).click();
     await page.getByRole('menuitem', { name: 'Historique des versions' }).click();
     await expect(
       page.getByRole('dialog', { name: 'Historique des versions' }).getByRole('button', { name: /\d{2}:\d{2}/ }),
@@ -1186,8 +1205,8 @@ test.describe('on a touch screen', () => {
 
   // The footer's buttons fold the same way, the word count and the status stay.
   test('on a phone the footer buttons that do not fit are in its ⋯ menu', async ({ page }) => {
-    // Narrower than a phone: at 320 the base plan's four buttons fit beside the tag's icon.
-    await page.setViewportSize({ width: 280, height: 700 });
+    // Narrower than a phone: at 280 the base plan's three buttons fit beside the tag's icon on Linux.
+    await page.setViewportSize({ width: 240, height: 700 });
     const note = await box.note(`# ${box.prefix} pied\n\ntexte`);
     await page.goto(`/notes/${note.id}`);
     const footer = page.locator('footer');

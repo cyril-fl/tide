@@ -97,7 +97,8 @@ const shown = computed(() => has('tabs') && (own.value.tabs.length > 1 || panels
             class="truncate py-2 pr-1 pl-2 text-sm"
             @click.capture="click(tab.id, $event)"
           >
-            {{ label(tab) }}
+            <!-- In a span, the newline before the badge is no trailing space in the tab's name. -->
+            <span>{{ label(tab) }}</span>
             <ForkBadge :fork="tab.fork" class="ml-1 text-muted" />
           </NuxtLink>
           <UButton

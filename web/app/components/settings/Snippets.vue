@@ -186,96 +186,95 @@ async function importSnippets(files: File[]) {
 </script>
 
 <template>
-  <ul class="divide-y divide-default rounded-lg border border-default">
-    <li class="flex flex-wrap items-center gap-4 px-4 py-3">
-      <div class="flex-1 basis-48">
-        <p class="text-sm">{{ $t(`settings.${kind}`) }}</p>
-        <p class="text-xs text-muted">{{ $t(`settings.${kind}Description`) }}</p>
-      </div>
-      <!-- One group, so on a phone the controls wrap together under the text. -->
-      <div class="flex items-center gap-1">
-        <SortMenu
-          v-if="has('snippetSort') && list.length > 1"
-          v-model="sort"
-          :choices="['title', 'created', 'updated']"
-          :icon="icons.filter"
-        />
-        <!-- A skill travels as a SKILL.md with its frontmatter, not as a snippet's .md: no files for them. -->
-        <UDropdownMenu v-if="!skills" :items="transferMenu" :content="{ align: 'end' }">
-          <UTooltip :text="$t('settings.snippetsTransfer')">
-            <UButton
-              :icon="icons.transfer"
-              color="neutral"
-              variant="ghost"
-              :aria-label="$t('settings.snippetsTransfer')"
-              :disabled="!me"
-            />
-          </UTooltip>
-        </UDropdownMenu>
-        <UButton
-          :label="$t(skills ? 'settings.addSkill' : 'settings.addSnippet')"
-          :ui="{ label: 'max-sm:sr-only' }"
-          :icon="icons.add"
-          color="neutral"
-          variant="outline"
-          :disabled="!me"
-          class="ms-1"
-          @click="addSnippet"
-        />
-      </div>
-    </li>
-    <li v-for="snippet in shown" :key="snippet.name">
-      <div class="flex items-center gap-3 px-4 py-2 transition-colors hover:bg-elevated/50">
-        <button
-          type="button"
-          class="flex min-w-0 flex-1 items-center gap-3 self-stretch text-start"
-          :aria-expanded="open === snippet.name"
-          @click="open = open === snippet.name ? undefined : snippet.name"
-        >
-          <UIcon
-            :name="skills ? icons.skill : icons.snippet"
-            class="size-4 shrink-0 transition-colors"
-            :class="open === snippet.name ? 'text-primary' : 'text-muted'"
-          />
-          <span class="min-w-0 flex-1 truncate text-sm">
-            {{ snippet.name }}
-            <span v-if="snippet.description" class="ms-2 text-xs text-muted">{{ snippet.description }}</span>
-          </span>
-          <span v-if="dateKey && snippet[`${dateKey}_at`]" class="shrink-0 text-xs text-muted max-sm:hidden">
-            {{ new Date(snippet[`${dateKey}_at`]!).toLocaleDateString(locale) }}
-          </span>
-        </button>
-        <UTooltip v-if="!skills" :text="$t('settings.exportSnippet')">
+  <SettingsList
+    :title="$t(`settings.${kind}`)"
+    :description="$t(`settings.${kind}Description`)"
+    :empty="$t(`settings.${kind}Empty`)"
+    :items="shown"
+    :key-of="(snippet) => snippet.name"
+    :loaded="!!me"
+  >
+    <template #actions>
+      <SortMenu
+        v-if="has('snippetSort') && list.length > 1"
+        v-model="sort"
+        :choices="['title', 'created', 'updated']"
+        :icon="icons.filter"
+      />
+      <!-- A skill travels as a SKILL.md with its frontmatter, not as a snippet's .md: no files for them. -->
+      <UDropdownMenu v-if="!skills" :items="transferMenu" :content="{ align: 'end' }">
+        <UTooltip :text="$t('settings.snippetsTransfer')">
           <UButton
-            :icon="icons.export"
+            :icon="icons.transfer"
             color="neutral"
             variant="ghost"
-            :aria-label="$t('settings.exportSnippet')"
-            @click="exportSnippet(snippet)"
+            :aria-label="$t('settings.snippetsTransfer')"
+            :disabled="!me"
           />
         </UTooltip>
-        <UButton
-          :icon="icons.rename"
-          color="neutral"
-          variant="ghost"
-          :aria-label="$t('settings.editSnippet')"
-          @click="changeSnippet(snippet)"
-        />
-        <UButton
-          :icon="icons.delete"
-          color="neutral"
-          variant="ghost"
-          :aria-label="$t('common.delete')"
-          @click="removeSnippet(snippet)"
-        />
-      </div>
-      <!-- The text as a note shows it, read only; a long one scrolls. -->
-      <div v-if="open === snippet.name" class="flex max-h-80 flex-col border-t border-default bg-elevated/25">
-        <NoteWriter :model-value="snippet.content" readonly compact :label="snippet.name" />
-      </div>
-    </li>
-    <li v-if="me && !list.length" class="px-4 py-3 text-xs text-muted">
-      {{ $t(`settings.${kind}Empty`) }}
-    </li>
-  </ul>
+      </UDropdownMenu>
+      <UButton
+        :label="$t(skills ? 'settings.addSkill' : 'settings.addSnippet')"
+        :ui="{ label: 'max-sm:sr-only' }"
+        :icon="icons.add"
+        color="neutral"
+        variant="outline"
+        :disabled="!me"
+        class="ms-1"
+        @click="addSnippet"
+      />
+    </template>
+    <template #item="{ item: snippet }">
+      <li>
+        <div class="flex items-center gap-3 px-4 py-2 transition-colors hover:bg-elevated/50">
+          <button
+            type="button"
+            class="flex min-w-0 flex-1 items-center gap-3 self-stretch text-start"
+            :aria-expanded="open === snippet.name"
+            @click="open = open === snippet.name ? undefined : snippet.name"
+          >
+            <UIcon
+              :name="skills ? icons.skill : icons.snippet"
+              class="size-4 shrink-0 transition-colors"
+              :class="open === snippet.name ? 'text-primary' : 'text-muted'"
+            />
+            <span class="min-w-0 flex-1 truncate text-sm">
+              {{ snippet.name }}
+              <span v-if="snippet.description" class="ms-2 text-xs text-muted">{{ snippet.description }}</span>
+            </span>
+            <span v-if="dateKey && snippet[`${dateKey}_at`]" class="shrink-0 text-xs text-muted max-sm:hidden">
+              {{ new Date(snippet[`${dateKey}_at`]!).toLocaleDateString(locale) }}
+            </span>
+          </button>
+          <UTooltip v-if="!skills" :text="$t('settings.exportSnippet')">
+            <UButton
+              :icon="icons.export"
+              color="neutral"
+              variant="ghost"
+              :aria-label="$t('settings.exportSnippet')"
+              @click="exportSnippet(snippet)"
+            />
+          </UTooltip>
+          <UButton
+            :icon="icons.rename"
+            color="neutral"
+            variant="ghost"
+            :aria-label="$t('settings.editSnippet')"
+            @click="changeSnippet(snippet)"
+          />
+          <UButton
+            :icon="icons.delete"
+            color="neutral"
+            variant="ghost"
+            :aria-label="$t('common.delete')"
+            @click="removeSnippet(snippet)"
+          />
+        </div>
+        <!-- The text as a note shows it, read only; a long one scrolls. -->
+        <div v-if="open === snippet.name" class="flex max-h-80 flex-col border-t border-default bg-elevated/25">
+          <NoteWriter :model-value="snippet.content" readonly compact :label="snippet.name" />
+        </div>
+      </li>
+    </template>
+  </SettingsList>
 </template>

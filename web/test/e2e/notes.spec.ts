@@ -1302,3 +1302,20 @@ test('a tag picked after a # in the palette becomes a chip of the field, cycled 
     await box.api.delete(`/api/tags/${tag}`);
   }
 });
+
+test('the tags after a # in the palette scroll to the last, past the first 12', async ({ page }) => {
+  const prefix = box.prefix.replace('-', '');
+  const values = Array.from({ length: 15 }, (_, index) => `${prefix}t${String(index).padStart(2, '0')}`);
+  expect((await box.api.post('/api/tags', { data: { values } })).ok()).toBe(true);
+  try {
+    await page.goto('/');
+    await expect(page.getByRole('button', { name: /Rechercher/ })).toBeVisible();
+    await page.keyboard.press('ControlOrMeta+k');
+    await page.getByPlaceholder('Chercher une note, une action…').fill(`#${prefix}t`);
+    const last = page.getByRole('option', { name: `#${values.at(-1)}`, exact: true });
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeVisible();
+  } finally {
+    await box.api.delete('/api/tags', { data: { values } });
+  }
+});

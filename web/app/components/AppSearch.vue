@@ -251,6 +251,7 @@ const groups = computed<CommandPaletteGroup[]>(() => {
 </script>
 
 <template>
+  <!-- Every row of a group, not the palette's first 12: the tags after a # scroll to the last. -->
   <UDashboardSearch
     v-model:open="open"
     v-model:search-term="term"
@@ -258,6 +259,7 @@ const groups = computed<CommandPaletteGroup[]>(() => {
     :loading="status === 'pending'"
     :placeholder="$t('search.placeholder')"
     :shortcut="key('search')"
+    :fuse="{ resultLimit: Infinity }"
     :ui="{ input: '[&:has([data-tag-chips])_input]:ps-1.5' }"
   >
     <!-- A theme row has nothing at its end: the place holds what shows its theme while it is highlighted. -->

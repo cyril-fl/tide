@@ -37,7 +37,7 @@ test('the settings export the notes and import a zip', async ({ page }) => {
 
 test('a zip is imported into the chosen folder', async ({ page }) => {
   await page.goto('/settings');
-  await importFiles(page, 'test/e2e/fixtures/notes.zip', `/${box.prefix}`);
+  await importFiles(page, 'test/e2e/fixtures/notes.zip', box.prefix);
   await expect(page.getByText('1 note(s) et 1 dossier(s) importés').first()).toBeVisible();
   await expect(page.getByRole('dialog')).toBeHidden();
 
@@ -49,7 +49,7 @@ test('a zip is imported into the chosen folder', async ({ page }) => {
 test('loose .md files are imported into the chosen folder', async ({ page }) => {
   await page.goto('/settings');
   const md = (name: string) => ({ name, mimeType: 'text/markdown', buffer: Buffer.from(`# ${name}`) });
-  await importFiles(page, [md('Une.md'), md('Deux.md')], `/${box.prefix}`);
+  await importFiles(page, [md('Une.md'), md('Deux.md')], box.prefix);
   await expect(page.getByText('2 note(s) et 0 dossier(s) importés').first()).toBeVisible();
 
   await page.goto(`/folders/${box.folder.id}`);
@@ -69,7 +69,7 @@ test('a picked folder holding a zip imports its notes', async ({ page }) => {
   await page.getByRole('button', { name: 'Importer', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: 'Importer dans' }).click();
-  await page.getByRole('option', { name: `/${box.prefix}` }).click();
+  await page.getByRole('option', { name: box.prefix }).click();
   await dialog.locator('input[webkitdirectory]').setInputFiles(vault);
   await expect(dialog.getByText('Une.md')).toBeVisible();
   await expect(dialog.getByText('cv.pdf')).toBeVisible();
@@ -88,7 +88,7 @@ test('a dropped folder imports its notes with their paths', async ({ page }) => 
   await page.getByRole('button', { name: 'Importer', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: 'Importer dans' }).click();
-  await page.getByRole('option', { name: `/${box.prefix}` }).click();
+  await page.getByRole('option', { name: box.prefix }).click();
   await dialog
     .getByText('Déposez un zip')
     .first()

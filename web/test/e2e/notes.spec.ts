@@ -1158,6 +1158,18 @@ test.describe('on a touch screen', () => {
     await expect(page.locator('.ProseMirror')).not.toContainText('texte');
   });
 
+  // The footer's buttons fold the same way, the word count and the status stay.
+  test('on a phone the footer buttons that do not fit are in its ⋯ menu', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    const note = await box.note(`# ${box.prefix} pied\n\ntexte`);
+    await page.goto(`/notes/${note.id}`);
+    const footer = page.locator('footer');
+    await expect(footer.getByRole('button', { name: 'Mode source' })).toBeHidden();
+    await footer.getByRole('button', { name: 'Plus d’outils' }).click();
+    await page.getByRole('menuitem', { name: 'Mode source' }).click();
+    await expect(page.getByRole('textbox', { name: 'Mode source' })).toBeVisible();
+  });
+
   // On a phone back and forward are in the path's menu, under the folders, nearest the thumb.
   test('on a phone the path menu goes back and forward', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });

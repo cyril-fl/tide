@@ -12,3 +12,7 @@ test('the groups that leave room for the ⋯ button, none on a tiny width', () =
   assert.equal(fitGroups([100, 200, 300], 220), 1);
   assert.equal(fitGroups([100, 200, 300], 120), 0);
 });
+
+test('a smaller ⋯ button leaves room for more', () => {
+  assert.equal(fitGroups([100, 200, 300], 240, 32), 2);
+});

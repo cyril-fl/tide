@@ -12,17 +12,8 @@ export function useToolbarOverflow(
 ) {
   const { icons } = useIcons();
   const { t } = useI18n();
-  const { width } = useElementSize(box);
-  const ends = ref<number[]>([]);
-  useResizeObserver(measure, () => {
-    ends.value = [...(measure.value?.querySelectorAll<HTMLElement>('[data-slot=group]') ?? [])].map(
-      (group) => group.offsetLeft + group.offsetWidth,
-    );
-  });
   // Until measured, every group: the toolbar clips them.
-  const fit = computed(() =>
-    ends.value.length ? Math.min(fitGroups(ends.value, width.value), toolbar.value.length) : toolbar.value.length,
-  );
+  const fit = useOverflowFit(box, measure, '[data-slot=group]', () => toolbar.value.length);
   const tableOpen = ref(false);
 
   function menuItem(item: EditorToolbarItem): DropdownMenuItem {

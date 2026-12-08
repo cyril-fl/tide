@@ -184,6 +184,48 @@ test('the search, a tag and a smart folder list their notes or say why they are 
   }
 });
 
+// The chips of the smart folder dialog (ChipPicker): a tag cycles through three states, a folder through two.
+test('a smart folder saves the tag and folder chips as clicked', async ({ page }) => {
+  const tag = box.prefix.replace('-', '');
+  expect((await box.api.post('/api/tags', { data: { values: [tag] } })).ok()).toBe(true);
+  try {
+    await box.api.patch('/api/me', {
+      data: { plan: 'pro', saved_searches: [{ id: 'chips', name: 'Puces', text: box.prefix }] },
+    });
+    await page.goto('/searches/chips');
+    await page.getByRole('main').getByRole('button', { name: 'Éditer', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    const pick = async (criterion: string, placeholder: string, option: string) => {
+      await dialog.getByRole('button', { name: 'Ajouter un critère' }).click();
+      await page.getByRole('menuitem', { name: criterion, exact: true }).click();
+      // The placeholder and the name reach the menu through ChipPicker's $attrs.
+      const menu = dialog.getByRole('combobox', { name: criterion, exact: true });
+      await expect(menu).toHaveAttribute('placeholder', placeholder);
+      await menu.click();
+      await page.getByRole('option', { name: option, exact: true }).click();
+      await page.keyboard.press('Escape');
+    };
+
+    await pick('Tags', 'Choisir des tags…', `#${tag}`);
+    await dialog.getByRole('button', { name: `Doit avoir #${tag} : cliquer pour l'un des tags` }).click();
+    await dialog.getByRole('button', { name: `L'un des tags, #${tag} : cliquer pour l'exclure` }).click();
+    await expect(dialog.getByRole('button', { name: `Sans #${tag} : cliquer pour l'exiger` })).toBeVisible();
+
+    await pick('Dossiers', 'Choisir des dossiers…', `/${box.prefix}`);
+    await dialog.getByRole('button', { name: `Dans /${box.prefix} : cliquer pour l'exclure` }).click();
+    await expect(dialog.getByRole('button', { name: `Hors de /${box.prefix} : cliquer pour l'inclure` })).toBeVisible();
+
+    const saved = page.waitForResponse((r) => r.url().includes('/api/me') && r.request().method() === 'PATCH');
+    await dialog.getByRole('button', { name: 'Enregistrer' }).click();
+    const search = (await (await saved).json()).saved_searches[0];
+    expect(search.no_tag_ids).toHaveLength(1);
+    expect(search.no_folder_ids).toEqual([box.folder.id]);
+  } finally {
+    await box.api.patch('/api/me', { data: { plan: 'base', saved_searches: [] } });
+    await box.api.delete(`/api/tags/${tag}`);
+  }
+});
+
 // The tree learns from has_folders that a folder opens, and reads only folders, never the notes of a big one (#140).
 test('the sidebar tree opens a folder without reading its notes', async ({ page }) => {
   const branch = await (

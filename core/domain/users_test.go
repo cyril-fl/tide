@@ -27,7 +27,7 @@ func TestThemesMatchApp(t *testing.T) {
 // The web app names each plan in fr.json and en.json: a plan without its label shows its id.
 func TestPlansHaveLabels(t *testing.T) {
 	for _, locale := range Locales {
-		file, err := os.ReadFile("../../web/i18n/locales/" + locale + ".json")
+		file, err := os.ReadFile("../../web/layers/settings/i18n/locales/" + locale + ".json")
 		if err != nil {
 			t.Fatal(err)
 		}

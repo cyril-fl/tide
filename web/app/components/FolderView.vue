@@ -82,7 +82,7 @@ const isOver = useDropFolder(panel, () => props.folderId ?? null);
           </p>
           <UEmpty
             v-else-if="status === 'success'"
-            :icon="icons.folderEmpty"
+            :icon="icons.folderOpen"
             :title="$t('folder.empty')"
             :description="$t('folder.emptyDescription')"
             :actions="[

@@ -60,8 +60,8 @@ const canGoForward = computed(() => route.fullPath && !!window.history.state?.fo
         breadcrumb.map((crumb, index) =>
           // The current folder stands out, with the button's icon; its parents are dimmer.
           index === breadcrumb.length - 1
-            ? { label: crumb.label, to: crumb.to, disabled: !crumb.to, icon: icons.folder }
-            : { label: crumb.label, to: crumb.to, disabled: !crumb.to, class: 'text-muted' },
+            ? { label: crumb.label, to: crumb.to, disabled: !crumb.to, icon: icons.folderOpen }
+            : { label: crumb.label, to: crumb.to, disabled: !crumb.to, icon: icons.folder, class: 'text-muted' },
         ),
         [{ slot: 'history' as const }],
       ]"
@@ -90,7 +90,7 @@ const canGoForward = computed(() => route.fullPath && !!window.history.state?.fo
       </template>
       <UButton
         :label="breadcrumb.at(-1)!.label"
-        :icon="icons.folder"
+        :icon="icons.folderOpen"
         :aria-label="$t('path.breadcrumb')"
         color="neutral"
         variant="link"

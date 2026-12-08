@@ -9,7 +9,7 @@ export function useIcons() {
     notes: 'i-reicon-notebook',
     folder: 'i-reicon-folder',
     folderAdd: 'i-reicon-folder-add3',
-    folderEmpty: 'i-reicon-folder-open',
+    folderOpen: 'i-reicon-folder-open',
     folderNotFound: 'i-reicon-folder-cross',
     tag: 'i-reicon-hashtag',
     recent: 'i-reicon-clock',

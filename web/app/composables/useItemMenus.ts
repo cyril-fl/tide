@@ -2,7 +2,7 @@ import type { ContextMenuItem } from '@nuxt/ui';
 import type { Pinned } from '~/types/items';
 import type { MenuItem } from './useItems';
 
-/** The context menus of items and tags, the same wherever they show. */
+/** The context menus of items, the same wherever they show. */
 export function useItemMenus() {
   const { pickFolder } = useDialogs();
   const { icons } = useIcons();
@@ -10,8 +10,7 @@ export function useItemMenus() {
   const { openMenu } = useSplit();
   const { has } = usePlan();
   const { createFolder, renameFolder, removeItem, removeItems, moveItem, pinItem, lockItem, exportItems } = useItems();
-  const { renameTag, removeTag } = useTagChanges();
-  const { shareItem, copy, parentOf, copyMenu } = useItemCopy();
+  const { shareItem, parentOf, copyMenu } = useItemCopy();
 
   /** What right-clicking the empty part of a folder's page offers; no folder at the root. */
   function backgroundMenu(folder?: MenuItem): ContextMenuItem[][] {
@@ -151,17 +150,7 @@ export function useItemMenus() {
     ];
   }
 
-  function tagMenu(value: string): ContextMenuItem[][] {
-    return [
-      [
-        { label: t('common.rename'), icon: icons.rename, onSelect: () => renameTag(value) },
-        { label: t('items.copyName'), icon: icons.copy, onSelect: () => copy(`#${value}`) },
-      ],
-      [{ label: t('common.delete'), icon: icons.delete, color: 'error' as const, onSelect: () => removeTag(value) }],
-    ];
-  }
-
-  return { itemMenu, selectionMenu, backgroundMenu, tagMenu };
+  return { itemMenu, selectionMenu, backgroundMenu };
 }
 
 function isPinned(id: string) {

@@ -1,10 +1,14 @@
-/** The changes to a tag, which rewrite its notes: the views and the preview read again afterwards. */
+import type { ContextMenuItem } from '@nuxt/ui';
+
+/** The changes to a tag, which rewrite its notes (the views and the preview read again afterwards), and its context menu. */
 export function useTagChanges() {
   const api = useApi();
   const route = useRoute();
   const nuxtApp = useNuxtApp();
   const { prompt, confirm } = useDialogs();
   const { t } = useI18n();
+  const { icons } = useIcons();
+  const { copy } = useItemCopy();
 
   async function renameTag(value: string) {
     const next = await prompt({ title: t('items.renameTag'), value, action: t('common.rename') });
@@ -33,5 +37,15 @@ export function useTagChanges() {
     await nuxtApp.callHook('note:changed'); // The text of its notes changed: the preview reads it again too.
   }
 
-  return { renameTag, removeTag };
+  function tagMenu(value: string): ContextMenuItem[][] {
+    return [
+      [
+        { label: t('common.rename'), icon: icons.rename, onSelect: () => renameTag(value) },
+        { label: t('items.copyName'), icon: icons.copy, onSelect: () => copy(`#${value}`) },
+      ],
+      [{ label: t('common.delete'), icon: icons.delete, color: 'error' as const, onSelect: () => removeTag(value) }],
+    ];
+  }
+
+  return { renameTag, removeTag, tagMenu };
 }

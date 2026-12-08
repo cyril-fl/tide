@@ -6,7 +6,7 @@ import type { TagFilter } from '~/utils/tagFilter';
 const props = defineProps<{ tags: string[]; filter: TagFilter; to?: (value: string) => RouteLocationRaw }>();
 const emit = defineEmits<{ pick: [value: string] }>();
 
-const { tagMenu } = useItemMenus();
+const { tagMenu } = useTagChanges();
 const included = (value: string) => props.filter.and.includes(value);
 const excluded = (value: string) => props.filter.not.includes(value);
 </script>

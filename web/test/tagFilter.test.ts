@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { nextTagFilter, readTagFilter, tagFilterPath } from '../app/utils/tagFilter.ts';
+import { nextTagFilter, paletteTags, readTagFilter, tagFilterPath } from '../app/utils/tagFilter.ts';
 
 test('readTagFilter reads the path and the query, nothing outside the tags', () => {
   assert.deepEqual(readTagFilter({ path: '/tags/a', params: { value: 'a' }, query: { and: 'b,c', not: 'd' } }), {
@@ -35,4 +35,13 @@ test('tagFilterPath puts the first included tag in the path, an empty filter goe
   assert.deepEqual(tagFilterPath({ and: ['été'], not: [] }), { path: '/tags/%C3%A9t%C3%A9', query: {} });
   assert.deepEqual(tagFilterPath({ and: [], not: ['c'] }), { path: '/tags', query: { not: 'c' } });
   assert.equal(tagFilterPath({ and: [], not: [] }), '/');
+});
+
+test('paletteTags reads the tag typed and a search of tags alone', () => {
+  assert.deepEqual(paletteTags('#'), { typing: '', only: [] });
+  assert.deepEqual(paletteTags('pasta #cui'), { typing: 'cui', only: [] });
+  assert.deepEqual(paletteTags('#a #b'), { typing: 'b', only: ['a', 'b'] });
+  assert.deepEqual(paletteTags('#a '), { typing: undefined, only: ['a'] });
+  assert.deepEqual(paletteTags('pasta'), { typing: undefined, only: [] });
+  assert.deepEqual(paletteTags('a#b'), { typing: undefined, only: [] });
 });

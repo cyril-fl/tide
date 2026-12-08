@@ -26,15 +26,52 @@ watch(open, (isOpen) => isOpen || (snippetsOnly.value = besideOnly.value = false
 const term = ref('');
 const query = refDebounced(term, 200);
 
+// #tags alone search the notes carrying them all, as the sidebar's tags do; with words they are text like the rest.
+const { data: tags } = useTags();
+const typed = computed(() => paletteTags(term.value));
+async function search(q: string) {
+  const only = paletteTags(q).only;
+  if (!only.length) return api<Match[]>('/api/search', { query: { q, limit: 20 }, quiet: true });
+  const ids = only.flatMap((value) => tags.value.find((tag) => tag.value === value)?.id ?? []);
+  // A tag no note carries leaves no note, where its missing id would leave the filter out.
+  if (ids.length < only.length) return [];
+  return api<Match[]>('/api/search', { query: { tags_all: ids, limit: 20 }, quiet: true });
+}
+
 const { data: matches, status } = useLazyAsyncData(
   'palette-search',
-  () =>
-    // The first matches only: "all results" opens /search for the rest.
-    query.value.trim()
-      ? api<Match[]>('/api/search', { query: { q: query.value, limit: 20 }, quiet: true })
-      : Promise.resolve([]),
+  // The first matches only: "all results" opens /search for the rest.
+  () => (query.value.trim() ? search(query.value) : Promise.resolve([])),
   { watch: [query], default: () => [] as Match[] },
 );
+
+// After a #, the tags that start with what follows it: picked, the tag ends the search and the palette stays open.
+const tagItems = computed<CommandPaletteItem[]>(() => {
+  const { typing, only } = typed.value;
+  const suggested =
+    typing === undefined
+      ? []
+      : tags.value
+          .filter((tag) => tag.value.toLowerCase().startsWith(typing.toLowerCase()))
+          .map((tag) => ({
+            label: `#${tag.value}`,
+            icon: icons.tag,
+            onSelect: (event: Event) => {
+              event.preventDefault();
+              term.value = `${term.value.slice(0, term.value.length - typing.length)}${tag.value} `;
+            },
+          }));
+  const goTo = only.length
+    ? [
+        {
+          label: t('search.goToTags', { tags: only.map((tag) => `#${tag}`).join(' ') }),
+          icon: icons.tag,
+          to: tagFilterPath({ and: only, not: [] }),
+        },
+      ]
+    : [];
+  return [...suggested, ...goTo];
+});
 const { data: recent } = useRecent();
 
 const { data: me } = useMe();
@@ -239,7 +276,10 @@ const groups = computed<CommandPaletteGroup[]>(() => {
     ? { id: 'notes', label: t('common.notes'), items: matches.value.map(toNote), ignoreFilter: true, slot: 'note' }
     : { id: 'recent', label: t('sidebar.recent'), items: recent.value.slice(0, 8).map(toNote), slot: 'note' };
   if (besideOnly.value) return [{ ...notes, label: t(split.stacked.value ? 'note.openBottom' : 'note.openRight') }];
-  return [notes, { id: 'actions', label: t('search.actions'), items: actions.value }];
+  const tagGroup = tagItems.value.length
+    ? [{ id: 'tags', label: t('common.tags'), items: tagItems.value, ignoreFilter: true }]
+    : [];
+  return [...tagGroup, notes, { id: 'actions', label: t('search.actions'), items: actions.value }];
 });
 </script>
 

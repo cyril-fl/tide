@@ -60,6 +60,7 @@
     "savedSearches": "Dossiers intelligents"
   },
   "search": {
+    "goToTags": "Aller à {tags}",
     "openRight": "Ouvrir une note à droite…",
     "openBottom": "Ouvrir une note en bas…",
     "placeholder": "Chercher une note, une action…",

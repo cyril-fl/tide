@@ -1269,3 +1269,23 @@ test('the Ultra palette replaces a text in every note (#113)', async ({ page }) 
     await box.api.patch('/api/me', { data: { plan: 'base' } });
   }
 });
+
+test('a # in the palette offers the tags, a tag alone lists its notes and goes to its page', async ({ page }) => {
+  const tag = box.prefix.replace('-', '');
+  await box.note(`# Étiquetée ${box.prefix}\n\n#${tag}`);
+  try {
+    await page.goto('/');
+    await expect(page.getByRole('button', { name: /Rechercher/ })).toBeVisible();
+    await page.keyboard.press('ControlOrMeta+k');
+    const search = page.getByPlaceholder('Chercher une note, une action…');
+    await search.fill(`#${tag.slice(0, -2)}`);
+    await page.getByRole('option', { name: `#${tag}`, exact: true }).click();
+    // Picked, the tag ends the search and the palette stays open on the notes carrying it.
+    await expect(search).toHaveValue(`#${tag} `);
+    await expect(page.getByRole('option', { name: new RegExp(`^Étiquetée ${box.prefix}`) })).toBeVisible();
+    await page.getByRole('option', { name: `Aller à #${tag}` }).click();
+    await expect(page).toHaveURL(`/tags/${tag}`);
+  } finally {
+    await box.api.delete(`/api/tags/${tag}`);
+  }
+});

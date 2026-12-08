@@ -60,6 +60,7 @@
     "savedSearches": "Smart folders"
   },
   "search": {
+    "goToTags": "Go to {tags}",
     "openRight": "Open a note on the right…",
     "openBottom": "Open a note below…",
     "placeholder": "Search a note, an action…",

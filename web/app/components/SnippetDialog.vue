@@ -14,7 +14,13 @@ const content = ref(props.value?.content ?? '');
 const description = ref(props.value && 'description' in props.value ? props.value.description : '');
 // Shown once typed: an empty name only disables the save. The server checks it again, and the names taken.
 const nameError = computed(() => props.skill && !!name.value.trim() && !validSkillName(name.value.trim()));
-const ready = computed(() => !!name.value.trim() && !nameError.value && (!props.skill || !!description.value.trim()));
+// The editor has no maxlength: a longer description, refused by the server once the dialog is closed, would be lost.
+const ready = computed(
+  () =>
+    !!name.value.trim() &&
+    !nameError.value &&
+    (!props.skill || (!!description.value.trim() && description.value.trim().length <= maxSkillDescription)),
+);
 
 // Three writers, one toolbar on top: the one last focused shows its own there, the bar acts on it.
 type Field = 'name' | 'description' | 'content';

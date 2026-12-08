@@ -62,11 +62,11 @@ const railLinks = computed(() => {
 });
 const accountMenu = computed(() => [
   [{ label: me.value?.name, type: 'label' as const }],
-  // The settings list the notes' few pages flat; the notes open the settings' sections in a submenu. The trash is in both
-  // sidebars, not here.
+  // The settings' nav lists the notes' few pages flat, as it hides them; the notes' sidebar shows them already and opens
+  // the settings' sections in a submenu. The trash is in both sidebars, not here.
   [
-    ...(inSettings.value ? notesPages.value : []),
-    ...(inSettings.value
+    ...(settingsNav.value ? notesPages.value : []),
+    ...(settingsNav.value
       ? []
       : has('settingsNav')
         ? [{ label: t('common.settings'), icon: icons.settings, children: settingsLinks.value }]

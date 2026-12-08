@@ -10,6 +10,9 @@ const collapsed = ref(false);
 // The drawer on small screens: it closes when the address changes, but stays open on a tag page so several tags
 // are picked in a row; useSplit closes it for a note opened at an edge.
 const sidebarOpen = useState('sidebar-open', () => false);
+// Before the drawer renders: it hides the page from screen readers before taking the focus, so the toggle (or the
+// editor) still focused there made Chrome block that aria-hidden (#302).
+watch(sidebarOpen, (open) => open && (document.activeElement as HTMLElement | null)?.blur());
 watch(
   () => route.fullPath,
   (path) => {

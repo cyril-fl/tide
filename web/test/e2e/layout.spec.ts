@@ -47,6 +47,30 @@ test('on a phone the sidebar opens as a drawer', async ({ page }) => {
   await expect(page.getByRole('dialog').getByRole('button', { name: /Rechercher/ })).toBeVisible();
 });
 
+// The drawer hides the page from screen readers: the editor must not keep the focus behind it (#302).
+test('on a phone the drawer takes the focus from the editor', async ({ page }) => {
+  const note = await box.note('# Focalisée\n\nTexte');
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto(`/notes/${note.id}`);
+  const editor = page.locator('.ProseMirror');
+  await editor.click();
+  await expect(editor).toBeFocused();
+  // Chrome's "Blocked aria-hidden" warning never reaches Playwright's console events: its cause is watched instead.
+  await page.evaluate(() => {
+    const blocked: string[] = ((window as unknown as { blocked: string[] }).blocked = []);
+    new MutationObserver((records) => {
+      for (const { target } of records)
+        if ((target as Element).getAttribute('aria-hidden') === 'true' && target.contains(document.activeElement))
+          blocked.push(document.activeElement!.outerHTML.slice(0, 80));
+    }).observe(document.body, { attributes: true, attributeFilter: ['aria-hidden'], subtree: true });
+  });
+  await page.getByRole('button', { name: 'Ouvrir la barre latérale' }).click();
+  const drawer = page.getByRole('dialog');
+  await expect(drawer.getByRole('button', { name: /Rechercher/ })).toBeVisible();
+  await expect.poll(() => drawer.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+  expect(await page.evaluate(() => (window as unknown as { blocked: string[] }).blocked)).toEqual([]);
+});
+
 // Several tags are picked in a row: the drawer stays open on a tag page.
 test('on a phone the drawer stays open while tags are picked', async ({ page }) => {
   const tag = box.prefix.replace('-', '');

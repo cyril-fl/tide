@@ -20,6 +20,55 @@ test('the sidebar collapses to a rail of icons and comes back', async ({ page })
   await expect(tree).toBeVisible();
 });
 
+test('the rail links the pages and lights the one shown', async ({ page }) => {
+  await box.api.patch('/api/me', { data: { plan: 'pro' } }); // The graph and new note buttons are Pro.
+  try {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Replier la barre latérale' }).first().click();
+    const rail = page.getByRole('navigation', { name: 'Navigation' });
+    const [notes, graph, newNote] = ['Notes', 'Graphe', 'Nouvelle note'].map((name) =>
+      rail.getByRole('link', { name, exact: true }),
+    );
+    const lit = /(^| )bg-elevated( |$)/;
+    await expect(notes).toHaveClass(lit);
+    await expect(graph).not.toHaveClass(lit);
+    await graph.click();
+    await expect(page).toHaveURL(/\/graph$/);
+    await expect(graph).toHaveClass(lit);
+    await expect(notes).not.toHaveClass(lit);
+    await newNote.click();
+    await expect(page).toHaveURL(/\/notes\/new/);
+    // On a page under the root, Notes is not lit.
+    await expect(notes).not.toHaveClass(lit);
+  } finally {
+    await box.api.patch('/api/me', { data: { plan: 'base' } });
+  }
+});
+
+test('on the Pro settings the rail links their sections', async ({ page }) => {
+  await box.api.patch('/api/me', { data: { plan: 'pro' } });
+  try {
+    await page.goto('/settings/general');
+    await page.getByRole('button', { name: 'Replier la barre latérale' }).first().click();
+    const rail = page.getByRole('navigation', { name: 'Navigation' });
+    const link = (name: string) => rail.getByRole('link', { name, exact: true });
+    const lit = /(^| )bg-elevated( |$)/;
+    await expect(link('Général')).toHaveClass(lit);
+    // The settings' sections take the place of the notes' pages.
+    await expect(link('Notes')).toHaveCount(0);
+    await expect(link('Nouvelle note')).toHaveCount(0);
+    await link('Apparence').click();
+    await expect(page).toHaveURL(/\/settings\/appearance$/);
+    await expect(link('Apparence')).toHaveClass(lit);
+    await expect(link('Général')).not.toHaveClass(lit);
+    await link('Compte').click();
+    await expect(page).toHaveURL(/\/account$/);
+    await expect(link('Compte')).toHaveClass(lit);
+  } finally {
+    await box.api.patch('/api/me', { data: { plan: 'base' } });
+  }
+});
+
 test('a tag is renamed from its menu in the sidebar', async ({ page }) => {
   const tag = box.prefix.replace('-', '');
   await box.note(`# Taguée\n\n#${tag}`);

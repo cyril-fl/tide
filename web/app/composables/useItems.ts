@@ -1,4 +1,4 @@
-import type { FolderPath, Item, Pinned, Tag } from '~/types/items';
+import type { FolderPath, Item, Pinned, Recent, Tag } from '~/types/items';
 
 // The part of the API's message saying a folder name is taken (domain.ErrFolderExists).
 const TAKEN = 'already exists here';
@@ -164,6 +164,15 @@ export function useItems() {
 export function usePinned() {
   const api = useApi();
   return useLazyAsyncData('pinned', () => api<Pinned[]>('/api/pinned'), { default: () => [] as Pinned[] });
+}
+
+/** The notes last opened, for the sidebar and the search palette. */
+export function useRecent() {
+  const api = useApi();
+  return useLazyAsyncData('recent', () => api<Recent[]>('/api/recent', { quiet: true }), {
+    default: () => [] as Recent[],
+    dedupe: 'defer',
+  });
 }
 
 /** Stands for the root in a select, which refuses '' as a value; the API takes no parent for it. */

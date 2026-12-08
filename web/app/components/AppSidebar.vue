@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Recent, TagCount, User } from '~/types/items';
+import type { TagCount, User } from '~/types/items';
 
 const { icons } = useIcons();
 const { shortcuts } = useShortcuts();
@@ -31,10 +31,7 @@ const settingsLinks = computed(() => [
 
 // Loaded here, not in the sections: they leave with the rail or the settings' nav, and their lists would go with them.
 const { data: pinned } = usePinned();
-const { data: recent } = useLazyAsyncData('recent', () => api<Recent[]>('/api/recent', { quiet: true }), {
-  default: () => [] as Recent[],
-  dedupe: 'defer',
-});
+const { data: recent } = useRecent();
 const { data: tagCounts } = useLazyAsyncData('tags', () => api<TagCount[]>('/api/graph'), {
   default: () => [] as TagCount[],
 });
@@ -51,6 +48,18 @@ const notesPages = computed(() => [
 ]);
 // In the folder shown, like the shortcut.
 const newNote = computed(() => newNotePath(currentFolder(route)));
+const railLinks = computed(() => {
+  if (settingsNav.value) return settingsLinks.value.map((link) => ({ ...link, activeVariant: 'soft' as const }));
+  return [
+    // Notes is lit on the root only, not on every page under it.
+    ...notesPages.value.map((link) => ({
+      ...link,
+      activeVariant: 'soft' as const,
+      active: link.to === '/' ? route.path === '/' : undefined,
+    })),
+    ...(has('newNoteButton') ? [{ label: t('common.newNote'), icon: icons.noteAdd, to: newNote.value }] : []),
+  ];
+});
 const accountMenu = computed(() => [
   [{ label: me.value?.name, type: 'label' as const }],
   // The settings list the notes' few pages flat; the notes open the settings' sections in a submenu. The trash is in both
@@ -82,43 +91,7 @@ const accountMenu = computed(() => [
       side="right"
       @click="searchOpen = true"
     />
-    <template v-if="settingsNav">
-      <IconButton
-        v-for="link in settingsLinks"
-        :key="link.to"
-        :icon="link.icon"
-        :label="link.label"
-        side="right"
-        :to="link.to"
-        active-variant="soft"
-      />
-    </template>
-    <template v-else>
-      <IconButton
-        :icon="icons.notes"
-        :label="$t('common.notes')"
-        side="right"
-        to="/"
-        active-variant="soft"
-        :active="route.path === '/'"
-      />
-      <IconButton
-        v-if="has('graph')"
-        :icon="icons.graph"
-        :label="$t('common.graph')"
-        side="right"
-        to="/graph"
-        active-variant="soft"
-      />
-      <IconButton
-        v-if="has('newNoteButton')"
-        :icon="icons.noteAdd"
-        :label="$t('common.newNote')"
-        side="right"
-        :to="newNote"
-      />
-    </template>
-
+    <IconButton v-for="link in railLinks" :key="link.label" v-bind="link" side="right" />
     <div class="mt-auto flex flex-col items-center gap-1 border-t border-default pt-2">
       <IconButton :icon="icons.trash" :label="$t('common.trash')" side="right" to="/trash" active-variant="soft" />
       <IconButton
@@ -151,7 +124,11 @@ const accountMenu = computed(() => [
         class="min-w-0 flex-1 justify-start text-muted"
         @click="searchOpen = true"
       >
-        <template #trailing> <UKbd value="meta" size="sm" class="ms-auto" /><UKbd value="K" size="sm" /> </template>
+        <template #trailing>
+          <span class="ms-auto flex gap-1.5">
+            <UKbd v-for="kbd in shortcuts.search" :key="kbd" :value="kbd" size="sm" />
+          </span>
+        </template>
       </UButton>
     </div>
 

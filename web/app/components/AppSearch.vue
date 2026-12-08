@@ -35,10 +35,7 @@ const { data: matches, status } = useLazyAsyncData(
       : Promise.resolve([]),
   { watch: [query], default: () => [] as Match[] },
 );
-const { data: recent } = useLazyAsyncData('recent', () => api<Recent[]>('/api/recent', { quiet: true }), {
-  default: () => [] as Recent[],
-  dedupe: 'defer',
-});
+const { data: recent } = useRecent();
 
 const { data: me } = useMe();
 const snippets = computed<CommandPaletteItem[]>(() =>

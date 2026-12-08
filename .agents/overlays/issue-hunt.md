@@ -18,3 +18,12 @@ One account, a phone and a tablet over Tailscale. In prod (`compose.prod.yaml`) 
 ## May run
 
 `go vet ./...` at the root. `make test` needs Postgres: only if `docker ps` shows `note-postgres`.
+
+## Web refactor (also part of the audit)
+
+Report what can shrink in `web/`, one issue per change, with the files and what replaces them:
+
+- **Copies**: the duplicates `jscpd` reports, and the same logic written twice under different names (two dialogs, two lists, two pickers alike). Factor into one component or composable.
+- **Hand-rolled over native**: a Nuxt UI component (`UModal`, `UDropdownMenu`, `UCommandPalette`, `UTree`, `UTable`, `UBreadcrumb`…), a VueUse composable (`useEventListener`, `onClickOutside`, `useStorage`, `useDebounceFn`…) or a Nuxt one (`useAsyncData`, `useState`) that does what a component builds by hand. Raw colors instead of the theme tokens.
+- **Layers**: a feature whose pages, components and composables can live apart from `app/` (as `layers/graph/`, `layers/history/`, `layers/saved-searches/`), `app/` only citing it. Not a layer for one component.
+- **Size**: a component near the ESLint caps (300 lines, 60-line functions, complexity 20) that splits along a real seam, not to fit the cap.

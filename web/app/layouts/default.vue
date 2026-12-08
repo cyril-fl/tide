@@ -4,6 +4,7 @@ const patchMe = usePatchMe();
 const { setLocale } = useI18n();
 const { createFolder, undo, redo } = useItems();
 const { key } = useShortcuts();
+const quickNoteOpen = useState('quick-note-open', () => false);
 const searchOpen = useState('search-open', () => false);
 const searchSnippets = useState('search-snippets', () => false);
 const collapsed = ref(false);
@@ -73,6 +74,7 @@ const outsideMenu = (handler: () => unknown) => () => document.activeElement?.cl
 defineShortcuts({
   [key('searchSlash')]: outsideMenu(() => (searchOpen.value = true)),
   [key('newNote')]: outsideMenu(() => navigateTo(newNotePath(currentFolder(route)))),
+  [key('quickNote')]: outsideMenu(() => (quickNoteOpen.value = true)),
   [key('newFolder')]: outsideMenu(() => createFolder(currentFolder(route))),
   [key('fromSnippet')]: outsideMenu(() => (searchSnippets.value = searchOpen.value = true)),
   [key('toggleSidebar')]: () => (collapsed.value = !collapsed.value),
@@ -150,5 +152,6 @@ defineShortcuts({
     </UDashboardSidebar>
 
     <AppSearch />
+    <AppQuickNote />
   </UDashboardGroup>
 </template>

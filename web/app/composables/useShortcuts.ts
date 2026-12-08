@@ -4,6 +4,7 @@ export function useShortcuts() {
     search: ['meta', 'k'],
     searchSlash: ['/'],
     newNote: ['alt', 'n'],
+    quickNote: ['alt', 'r'],
     newFolder: ['alt', 'shift', 'n'],
     fromSnippet: ['alt', 't'],
     toggleSidebar: ['meta', '\\'],

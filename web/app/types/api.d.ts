@@ -5427,6 +5427,16 @@ export interface components {
             note_previews: boolean;
             /** @description the features of the web app, one of Plans */
             plan: string;
+            /**
+             * @description The text of the quick note being written, kept until it is created: another device takes it up. Sealed like a
+             *     note's text, NULL when empty.
+             */
+            quick_note_draft: string;
+            /**
+             * @description The folder quick notes go to, the root when empty. No foreign key: a folder deleted since leaves the id, and the
+             *     app then creates the note at the root and clears it.
+             */
+            quick_note_folder: string;
             saved_searches: components["schemas"]["domain.SavedSearch"][];
             /** @description The order of the sidebar lists and which ones show, [] for the app's default. */
             sidebar_sections: components["schemas"]["domain.SidebarSection"][];
@@ -5525,6 +5535,10 @@ export interface components {
             neighbors_limit?: number;
             note_previews?: boolean;
             plan?: string;
+            /** @description the quick note being written, "" once created */
+            quick_note_draft?: string;
+            /** @description the id of a folder of the account, "" for the root */
+            quick_note_folder?: string;
             /** @description the whole list, it replaces the saved one */
             saved_searches?: components["schemas"]["domain.SavedSearch"][];
             /** @description the whole list, in order */

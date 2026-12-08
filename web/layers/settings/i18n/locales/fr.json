@@ -158,7 +158,9 @@
     "copyInvite": "Copier le lien d’invitation",
     "inviteExpires": "Expire le {date}",
     "revoke": "Révoquer",
-    "revokeInvite": "Révoquer cette invitation ?"
+    "revokeInvite": "Révoquer cette invitation ?",
+    "quickNoteFolder": "Dossier des notes rapides",
+    "quickNoteFolderDescription": "Où vont les notes créées par Note rapide (⌥R ou ⌘K). Il suit le dossier s'il est déplacé ou renommé."
   },
   "account": {
     "title": "Compte",

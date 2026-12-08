@@ -21,6 +21,11 @@ async function changeAfterMerge(next: string) {
   await patchMe({ after_merge: next });
 }
 
+const destinations = useDestinations();
+async function changeQuickNoteFolder(next: string) {
+  await patchMe({ quick_note_folder: next === ROOT ? '' : next });
+}
+
 // Read only where the section shows (it is mounted only then), and with the feature: it opens every note of the account.
 const showLinks = computed(() => has('brokenLinks'));
 // A key per state: a plan without the feature would hand over its null.
@@ -44,6 +49,17 @@ const linkColors = { unresolved: 'warning', ambiguous: 'info', missing: 'error',
           :aria-label="$t('settings.afterMerge')"
           class="w-56"
           @update:model-value="changeAfterMerge"
+        />
+      </SettingsRow>
+      <SettingsRow name="settings.quickNoteFolder">
+        <USelectMenu
+          :model-value="me?.quick_note_folder || ROOT"
+          :items="destinations"
+          value-key="value"
+          :filter-fields="['label', 'description']"
+          :aria-label="$t('settings.quickNoteFolder')"
+          class="w-56"
+          @update:model-value="changeQuickNoteFolder"
         />
       </SettingsRow>
     </ul>

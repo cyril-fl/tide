@@ -476,8 +476,16 @@ type DomainUser struct {
 	NotePreviews bool `json:"note_previews"`
 
 	// Plan the features of the web app, one of Plans
-	Plan          string              `json:"plan"`
-	SavedSearches []DomainSavedSearch `json:"saved_searches"`
+	Plan string `json:"plan"`
+
+	// QuickNoteDraft The text of the quick note being written, kept until it is created: another device takes it up. Sealed like a
+	// note's text, NULL when empty.
+	QuickNoteDraft string `json:"quick_note_draft"`
+
+	// QuickNoteFolder The folder quick notes go to, the root when empty. No foreign key: a folder deleted since leaves the id, and the
+	// app then creates the note at the root and clears it.
+	QuickNoteFolder string              `json:"quick_note_folder"`
+	SavedSearches   []DomainSavedSearch `json:"saved_searches"`
 
 	// SidebarSections The order of the sidebar lists and which ones show, [] for the app's default.
 	SidebarSections []DomainSidebarSection `json:"sidebar_sections"`
@@ -614,6 +622,12 @@ type EdituserInput struct {
 	NeighborsLimit *int    `json:"neighbors_limit,omitempty"`
 	NotePreviews   *bool   `json:"note_previews,omitempty"`
 	Plan           *string `json:"plan,omitempty"`
+
+	// QuickNoteDraft the quick note being written, "" once created
+	QuickNoteDraft *string `json:"quick_note_draft,omitempty"`
+
+	// QuickNoteFolder the id of a folder of the account, "" for the root
+	QuickNoteFolder *string `json:"quick_note_folder,omitempty"`
 
 	// SavedSearches the whole list, it replaces the saved one
 	SavedSearches *[]DomainSavedSearch `json:"saved_searches,omitempty"`

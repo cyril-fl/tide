@@ -158,7 +158,9 @@
     "copyInvite": "Copy the invitation link",
     "inviteExpires": "Expires on {date}",
     "revoke": "Revoke",
-    "revokeInvite": "Revoke this invitation?"
+    "revokeInvite": "Revoke this invitation?",
+    "quickNoteFolder": "Quick note folder",
+    "quickNoteFolderDescription": "Where the notes made by Quick note (⌥R or ⌘K) go. It follows the folder when it is moved or renamed."
   },
   "account": {
     "title": "Account",

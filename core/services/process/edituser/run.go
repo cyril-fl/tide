@@ -15,6 +15,7 @@ import (
 	agentskills "github.com/cyril-fl/tide/v2/cli/cmd-mcp/skills"
 	"github.com/cyril-fl/tide/v2/core/domain"
 	"github.com/cyril-fl/tide/v2/core/services/process/adduser"
+	"github.com/cyril-fl/tide/v2/core/services/secret"
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/driver/pgdriver"
 )
@@ -30,6 +31,9 @@ const (
 
 // MaxSkills keeps the skills of an account a small list, each of MaxSnippetSize bytes at most.
 const MaxSkills = 100
+
+// MaxQuickNoteDraft keeps the quick note being written to the size of a long note; its images are links.
+const MaxQuickNoteDraft = 1 << 20
 
 // MaxSavedSearches and MaxSavedSearchIDs keep the saved searches of an account a small list, each with a short
 // enough set of tags/folders that a WHERE ... IN (?) stays cheap.
@@ -49,6 +53,8 @@ var (
 	ErrInvalidRetention   = fmt.Errorf("the trash retention is between 0 and %d days", MaxRetentionDays)
 	ErrInvalidNeighbors   = errors.New("unknown limit of neighbors")
 	ErrInvalidAvatar      = errors.New("the avatar is not an image of the account")
+	ErrInvalidQuickFolder = errors.New("the quick note folder is not a folder of the account")
+	ErrInvalidQuickDraft  = fmt.Errorf("the quick note draft is at most %d bytes", MaxQuickNoteDraft)
 	ErrInvalidSnippet     = fmt.Errorf("a snippet needs a name, at most %d of them of %d bytes each", MaxSnippets, MaxSnippetSize)
 	ErrInvalidSkill       = fmt.Errorf("a skill needs a name of lowercase letters, digits and hyphens (%d at most), unique and not one shipped with Tide, a description of 1 to %d characters, at most %d of them of %d bytes each", agentskills.MaxName, agentskills.MaxDescription, MaxSkills, MaxSnippetSize)
 	ErrInvalidSavedSearch = fmt.Errorf("a saved search needs a name and a known tag/folder mode, at most %d of them with %d ids per list, and any_tag_ids only beside tag_ids in all mode", MaxSavedSearches, MaxSavedSearchIDs)
@@ -75,11 +81,13 @@ type Input struct {
 	GraphTagLinks      *bool                    `json:"graph_tag_links,omitempty" binding:"optional"`
 	GraphTags          *bool                    `json:"graph_tags,omitempty" binding:"optional"`
 	Name               *string                  `json:"name,omitempty" binding:"optional"`
-	Avatar             *string                  `json:"avatar,omitempty" binding:"optional"`           // the id of an image of the account, "" for none
-	Snippets           *[]domain.Snippet        `json:"snippets,omitempty" binding:"optional"`         // the whole list, it replaces the saved one
-	Skills             *[]domain.Skill          `json:"skills,omitempty" binding:"optional"`           // the whole list, it replaces the saved one; plan ultra
-	SavedSearches      *[]domain.SavedSearch    `json:"saved_searches,omitempty" binding:"optional"`   // the whole list, it replaces the saved one
-	SidebarSections    *[]domain.SidebarSection `json:"sidebar_sections,omitempty" binding:"optional"` // the whole list, in order
+	Avatar             *string                  `json:"avatar,omitempty" binding:"optional"`            // the id of an image of the account, "" for none
+	QuickNoteFolder    *string                  `json:"quick_note_folder,omitempty" binding:"optional"` // the id of a folder of the account, "" for the root
+	QuickNoteDraft     *string                  `json:"quick_note_draft,omitempty" binding:"optional"`  // the quick note being written, "" once created
+	Snippets           *[]domain.Snippet        `json:"snippets,omitempty" binding:"optional"`          // the whole list, it replaces the saved one
+	Skills             *[]domain.Skill          `json:"skills,omitempty" binding:"optional"`            // the whole list, it replaces the saved one; plan ultra
+	SavedSearches      *[]domain.SavedSearch    `json:"saved_searches,omitempty" binding:"optional"`    // the whole list, it replaces the saved one
+	SidebarSections    *[]domain.SidebarSection `json:"sidebar_sections,omitempty" binding:"optional"`  // the whole list, in order
 	// UpdatedAt is the updated_at of the account as read: a 409 if its settings changed since, nothing written.
 	UpdatedAt *time.Time `json:"updated_at,omitempty" binding:"optional"`
 }
@@ -111,6 +119,7 @@ func (p *run) Run() {
 	p.checkInput()
 	p.checkPlan()
 	p.checkAvatar()
+	p.checkQuickNoteFolder()
 	p.makeUpdate()
 	p.setSettings()
 	p.setProfile()
@@ -129,6 +138,8 @@ func (p *run) GetResult() domain.User {
 // Methods
 func (p *run) checkInput() {
 	switch {
+	case p.input.QuickNoteDraft != nil && len(*p.input.QuickNoteDraft) > MaxQuickNoteDraft:
+		p.SetErr(ErrInvalidQuickDraft)
 	case !valid(p.input.Locale, domain.Locales):
 		p.SetErr(fmt.Errorf("%w: %q", ErrInvalidLocale, *p.input.Locale))
 	case !valid(p.input.Theme, domain.Themes):
@@ -200,18 +211,56 @@ func (p *run) checkAvatar() {
 	p.SetErr(err)
 }
 
+// checkQuickNoteFolder wants a folder of the account, out of the trash, as createnote does for a parent.
+func (p *run) checkQuickNoteFolder() {
+	if p.HasErr() || p.input.QuickNoteFolder == nil || *p.input.QuickNoteFolder == "" {
+		return
+	}
+
+	// id::text: a value that is not a uuid is not found, rather than a failed query.
+	found, err := p.db.NewSelect().Model((*domain.Item)(nil)).
+		Where("id::text = ? AND kind = ? AND user_id = ?", *p.input.QuickNoteFolder, domain.FOLDER, domain.UserID(p.ctx)).
+		Exists(p.ctx)
+	if err == nil && !found {
+		err = fmt.Errorf("%w: %q", ErrInvalidQuickFolder, *p.input.QuickNoteFolder)
+	}
+	p.SetErr(err)
+}
+
+// setQuickNoteDraft seals the draft with the key of the account, "" written as NULL.
+func (p *run) setQuickNoteDraft() {
+	if p.input.QuickNoteDraft == nil {
+		return
+	}
+	var draft secret.Text
+	if *p.input.QuickNoteDraft != "" {
+		sealed, err := secret.Seal(domain.UserID(p.ctx), *p.input.QuickNoteDraft)
+		if err != nil {
+			p.SetErr(err)
+			return
+		}
+		draft = sealed
+	}
+	p.cache.query.Set("quick_note_draft = ?", draft)
+}
+
 // makeUpdate starts the update of the account, run by updateUser in its transaction.
 func (p *run) makeUpdate() {
 	if p.HasErr() {
 		return
 	}
 
-	// clock_timestamp, not now(): two edits in one transaction still get two versions.
 	p.cache.query = p.db.NewUpdate().
 		Model(&p.cache.result).
-		Set("updated_at = clock_timestamp()").
 		Where("id = ?", domain.UserID(p.ctx)).
 		Returning("?Columns")
+	// The draft saved as it is typed is no setting: alone, it keeps the version, or every settings page open
+	// elsewhere would go stale. clock_timestamp, not now(): two edits in one transaction still get two versions.
+	settings := p.input
+	settings.QuickNoteDraft, settings.UpdatedAt = nil, nil
+	if p.input.QuickNoteDraft == nil || settings != (Input{}) {
+		p.cache.query.Set("updated_at = clock_timestamp()")
+	}
 	if p.input.UpdatedAt != nil {
 		p.cache.query.Where("updated_at = ?", *p.input.UpdatedAt)
 	}
@@ -277,6 +326,10 @@ func (p *run) setProfile() {
 	if p.input.Avatar != nil {
 		p.cache.query.Set("avatar = NULLIF(?, '')::uuid", *p.input.Avatar)
 	}
+	if p.input.QuickNoteFolder != nil {
+		p.cache.query.Set("quick_note_folder = NULLIF(?, '')::uuid", *p.input.QuickNoteFolder)
+	}
+	p.setQuickNoteDraft()
 }
 
 func (p *run) setSavedSearches() {

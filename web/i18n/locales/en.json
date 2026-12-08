@@ -434,5 +434,12 @@
     "keepOriginal": "Keep the original",
     "keepOriginalEverywhere": "Keep the original everywhere",
     "save": "Save"
+  },
+  "quickNote": {
+    "title": "Quick note",
+    "placeholder": "Write your note: the first line becomes the title",
+    "created": "Note created",
+    "open": "Open",
+    "folderGone": "Quick note folder not found: note created at the root."
   }
 }

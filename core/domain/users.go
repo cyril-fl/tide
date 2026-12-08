@@ -50,11 +50,17 @@ type User struct {
 	GraphTagLinks bool `bun:",notnull,default:true" json:"graph_tag_links"`
 	// The graph shows its biggest #tags as labels at rest, with the graphTags feature; only the active square's otherwise.
 	// An insert of false gets the default: only an update sets it.
-	GraphTags     bool          `bun:",notnull,default:true" json:"graph_tags"`
-	Avatar        string        `bun:",type:uuid,nullzero" json:"avatar,omitempty"` // the id of a File of the account, purgefiles keeps it
-	Snippets      Snippets      `bun:",type:jsonb,notnull,default:'[]'" json:"snippets"`
-	Skills        Skills        `bun:",type:jsonb,notnull,default:'[]'" json:"skills"` // kept when the plan loses skills, neither served nor editable then
-	SavedSearches SavedSearches `bun:",type:jsonb,notnull,default:'[]'" json:"saved_searches"`
+	GraphTags bool   `bun:",notnull,default:true" json:"graph_tags"`
+	Avatar    string `bun:",type:uuid,nullzero" json:"avatar,omitempty"` // the id of a File of the account, purgefiles keeps it
+	// The folder quick notes go to, the root when empty. No foreign key: a folder deleted since leaves the id, and the
+	// app then creates the note at the root and clears it.
+	QuickNoteFolder string `bun:",type:uuid,nullzero" json:"quick_note_folder,omitempty"`
+	// The text of the quick note being written, kept until it is created: another device takes it up. Sealed like a
+	// note's text, NULL when empty.
+	QuickNoteDraft secret.Text   `bun:",type:text,nullzero" json:"quick_note_draft,omitzero" swaggertype:"string"`
+	Snippets       Snippets      `bun:",type:jsonb,notnull,default:'[]'" json:"snippets"`
+	Skills         Skills        `bun:",type:jsonb,notnull,default:'[]'" json:"skills"` // kept when the plan loses skills, neither served nor editable then
+	SavedSearches  SavedSearches `bun:",type:jsonb,notnull,default:'[]'" json:"saved_searches"`
 	// The order of the sidebar lists and which ones show, [] for the app's default.
 	SidebarSections []SidebarSection `bun:",type:jsonb,notnull,default:'[]'" json:"sidebar_sections"`
 	CreatedAt       time.Time        `bun:",notnull,default:current_timestamp" json:"created_at"`

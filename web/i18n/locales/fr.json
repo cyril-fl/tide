@@ -434,5 +434,12 @@
     "keepOriginal": "Garder l'original",
     "keepOriginalEverywhere": "Garder l'original partout",
     "save": "Enregistrer"
+  },
+  "quickNote": {
+    "title": "Note rapide",
+    "placeholder": "Écris ta note : la première ligne devient le titre",
+    "created": "Note créée",
+    "open": "Ouvrir",
+    "folderGone": "Dossier des notes rapides introuvable : note créée à la racine."
   }
 }

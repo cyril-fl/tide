@@ -600,6 +600,16 @@ components:
         plan:
           description: the features of the web app, one of Plans
           type: string
+        quick_note_draft:
+          description: |-
+            The text of the quick note being written, kept until it is created: another device takes it up. Sealed like a
+            note's text, NULL when empty.
+          type: string
+        quick_note_folder:
+          description: |-
+            The folder quick notes go to, the root when empty. No foreign key: a folder deleted since leaves the id, and the
+            app then creates the note at the root and clears it.
+          type: string
         saved_searches:
           items:
             $ref: '#/components/schemas/domain.SavedSearch'
@@ -658,6 +668,8 @@ components:
       - neighbors_limit
       - note_previews
       - plan
+      - quick_note_draft
+      - quick_note_folder
       - saved_searches
       - sidebar_sections
       - skills
@@ -852,6 +864,12 @@ components:
         note_previews:
           type: boolean
         plan:
+          type: string
+        quick_note_draft:
+          description: the quick note being written, "" once created
+          type: string
+        quick_note_folder:
+          description: the id of a folder of the account, "" for the root
           type: string
         saved_searches:
           description: the whole list, it replaces the saved one

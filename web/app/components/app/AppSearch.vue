@@ -15,6 +15,7 @@ const { createFolder, moveItem, renameFolder } = useItems();
 const { itemMenu } = useItemMenus();
 const { renameTag } = useTagChanges();
 const { importNotes, replaceNotes } = useDialogs();
+const quickNoteOpen = useState('quick-note-open', () => false);
 
 const open = useState('search-open', () => false);
 // The Option+T shortcut opens the palette on the snippets alone.
@@ -195,6 +196,12 @@ const actions = computed<CommandPaletteItem[]>(() => [
     icon: icons.noteAdd,
     kbds: shortcuts.newNote,
     to: newNotePath(currentFolder(route)),
+  },
+  {
+    label: t('quickNote.title'),
+    icon: icons.quickNote,
+    kbds: shortcuts.quickNote,
+    onSelect: () => (quickNoteOpen.value = true),
   },
   ...(snippets.value.length
     ? [

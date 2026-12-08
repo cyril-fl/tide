@@ -187,6 +187,73 @@ test('the settings save the theme, the trash retention, the limit of neighbors a
   }
 });
 
+// A quick note is written in the note's editor over the page: Escape keeps it as a draft of the account, ⌘↵ creates
+// it in the folder of the setting without leaving the page; that folder in the trash, the note goes to the root.
+test('a quick note is a draft until ⌘↵ creates it in the folder of the settings, or at the root once it is gone', async ({
+  page,
+}) => {
+  type Row = { id: string; title: string };
+  const before = await (await box.api.get('/api/me')).json();
+  const me = async () => (await box.api.get('/api/me')).json();
+  const titles = async (parent?: string) =>
+    ((await (await box.api.get('/api/items', { params: parent ? { parent } : {} })).json()) as Row[]).map(
+      (item) => item.title,
+    );
+  const editor = page.getByRole('dialog', { name: 'Note rapide' }).locator('.ProseMirror');
+  try {
+    await page.goto('/settings');
+    await page.getByRole('button', { name: 'Dossier des notes rapides' }).click();
+    await page.getByRole('option', { name: box.prefix }).click();
+    await expect.poll(async () => (await me()).quick_note_folder).toBe(box.folder.id);
+
+    await page.goto(`/folders/${box.folder.id}`);
+    await expect(page.getByRole('heading', { name: box.prefix })).toBeVisible();
+    await page.keyboard.press('Alt+r');
+    await editor.click();
+    await page.keyboard.type(`Rapide ${box.prefix}`);
+    await page.keyboard.press('Escape');
+    await expect(editor).toBeHidden();
+    await expect.poll(async () => (await me()).quick_note_draft).toBe(`Rapide ${box.prefix}`);
+
+    await page.keyboard.press('Alt+r');
+    await expect(editor).toHaveText(`Rapide ${box.prefix}`);
+    await editor.click();
+    await page.keyboard.press('ControlOrMeta+Enter');
+    await expect(page.getByText('Note créée', { exact: true })).toBeVisible();
+    await expect(page).toHaveURL(`/folders/${box.folder.id}`);
+    expect(await titles(box.folder.id)).toContain(`Rapide ${box.prefix}`);
+    await expect.poll(async () => (await me()).quick_note_draft).toBeUndefined();
+
+    // From the palette, the folder trashed since it was picked.
+    const gone = await (
+      await box.api.post('/api/folders', { data: { title: 'gone', parent_id: box.folder.id } })
+    ).json();
+    await box.api.patch('/api/me', { data: { quick_note_folder: gone.id } });
+    await box.api.delete(`/api/folders/${gone.id}`);
+    await page.reload();
+    await expect(page.getByRole('heading', { name: box.prefix })).toBeVisible();
+    await page.keyboard.press('ControlOrMeta+k');
+    await page.getByRole('option', { name: 'Note rapide' }).click();
+    await editor.click();
+    await page.keyboard.type(`Racine ${box.prefix}`);
+    await page.getByRole('button', { name: 'Créer' }).click();
+    await expect(
+      page.getByText('Dossier des notes rapides introuvable : note créée à la racine.', { exact: true }),
+    ).toBeVisible();
+    expect(await titles()).toContain(`Racine ${box.prefix}`);
+    await expect.poll(async () => (await me()).quick_note_folder).toBeUndefined();
+  } finally {
+    await box.api.patch('/api/me', {
+      data: { quick_note_folder: before.quick_note_folder ?? '', quick_note_draft: '' },
+    });
+    const root = (await (await box.api.get('/api/items')).json()) as Row[];
+    for (const note of root.filter((item) => item.title === `Racine ${box.prefix}`)) {
+      await box.api.delete(`/api/notes/${note.id}`);
+      await box.api.delete(`/api/trash/${note.id}`);
+    }
+  }
+});
+
 // A snippet goes in with ;; and its #tag becomes a tag, then starts a new note from T. Set back to none afterwards.
 test('snippets are made in the settings and used in the notes', async ({ page }) => {
   try {

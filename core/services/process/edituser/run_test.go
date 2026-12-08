@@ -12,6 +12,8 @@ import (
 	"github.com/cyril-fl/tide/v2/core/services/postgrey"
 	"github.com/cyril-fl/tide/v2/core/services/process/adduser"
 	"github.com/cyril-fl/tide/v2/core/services/process/createfile"
+	"github.com/cyril-fl/tide/v2/core/services/process/createfolder"
+	"github.com/cyril-fl/tide/v2/core/services/process/createnote"
 	"github.com/cyril-fl/tide/v2/core/services/process/createschema"
 	"github.com/cyril-fl/tide/v2/core/services/silo"
 	"github.com/cyril-fl/tide/v2/core/services/testaccount"
@@ -39,6 +41,7 @@ func TestInvalidInput(t *testing.T) {
 		{Input{TrashRetentionDays: days(-1)}, ErrInvalidRetention},
 		{Input{TrashRetentionDays: days(MaxRetentionDays + 1)}, ErrInvalidRetention},
 		{Input{NeighborsLimit: days(30)}, ErrInvalidNeighbors},
+		{Input{QuickNoteDraft: text(strings.Repeat("a", MaxQuickNoteDraft+1))}, ErrInvalidQuickDraft},
 		{Input{Name: text(" ")}, adduser.ErrNoName},
 		{Input{Snippets: &[]domain.Snippet{{Name: " ", Content: "x"}}}, ErrInvalidSnippet},
 		{Input{Snippets: &[]domain.Snippet{{Name: "big", Content: string(make([]byte, MaxSnippetSize+1))}}}, ErrInvalidSnippet},
@@ -213,6 +216,51 @@ func TestEditUser(t *testing.T) {
 	process.Run()
 	if got := process.GetResult(); process.HasErr() || got.Avatar != "" {
 		t.Errorf("no avatar: result = %+v, err = %v; want none", got, process.GetErr())
+	}
+
+	// The quick note folder is a folder of the account: not a note, not a stranger's id, not a non-uuid; "" is the root.
+	folder := createfolder.Process(ctx, tx, createfolder.Input{Title: "Inbox"})
+	folder.Run()
+	note := createnote.Process(ctx, tx, createnote.Input{Content: "a note"})
+	note.Run()
+	if folder.HasErr() || note.HasErr() {
+		t.Fatal(folder.GetErr(), note.GetErr())
+	}
+	for _, bad := range []string{"not-a-uuid", "00000000-0000-0000-0000-000000000000", note.GetResult().ID} {
+		process = Process(ctx, tx, Input{QuickNoteFolder: &bad})
+		process.Run()
+		if !errors.Is(process.GetErr(), ErrInvalidQuickFolder) {
+			t.Errorf("quick note folder %q: err = %v, want ErrInvalidQuickFolder", bad, process.GetErr())
+		}
+	}
+	inbox := folder.GetResult().ID
+	process = Process(ctx, tx, Input{QuickNoteFolder: &inbox})
+	process.Run()
+	if got := process.GetResult(); process.HasErr() || got.QuickNoteFolder != inbox {
+		t.Errorf("quick note folder: result = %+v, err = %v; want %s", got, process.GetErr(), inbox)
+	}
+	process = Process(ctx, tx, Input{QuickNoteFolder: &none})
+	process.Run()
+	if got := process.GetResult(); process.HasErr() || got.QuickNoteFolder != "" {
+		t.Errorf("root quick note folder: result = %+v, err = %v; want the root", got, process.GetErr())
+	}
+
+	// The draft is kept sealed and read back in clear, alone it keeps the settings' version, "" empties it.
+	version := process.GetResult().UpdatedAt
+	draft := "# Idea\n\nto write"
+	process = Process(ctx, tx, Input{QuickNoteDraft: &draft, UpdatedAt: &version})
+	process.Run()
+	if got := process.GetResult(); process.HasErr() || string(got.QuickNoteDraft) != draft || !got.UpdatedAt.Equal(version) {
+		t.Errorf("draft: result = %+v, err = %v; want %q and the version kept", got, process.GetErr(), draft)
+	}
+	var stored string
+	if err := tx.NewSelect().Table("users").Column("quick_note_draft").Where("id = ?", domain.UserID(ctx)).Scan(ctx, &stored); err != nil || strings.Contains(stored, "Idea") {
+		t.Errorf("stored draft = %q, err = %v; want it sealed", stored, err)
+	}
+	process = Process(ctx, tx, Input{QuickNoteDraft: &none})
+	process.Run()
+	if got := process.GetResult(); process.HasErr() || got.QuickNoteDraft != "" {
+		t.Errorf("empty draft: result = %+v, err = %v; want none", got, process.GetErr())
 	}
 }
 

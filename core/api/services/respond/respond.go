@@ -72,7 +72,7 @@ var statuses = []struct {
 		editfolder.ErrNoValue, editfolder.ErrNoTitle,
 		editnote.ErrNoValue, editnote.ErrNoContent,
 		editnotetext.ErrNoValue, editnotetext.ErrNoMatch,
-		edituser.ErrInvalidLocale, edituser.ErrInvalidTheme, edituser.ErrInvalidColorMode, edituser.ErrInvalidView, edituser.ErrInvalidSort, edituser.ErrInvalidPlan, edituser.ErrInvalidAfterMerge, edituser.ErrInvalidRetention, edituser.ErrInvalidNeighbors, edituser.ErrInvalidAvatar, edituser.ErrInvalidSnippet, edituser.ErrInvalidSkill, edituser.ErrInvalidSavedSearch, edituser.ErrInvalidSidebar,
+		edituser.ErrInvalidLocale, edituser.ErrInvalidTheme, edituser.ErrInvalidColorMode, edituser.ErrInvalidView, edituser.ErrInvalidSort, edituser.ErrInvalidPlan, edituser.ErrInvalidAfterMerge, edituser.ErrInvalidRetention, edituser.ErrInvalidNeighbors, edituser.ErrInvalidAvatar, edituser.ErrInvalidQuickFolder, edituser.ErrInvalidQuickDraft, edituser.ErrInvalidSnippet, edituser.ErrInvalidSkill, edituser.ErrInvalidSavedSearch, edituser.ErrInvalidSidebar,
 		adduser.ErrNoName, adduser.ErrShortPassword, editpassword.ErrWrongPassword,
 		createapitoken.ErrNoName, createapitoken.ErrLongName, createapitoken.ErrInvalidLifetime,
 		edittag.ErrNoValue, edittags.ErrNoValue,

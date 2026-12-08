@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parseSkillFile, readSkillFile, skillFile, validSkillName } from '../app/utils/skills.ts';
+import { parseSkillFile, readSkillFile, readSnippetFile, skillFile, validSkillName } from '../app/utils/skills.ts';
 
 test('a skill name is lowercase letters, digits and single hyphens, 64 at most', () => {
   for (const name of ['cuisine', 'langue-index', 'a1-b2']) assert.ok(validSkillName(name), name);
@@ -47,4 +47,18 @@ test('an imported SKILL.md gives its name and description, else its folder or fi
   assert.equal(readSkillFile('cuisine.md', '## Steps'), undefined);
   assert.equal(readSkillFile('Cuisine.md', '---\ndescription: d\n---\n'), undefined);
   assert.equal(readSkillFile('SKILL.md', '---\ndescription: d\n---\n'), undefined);
+});
+
+test('an imported snippet takes the name of its frontmatter, the rest of the frontmatter stays in its text', () => {
+  assert.deepEqual(readSnippetFile('a/x.md', '# Jour'), { name: 'x', content: '# Jour' });
+  assert.deepEqual(readSnippetFile('x.md', '---\nname: Jour\n---\n\n# Jour'), { name: 'Jour', content: '# Jour' });
+  assert.deepEqual(readSnippetFile('x.md', '---\ntags: [a]\nname: "Jour"\nstatus: draft\n---\n# Jour'), {
+    name: 'Jour',
+    content: '---\ntags: [a]\nstatus: draft\n---\n# Jour',
+  });
+  // A frontmatter without a name is the template's, whole.
+  assert.deepEqual(readSnippetFile('x.md', '---\ntags: [a]\n---\n# Jour'), {
+    name: 'x',
+    content: '---\ntags: [a]\n---\n# Jour',
+  });
 });

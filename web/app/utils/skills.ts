@@ -53,3 +53,18 @@ export function readSkillFile(path: string, text: string) {
   if (!validSkillName(name) || !description || description.length > maxSkillDescription) return undefined;
   return { name, description, content: read.content };
 }
+
+/**
+ * A snippet from a file of an import: the name of its frontmatter, else of the file. Only the name line leaves the
+ * text: the rest of the frontmatter (tags, properties) is the template's, kept; a frontmatter of the name alone goes.
+ */
+export function readSnippetFile(path: string, text: string) {
+  const fallback = (path.split('/').at(-1) ?? '').replace(/\.(md|markdown|txt)$/i, '').trim();
+  const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text);
+  const line = match && /^name:[ \t]*(.*)\r?(?:\n|$)/m.exec(match[1] ?? '');
+  const name = line ? yamlText(line[1] ?? '') : '';
+  if (!match || !line || !name) return { name: fallback, content: text };
+  const head = (match[1] ?? '').replace(line[0], '').replace(/\n$/, '');
+  const rest = text.slice(match[0].length);
+  return { name, content: head.trim() ? `---\n${head}\n---\n${rest}` : rest.replace(/^(\r?\n)+/, '') };
+}

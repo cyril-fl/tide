@@ -89,10 +89,10 @@ async function removeSnippet(old: Entry) {
   });
 }
 
-// A snippet travels as a .md file named after it, without what a file system refuses in a name; a skill as its SKILL.md,
+// A snippet travels as a .md file named after it, without what a file system refuses in a name (a name in its
+// frontmatter wins at the import); a skill as its SKILL.md,
 // its fields in the frontmatter, alone under its name or in a folder of it in a zip, as the agents read them.
 const fileName = (name: string) => `${name.replace(/[\\/:*?"<>|]/g, '-')}.md`;
-const withoutExtension = (path: string) => path.replace(/^.*\//, '').replace(/\.(md|markdown|txt)$/i, '');
 const fileText = (entry: Entry) =>
   skills.value ? skillFile(entry.name, entry.content, entry.description) : entry.content;
 
@@ -157,7 +157,7 @@ async function readSnippets(files: File[]) {
   const read: Entry[] = [];
   const refused: string[] = [];
   for (const { path, text } of await readFiles(files)) {
-    if (!skills.value) read.push({ name: withoutExtension(path).trim(), content: text });
+    if (!skills.value) read.push(readSnippetFile(path, text));
     else {
       const skill = readSkillFile(path, text);
       if (skill) read.push(skill);

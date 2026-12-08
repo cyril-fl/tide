@@ -38,7 +38,7 @@ const { backgroundMenu } = useItemMenus();
           <slot v-else name="empty" />
         </div>
       </ItemsMenu>
-      <template #footer>
+      <template #selection>
         <SelectionBar :items="items" />
       </template>
     </AppPage>

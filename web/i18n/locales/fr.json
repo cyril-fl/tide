@@ -125,7 +125,7 @@
     "moveTo": "Déplacer vers",
     "moveToPlaceholder": "Déplacer vers…",
     "done": "Terminé",
-    "clearSelection": "Annuler la sélection",
+    "selectionActions": "Actions sur la sélection",
     "empty": "Ce dossier est vide",
     "emptyDescription": "Créez une note ou glissez-y des éléments depuis la barre latérale.",
     "notFound": "Ce dossier est introuvable",

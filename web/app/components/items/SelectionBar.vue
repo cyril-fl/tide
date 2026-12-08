@@ -1,34 +1,26 @@
 <script setup lang="ts">
+import type { DropdownMenuItem } from '@nuxt/ui';
 import type { Item } from '~/types/items';
 
-// The count of the items selected in an ItemList, in the page's footer, and the button that clears them: the actions
-// on them are in their context menu (ItemsMenu). In the selection mode (useSelecting) it stays while nothing is
-// checked; its Done is in the page's bar (AppPage).
-const props = defineProps<{ items: (Pick<Item, 'id'> | undefined)[] }>();
+// The selection mode's part of the page's bar (AppPage, before its Done): the count of the items selected in an
+// ItemList and the menu of the actions on them, the same as their context menu (ItemsMenu).
+const props = defineProps<{
+  items: ((Pick<Item, 'id' | 'title'> & Partial<Pick<Item, 'kind' | 'parent_id'>>) | undefined)[];
+}>();
 
 const { icons } = useIcons();
 const selection = useSelection();
-const selecting = useSelecting();
-function clear() {
-  selection.value = [];
-  selecting.value = false;
-}
-const count = computed(() => {
+const { selectionMenu } = useItemMenus();
+const selected = computed(() => {
   const ids = new Set(selection.value);
-  return props.items.filter((item) => item && ids.has(item.id)).length;
+  return props.items.flatMap((item) => (item && ids.has(item.id) ? [{ ...item, kind: item.kind ?? 'note' }] : []));
 });
+const menu = computed(() => selectionMenu(selected.value, () => (selection.value = [])) as DropdownMenuItem[][]);
 </script>
 
 <template>
-  <template v-if="count || selecting">
-    <span class="ml-auto shrink-0">{{ $t('folder.selected', count) }}</span>
-    <IconButton
-      v-if="!selecting"
-      :icon="icons.close"
-      :label="$t('folder.clearSelection')"
-      :kbds="['esc']"
-      size="xs"
-      @click="clear"
-    />
-  </template>
+  <span class="mr-1 shrink-0 text-sm text-muted">{{ $t('folder.selected', selected.length) }}</span>
+  <UDropdownMenu :items="menu">
+    <IconButton :icon="icons.more" :label="$t('folder.selectionActions')" size="xs" />
+  </UDropdownMenu>
 </template>

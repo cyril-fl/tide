@@ -27,7 +27,6 @@ const LIFT_SLOP = 8; // As useLasso's HOLD_SLOP: the move that lifts the row is 
 /** Lets an element be dragged as this item, with the rest of the selection when it is part of it. */
 export function useDragItem(target: Target, item: () => Item) {
   const selection = useSelection(); // Here, in setup: useRoute does not work during a drag.
-  const selecting = useSelecting(); // In the selection mode, a finger drawing the lasso drags nothing.
   watchEffect((onCleanup) => {
     const element = elementOf(target);
     if (!element) return;
@@ -37,7 +36,7 @@ export function useDragItem(target: Target, item: () => Item) {
     };
     touchSources.set(element, data);
     onCleanup(() => touchSources.delete(element));
-    onCleanup(draggable({ element, canDrag: () => !selecting.value && pointer !== 'touch', getInitialData: data }));
+    onCleanup(draggable({ element, canDrag: () => pointer !== 'touch', getInitialData: data }));
   });
 }
 

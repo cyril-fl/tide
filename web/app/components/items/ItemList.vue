@@ -3,8 +3,8 @@ import type { Item } from '~/types/items';
 
 // Every list of folders and notes (a folder, a tag, a search, a smart folder, the related notes): the same rows, drag,
 // right click, and with `selectable`, ⌘-click (Ctrl elsewhere) to add or take out an item, ⇧-click for a range, the
-// lasso, ⌘A, Delete; SelectionBar acts on the selection. A plain click opens the item, or checks it in the selection
-// mode of a touch screen (useSelecting).
+// lasso, ⌘A, Delete; SelectionBar acts on the selection. A plain click opens the item, or checks it while a selection
+// is made (useSelecting).
 type Row = Pick<Item, 'id' | 'title'> &
   Partial<Pick<Item, 'kind' | 'readonly' | 'created_at' | 'updated_at'>> & { path?: string; snippet?: string };
 
@@ -69,9 +69,9 @@ async function removeSelection() {
 // field: defineShortcuts skips them unless asked.
 const { key } = useShortcuts();
 if (props.selectable) {
-  onKeyStroke('Escape', () => {
-    selection.value = [];
-    selecting.value = false;
+  // Not the Escape that closes a menu (the selection's, a row's): the selection stays.
+  onKeyStroke('Escape', (event) => {
+    if (!(event.target as Element | null)?.closest?.('[role=menu]')) selection.value = [];
   });
   defineShortcuts({
     [key('selectAll')]: async () => {

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // Around a list of notes (folder, tag, search): with the preview on, the list scrolls in its own pane and a plain click
-// on a note shows it read only beside (#256), a double click opens it. Folders, ⌘-click, ⇧-click and the lasso stay
-// the list's. On a phone the preview sits above the list, once a note is shown: the keyboard of an edit leaves it in sight.
+// on a note shows it read only beside (#256), a double click opens it. Folders, ⌘-click, ⇧-click, the lasso and any
+// click while a selection is made (useSelecting) stay the list's. On a phone the preview sits above the list, once a note is shown: the keyboard of an edit leaves it in sight.
 const { active, shown } = usePreview();
-const selection = useSelection();
+const selecting = useSelecting();
 const { icons } = useIcons();
 onUnmounted(() => (shown.value = undefined));
 
@@ -51,17 +51,25 @@ function noteOf(event: MouseEvent) {
 }
 
 function preview(event: MouseEvent) {
-  if (!active.value || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  if (
+    !active.value ||
+    selecting.value ||
+    event.button ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey
+  )
+    return;
   const id = noteOf(event);
   if (!id) return;
   event.preventDefault();
   event.stopPropagation(); // The link must not open.
   shown.value = id;
-  selection.value = []; // A plain click replaces the selection, as in the Finder.
 }
 
 function open(event: MouseEvent) {
-  const id = active.value && noteOf(event);
+  const id = active.value && !selecting.value && noteOf(event);
   if (id) return navigateTo(`/notes/${id}`);
 }
 

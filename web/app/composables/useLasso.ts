@@ -77,7 +77,6 @@ export function useLasso(
       y,
       timer: setTimeout(() => {
         hold = null;
-        selecting.value = true;
         selection.value = [id];
         begin(x, y, [id]);
         drawn = true; // The click the finger may end with must not uncheck the row.

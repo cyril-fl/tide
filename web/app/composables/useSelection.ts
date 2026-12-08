@@ -10,15 +10,11 @@ export const useSelection = createGlobalState(() => {
 });
 
 /**
- * The selection mode of a touch screen (#245): every row shows a circle, a tap checks it instead of opening it, a drag
- * from the circles draws the lasso. Entered by a long hold on a row or from its menu, left by Done or a page change.
+ * The selection mode, on while an item is selected, however it was (⌘ or ⇧-click, the lasso, a finger held on a row,
+ * #245): every row shows a checkbox, a click or a tap checks it instead of opening it, the page's bar gives the count,
+ * the actions on the selection and Done. Left by Done, Escape, the last item unchecked or a page change.
  */
-export const useSelecting = createGlobalState(() => {
-  const on = ref(false);
-  const route = useRoute();
-  watch(
-    () => route.fullPath,
-    () => (on.value = false),
-  );
-  return on;
-});
+export function useSelecting() {
+  const selection = useSelection();
+  return computed(() => selection.value.length > 0);
+}

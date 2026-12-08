@@ -177,7 +177,8 @@ test('the search, a tag and a smart folder list their notes or say why they are 
     await expect(main.getByRole('button', { name: 'Éditer', exact: true })).toBeVisible();
     await expect(main.getByRole('button', { name: 'Supprimer', exact: true })).toBeVisible();
     await main.getByRole('link', { name: /Trouvée/ }).click({ modifiers: ['ControlOrMeta'] });
-    await expect(main.locator('footer').getByText('1 sélectionné')).toBeVisible();
+    await expect(main.getByText('1 sélectionné')).toBeVisible();
+    await expect(main.getByRole('button', { name: 'Éditer', exact: true })).toBeHidden(); // The bar replaces them.
   } finally {
     await box.api.patch('/api/me', { data: { plan: 'base', saved_searches: [] } });
     await box.api.delete(`/api/tags/${tag}`);

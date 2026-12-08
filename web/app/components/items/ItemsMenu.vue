@@ -35,10 +35,7 @@ function rowMenu(row: Row) {
     const items = props.items.flatMap((item) =>
       item && ids.has(item.id) ? [{ ...item, kind: item.kind ?? 'note' }] : [],
     );
-    return selectionMenu(items, () => {
-      selection.value = [];
-      selecting.value = false;
-    });
+    return selectionMenu(items, () => (selection.value = []));
   }
   return itemMenu({ ...row, kind: row.kind ?? 'note' });
 }

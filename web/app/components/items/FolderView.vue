@@ -82,12 +82,12 @@ const isOver = useDropFolder(panel, () => props.folderId ?? null);
           />
         </div>
       </ItemsMenu>
+      <template #selection>
+        <SelectionBar :items="items" />
+      </template>
       <template #footer>
-        <!-- Like the editor's footer: the path on the left, the tools on the right, the selection's before the menu. -->
-        <div class="ml-auto flex shrink-0 items-center gap-2">
-          <SelectionBar :items="items" />
-          <SortMenu v-model:kind="kind" typed size="xs" />
-        </div>
+        <!-- Like the editor's footer: the path on the left, the tools on the right. -->
+        <SortMenu v-model:kind="kind" typed size="xs" class="ml-auto" />
       </template>
     </AppPage>
   </ListPreview>

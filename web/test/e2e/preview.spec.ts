@@ -33,12 +33,14 @@ test('the Ultra preview shows a note read only beside its list', async ({ page }
     await preview.locator('a[data-wikilink]').click();
     await expect(preview.getByText('Ailleurs')).toBeVisible();
 
-    // ⌘-click selects, the preview stays; a plain click replaces the selection; ⇧-click starts from the note shown.
+    // ⌘-click selects, the preview stays; a plain click then checks; ⇧-click starts from the note shown.
     await row('First').click({ modifiers: ['ControlOrMeta'] });
     await expect(page.getByText('1 sélectionné')).toBeVisible();
     await expect(preview.getByText('Ailleurs')).toBeVisible();
     await row('Other').click();
-    await expect(page.getByText('1 sélectionné')).toHaveCount(0);
+    await expect(page.getByText('2 sélectionnés')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByText(/sélectionné/)).toHaveCount(0);
     await row('First').click({ modifiers: ['Shift'] });
     await expect(page.getByText('2 sélectionnés')).toBeVisible();
     await page.keyboard.press('Escape');

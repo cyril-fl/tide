@@ -15,10 +15,6 @@ const key = useRoute().fullPath;
 const { icons } = useIcons();
 const selection = useSelection();
 const selecting = useSelecting();
-function done() {
-  selection.value = [];
-  selecting.value = false;
-}
 const body = useTemplateRef('body');
 onBeforeUnmount(() => body.value && positions.set(key, body.value.scrollTop));
 onMounted(() => {
@@ -60,16 +56,18 @@ const positions = new Map<string, number>();
         <span class="shrink-0 text-sm font-normal text-muted">{{ headline }}</span>
       </template>
       <template #right>
-        <!-- The selection mode of a touch screen (useSelecting) puts its Done in place of the page's actions. -->
-        <UButton
-          v-if="selecting"
-          :icon="icons.current"
-          :aria-label="$t('folder.done')"
-          color="primary"
-          variant="soft"
-          size="xs"
-          @click="done"
-        />
+        <!-- The selection mode (useSelecting) puts the selection's bar and its Done in place of the page's actions. -->
+        <template v-if="selecting">
+          <slot name="selection" />
+          <UButton
+            :icon="icons.current"
+            :aria-label="$t('folder.done')"
+            color="primary"
+            variant="soft"
+            size="xs"
+            @click="selection = []"
+          />
+        </template>
         <slot v-else name="actions" />
       </template>
     </UDashboardNavbar>

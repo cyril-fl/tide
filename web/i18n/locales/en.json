@@ -125,7 +125,7 @@
     "moveTo": "Move to",
     "moveToPlaceholder": "Move to…",
     "done": "Done",
-    "clearSelection": "Clear the selection",
+    "selectionActions": "Actions on the selection",
     "empty": "This folder is empty",
     "emptyDescription": "Create a note or drag items here from the sidebar.",
     "notFound": "This folder cannot be found",

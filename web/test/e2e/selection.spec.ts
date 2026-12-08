@@ -50,7 +50,8 @@ test('several items are selected, moved, then removed together', async ({ page }
   await expect(main.getByText('Ce dossier est vide')).toBeVisible();
 });
 
-test('⌘A selects every item, again unselects them, and the bar sits in the footer', async ({ page }) => {
+// Any selection, by the mouse as by a finger, is one mode: the checkboxes, the bar in place of the page's actions.
+test('⌘A selects every item, again unselects them, the bar in place of the page actions', async ({ page }) => {
   await box.note('# Alpha');
   await box.note('# Bravo');
   await page.goto(`/folders/${box.folder.id}`);
@@ -58,13 +59,23 @@ test('⌘A selects every item, again unselects them, and the bar sits in the foo
   await expect(main.getByRole('link', { name: /Bravo/ })).toBeVisible();
 
   await page.keyboard.press('ControlOrMeta+a');
-  await expect(main.locator('footer').getByText('2 sélectionnés')).toBeVisible();
+  await expect(main.getByText('2 sélectionnés')).toBeVisible();
+  await expect(main.locator('footer').getByText('2 sélectionnés')).toHaveCount(0);
+  await expect(main.locator('[data-check]')).toHaveCount(2);
   await page.keyboard.press('ControlOrMeta+a');
   await expect(main.getByText('2 sélectionnés')).toBeHidden();
+  await expect(main.locator('[data-check]')).toHaveCount(0);
 
+  // A plain click checks instead of opening; the bar's menu acts on the selection; Done leaves.
   await page.keyboard.press('ControlOrMeta+a');
-  await main.getByRole('button', { name: 'Annuler la sélection' }).click();
-  await expect(main.getByText('2 sélectionnés')).toBeHidden();
+  await main.getByRole('link', { name: /Alpha/ }).click();
+  await expect(main.getByText('1 sélectionné', { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(box.folder.id));
+  await main.getByRole('button', { name: 'Actions sur la sélection' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Déplacer vers…' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await main.getByRole('button', { name: 'Terminé' }).click();
+  await expect(main.getByText(/sélectionné/)).toBeHidden();
 });
 
 test('⌘Z takes back a move and a deletion, ⌘Y does them again', async ({ page }) => {
@@ -113,7 +124,7 @@ test('notes of a tag from two folders are moved, ⌘Z puts each one back', async
     const main = page.getByRole('main');
     await main.getByRole('link', { name: /Alpha/ }).click({ modifiers: ['ControlOrMeta'] });
     await main.getByRole('link', { name: /Bravo/ }).click({ modifiers: ['ControlOrMeta'] });
-    await expect(main.locator('footer').getByText('2 sélectionnés')).toBeVisible();
+    await expect(main.getByText('2 sélectionnés')).toBeVisible();
     await expect(page).toHaveURL(`/tags/${tag}`);
 
     await main.getByRole('link', { name: /Alpha/ }).click({ button: 'right' });

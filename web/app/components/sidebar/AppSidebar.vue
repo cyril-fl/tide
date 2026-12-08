@@ -1,184 +1,18 @@
 <script setup lang="ts">
-import type { TagCount, User } from '~/types/items';
-
-const { icons } = useIcons();
-const { shortcuts } = useShortcuts();
-const { t } = useI18n();
+import type { TagCount } from '~/types/items';
 
 defineProps<{ collapsed?: boolean }>();
 
 const api = useApi();
-const route = useRoute();
-const searchOpen = useState('search-open', () => false);
-const colorMode = useColorMode();
-const { has } = usePlan();
-// The account, loaded by the layout: its avatar opens the account menu, and an admin gets the accounts section.
-const { data: me } = useNuxtData<User>('me');
-// Pro: on the settings, the sidebar becomes their nav, like Kaneo's.
-// The account page is reached from the settings: it counts as one of their pages.
-const inSettings = computed(() => route.path.startsWith('/settings') || route.path === '/account');
-const settingsNav = computed(() => has('settingsNav') && inSettings.value);
-const settingsLinks = computed(() => [
-  { label: t('sidebar.account'), icon: icons.account, to: '/account' },
-  ...settingsSections
-    .filter((section) => !('admin' in section) || me.value?.admin)
-    .map((section) => ({
-      label: t(`settings.sections.${section.id}`),
-      icon: icons[section.icon],
-      to: `/settings/${section.id}`,
-    })),
-]);
-
-// Loaded here, not in the sections: they leave with the rail or the settings' nav, and their lists would go with them.
+// Loaded here, not in the panel: it leaves with the rail or the settings' nav, and its lists would go with it.
 const { data: pinned } = usePinned();
 const { data: recent } = useRecent();
 const { data: tagCounts } = useLazyAsyncData('tags', () => api<TagCount[]>('/api/graph'), {
   default: () => [] as TagCount[],
 });
-// In system mode the OS decides: the sidebar shows no toggle that would override it.
-const darkMode = computed({
-  get: () => colorMode.value === 'dark',
-  set: (dark) => (colorMode.preference = dark ? 'dark' : 'light'),
-});
-const { src: avatarSrc } = useAvatar();
-const { logout } = useSession();
-const notesPages = computed(() => [
-  { label: t('common.notes'), icon: icons.notes, to: '/' },
-  ...(has('graph') ? [{ label: t('common.graph'), icon: icons.graph, to: '/graph' }] : []),
-]);
-// In the folder shown, like the shortcut.
-const newNote = computed(() => newNotePath(currentFolder(route)));
-const railLinks = computed(() => {
-  if (settingsNav.value) return settingsLinks.value.map((link) => ({ ...link, activeVariant: 'soft' as const }));
-  return [
-    // Notes is lit on the root only, not on every page under it.
-    ...notesPages.value.map((link) => ({
-      ...link,
-      activeVariant: 'soft' as const,
-      active: link.to === '/' ? route.path === '/' : undefined,
-    })),
-    ...(has('newNoteButton') ? [{ label: t('common.newNote'), icon: icons.noteAdd, to: newNote.value }] : []),
-  ];
-});
-const accountMenu = computed(() => [
-  [{ label: me.value?.name, type: 'label' as const }],
-  // The settings' nav lists the notes' few pages flat, as it hides them; the notes' sidebar shows them already and opens
-  // the settings' sections in a submenu. The trash is in both sidebars, not here.
-  [
-    ...(settingsNav.value ? notesPages.value : []),
-    ...(settingsNav.value
-      ? []
-      : has('settingsNav')
-        ? [{ label: t('common.settings'), icon: icons.settings, children: settingsLinks.value }]
-        : [{ label: t('common.settings'), icon: icons.settings, to: '/settings' }]),
-    { label: t('settings.logout'), icon: icons.logout, onSelect: logout },
-  ],
-]);
 </script>
 
 <template>
-  <!-- Reduced to a rail of icons: the sidebar never leaves the screen. -->
-  <nav v-if="collapsed" class="flex h-full flex-col items-center gap-1 py-2" :aria-label="$t('common.navigation')">
-    <UDropdownMenu :items="accountMenu" :content="{ side: 'right', align: 'start' }">
-      <UButton color="neutral" variant="ghost" :aria-label="$t('sidebar.accountMenu')">
-        <UAvatar :src="avatarSrc" :alt="me?.name" size="xs" />
-      </UButton>
-    </UDropdownMenu>
-    <IconButton
-      :icon="icons.search"
-      :label="$t('common.search')"
-      :kbds="shortcuts.search"
-      side="right"
-      @click="searchOpen = true"
-    />
-    <IconButton v-for="link in railLinks" :key="link.label" v-bind="link" side="right" />
-    <div class="mt-auto flex flex-col items-center gap-1 border-t border-default pt-2">
-      <IconButton :icon="icons.trash" :label="$t('common.trash')" side="right" to="/trash" active-variant="soft" />
-      <IconButton
-        v-if="colorMode.preference !== 'system'"
-        :icon="darkMode ? icons.lightMode : icons.darkMode"
-        :label="darkMode ? $t('sidebar.lightTheme') : $t('sidebar.darkTheme')"
-        side="right"
-        @click="darkMode = !darkMode"
-      />
-      <UTooltip :text="$t('sidebar.expand')" :kbds="shortcuts.toggleSidebar" :content="{ side: 'right' }">
-        <UDashboardSidebarCollapse color="neutral" variant="ghost" />
-      </UTooltip>
-    </div>
-  </nav>
-
-  <nav v-else class="flex h-full flex-col gap-4 px-4 pt-4 pb-2" :aria-label="$t('common.navigation')">
-    <div class="flex items-center gap-1">
-      <UDropdownMenu :items="accountMenu" :content="{ side: 'bottom', align: 'start' }">
-        <UButton color="neutral" variant="ghost" size="sm" :aria-label="$t('sidebar.accountMenu')">
-          <UAvatar :src="avatarSrc" :alt="me?.name" size="2xs" />
-        </UButton>
-      </UDropdownMenu>
-      <UButton
-        :icon="icons.search"
-        :label="$t('common.search')"
-        color="neutral"
-        variant="soft"
-        size="sm"
-        block
-        class="min-w-0 flex-1 justify-start text-muted"
-        @click="searchOpen = true"
-      >
-        <template #trailing>
-          <span class="ms-auto flex gap-1">
-            <UKbd v-for="kbd in shortcuts.search" :key="kbd" :value="kbd" size="sm" />
-          </span>
-        </template>
-      </UButton>
-    </div>
-
-    <div v-if="settingsNav" class="min-h-0 flex-1 overflow-y-auto">
-      <!-- Sized like the rows of the notes' sidebar it replaces. -->
-      <UNavigationMenu
-        :items="[[{ label: $t('common.settings'), type: 'label' }, ...settingsLinks]]"
-        orientation="vertical"
-        :ui="{
-          link: 'h-8 px-2',
-          linkLeadingIcon: 'size-4',
-          label: 'px-2 pt-4 pb-1 text-xs font-medium text-muted',
-          separator: 'hidden',
-        }"
-      />
-    </div>
-    <template v-else>
-      <!-- Above the scrolling area, so a long folder tree never hides it. -->
-      <NuxtLink
-        v-if="has('graph')"
-        to="/graph"
-        class="row -mt-2 font-medium"
-        :class="{ 'row-active': route.path === '/graph' }"
-      >
-        <UIcon :name="icons.graph" class="size-4 shrink-0" />
-        {{ $t('common.graph') }}
-      </NuxtLink>
-      <NuxtLink v-if="has('newNoteButton')" :to="newNote" class="row -mt-4 font-medium">
-        <UIcon :name="icons.noteAdd" class="size-4 shrink-0" />
-        {{ $t('common.newNote') }}
-      </NuxtLink>
-
-      <SidebarSections :pinned="pinned" :recent="recent" :tag-counts="tagCounts" />
-    </template>
-
-    <div class="flex items-center justify-between border-t border-default pt-2">
-      <NuxtLink to="/trash" class="row flex-1" :class="{ 'row-active': route.path === '/trash' }">
-        <UIcon :name="icons.trash" class="size-4 shrink-0" />
-        {{ $t('common.trash') }}
-      </NuxtLink>
-      <IconButton
-        v-if="colorMode.preference !== 'system'"
-        :icon="darkMode ? icons.lightMode : icons.darkMode"
-        :label="darkMode ? $t('sidebar.lightTheme') : $t('sidebar.darkTheme')"
-        size="sm"
-        @click="darkMode = !darkMode"
-      />
-      <UTooltip :text="$t('sidebar.collapse')" :kbds="shortcuts.toggleSidebar">
-        <UDashboardSidebarCollapse color="neutral" variant="ghost" size="sm" class="hidden lg:inline-flex" />
-      </UTooltip>
-    </div>
-  </nav>
+  <SidebarRail v-if="collapsed" />
+  <SidebarPanel v-else :pinned="pinned" :recent="recent" :tag-counts="tagCounts" />
 </template>

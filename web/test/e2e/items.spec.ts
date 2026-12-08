@@ -349,6 +349,25 @@ test.describe('on a touch screen', () => {
     await expect(page).toHaveURL(`/folders/${box.folder.id}`);
   });
 
+  test('a tap beside the open menu closes it, never opens the row under it', async ({ page }) => {
+    await box.note('# Alpha');
+    await box.note('# Beta');
+    await page.goto(`/folders/${box.folder.id}`);
+    const main = page.getByRole('main');
+    const alpha = (await main.getByRole('link', { name: /Alpha/ }).boundingBox())!;
+    const beta = (await main.getByRole('link', { name: /Beta/ }).boundingBox())!;
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: string, touchPoints: object[]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+
+    await touch('touchStart', [{ x: alpha.x + 20, y: alpha.y + alpha.height / 2 }]);
+    await expect(page.getByRole('menuitem', { name: 'Épingler' })).toBeVisible();
+    await touch('touchEnd', []);
+    // The menu is not modal: without useMenuDismiss this tap's click would open Beta.
+    await page.touchscreen.tap(beta.x + beta.width - 10, beta.y + beta.height / 2);
+    await expect(page.getByRole('menuitem', { name: 'Épingler' })).toBeHidden();
+    await expect(page).toHaveURL(`/folders/${box.folder.id}`);
+  });
+
   test('a long press elsewhere while the menu is open opens it there', async ({ page }) => {
     await box.note('# Pressée');
     await page.goto(`/folders/${box.folder.id}`);

@@ -50,6 +50,9 @@ export function tagCriteria(chips: TagChip[]) {
 /** How a smart folder keeps a folder: its notes, or every note but its. */
 export type FolderChip = { id: string; state: 'in' | 'out' };
 
+/** A click on a folder of a smart folder keeps its notes or leaves them out. */
+export const nextFolderState: Record<FolderChip['state'], FolderChip['state']> = { in: 'out', out: 'in' };
+
 /** The folders of a saved search, those of folder_ids kept, those of no_folder_ids left out. */
 export function toFolderChips(search?: Partial<SavedSearch>): FolderChip[] {
   return [

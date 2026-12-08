@@ -33,24 +33,12 @@ const tagLook = {
   any: { icon: icons.oneOf, color: 'neutral' },
   not: { icon: icons.without, color: 'error' },
 } as const;
-const tagName = (id: string) => `#${tags.value.find((tag) => tag.id === id)?.value ?? ''}`;
-const pickableTags = computed(() => tagOptions.value.filter((o) => !tagChips.value.some((c) => c.id === o.value)));
-function addTags(ids: string[]) {
-  for (const id of ids) if (!tagChips.value.some((c) => c.id === id)) tagChips.value.push({ id, state: 'all' });
-}
 // The folders as the tags: picked once, then a click on one keeps its notes or leaves them out.
 const folderChips = ref<FolderChip[]>(toFolderChips(props.value));
 const folderLook = {
   in: { icon: icons.current, color: 'primary' },
   out: { icon: icons.without, color: 'error' },
 } as const;
-const folderName = (id: string) => folderOptions.value.find((o) => o.value === id)?.label ?? '';
-const pickableFolders = computed(() =>
-  folderOptions.value.filter((o) => !folderChips.value.some((c) => c.id === o.value)),
-);
-function addFolders(ids: string[]) {
-  for (const id of ids) if (!folderChips.value.some((c) => c.id === id)) folderChips.value.push({ id, state: 'in' });
-}
 const createdFrom = ref(toDay(props.value?.created_from));
 const createdTo = ref(toDay(props.value?.created_to));
 const editedFrom = ref(toDay(props.value?.edited_from));
@@ -191,76 +179,28 @@ function submit() {
                   :aria-label="labels.notText"
                 />
                 <!-- A tag is picked once, then a click on it goes through must have, one of and without. -->
-                <div v-else-if="criterion === 'tags'" class="flex flex-col gap-2">
-                  <div v-if="tagChips.length" class="flex flex-wrap gap-1.5">
-                    <UFieldGroup v-for="chip in tagChips" :key="chip.id">
-                      <UButton
-                        :icon="tagLook[chip.state].icon"
-                        :label="tagName(chip.id)"
-                        :color="tagLook[chip.state].color"
-                        variant="soft"
-                        size="xs"
-                        :aria-label="$t(`search.saved.tagState.${chip.state}`, { tag: tagName(chip.id) })"
-                        @click="chip.state = nextTagState[chip.state]"
-                      />
-                      <UButton
-                        :icon="icons.close"
-                        :color="tagLook[chip.state].color"
-                        variant="soft"
-                        size="xs"
-                        :aria-label="$t('search.saved.tagRemove', { tag: tagName(chip.id) })"
-                        @click="tagChips = tagChips.filter((c) => c.id !== chip.id)"
-                      />
-                    </UFieldGroup>
-                  </div>
-                  <UInputMenu
-                    :model-value="[]"
-                    multiple
-                    open-on-click
-                    :items="pickableTags"
-                    value-key="value"
-                    class="w-full"
-                    :placeholder="$t('search.saved.pickTags')"
-                    :aria-label="labels.tags"
-                    @update:model-value="addTags"
-                  />
-                </div>
-                <div v-else-if="criterion === 'folders'" class="flex flex-col gap-2">
-                  <div v-if="folderChips.length" class="flex flex-wrap gap-1.5">
-                    <UFieldGroup v-for="chip in folderChips" :key="chip.id" class="max-w-full">
-                      <UButton
-                        :icon="folderLook[chip.state].icon"
-                        :label="folderName(chip.id)"
-                        :color="folderLook[chip.state].color"
-                        variant="soft"
-                        size="xs"
-                        class="min-w-0"
-                        :ui="{ label: 'truncate' }"
-                        :aria-label="$t(`search.saved.folderState.${chip.state}`, { folder: folderName(chip.id) })"
-                        @click="chip.state = chip.state === 'in' ? 'out' : 'in'"
-                      />
-                      <UButton
-                        :icon="icons.close"
-                        :color="folderLook[chip.state].color"
-                        variant="soft"
-                        size="xs"
-                        :aria-label="$t('search.saved.folderRemove', { folder: folderName(chip.id) })"
-                        @click="folderChips = folderChips.filter((c) => c.id !== chip.id)"
-                      />
-                    </UFieldGroup>
-                  </div>
-                  <UInputMenu
-                    :model-value="[]"
-                    multiple
-                    open-on-click
-                    :items="pickableFolders"
-                    value-key="value"
-                    class="w-full"
-                    :placeholder="$t('search.saved.pickFolders')"
-                    :aria-label="labels.folders"
-                    @update:model-value="addFolders"
-                  />
-                </div>
+                <ChipPicker
+                  v-else-if="criterion === 'tags'"
+                  v-model="tagChips"
+                  :options="tagOptions"
+                  :looks="tagLook"
+                  :next="nextTagState"
+                  initial="all"
+                  kind="tag"
+                  :placeholder="$t('search.saved.pickTags')"
+                  :aria-label="labels.tags"
+                />
+                <ChipPicker
+                  v-else-if="criterion === 'folders'"
+                  v-model="folderChips"
+                  :options="folderOptions"
+                  :looks="folderLook"
+                  :next="nextFolderState"
+                  initial="in"
+                  kind="folder"
+                  :placeholder="$t('search.saved.pickFolders')"
+                  :aria-label="labels.folders"
+                />
                 <DateRangeInput
                   v-else-if="criterion === 'created'"
                   v-model:from="createdFrom"

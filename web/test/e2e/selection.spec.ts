@@ -36,7 +36,10 @@ test('several items are selected, moved, then removed together', async ({ page }
   await main.getByRole('link', { name: /Bravo/ }).click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Déplacer vers…' }).click();
   await page.getByPlaceholder('Déplacer vers…').fill('Rangement');
+  // The move's answer, not the row gone: the open palette hides the page from the roles, and leaving cuts the request.
+  const moved = page.waitForResponse((response) => response.url().endsWith('/api/move') && response.ok());
   await page.getByRole('option', { name: `/${box.prefix}/Rangement` }).click();
+  await moved;
   await expect(main.getByRole('link', { name: /Alpha/ })).toBeHidden();
 
   await page.goto(`/folders/${sub.id}`);

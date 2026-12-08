@@ -11,7 +11,7 @@ test('deleting all the data asks the name of the account, then empties it and ke
 }) => {
   const folder = await (await account.api.post('/api/folders', { data: { title: 'Doomed' } })).json();
   await account.api.post('/api/notes', { data: { content: '# Doomed note', parent_id: folder.id } });
-  await account.api.post('/api/tags', { data: { value: 'doomed' } });
+  expect((await account.api.post('/api/tags', { data: { values: ['doomed'] } })).ok()).toBe(true);
 
   const page = await (await browser.newContext({ storageState: account.storageState })).newPage();
   await page.goto('/settings');

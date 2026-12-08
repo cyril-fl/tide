@@ -152,8 +152,16 @@ func (p *run) relabelBacklinks() {
 		return
 	}
 
+	// A fork is named by its number too.
+	var fork int
+	err = p.db.NewRaw("SELECT coalesce(fork_number, 0) FROM metadata_notes WHERE item_id = ?", p.input.ID).Scan(p.ctx, &fork)
+	if err != nil {
+		p.SetErr(err)
+		return
+	}
+	label := wikilink.ForkName(p.input.Title, fork)
 	for _, source := range sources {
-		if content := wikilink.Relabel(source.Content, p.input.ID, p.input.Title); content != source.Content {
+		if content := wikilink.Relabel(source.Content, p.input.ID, label); content != source.Content {
 			if err := save(p.ctx, p.db, source.ID, content); err != nil {
 				p.SetErr(err)
 				return
@@ -206,35 +214,90 @@ func (p *run) resolveWaiting() {
 
 // Helpers
 
-// Resolve gives the id and title of the one live note a target names, by path when it starts with /,
-// else by title whatever its case, forks left out (they keep their original's title); "" when no note, or several,
-// match: the link waits.
+// Resolve gives the id and the label of the one live note a target names: "" when no note, or several, match, the
+// link waits. By path when it starts with /. Else by title whatever its case, an original before its forks (they keep
+// its title), a fork alone only when renamed; Title@2 is fork 2 of the family of a note titled Title when no note is
+// titled Title@2, Title@2! is it whatever the titles. A fork's label is its title and its number (wikilink.ForkName).
 func Resolve(ctx context.Context, db bun.IDB, target string) (string, string, error) {
-	var notes []struct {
-		ID    string      `bun:"id"`
-		Title secret.Text `bun:"title"`
-	}
 	if strings.HasPrefix(target, "/") {
 		return resolvePath(ctx, db, target)
 	}
-	hash, err := secret.Blind(domain.UserID(ctx), target)
-	if err != nil {
+	title, number, forced, fork := wikilink.SplitFork(target)
+	if !forced {
+		notes, err := titled(ctx, db, target, false)
+		if err != nil || len(notes) > 1 || (len(notes) == 0 && !fork) {
+			return "", "", err
+		}
+		if len(notes) == 1 {
+			return notes[0].ID, wikilink.ForkName(string(notes[0].Title), notes[0].Fork), nil
+		}
+	}
+
+	// The family of each note with that title, walked up to its root then down, for the fork with that number.
+	family, err := titled(ctx, db, title, true)
+	if err != nil || len(family) == 0 {
 		return "", "", err
 	}
-	// Live: no folder up to the root is trashed. Walked up from the notes with that title, not down the whole tree.
+	ids := make([]string, len(family))
+	for i, note := range family {
+		ids[i] = note.ID
+	}
+	var forks []string
 	err = db.NewRaw(`
 		WITH RECURSIVE up AS (
-			SELECT id AS note, id, parent_id, deleted_at FROM items WHERE user_id = ? AND kind = ? AND title_hash = ?
-				AND NOT EXISTS (SELECT 1 FROM metadata_notes AS mn WHERE mn.item_id = items.id AND mn.fork_of IS NOT NULL)
-			UNION ALL SELECT up.note, i.id, i.parent_id, i.deleted_at FROM items AS i JOIN up ON i.id = up.parent_id
+			SELECT item_id, fork_of FROM metadata_notes WHERE item_id IN (?)
+			UNION SELECT mn.item_id, mn.fork_of FROM metadata_notes AS mn JOIN up ON mn.item_id = up.fork_of
+		), down AS (
+			SELECT item_id FROM up WHERE fork_of IS NULL OR fork_of NOT IN (SELECT item_id FROM up)
+			UNION SELECT mn.item_id FROM metadata_notes AS mn JOIN down ON mn.fork_of = down.item_id
 		)
-		SELECT i.id, i.title FROM items AS i WHERE i.id IN (
-			SELECT note FROM up GROUP BY note HAVING bool_and(deleted_at IS NULL)
-		) LIMIT 2`, domain.UserID(ctx), domain.NOTE, hash).Scan(ctx, &notes)
+		SELECT item_id FROM metadata_notes WHERE item_id IN (SELECT item_id FROM down) AND fork_number = ?`,
+		bun.In(ids), number).Scan(ctx, &forks)
+	if err != nil || len(forks) == 0 {
+		return "", "", err
+	}
+	notes, err := live(ctx, db, "?", bun.In(forks))
 	if err != nil || len(notes) != 1 {
 		return "", "", err
 	}
-	return notes[0].ID, string(notes[0].Title), nil
+	return notes[0].ID, wikilink.ForkName(string(notes[0].Title), notes[0].Fork), nil
+}
+
+// linked is a live note a link may name.
+type linked struct {
+	ID    string      `bun:"id"`
+	Title secret.Text `bun:"title"`
+	Fork  int         `bun:"fork"`
+}
+
+// titled gives the live notes titled title whatever its case: the originals alone when there are some, unless all.
+func titled(ctx context.Context, db bun.IDB, title string, all bool) ([]linked, error) {
+	hash, err := secret.Blind(domain.UserID(ctx), title)
+	if err != nil {
+		return nil, err
+	}
+	notes, err := live(ctx, db, "SELECT id FROM items WHERE user_id = ? AND kind = ? AND title_hash = ?", domain.UserID(ctx), domain.NOTE, hash)
+	if err != nil || all {
+		return notes, err
+	}
+	if originals := slices.DeleteFunc(slices.Clone(notes), func(note linked) bool { return note.Fork > 0 }); len(originals) > 0 {
+		return originals, nil
+	}
+	return notes, nil
+}
+
+// live gives the notes of ids (a query or a list) that are live: no folder up to the root is trashed. Walked up from
+// those notes, not down the whole tree.
+func live(ctx context.Context, db bun.IDB, ids string, args ...any) ([]linked, error) {
+	var notes []linked
+	err := db.NewRaw(`
+		WITH RECURSIVE up AS (
+			SELECT id AS note, id, parent_id, deleted_at FROM items WHERE id IN (`+ids+`)
+			UNION ALL SELECT up.note, i.id, i.parent_id, i.deleted_at FROM items AS i JOIN up ON i.id = up.parent_id
+		)
+		SELECT i.id, i.title, coalesce(mn.fork_number, 0) AS fork FROM items AS i JOIN metadata_notes AS mn ON mn.item_id = i.id
+		WHERE i.id IN (SELECT note FROM up GROUP BY note HAVING bool_and(deleted_at IS NULL))`, args...).Scan(ctx, &notes)
+	return notes, err
 }
 
 // resolvePath finds the one live note at path: paths are made in Go, titles being sealed.
@@ -252,12 +315,14 @@ func resolvePath(ctx context.Context, db bun.IDB, path string) (string, string, 
 	if len(ids) == 0 {
 		return "", "", nil
 	}
-	var notes []domain.Item
-	err = db.NewSelect().Model(&notes).Column("id", "title").Where("id IN (?) AND kind = ?", bun.In(ids), domain.NOTE).Limit(2).Scan(ctx)
+	var notes []linked
+	err = db.NewRaw(`
+		SELECT i.id, i.title, coalesce(mn.fork_number, 0) AS fork FROM items AS i JOIN metadata_notes AS mn ON mn.item_id = i.id
+		WHERE i.id IN (?) AND i.kind = ? LIMIT 2`, bun.In(ids), domain.NOTE).Scan(ctx, &notes)
 	if err != nil || len(notes) != 1 {
 		return "", "", err
 	}
-	return notes[0].ID, string(notes[0].Title), nil
+	return notes[0].ID, wikilink.ForkName(string(notes[0].Title), notes[0].Fork), nil
 }
 
 // Items runs Process on the notes among items that a trash or a restore just changed: the [[links]] waiting

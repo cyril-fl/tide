@@ -29,7 +29,8 @@ export function useWikiLinkMenu(id: Ref<string | undefined>) {
       search.value,
     ).map((note) => ({
       kind: 'wikiLink',
-      label: note.title,
+      // A fork by its number too, as its link and its path name it (Recipe@2).
+      label: note.fork ? `${note.title}@${note.fork}` : note.title,
       description: note.path,
       icon: icons.note,
       id: note.id,

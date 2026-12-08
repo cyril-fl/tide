@@ -2,6 +2,7 @@ package forknote
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/cyril-fl/tide/v2/core/domain"
@@ -12,6 +13,7 @@ import (
 	"github.com/cyril-fl/tide/v2/core/services/process/linknotes"
 	"github.com/cyril-fl/tide/v2/core/services/process/listduplicates"
 	"github.com/cyril-fl/tide/v2/core/services/process/patchnote"
+	"github.com/cyril-fl/tide/v2/core/services/process/readitem"
 	"github.com/cyril-fl/tide/v2/core/services/process/readneighbors"
 	"github.com/cyril-fl/tide/v2/core/services/process/resolveitem"
 	"github.com/cyril-fl/tide/v2/core/services/testaccount"
@@ -126,5 +128,76 @@ func TestFork(t *testing.T) {
 	}
 	if mentions := family.GetResult().Mentions; len(mentions) != 0 {
 		t.Errorf("mentions = %+v; want none, the family sharing the title", mentions)
+	}
+}
+
+// A link names a fork Title@n, or Title@n! when a note is titled Title@n; a renamed fork by its title. The label says
+// the number, and a link written before the fork is resolved once it is made.
+func TestForkLinks(t *testing.T) {
+	ctx := context.Background()
+	env := postgrey.NewEnvironment()
+	env.ReadEnv()
+	db := env.Connect()
+	defer db.Close()
+
+	schema := createschema.Process(ctx, db)
+	schema.Run()
+	if schema.HasErr() {
+		t.Fatalf("create schema: %v", schema.GetErr())
+	}
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback()
+	ctx, tx = testaccount.New(t, ctx, tx)
+
+	create := func(content string) string {
+		t.Helper()
+		process := createnote.Process(ctx, tx, createnote.Input{Content: content})
+		process.Run()
+		if process.HasErr() {
+			t.Fatalf("create %q: %v", content, process.GetErr())
+		}
+		return process.GetResult().ID
+	}
+	fork := func(id, content string) string {
+		t.Helper()
+		process := Process(ctx, tx, Input{ID: id, Content: content})
+		process.Run()
+		if process.HasErr() {
+			t.Fatalf("fork of %s: %v", id, process.GetErr())
+		}
+		return process.GetResult().ID
+	}
+	resolve := func(target, wantID, wantLabel string) {
+		t.Helper()
+		if id, label, err := linknotes.Resolve(ctx, tx, target); err != nil || id != wantID || label != wantLabel {
+			t.Errorf("[[%s]] = %q %q, %v; want %q %q", target, id, label, err, wantID, wantLabel)
+		}
+	}
+
+	original := create("# Tart")
+	waiting := create("# Plan\n\n[[Tart@2]]")
+	one := fork(original, "# Tart")
+	renamed := fork(original, "# Tart without gluten")
+
+	resolve("Tart", original, "Tart")
+	resolve("tart@1", one, "Tart@1")
+	resolve("Tart@1!", one, "Tart@1")
+	resolve("Tart without gluten", renamed, "Tart without gluten@2")
+	resolve("Tart without gluten@2", renamed, "Tart without gluten@2")
+	resolve("Tart@9", "", "")
+
+	// A note titled Tart@1: Tart@1 is it, Tart@1! the fork.
+	literal := create("# Tart@1")
+	resolve("Tart@1", literal, "Tart@1")
+	resolve("Tart@1!", one, "Tart@1")
+
+	// Written before the second fork was made, the link now points to it, labelled with its number.
+	read := readitem.Process(ctx, tx, domain.NOTE, waiting)
+	read.Run()
+	if want := "[Tart without gluten@2](note:" + renamed + ")"; read.HasErr() || !strings.Contains(read.GetResult().Content, want) {
+		t.Errorf("waiting note = %q, %v; want %q", read.GetResult().Content, read.GetErr(), want)
 	}
 }

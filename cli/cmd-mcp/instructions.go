@@ -21,7 +21,8 @@ func Instructions(readOnly bool) string {
 	}
 	text := "The account's markdown notes, in folders. Name a note or folder by its uuid or its path from the root (/Folder/Note); " +
 		"a path several notes share is ambiguous (search_notes list=duplicates finds them): use their ids. " +
-		"A fork keeps its original's title, its path ends in @<number> (/Folder/Note@2); [[Note]] links the original. Tags are named without the #.\n" +
+		"A fork keeps its original's title, its path ends in @<number> (/Folder/Note@2); [[Note]] links the original, " +
+		"[[Note@2]] the fork (unless a note is titled Note@2: [[Note@2!]] then). Tags are named without the #.\n" +
 		"Read as little as possible: filter on the server with search_notes, preview with read_notes truncate before reading in full, " +
 		"page lists of 50 with limit and offset.\n"
 	if !readOnly {

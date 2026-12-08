@@ -8,6 +8,7 @@ import (
 	"path"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -16,6 +17,8 @@ var (
 	byID    = regexp.MustCompile(`\[([^\[\]\n]*)\]\(note:([0-9a-fA-F-]{36})(?:#([^()\n]*))?\)`)
 	// byPath is a markdown link [label](target) or [label](<target>), filtered by mdSpans to a relative .md file.
 	byPath = regexp.MustCompile(`\[([^\[\]\n]*)\]\(<?([^()<>\n]+)>?\)`)
+	// byFork is the name of a fork in a [[link]]: its title, @, its number, ! to skip a note titled with the whole.
+	byFork = regexp.MustCompile(`^(.+)@([0-9]+)(!?)$`)
 	// skipped is what can hold a link without being one: fenced and inline code.
 	skipped = regexp.MustCompile("(?ms)^[ \\t]*```.*?(?:^[ \\t]*```[^\\n]*$|\\z)|`[^`\\n]*`")
 )
@@ -129,6 +132,29 @@ func Link(id, title, heading string) string {
 	}
 	heading = strings.NewReplacer("[", "", "]", "", "(", "", ")", "", "\n", " ").Replace(heading)
 	return "[" + label + "#" + heading + "](note:" + id + "#" + heading + ")"
+}
+
+// ForkName is how a link names a note: a fork by its title and its number (Recipe@2), as its path ends, the others by
+// their title.
+func ForkName(title string, fork int) string {
+	if fork == 0 {
+		return title
+	}
+	return title + "@" + strconv.Itoa(fork)
+}
+
+// SplitFork reads the name of a fork in a [[link]] target: Recipe@2 is fork 2 of the family titled Recipe, unless a
+// note is titled Recipe@2; Recipe@2! is the fork whatever the titles (forced). ok is false for any other target.
+func SplitFork(target string) (title string, fork int, forced, ok bool) {
+	match := byFork.FindStringSubmatch(target)
+	if match == nil {
+		return target, 0, false, false
+	}
+	fork, err := strconv.Atoi(match[2])
+	if err != nil || fork == 0 {
+		return target, 0, false, false
+	}
+	return strings.TrimSpace(match[1]), fork, match[3] == "!", true
 }
 
 // Paths gives the targets of the [label](path.md) links, a relative path to another markdown file as written, without

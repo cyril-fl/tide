@@ -213,8 +213,9 @@ chiffrement) s'applique pareil des trois côtés.
   résoudre. Un chemin qui désigne deux éléments est refusé (`several items at this path, use a uuid`),
   avec l'uuid, le type et la date de dernière modification de chacun.
 - **Une branche garde le titre de son original** : son chemin finit par `@` et son numéro dans la famille
-  (`/Dossier/Note@2`), unique et jamais réutilisé. Un lien `[[Note]]` mène toujours à l'original, et
-  `list=duplicates` ignore les branches.
+  (`/Dossier/Note@2`), unique et jamais réutilisé. Un lien `[[Note]]` mène à l'original, `[[Note@2]]` à
+  la branche 2 (sauf si une note s'appelle exactement `Note@2` : `[[Note@2!]]` force alors la branche), une
+  branche renommée aussi par son seul titre ; `list=duplicates` ignore les branches.
 - **`edit_note` avec `content` écrase.** Rien n'est conservé de l'ancien contenu, l'agent doit lire la note avant. Le
   texte remplacé va dans l'historique de la note comme pour une modification dans l'app (à la première
   modification d'une session d'écriture, puis au moins une fois par heure), d'où `note_history` et

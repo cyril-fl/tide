@@ -19,6 +19,7 @@ type Note struct {
 	ID    string      `json:"id"`
 	Title secret.Text `json:"title" swaggertype:"string"`
 	Path  string      `json:"path"`
+	Fork  int         `json:"fork,omitempty" binding:"optional"` // its number when it is a fork, linked as Title@<number>
 	Tags  []string    `json:"tags,omitempty" binding:"optional"`
 	X     float64     `json:"x,omitempty" binding:"optional"`
 	Y     float64     `json:"y,omitempty" binding:"optional"`
@@ -86,17 +87,12 @@ func (p *run) GetResult() Result {
 
 // loadNotes keeps the live notes by their paths, cached: walking the folders in SQL costs 150 ms at 50,000 notes.
 func (p *run) loadNotes() {
-	paths, err := domain.Paths(p.ctx, p.db)
+	tree, err := domain.LoadTree(p.ctx, p.db)
 	p.SetErr(err)
 	if p.HasErr() {
 		return
 	}
-	p.cache.paths = paths
-	titles, err := domain.Titles(p.ctx, p.db)
-	p.SetErr(err)
-	if p.HasErr() {
-		return
-	}
+	p.cache.paths = tree.Paths
 
 	// The ids alone: the titles come from the cache, not 50,000 opened again.
 	var ids []string
@@ -107,8 +103,8 @@ func (p *run) loadNotes() {
 		ORDER BY id`, domain.UserID(p.ctx), domain.NOTE).
 		Scan(p.ctx, &ids))
 	for _, id := range ids {
-		if path, ok := paths[id]; ok {
-			p.cache.result.Notes = append(p.cache.result.Notes, Note{ID: id, Title: secret.Text(titles[id]), Path: path})
+		if path, ok := tree.Paths[id]; ok {
+			p.cache.result.Notes = append(p.cache.result.Notes, Note{ID: id, Title: secret.Text(tree.Titles[id]), Path: path, Fork: tree.Forks[id]})
 		}
 	}
 	// With the links, the graph has no order to show: by id, sorting 50,000 paths costs 55 ms.

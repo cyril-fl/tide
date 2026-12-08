@@ -5669,6 +5669,8 @@ export interface components {
             target: string;
         };
         "readgraph.Note": {
+            /** @description its number when it is a fork, linked as Title@<number> */
+            fork?: number;
             id: string;
             path: string;
             tags?: string[];

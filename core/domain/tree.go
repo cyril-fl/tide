@@ -63,11 +63,12 @@ func (c *Versioned[T]) Load(ctx context.Context, db bun.IDB, build func() (T, er
 }
 
 // Tree is every live item of an account, by id: its path from its root (/Projects/Go/Ideas, a fork's ending in
-// @<number>: /Projects/Go/Ideas@2) and its title in clear.
+// @<number>: /Projects/Go/Ideas@2), its title in clear, and the number of each fork.
 // A trashed folder hides its whole subtree, so an id missing from it is not live. Shared, do not modify it.
 type Tree struct {
 	Paths  map[string]string
 	Titles map[string]string
+	Forks  map[string]int // the forks only
 }
 
 // trees keeps the Tree of each account. Titles in clear: in memory only.
@@ -110,7 +111,7 @@ func readTree(ctx context.Context, db bun.IDB) (Tree, error) {
 		}
 		children[parent] = append(children[parent], item)
 	}
-	tree := Tree{Paths: map[string]string{}, Titles: map[string]string{}}
+	tree := Tree{Paths: map[string]string{}, Titles: map[string]string{}, Forks: map[string]int{}}
 	var walk func(parent, prefix string)
 	walk = func(parent, prefix string) {
 		for _, item := range children[parent] {
@@ -123,6 +124,7 @@ func readTree(ctx context.Context, db bun.IDB) (Tree, error) {
 			if item.Fork > 0 {
 				// A fork has its original's title: its number tells their paths apart.
 				tree.Paths[item.ID] += "@" + strconv.Itoa(item.Fork)
+				tree.Forks[item.ID] = item.Fork
 			}
 			walk(item.ID, tree.Paths[item.ID])
 		}

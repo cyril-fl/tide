@@ -60,11 +60,18 @@ func Waiting(userID, content string) ([]string, error) {
 		if name = strings.TrimSpace(name); name == "" {
 			continue
 		}
-		blind, err := secret.Blind(userID, name)
-		if err != nil {
-			return nil, err
+		names := []string{name}
+		// Title@2 waits for a note titled Title too: a fork made or restored, numbered 2.
+		if title, _, _, ok := wikilink.SplitFork(name); ok {
+			names = append(names, title)
 		}
-		blinds = append(blinds, blind)
+		for _, name := range names {
+			blind, err := secret.Blind(userID, name)
+			if err != nil {
+				return nil, err
+			}
+			blinds = append(blinds, blind)
+		}
 	}
 	return blinds, nil
 }

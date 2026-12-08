@@ -1208,6 +1208,9 @@ components:
       type: object
     readgraph.Note:
       properties:
+        fork:
+          description: its number when it is a fork, linked as Title@<number>
+          type: integer
         id:
           type: string
         path:

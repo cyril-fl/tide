@@ -6,6 +6,7 @@ import (
 	plumprimitive "github.com/cyril-fl/plum/primitive"
 	"github.com/cyril-fl/tide/v2/core/domain"
 	"github.com/cyril-fl/tide/v2/core/services/process/createnote"
+	"github.com/cyril-fl/tide/v2/core/services/process/linknotes"
 	"github.com/cyril-fl/tide/v2/core/services/process/readitem"
 	"github.com/cyril-fl/tide/v2/core/services/secret"
 	"github.com/uptrace/bun"
@@ -29,6 +30,7 @@ type run struct {
 type cache struct {
 	original readitem.Result
 	fork     domain.Item
+	saved    readitem.Result // the fork as created, its [[links]] turned into ids
 }
 
 // Process creates a fork of a note beside it, used by POST /api/notes/{id}/forks: a note that remembers the note
@@ -46,7 +48,7 @@ func Process(ctx context.Context, db bun.IDB, input Input) *run {
 func (p *run) Run() {
 	// p.ctx, not the one RunInTx hands: a bun.Tx's own ctx may act for another account.
 	p.SetErr(p.db.RunInTx(p.ctx, nil, func(_ context.Context, tx bun.Tx) error {
-		for _, step := range []func(bun.Tx) error{p.readOriginal, p.createFork, p.markFork} {
+		for _, step := range []func(bun.Tx) error{p.readOriginal, p.createFork, p.markFork, p.linkFork} {
 			if err := step(tx); err != nil {
 				return err
 			}
@@ -97,7 +99,8 @@ func (p *run) markFork(tx bun.Tx) error {
 	if process.HasErr() {
 		return process.GetErr()
 	}
-	base, err := secret.Seal(domain.UserID(p.ctx), process.GetResult().Content)
+	p.cache.saved = process.GetResult()
+	base, err := secret.Seal(domain.UserID(p.ctx), p.cache.saved.Content)
 	if err != nil {
 		return err
 	}
@@ -125,4 +128,15 @@ func (p *run) markFork(tx bun.Tx) error {
 	// The number is in the fork's path: the cached paths (domain.LoadTree) are built again.
 	_, err = tx.ExecContext(p.ctx, "UPDATE users SET items_version = nextval('items_version') WHERE id = ?", domain.UserID(p.ctx))
 	return err
+}
+
+// linkFork resolves the [[Title@n]] links waiting for this fork, now that it has its number: they wait for the
+// original's title (OldTitle), the fork's own when it was renamed.
+func (p *run) linkFork(tx bun.Tx) error {
+	link := linknotes.Process(p.ctx, tx, linknotes.Input{
+		ID: p.cache.fork.ID, Content: p.cache.saved.Content,
+		Title: string(p.cache.saved.Item.Title), OldTitle: string(p.cache.original.Item.Title),
+	})
+	link.Run()
+	return link.GetErr()
 }

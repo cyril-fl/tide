@@ -13,13 +13,16 @@ function waitingTarget(node: ProseMirrorNode) {
 export function usePendingLinks(id: Ref<string | undefined>) {
   const api = useApi();
 
-  // The other notes the API would pick from, by path or by title whatever its case, as linknotes.Resolve.
+  // The other notes the API would pick from, by path or by title whatever its case, an original before its forks
+  // (they keep its title), as linknotes.Resolve.
   function candidates(notes: NoteRef[], target: string) {
-    return notes.filter(
+    const named = notes.filter(
       (note) =>
         note.id !== id.value &&
         (target.startsWith('/') ? note.path === target : note.title.toLowerCase() === target.toLowerCase()),
     );
+    const originals = named.filter((note) => !note.fork);
+    return originals.length ? originals : named;
   }
 
   // The waiting [[links]] of the text: the notes the API would pick from are read for their targets alone.

@@ -134,3 +134,27 @@ func TestResolvePaths(t *testing.T) {
 		})
 	}
 }
+
+func TestSplitFork(t *testing.T) {
+	type split struct {
+		title          string
+		fork           int
+		forced, isFork bool
+	}
+	for target, want := range map[string]split{
+		"Recipe@2":       {"Recipe", 2, false, true},
+		"Recipe @12!":    {"Recipe", 12, true, true},
+		"a@b.org":        {"a@b.org", 0, false, false},
+		"Recipe@0":       {"Recipe@0", 0, false, false},
+		"Recipe@2 later": {"Recipe@2 later", 0, false, false},
+		"Recipe":         {"Recipe", 0, false, false},
+	} {
+		title, fork, forced, isFork := SplitFork(target)
+		if got := (split{title, fork, forced, isFork}); got != want {
+			t.Errorf("SplitFork(%q) = %+v, want %+v", target, got, want)
+		}
+	}
+	if got := ForkName("Recipe", 2) + ForkName("Recipe", 0); got != "Recipe@2Recipe" {
+		t.Errorf("ForkName = %q", got)
+	}
+}

@@ -813,6 +813,8 @@ type ReadgraphLink struct {
 
 // ReadgraphNote defines model for readgraph.Note.
 type ReadgraphNote struct {
+	// Fork its number when it is a fork, linked as Title@<number>
+	Fork  *int      `json:"fork,omitempty"`
 	Id    string    `json:"id"`
 	Path  string    `json:"path"`
 	Tags  *[]string `json:"tags,omitempty"`

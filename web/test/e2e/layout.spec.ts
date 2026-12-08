@@ -142,3 +142,68 @@ test('a second folder of the same name is refused', async ({ page }) => {
   await page.getByRole('dialog').getByRole('button', { name: 'Enregistrer' }).click();
   await expect(page.getByText('Un dossier porte déjà ce nom à cet endroit.', { exact: true })).toBeVisible();
 });
+
+test('each sidebar section lists its own items, the open notes from two on', async ({ page }) => {
+  const other = await box.note(`# Autre ${box.prefix}`);
+  const kept = await box.note(`# Gardée ${box.prefix}`);
+  await box.api.patch(`/api/notes/${kept.id}`, { data: { pinned: true } });
+  await box.api.patch(`/api/notes/${kept.id}`, { data: { readonly: true } });
+  const first = await box.note(`# Première ${box.prefix}\n\n[Autre](note:${other.id}) #${box.prefix}`);
+  await box.api.patch(`/api/folders/${box.folder.id}`, { data: { pinned: true } });
+  const section = (name: string) => page.locator('section', { has: page.getByRole('heading', { name, exact: true }) });
+  try {
+    const search = { id: crypto.randomUUID(), name: `Smart ${box.prefix}` };
+    await box.api.patch('/api/me', { data: { plan: 'ultra', saved_searches: [search] } });
+    await page.goto(`/notes/${first.id}`);
+
+    const favorites = section('Favoris');
+    await expect(favorites.getByRole('link', { name: box.prefix })).toHaveAttribute(
+      'href',
+      `/folders/${box.folder.id}`,
+    );
+    const pinned = section('Épinglées');
+    await expect(pinned.getByRole('link', { name: `Gardée ${box.prefix}` })).toBeVisible();
+    await expect(pinned.getByLabel('Verrouillée')).toBeVisible();
+    const recent = section('Récentes');
+    await expect(recent.getByRole('link', { name: `Première ${box.prefix}` })).toBeVisible();
+    await expect(recent.getByRole('link', { name: `Gardée ${box.prefix}` })).toHaveCount(0);
+    await expect(section('Dossiers intelligents').getByText(search.name)).toBeVisible();
+    await expect(section('Tags').getByRole('link', { name: `#${box.prefix}` })).toBeVisible();
+
+    // One note open: Récentes lists it already.
+    const link = page.locator(`[data-note-id="${first.id}"] a[data-wikilink]`);
+    await expect(link).toBeVisible();
+    await expect(section('Ouvertes')).toHaveCount(0);
+    await link.click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Ouvrir dans un nouvel onglet' }).click();
+    await expect(section('Ouvertes').getByRole('link')).toHaveText([`Première ${box.prefix}`, `Autre ${box.prefix}`]);
+
+    await pinned.getByRole('button', { name: 'Désépingler' }).click();
+    await expect(pinned).toHaveCount(0);
+    await favorites.getByRole('button', { name: 'Retirer des favoris' }).click();
+    await expect(favorites).toHaveCount(0);
+  } finally {
+    // Two edits: the smart folders are refused to the base plan, which would leave the account on ultra.
+    await box.api.patch('/api/me', { data: { saved_searches: [] } });
+    await box.api.patch('/api/me', { data: { plan: 'base' } });
+    await box.api.delete(`/api/tags/${box.prefix}`);
+  }
+});
+
+test('a note dropped on Notes in the sidebar leaves its folder', async ({ page }) => {
+  const note = await box.note(`# Sortante ${box.prefix}`);
+  try {
+    await page.goto(`/folders/${box.folder.id}`);
+    const row = page.getByRole('main').getByText(`Sortante ${box.prefix}`);
+    const moved = page.waitForResponse((response) => response.request().method() !== 'GET' && response.ok());
+    await row.dragTo(
+      page.getByRole('navigation', { name: 'Navigation' }).getByRole('link', { name: 'Notes', exact: true }),
+    );
+    await moved;
+    await expect(row).toHaveCount(0);
+  } finally {
+    // At the root now, out of the folder the sandbox deletes.
+    await box.api.delete(`/api/notes/${note.id}`);
+    await box.api.delete(`/api/trash/${note.id}`);
+  }
+});

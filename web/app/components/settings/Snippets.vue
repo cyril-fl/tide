@@ -217,8 +217,7 @@ async function importSnippets(files: File[]) {
 
 <template>
   <SettingsList
-    :title="$t(`settings.${kind}`)"
-    :description="$t(`settings.${kind}Description`)"
+    :name="`settings.${kind}`"
     :empty="$t(`settings.${kind}Empty`)"
     :items="shown"
     :key-of="(snippet) => snippet.name"

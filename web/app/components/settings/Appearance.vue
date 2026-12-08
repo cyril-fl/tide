@@ -70,11 +70,7 @@ async function changeGraph(
           <SidebarSectionRow v-for="section in sidebarSections" :key="section.id" :section="section" />
         </ul>
       </li>
-      <li class="flex flex-wrap items-center gap-4 px-4 py-3">
-        <div class="flex-1 basis-48">
-          <p class="text-sm">{{ $t('settings.mode') }}</p>
-          <p class="text-xs text-muted">{{ $t('settings.modeDescription') }}</p>
-        </div>
+      <SettingsRow name="settings.mode">
         <UTabs
           v-model="colorMode.preference"
           :items="modes"
@@ -83,12 +79,8 @@ async function changeGraph(
           :ui="{ label: 'max-sm:sr-only' }"
           :aria-label="$t('settings.mode')"
         />
-      </li>
-      <li class="flex flex-wrap items-center gap-4 px-4 py-3">
-        <div class="flex-1 basis-48">
-          <p class="text-sm">{{ $t('settings.neighbors') }}</p>
-          <p class="text-xs text-muted">{{ $t('settings.neighborsDescription') }}</p>
-        </div>
+      </SettingsRow>
+      <SettingsRow name="settings.neighbors">
         <USelectMenu
           :model-value="me?.neighbors_limit"
           :items="neighborsLimits"
@@ -98,69 +90,49 @@ async function changeGraph(
           class="w-56"
           @update:model-value="changeNeighborsLimit"
         />
-      </li>
-      <li v-if="has('notePreviews')" class="flex flex-wrap items-center gap-4 px-4 py-3">
-        <div class="flex-1 basis-48">
-          <p class="text-sm">{{ $t('settings.notePreviews') }}</p>
-          <p class="text-xs text-muted">{{ $t('settings.notePreviewsDescription') }}</p>
-        </div>
+      </SettingsRow>
+      <SettingsRow v-if="has('notePreviews')" name="settings.notePreviews">
         <USwitch
           :model-value="me?.note_previews"
           :aria-label="$t('settings.notePreviews')"
           @update:model-value="changeNotePreviews"
         />
-      </li>
+      </SettingsRow>
     </ul>
     <template v-if="has('graphLinks')">
       <h3 class="mt-6 mb-2 text-xs font-medium text-muted">{{ $t('common.graph') }}</h3>
       <!-- The kinds of lines, under the main switch: a line shows when both are on. -->
       <ul class="divide-y divide-default rounded-lg border border-default">
-        <li v-if="has('graphTags')" class="flex flex-wrap items-center gap-4 py-3 px-4">
-          <div class="flex-1 basis-48">
-            <p class="text-sm">{{ $t('settings.graphTags') }}</p>
-            <p class="text-xs text-muted">{{ $t('settings.graphTagsDescription') }}</p>
-          </div>
+        <SettingsRow v-if="has('graphTags')" name="settings.graphTags">
           <USwitch
             :model-value="me?.graph_tags"
             :aria-label="$t('settings.graphTags')"
             @update:model-value="(next: boolean) => changeGraph({ graph_tags: next })"
           />
-        </li>
-        <li class="flex flex-wrap items-center gap-4 py-3 px-4">
-          <div class="flex-1 basis-48">
-            <p class="text-sm">{{ $t('settings.graphLinks') }}</p>
-            <p class="text-xs text-muted">{{ $t('settings.graphLinksDescription') }}</p>
-          </div>
+        </SettingsRow>
+        <SettingsRow name="settings.graphLinks">
           <USwitch
             :model-value="me?.graph_links"
             :aria-label="$t('settings.graphLinks')"
             @update:model-value="(next: boolean) => changeGraph({ graph_links: next })"
           />
-        </li>
-        <li class="flex flex-wrap items-center gap-4 py-3 ps-8 pe-4">
-          <div class="flex-1 basis-48">
-            <p class="text-sm">{{ $t('settings.graphNoteLinks') }}</p>
-            <p class="text-xs text-muted">{{ $t('settings.graphNoteLinksDescription') }}</p>
-          </div>
+        </SettingsRow>
+        <SettingsRow name="settings.graphNoteLinks" class="ps-8">
           <USwitch
             :model-value="me?.graph_note_links"
             :disabled="!me?.graph_links"
             :aria-label="$t('settings.graphNoteLinks')"
             @update:model-value="(next: boolean) => changeGraph({ graph_note_links: next })"
           />
-        </li>
-        <li class="flex flex-wrap items-center gap-4 py-3 ps-8 pe-4">
-          <div class="flex-1 basis-48">
-            <p class="text-sm">{{ $t('settings.graphTagLinks') }}</p>
-            <p class="text-xs text-muted">{{ $t('settings.graphTagLinksDescription') }}</p>
-          </div>
+        </SettingsRow>
+        <SettingsRow name="settings.graphTagLinks" class="ps-8">
           <USwitch
             :model-value="me?.graph_tag_links"
             :disabled="!me?.graph_links"
             :aria-label="$t('settings.graphTagLinks')"
             @update:model-value="(next: boolean) => changeGraph({ graph_tag_links: next })"
           />
-        </li>
+        </SettingsRow>
       </ul>
     </template>
   </section>

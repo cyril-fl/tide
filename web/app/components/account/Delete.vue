@@ -30,12 +30,8 @@ async function remove() {
 <template>
   <section>
     <h2 class="mb-2 text-sm font-semibold text-error">{{ $t('settings.danger') }}</h2>
-    <div class="flex flex-wrap items-center gap-4 rounded-lg border border-error/25 bg-error/5 px-4 py-3">
-      <div class="flex-1 basis-48">
-        <p class="text-sm">{{ $t('account.deleteAccount') }}</p>
-        <p class="text-xs text-muted">{{ $t('account.deleteAccountDescription') }}</p>
-      </div>
+    <SettingsRow name="account.deleteAccount" danger>
       <UButton :label="$t('common.delete')" color="error" variant="ghost" @click="remove" />
-    </div>
+    </SettingsRow>
   </section>
 </template>

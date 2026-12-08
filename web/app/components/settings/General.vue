@@ -74,11 +74,7 @@ async function changePlan(next: string) {
           variant="outline"
         />
       </li>
-      <li class="flex flex-wrap items-center gap-4 px-4 py-3">
-        <div class="flex-1 basis-48">
-          <p class="text-sm">{{ $t('settings.language') }}</p>
-          <p class="text-xs text-muted">{{ $t('settings.languageDescription') }}</p>
-        </div>
+      <SettingsRow name="settings.language">
         <USelectMenu
           :model-value="locale"
           :items="languages"
@@ -88,7 +84,7 @@ async function changePlan(next: string) {
           class="w-56"
           @update:model-value="changeLanguage"
         />
-      </li>
+      </SettingsRow>
       <li v-if="me?.admin && version" class="flex flex-wrap items-center gap-4 px-4 py-3">
         <p class="min-w-0 flex-1 text-sm text-muted">{{ $t('settings.version') }}</p>
         <span class="font-mono text-xs text-muted">{{ version.version }}</span>

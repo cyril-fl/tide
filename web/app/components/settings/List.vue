@@ -2,8 +2,8 @@
 // A list of the settings (snippets, skills, saved searches): its heading, its actions and the one add button, its rows
 // by page, a line when it is empty. Each row is the caller's <li>.
 const props = defineProps<{
-  title: string;
-  description: string;
+  /** As SettingsRow's. */
+  name: string;
   empty: string;
   items: T[];
   keyOf: (item: T) => string;
@@ -25,18 +25,14 @@ watch(
 
 <template>
   <ul class="divide-y divide-default rounded-lg border border-default">
-    <li class="flex flex-wrap items-center gap-4 px-4 py-3">
-      <div class="flex-1 basis-48">
-        <p class="text-sm">{{ title }}</p>
-        <p class="text-xs text-muted">{{ description }}</p>
-      </div>
+    <SettingsRow :name="name">
       <!-- One group, so on a phone the controls wrap together under the text. -->
       <div class="flex items-center gap-1">
         <slot name="actions" />
         <!-- The same visible label on every list; the name says which, for a screen reader and the tests. -->
         <UButton
           :label="$t('common.add')"
-          :aria-label="$t('settings.addTo', { list: title.toLocaleLowerCase() })"
+          :aria-label="$t('settings.addTo', { list: $t(name).toLocaleLowerCase() })"
           :ui="{ label: 'max-sm:sr-only' }"
           :icon="icons.add"
           color="neutral"
@@ -46,7 +42,7 @@ watch(
           @click="$emit('add')"
         />
       </div>
-    </li>
+    </SettingsRow>
     <template v-for="item in paged" :key="keyOf(item)">
       <slot name="item" :item="item" />
     </template>

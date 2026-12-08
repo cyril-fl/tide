@@ -106,11 +106,7 @@ async function deleteData() {
   <section>
     <SettingsHeading id="data" />
     <ul class="divide-y divide-default rounded-lg border border-default">
-      <li class="flex flex-wrap items-center gap-4 px-4 py-3">
-        <div class="flex-1 basis-48">
-          <p class="text-sm">{{ $t('settings.export') }}</p>
-          <p class="text-xs text-muted">{{ $t('settings.exportDescription') }}</p>
-        </div>
+      <SettingsRow name="settings.export">
         <UButton
           :label="$t('settings.export')"
           :ui="{ label: 'max-sm:sr-only' }"
@@ -120,12 +116,8 @@ async function deleteData() {
           :href="exportURL"
           download
         />
-      </li>
-      <li class="flex flex-wrap items-center gap-4 px-4 py-3">
-        <div class="flex-1 basis-48">
-          <p class="text-sm">{{ $t('settings.import') }}</p>
-          <p class="text-xs text-muted">{{ $t('settings.importDescription') }}</p>
-        </div>
+      </SettingsRow>
+      <SettingsRow name="settings.import">
         <UButton
           :label="$t('settings.import')"
           :ui="{ label: 'max-sm:sr-only' }"
@@ -134,12 +126,8 @@ async function deleteData() {
           variant="outline"
           @click="importNotes()"
         />
-      </li>
-      <li class="flex flex-wrap items-center gap-4 px-4 py-3">
-        <div class="flex-1 basis-48">
-          <p class="text-sm">{{ $t('settings.retention') }}</p>
-          <p class="text-xs text-muted">{{ $t('settings.retentionDescription') }}</p>
-        </div>
+      </SettingsRow>
+      <SettingsRow name="settings.retention">
         <USelectMenu
           :model-value="me?.trash_retention_days"
           :items="retentions"
@@ -149,12 +137,8 @@ async function deleteData() {
           class="w-56"
           @update:model-value="changeRetention"
         />
-      </li>
-      <li class="flex flex-wrap items-center gap-4 px-4 py-3">
-        <div class="flex-1 basis-48">
-          <p class="text-sm">{{ $t('settings.offlineNotes') }}</p>
-          <p class="text-xs text-muted">{{ $t('settings.offlineNotesDescription') }}</p>
-        </div>
+      </SettingsRow>
+      <SettingsRow name="settings.offlineNotes">
         <USelectMenu
           v-model="offlineNotes"
           :items="offlineChoices"
@@ -163,7 +147,7 @@ async function deleteData() {
           :aria-label="$t('settings.offlineNotes')"
           class="w-56"
         />
-      </li>
+      </SettingsRow>
     </ul>
     <h3 class="mt-6 mb-2 text-xs font-medium text-muted">{{ $t('settings.sections.storage') }}</h3>
     <div class="rounded-lg border border-default">
@@ -237,12 +221,8 @@ async function deleteData() {
     </div>
     <!-- Each section keeps what cannot be undone at its bottom, apart. -->
     <h3 class="mt-6 mb-2 text-xs font-medium text-error">{{ $t('settings.danger') }}</h3>
-    <div class="flex flex-wrap items-center gap-4 rounded-lg border border-error/25 bg-error/5 px-4 py-3">
-      <div class="flex-1 basis-48">
-        <p class="text-sm">{{ $t('settings.deleteData') }}</p>
-        <p class="text-xs text-muted">{{ $t('settings.deleteDataDescription') }}</p>
-      </div>
+    <SettingsRow name="settings.deleteData" danger>
       <UButton :label="$t('common.delete')" color="error" variant="ghost" :disabled="!me" @click="deleteData" />
-    </div>
+    </SettingsRow>
   </section>
 </template>

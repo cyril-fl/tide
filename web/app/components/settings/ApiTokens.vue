@@ -100,6 +100,7 @@ function day(at: string) {
     </div>
 
     <ul v-if="tokens?.length" class="mt-3 divide-y divide-default rounded-lg border border-default">
+      <!-- TODO: not a SettingsRow, a line of data (token name, badges, dates) rather than a setting, to check (#326). -->
       <li v-for="token in tokens" :key="token.id" class="flex flex-wrap items-center gap-3 px-4 py-2">
         <UIcon :name="icons.apiToken" class="size-4 shrink-0 text-muted" />
         <div class="min-w-0 flex-1 basis-48">

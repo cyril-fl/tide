@@ -35,11 +35,7 @@ const linkColors = { unresolved: 'warning', ambiguous: 'info', missing: 'error',
   <section>
     <SettingsHeading id="content" />
     <ul class="divide-y divide-default rounded-lg border border-default">
-      <li class="flex flex-wrap items-center gap-4 px-4 py-3">
-        <div class="flex-1 basis-48">
-          <p class="text-sm">{{ $t('settings.afterMerge') }}</p>
-          <p class="text-xs text-muted">{{ $t('settings.afterMergeDescription') }}</p>
-        </div>
+      <SettingsRow name="settings.afterMerge">
         <USelectMenu
           :model-value="me?.after_merge"
           :items="afterMerges"
@@ -49,14 +45,13 @@ const linkColors = { unresolved: 'warning', ambiguous: 'info', missing: 'error',
           class="w-56"
           @update:model-value="changeAfterMerge"
         />
-      </li>
+      </SettingsRow>
     </ul>
     <SettingsSnippets class="mt-3" />
     <SettingsSnippets v-if="has('skills')" kind="skills" class="mt-3" />
     <template v-if="has('savedSearches')">
       <SettingsList
-        :title="$t('settings.savedSearches')"
-        :description="$t('settings.savedSearchesDescription')"
+        name="settings.savedSearches"
         :empty="$t('settings.savedSearchesEmpty')"
         :items="me?.saved_searches ?? []"
         :key-of="(search) => search.id"

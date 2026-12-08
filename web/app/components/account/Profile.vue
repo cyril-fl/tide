@@ -31,12 +31,10 @@ async function rename() {
   <section>
     <h2 class="mb-1 text-sm font-semibold">{{ $t('account.profile') }}</h2>
     <ul>
-      <li class="flex flex-wrap items-center gap-4 border-b border-muted py-3">
-        <UAvatar :src="avatarSrc" :alt="me?.name" size="3xl" />
-        <div class="flex-1 basis-48">
-          <p class="text-sm">{{ $t('account.avatar') }}</p>
-          <p class="text-xs text-muted">{{ $t('account.avatarDescription') }}</p>
-        </div>
+      <SettingsRow name="account.avatar" flush class="border-b border-muted">
+        <template #leading>
+          <UAvatar :src="avatarSrc" :alt="me?.name" size="3xl" />
+        </template>
         <UButton
           v-if="me?.avatar"
           :label="$t('account.removeAvatar')"
@@ -63,51 +61,45 @@ async function rename() {
             @click="open()"
           />
         </UFileUpload>
-      </li>
-      <li class="py-3">
-        <form class="flex flex-wrap items-center gap-4" @submit.prevent="rename">
-          <div class="flex-1 basis-48">
-            <p class="text-sm">{{ $t('account.name') }}</p>
-            <p class="text-xs text-muted">{{ $t('account.nameDescription') }}</p>
-          </div>
-          <div v-if="editing" class="flex items-center gap-1">
-            <UInput
-              v-model="name"
-              autocomplete="username"
-              autofocus
-              :aria-label="$t('account.name')"
-              class="w-56"
-              @keydown.esc="editing = false"
-            />
-            <UButton
-              type="submit"
-              :icon="icons.current"
-              :aria-label="$t('account.save')"
-              color="primary"
-              variant="ghost"
-              :disabled="!name.trim() || name.trim() === me?.name"
-            />
-            <UButton
-              :icon="icons.close"
-              :aria-label="$t('common.cancel')"
-              color="neutral"
-              variant="ghost"
-              @click="editing = false"
-            />
-          </div>
-          <template v-else>
-            <span class="text-sm">{{ me?.name }}</span>
-            <UButton
-              :icon="icons.rename"
-              :aria-label="$t('common.rename')"
-              color="neutral"
-              variant="ghost"
-              :disabled="!me"
-              @click="editName"
-            />
-          </template>
+      </SettingsRow>
+      <SettingsRow name="account.name" flush>
+        <form v-if="editing" class="flex items-center gap-1" @submit.prevent="rename">
+          <UInput
+            v-model="name"
+            autocomplete="username"
+            autofocus
+            :aria-label="$t('account.name')"
+            class="w-56"
+            @keydown.esc="editing = false"
+          />
+          <UButton
+            type="submit"
+            :icon="icons.current"
+            :aria-label="$t('account.save')"
+            color="primary"
+            variant="ghost"
+            :disabled="!name.trim() || name.trim() === me?.name"
+          />
+          <UButton
+            :icon="icons.close"
+            :aria-label="$t('common.cancel')"
+            color="neutral"
+            variant="ghost"
+            @click="editing = false"
+          />
         </form>
-      </li>
+        <template v-else>
+          <span class="text-sm">{{ me?.name }}</span>
+          <UButton
+            :icon="icons.rename"
+            :aria-label="$t('common.rename')"
+            color="neutral"
+            variant="ghost"
+            :disabled="!me"
+            @click="editName"
+          />
+        </template>
+      </SettingsRow>
     </ul>
   </section>
 </template>

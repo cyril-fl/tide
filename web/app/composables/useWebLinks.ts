@@ -1,6 +1,6 @@
 import type { Editor } from '@tiptap/vue-3';
 import type { LinkSize } from '~/utils/linkCard';
-import LinkCard from '~/components/LinkCard.vue';
+import LinkCard from '~/components/note/LinkCard.vue';
 
 const ALLOWED_LINKS = ['http', 'https', 'mailto'];
 

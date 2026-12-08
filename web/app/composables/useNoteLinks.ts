@@ -1,4 +1,4 @@
-import NoteEmbed from '~/components/NoteEmbed.vue';
+import NoteEmbed from '~/components/note/NoteEmbed.vue';
 
 /** The links of the note editor: web links and their cards, [[links]] to the other notes and [[#links]] to its own headings, ![[embeds]] of the other notes. id: the note, left out of the [[ menu. */
 export function useNoteLinks(id: Ref<string | undefined>): EditorModule {

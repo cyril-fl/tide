@@ -20,6 +20,8 @@ export default defineNuxtConfig({
   app: {
     head: { viewport: 'width=device-width, initial-scale=1, interactive-widget=resizes-content, viewport-fit=cover' },
   },
+  // The folders of components/ only sort the files: a component is named by its file alone (scripts/rules.sh).
+  components: [{ path: '~/components', pathPrefix: false }],
   css: ['~/assets/css/main.css'],
   // The generated app has no Nuxt icon endpoint: put every icon found in the source in its JavaScript bundle, so
   // Nuxt Icon never needs Iconify's public API when Tide is offline.

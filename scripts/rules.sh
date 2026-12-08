@@ -28,4 +28,10 @@ rule '^web/test/.*\.ts$' '\b(test|it|describe)(\.describe)?\.only\(' \
 	'No .only in a test: it silently skips every other test of the file, in CI too.' "$@"
 # Skips and removed tests or assertions: scripts/tests-kept.sh, on each commit's diff.
 
+# Paths, not lines: the layout of the app's components, checked on the whole tree.
+hits=$(git ls-files web/app/components | grep -vE '^web/app/components/(note|items|dialogs|sidebar|app|ui)/[^/]+\.vue$')
+[ -n "$hits" ] && { printf '%s\n%s\n\n' 'A component goes in components/<note|items|dialogs|sidebar|app|ui>/, one level: no file at the root, no nested folder.' "$hits"; fail=1; }
+hits=$(git ls-files web/app/components | sed 's#.*/##' | sort | uniq -d)
+[ -n "$hits" ] && { printf '%s\n%s\n\n' 'Component names are unique (pathPrefix: false): of two files of one name, Nuxt keeps only one.' "$hits"; fail=1; }
+
 exit $fail

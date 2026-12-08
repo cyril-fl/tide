@@ -14,7 +14,7 @@ import { isCardLink, isMailLink, linkCard, linkContent, toHref } from '../app/ut
 import { headingsOf, WikiLink } from '../app/utils/wikiLink.ts';
 
 // The component of a card, a .vue file bun cannot read.
-mock.module('~/components/LinkCard.vue', () => ({ default: {} }));
+mock.module('~/components/note/LinkCard.vue', () => ({ default: {} }));
 const { useWebLinks } = await import('../app/composables/useWebLinks.ts');
 const { usePendingLinks } = await import('../app/composables/usePendingLinks.ts');
 const { useWikiLinkMenu } = await import('../app/composables/useWikiLinkMenu.ts');

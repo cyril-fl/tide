@@ -4,7 +4,7 @@ import type { MenuItem } from './useItems';
 
 /** The context menus of items, the same wherever they show. */
 export function useItemMenus() {
-  const { pickFolder } = useDialogs();
+  const { pickFolder, editTags } = useDialogs();
   const { icons } = useIcons();
   const { t } = useI18n();
   const { openMenu } = useSplit();
@@ -117,6 +117,7 @@ export function useItemMenus() {
   /** What right-clicking one of several selected items offers: the actions on all of them. done: after a move or a delete. */
   function selectionMenu(items: MenuItem[], done: () => void): ContextMenuItem[][] {
     const ids = items.map((item) => item.id);
+    const notes = items.filter((item) => item.kind === 'note').map((item) => item.id);
     // Each item's folder, for ⌘Z to put it back.
     const origins = async () =>
       Object.fromEntries(
@@ -135,6 +136,12 @@ export function useItemMenus() {
           },
         },
         { label: t('settings.export'), icon: icons.export, onSelect: () => exportItems(ids) },
+        {
+          label: t('tag.edit'),
+          icon: icons.tag,
+          disabled: !notes.length || notes.length < items.length,
+          onSelect: () => editTags(notes),
+        },
       ],
       [
         {

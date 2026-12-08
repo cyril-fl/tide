@@ -125,7 +125,6 @@
     "moveTo": "Move to",
     "moveToPlaceholder": "Move to…",
     "done": "Done",
-    "selectionActions": "Actions on the selection",
     "empty": "This folder is empty",
     "emptyDescription": "Create a note or drag items here from the sidebar.",
     "notFound": "This folder cannot be found",
@@ -301,6 +300,13 @@
     }
   },
   "tag": {
+    "edit": "Tags…",
+    "editTitle": "Edit tags",
+    "chipState": { "keep": "{tag}" },
+    "chipRemove": "Remove {tag}",
+    "noneCommon": "These notes have no tag in common.",
+    "addPlaceholder": "Add tags…",
+    "skipped": "{n} locked note left as it was | {n} locked notes left as they were",
     "count": "{n} note | {n} notes",
     "renameLabel": "Rename the tag",
     "deleteTooltip": "Delete the tag and erase it from the text of its notes",

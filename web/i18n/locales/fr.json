@@ -125,7 +125,6 @@
     "moveTo": "Déplacer vers",
     "moveToPlaceholder": "Déplacer vers…",
     "done": "Terminé",
-    "selectionActions": "Actions sur la sélection",
     "empty": "Ce dossier est vide",
     "emptyDescription": "Créez une note ou glissez-y des éléments depuis la barre latérale.",
     "notFound": "Ce dossier est introuvable",
@@ -301,6 +300,13 @@
     }
   },
   "tag": {
+    "edit": "Tags…",
+    "editTitle": "Modifier les tags",
+    "chipState": { "keep": "{tag}" },
+    "chipRemove": "Retirer {tag}",
+    "noneCommon": "Ces notes n'ont aucun tag en commun.",
+    "addPlaceholder": "Ajouter des tags…",
+    "skipped": "{n} note verrouillée laissée telle quelle | {n} notes verrouillées laissées telles quelles",
     "count": "{n} note | {n} notes",
     "renameLabel": "Renommer le tag",
     "deleteTooltip": "Supprimer le tag et l'effacer du texte de ses notes",

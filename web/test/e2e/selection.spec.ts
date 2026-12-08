@@ -66,14 +66,12 @@ test('⌘A selects every item, again unselects them, the bar in place of the pag
   await expect(main.getByText('2 sélectionnés')).toBeHidden();
   await expect(main.locator('[data-check]')).toHaveCount(0);
 
-  // A plain click checks instead of opening; the bar's menu acts on the selection; Done leaves.
+  // A plain click checks instead of opening; the bar edits its tags; Done leaves.
   await page.keyboard.press('ControlOrMeta+a');
   await main.getByRole('link', { name: /Alpha/ }).click();
   await expect(main.getByText('1 sélectionné', { exact: true })).toBeVisible();
   await expect(page).toHaveURL(new RegExp(box.folder.id));
-  await main.getByRole('button', { name: 'Actions sur la sélection' }).click();
-  await expect(page.getByRole('menuitem', { name: 'Déplacer vers…' })).toBeVisible();
-  await page.keyboard.press('Escape');
+  await expect(main.getByRole('button', { name: 'Modifier les tags' })).toBeEnabled();
   await main.getByRole('button', { name: 'Terminé' }).click();
   await expect(main.getByText(/sélectionné/)).toBeHidden();
 });
@@ -218,4 +216,39 @@ test('several selected rows dragged from the blank part of one move together', a
     .dragTo(main.getByRole('link', { name: /Destination/ }), { sourcePosition: { x: 250, y: 10 } });
   await expect(main.getByRole('link', { name: /Alpha/ })).toBeHidden();
   await expect(main.getByRole('link', { name: /Bravo/ })).toBeHidden();
+});
+
+// The selection's Tags… edits only the tags its notes share: each note keeps its own.
+test('the tags common to the selected notes are added and removed, each note keeps its own', async ({ page }) => {
+  const tag = (name: string) => `${box.prefix.replace('-', '')}${name}`;
+  const alpha = await box.note(`# Alpha\n\n#${tag('common')} #${tag('own')}`);
+  const bravo = await box.note(`# Bravo\n\n#${tag('common')}`);
+  const tagsOf = async () =>
+    (await (await box.api.post('/api/notes/tags', { data: { ids: [alpha.id, bravo.id] } })).json()) as Record<
+      string,
+      string[]
+    >;
+  try {
+    await page.goto(`/folders/${box.folder.id}`);
+    const main = page.getByRole('main');
+    await main.getByRole('link', { name: /Alpha/ }).click({ modifiers: ['ControlOrMeta'] });
+    await main.getByRole('link', { name: /Bravo/ }).click();
+    await main.getByRole('button', { name: 'Modifier les tags' }).click();
+
+    const dialog = page.getByRole('dialog', { name: 'Modifier les tags' });
+    await expect(dialog.getByRole('button', { name: `Retirer #${tag('common')}` })).toBeVisible();
+    await expect(dialog.getByText(`#${tag('own')}`)).toHaveCount(0);
+    await dialog.getByRole('button', { name: `Retirer #${tag('common')}` }).click();
+    await expect(dialog.getByText("Ces notes n'ont aucun tag en commun.")).toBeVisible();
+    await dialog.getByRole('combobox', { name: 'Ajouter des tags…' }).fill(tag('added'));
+    await page.getByRole('option', { name: new RegExp(tag('added')) }).click();
+    await expect(dialog.getByRole('button', { name: `Retirer #${tag('added')}` })).toBeVisible();
+    await dialog.getByRole('heading').click(); // Closes the menu, which may cover the actions.
+    await dialog.getByRole('button', { name: 'Enregistrer' }).click();
+    await expect(dialog).toBeHidden();
+
+    expect(await tagsOf()).toEqual({ [alpha.id]: [tag('added'), tag('own')], [bravo.id]: [tag('added')] });
+  } finally {
+    for (const name of ['common', 'own', 'added']) await box.api.delete(`/api/tags/${tag(name)}`);
+  }
 });

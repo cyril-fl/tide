@@ -187,6 +187,7 @@ function submit() {
                   :next="nextTagState"
                   initial="all"
                   kind="tag"
+                  keys="search.saved.tag"
                   :placeholder="$t('search.saved.pickTags')"
                   :aria-label="labels.tags"
                 />
@@ -198,6 +199,7 @@ function submit() {
                   :next="nextFolderState"
                   initial="in"
                   kind="folder"
+                  keys="search.saved.folder"
                   :placeholder="$t('search.saved.pickFolders')"
                   :aria-label="labels.folders"
                 />

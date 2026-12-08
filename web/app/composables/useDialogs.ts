@@ -8,6 +8,7 @@ import {
   ReplaceDialog,
   SavedSearchDialog,
   SnippetDialog,
+  TagsDialog,
 } from '#components';
 import type { SavedSearch, Skill, Snippet } from '~/types/items';
 import type { MergePart } from '~/utils/merge';
@@ -32,6 +33,7 @@ function createDialogs() {
   const mergeDialog = overlay.create(MergeDialog);
   const replaceDialog = overlay.create(ReplaceDialog);
   const moveDialog = overlay.create(MoveDialog);
+  const tagsDialog = overlay.create(TagsDialog);
 
   return {
     prompt: (props: {
@@ -62,6 +64,8 @@ function createDialogs() {
     replaceNotes: (find?: string) => replaceDialog.open({ find }).result as Promise<void>,
     // The folder picked (ROOT for the root), undefined when cancelled.
     pickFolder: (exclude: string[] = []) => moveDialog.open({ exclude }).result as Promise<string | undefined>,
+    // The common tags of these notes, added to or removed from all of them.
+    editTags: (notes: string[]) => tagsDialog.open({ notes }).result as Promise<void>,
     // undefined: the merge of a fork cancelled (the 409 dialog has no cancel).
     resolveConflict: (parts: MergePart[], fork?: boolean) =>
       conflictDialog.open({ parts, fork }).result as Promise<string | undefined>,

@@ -458,6 +458,7 @@
     "skillsDescription": "Your skills for agents, served by Tide's MCP: the description tells the agent when to use one.",
     "skillsEmpty": "No skill.",
     "addSkill": "Add a skill",
+    "addTo": "Add to {list}",
     "skillNameHelp": "Lowercase letters, digits and hyphens, 64 characters at most",
     "skillNamePlaceholder": "Name",
     "skillDescription": "Description",

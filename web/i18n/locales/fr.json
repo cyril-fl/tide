@@ -461,6 +461,7 @@
     "skillsDescription": "Vos skills pour les agents, servis par le MCP de Tide : la description dit à l'agent quand s'en servir.",
     "skillsEmpty": "Aucun skill.",
     "addSkill": "Ajouter un skill",
+    "addTo": "Ajouter aux {list}",
     "skillNameHelp": "Minuscules, chiffres et tirets, 64 caractères au plus",
     "skillNamePlaceholder": "Nom",
     "skillDescription": "Description",

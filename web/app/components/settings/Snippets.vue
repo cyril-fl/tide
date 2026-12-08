@@ -193,6 +193,7 @@ async function importSnippets(files: File[]) {
     :items="shown"
     :key-of="(snippet) => snippet.name"
     :loaded="!!me"
+    @add="addSnippet"
   >
     <template #actions>
       <SortMenu
@@ -213,16 +214,6 @@ async function importSnippets(files: File[]) {
           />
         </UTooltip>
       </UDropdownMenu>
-      <UButton
-        :label="$t(skills ? 'settings.addSkill' : 'settings.addSnippet')"
-        :ui="{ label: 'max-sm:sr-only' }"
-        :icon="icons.add"
-        color="neutral"
-        variant="outline"
-        :disabled="!me"
-        class="ms-1"
-        @click="addSnippet"
-      />
     </template>
     <template #item="{ item: snippet }">
       <li>

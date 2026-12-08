@@ -22,8 +22,6 @@ export function useSavedSearches() {
     await save((searches) => [...searches, { ...added, id }]);
   }
 
-  const addSavedGroup = () => addSavedSearch({ group: true });
-
   async function editSavedSearch(search: SavedSearch) {
     const changed = await savedSearch({
       title: t(search.group ? 'search.saved.editGroup' : 'search.saved.edit'),
@@ -94,5 +92,5 @@ export function useSavedSearches() {
     ];
   }
 
-  return { addSavedSearch, addSavedGroup, editSavedSearch, removeSavedSearch, reorderSavedSearch, savedSearchMenu };
+  return { addSavedSearch, editSavedSearch, removeSavedSearch, reorderSavedSearch, savedSearchMenu };
 }

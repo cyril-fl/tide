@@ -7,7 +7,7 @@ const api = useApi();
 const patchMe = usePatchMe();
 const { data: me } = useMe();
 const { has } = usePlan();
-const { addSavedSearch, addSavedGroup } = useSavedSearches();
+const { addSavedSearch } = useSavedSearches();
 
 // As domain.AfterMerges.
 const afterMerges = computed(() =>
@@ -62,28 +62,8 @@ const linkColors = { unresolved: 'warning', ambiguous: 'info', missing: 'error',
         :key-of="(search) => search.id"
         :loaded="!!me"
         class="mt-3"
+        @add="addSavedSearch()"
       >
-        <template #actions>
-          <UButton
-            :label="$t('search.saved.add')"
-            :ui="{ label: 'max-sm:sr-only' }"
-            :icon="icons.add"
-            color="neutral"
-            variant="outline"
-            :disabled="!me"
-            @click="addSavedSearch()"
-          />
-          <UButton
-            :label="$t('search.saved.addGroup')"
-            :ui="{ label: 'max-sm:sr-only' }"
-            :icon="icons.folderAdd"
-            color="neutral"
-            variant="outline"
-            :disabled="!me"
-            class="ms-1"
-            @click="addSavedGroup()"
-          />
-        </template>
         <template #item="{ item: search }">
           <SavedSearchSettingsRow :search="search" />
         </template>

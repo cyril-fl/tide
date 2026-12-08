@@ -191,7 +191,7 @@ test('the settings save the theme, the trash retention, the limit of neighbors a
 test('snippets are made in the settings and used in the notes', async ({ page }) => {
   try {
     await page.goto('/settings');
-    await page.getByRole('button', { name: 'Ajouter' }).click();
+    await page.getByRole('button', { name: 'Ajouter aux snippets' }).click();
     await page.getByRole('textbox', { name: 'Nom' }).fill(`${box.prefix} réunion`);
     await page.getByRole('textbox', { name: 'Contenu' }).click();
     await page.keyboard.type('## Réunion #e2esnippet '); // The space closes the tags menu the # opened.
@@ -268,7 +268,7 @@ test('skills are made and edited in the settings', async ({ page }) => {
   try {
     await box.api.patch('/api/me', { data: { plan: 'ultra', skills: [] } });
     await page.goto('/settings/content'); // A page per section, the Pro mode's.
-    await page.getByRole('button', { name: 'Ajouter un skill' }).click();
+    await page.getByRole('button', { name: 'Ajouter aux skills' }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('textbox', { name: 'Nom' }).fill('Mauvais nom');
     await expect(dialog.getByText('Minuscules, chiffres et tirets', { exact: false })).toBeVisible();

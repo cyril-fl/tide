@@ -16,7 +16,10 @@ export default defineNuxtConfig({
     detectBrowserLanguage: { useCookie: true, cookieKey: 'notes-locale' },
   },
   // The keyboard of Android shrinks the page instead of covering it: the caret of the source mode stays in sight (#129).
-  app: { head: { viewport: 'width=device-width, initial-scale=1, interactive-widget=resizes-content' } },
+  // viewport-fit=cover: the page reaches the rounded corners and the home bar, the layout keeps clear of them (safe-area insets).
+  app: {
+    head: { viewport: 'width=device-width, initial-scale=1, interactive-widget=resizes-content, viewport-fit=cover' },
+  },
   css: ['~/assets/css/main.css'],
   // The generated app has no Nuxt icon endpoint: put every icon found in the source in its JavaScript bundle, so
   // Nuxt Icon never needs Iconify's public API when Tide is offline.

@@ -86,7 +86,12 @@ defineShortcuts({
 </script>
 
 <template>
-  <UDashboardGroup unit="rem" storage="local" storage-key="notes-layout" class="gap-2 bg-muted p-0 text-default sm:p-2">
+  <UDashboardGroup
+    unit="rem"
+    storage="local"
+    storage-key="notes-layout"
+    class="gap-2 bg-muted p-0 ps-[env(safe-area-inset-left)] pe-[env(safe-area-inset-right)] text-default sm:p-2 sm:ps-[max(0.5rem,env(safe-area-inset-left))] sm:pe-[max(0.5rem,env(safe-area-inset-right))]"
+  >
     <UDashboardSidebar
       v-if="!focused"
       v-model:open="sidebarOpen"

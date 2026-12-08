@@ -1,0 +1,8 @@
+{
+  "path": ["app", "layers"],
+  "pattern": "**/*.{vue,ts}",
+  "ignore": ["**/api.d.ts"],
+  "threshold": 0.1,
+  "reporters": ["console"],
+  "gitignore": true
+}

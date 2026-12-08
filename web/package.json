@@ -13,7 +13,7 @@
     "test": "bun test test/*.test.ts",
     "e2e": "playwright test",
     "typecheck": "nuxt typecheck",
-    "lint": "eslint .",
+    "lint": "eslint . && jscpd",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
@@ -57,6 +57,7 @@
     "@tiptap/vue-3": "^3.32.2",
     "eslint": "^10.14.0",
     "eslint-config-prettier": "^10.1.8",
+    "jscpd": "^4.3.0",
     "openapi-typescript": "^7.13.0",
     "prettier": "^3.9.10",
     "typescript": "^5.9.3",

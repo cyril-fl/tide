@@ -13,6 +13,11 @@ pre-commit:
       root: web/
       glob: "*.{ts,vue,js,mjs}"
       run: bunx eslint {staged_files}
+    jscpd:
+      root: web/
+      glob: "*.{ts,vue}"
+      # The whole app, not the staged files: a copy is between two files, one maybe untouched.
+      run: bunx jscpd
     actionlint:
       glob: ".github/workflows/*.{yml,yaml}"
       run: actionlint {staged_files}

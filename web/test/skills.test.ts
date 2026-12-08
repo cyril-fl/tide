@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { validSkillDescription, validSkillName } from '../app/utils/skills.ts';
+import { parseSkillFile, skillFile, validSkillName } from '../app/utils/skills.ts';
 
 test('a skill name is lowercase letters, digits and single hyphens, 64 at most', () => {
   for (const name of ['cuisine', 'langue-index', 'a1-b2']) assert.ok(validSkillName(name), name);
@@ -9,8 +9,14 @@ test('a skill name is lowercase letters, digits and single hyphens, 64 at most',
   assert.ok(validSkillName('a'.repeat(64)));
 });
 
-test('a skill description is 1 to 1024 characters and not a pasted frontmatter', () => {
-  for (const d of ['Index cooking notes by region.', 'A name: then a colon']) assert.ok(validSkillDescription(d), d);
-  for (const d of ['', ' ', 'name: cuisine\ndescription: x', '  description: x', '---\nname: x', 'a'.repeat(1025)])
-    assert.ok(!validSkillDescription(d), d);
+test('the source mode shows a skill as its SKILL.md and reads its fields back', () => {
+  const file = skillFile('cuisine', '## Steps\n', 'Index cooking notes: by region');
+  assert.equal(file, '---\nname: cuisine\ndescription: Index cooking notes: by region\n---\n\n## Steps\n');
+  assert.deepEqual(parseSkillFile(file), {
+    name: 'cuisine',
+    description: 'Index cooking notes: by region',
+    content: '## Steps\n',
+  });
+  assert.deepEqual(parseSkillFile(skillFile('jour', 'x')), { name: 'jour', description: undefined, content: 'x' });
+  assert.deepEqual(parseSkillFile('no header'), { content: 'no header' });
 });

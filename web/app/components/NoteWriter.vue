@@ -6,6 +6,7 @@ import type { EditorBubble } from '~/utils/editorModule';
 // The editor itself, its modules, toolbar and menus: the note page and the snippet dialog write in the same one.
 // modelValue: the markdown it starts from, read again only when it changes. noteId: the note written, left out of the [[ menu.
 // compact: without the margins of a full page. label: names the text for a screen reader, the note page has its title.
+// toolbarTo: where the toolbar goes, a bar shared by several writers (the snippet dialog's), shown by the active one only.
 const props = defineProps<{
   modelValue: string;
   noteId?: string;
@@ -14,6 +15,8 @@ const props = defineProps<{
   autofocus?: boolean;
   compact?: boolean;
   label?: string;
+  toolbarTo?: string;
+  hideToolbar?: boolean;
 }>();
 // touch: a change no focus announced, the note page counts it as typing.
 const emit = defineEmits<{ 'update:modelValue': [markdown: string]; touch: [] }>();
@@ -226,34 +229,38 @@ const { shownToolbar, fit, tableOpen } = useToolbarOverflow(
         >
           <!-- Its commands write even in a read-only editor: hidden while locked. The leading slot (the sidebar's toggle on
                a small screen) stays, in the same row. -->
-          <div
-            v-if="!readonly || $slots.leading"
-            class="flex shrink-0 items-center gap-1 border-b border-muted py-1"
-            :class="[compact ? '' : 'mx-7', readonly && 'lg:hidden']"
-          >
-            <slot name="leading" />
-            <div v-if="!readonly" ref="toolbarBox" class="relative min-w-0 flex-1 overflow-hidden">
-              <UEditorToolbar :editor="editor" :items="shownToolbar">
-                <template #table><NoteTablePicker :editor="editor" /></template>
-              </UEditorToolbar>
-              <div
-                ref="measure"
-                class="pointer-events-none invisible absolute top-0 left-0 w-max"
-                inert
-                aria-hidden="true"
-              >
-                <UEditorToolbar :editor="editor" :items="toolbar">
-                  <template #table><UButton :icon="icons.table" color="neutral" variant="ghost" size="sm" /></template>
+          <Teleport :to="toolbarTo" :disabled="!toolbarTo" defer>
+            <div
+              v-if="(!readonly || $slots.leading) && !hideToolbar"
+              class="flex shrink-0 items-center gap-1 py-1"
+              :class="[compact ? '' : 'mx-7', readonly && 'lg:hidden', !toolbarTo && 'border-b border-muted']"
+            >
+              <slot name="leading" />
+              <div v-if="!readonly" ref="toolbarBox" class="relative min-w-0 flex-1 overflow-hidden">
+                <UEditorToolbar :editor="editor" :items="shownToolbar">
+                  <template #table><NoteTablePicker :editor="editor" /></template>
                 </UEditorToolbar>
+                <div
+                  ref="measure"
+                  class="pointer-events-none invisible absolute top-0 left-0 w-max"
+                  inert
+                  aria-hidden="true"
+                >
+                  <UEditorToolbar :editor="editor" :items="toolbar">
+                    <template #table
+                      ><UButton :icon="icons.table" color="neutral" variant="ghost" size="sm"
+                    /></template>
+                  </UEditorToolbar>
+                </div>
+                <NoteTablePicker
+                  v-if="$refs.toolbarBox && fit < toolbar.length"
+                  v-model:open="tableOpen"
+                  :editor="editor"
+                  :reference="$refs.toolbarBox as HTMLElement"
+                />
               </div>
-              <NoteTablePicker
-                v-if="$refs.toolbarBox && fit < toolbar.length"
-                v-model:open="tableOpen"
-                :editor="editor"
-                :reference="$refs.toolbarBox as HTMLElement"
-              />
             </div>
-          </div>
+          </Teleport>
           <NoteSearch v-model:open="searchOpen" :editor="editor" :readonly="readonly" />
           <NoteTableHandles v-if="!readonly && has('tables')" :editor="editor" />
           <UEditorToolbar

@@ -5,8 +5,17 @@ export const maxSkillDescription = 1024;
 /** Whether name is an Agent Skills name: lowercase letters, digits and single hyphens. */
 export const validSkillName = (name: string) => name.length <= maxSkillName && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(name);
 
-/** Whether description is an Agent Skills description: 1 to 1024 characters, and not a pasted SKILL.md frontmatter. */
-export const validSkillDescription = (description: string) =>
-  !!description.trim() &&
-  [...description].length <= maxSkillDescription &&
-  !/^(---|name\s*:|description\s*:)/.test(description.trim());
+/** The SKILL.md the source mode shows whole: the frontmatter of the fields, then the content. A snippet has no description. */
+export function skillFile(name: string, content: string, description?: string) {
+  const head = description === undefined ? `name: ${name}` : `name: ${name}\ndescription: ${description}`;
+  return `---\n${head}\n---\n\n${content}`;
+}
+
+/** Reads skillFile back: without a frontmatter the whole text is the content, the fields stay as they were. */
+// TODO: one line per field, a description on several lines keeps its first, fix it when a skill needs one.
+export function parseSkillFile(text: string): { name?: string; description?: string; content: string } {
+  const match = /^---\n([\s\S]*?)\n---\n*/.exec(text);
+  if (!match) return { content: text };
+  const field = (key: string) => new RegExp(`^${key}:[ \\t]*(.*)$`, 'm').exec(match[1] ?? '')?.[1]?.trim();
+  return { name: field('name'), description: field('description'), content: text.slice(match[0].length) };
+}

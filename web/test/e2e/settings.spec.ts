@@ -197,8 +197,10 @@ test('snippets are made in the settings and used in the notes', async ({ page })
     await page.keyboard.type('## Réunion #e2esnippet '); // The space closes the tags menu the # opened.
     await page.getByRole('button', { name: 'Mode source' }).click();
     const sourceBox = page.getByRole('textbox', { name: 'Mode source' });
-    await expect.poll(() => sourceText(sourceBox)).toBe('## Réunion #e2esnippet');
-    await sourceBox.fill('## Réunion #e2esnippet\n\nOrdre du jour');
+    // The whole file: a snippet's frontmatter holds its name.
+    const head = `---\nname: ${box.prefix} réunion\n---\n\n`;
+    await expect.poll(() => sourceText(sourceBox)).toBe(`${head}## Réunion #e2esnippet`);
+    await sourceBox.fill(`${head}## Réunion #e2esnippet\n\nOrdre du jour`);
     await page.getByRole('button', { name: 'Mode source' }).click(); // Back to the editor, over that text.
     await expect(page.getByRole('textbox', { name: 'Contenu' })).toContainText('Ordre du jour');
     await page.getByRole('button', { name: 'Enregistrer' }).click();
@@ -270,10 +272,6 @@ test('skills are made and edited in the settings', async ({ page }) => {
     await dialog.getByRole('textbox', { name: 'Nom' }).fill('Mauvais nom');
     await expect(dialog.getByText('Minuscules, chiffres et tirets', { exact: false })).toBeVisible();
     await dialog.getByRole('textbox', { name: 'Nom' }).fill('e2e-skill');
-    // A pasted frontmatter is refused too: the agent picks the skill by this sentence alone.
-    await dialog.getByRole('textbox', { name: 'Description' }).fill('name: e2e-skill\ndescription: x');
-    await expect(dialog.getByText('pas de frontmatter', { exact: false })).toBeVisible();
-    await expect(dialog.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
     await dialog.getByRole('textbox', { name: 'Description' }).fill('Quand un test le demande');
     await dialog.getByRole('textbox', { name: 'Contenu' }).click();
     await page.keyboard.type('Fais le test');
@@ -282,8 +280,15 @@ test('skills are made and edited in the settings', async ({ page }) => {
     await expect(row).toContainText('Quand un test le demande');
 
     await row.getByRole('button', { name: 'Modifier' }).click();
-    await expect(dialog.getByRole('textbox', { name: 'Nom' })).toHaveValue('e2e-skill');
+    await expect(dialog.getByRole('textbox', { name: 'Nom' })).toHaveText('e2e-skill');
     await dialog.getByRole('textbox', { name: 'Description' }).fill('Quand un test le redemande');
+    // The source mode shows the three fields as one SKILL.md, and hands them back.
+    await dialog.getByRole('button', { name: 'Mode source' }).click();
+    await expect(dialog.getByRole('textbox', { name: 'Mode source' })).toContainText(
+      'name: e2e-skilldescription: Quand un test le redemande',
+    );
+    await dialog.getByRole('button', { name: 'Mode source' }).click();
+    await expect(dialog.getByRole('textbox', { name: 'Description' })).toHaveText('Quand un test le redemande');
     await dialog.getByRole('button', { name: 'Enregistrer' }).click();
     await expect(row).toContainText('Quand un test le redemande');
     const skills = async () => (await (await box.api.get('/api/me')).json()).skills;

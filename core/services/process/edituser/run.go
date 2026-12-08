@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	plumprimitive "github.com/cyril-fl/plum/primitive"
 	agentskills "github.com/cyril-fl/tide/v2/cli/cmd-mcp/skills"
@@ -49,7 +50,7 @@ var (
 	ErrInvalidNeighbors   = errors.New("unknown limit of neighbors")
 	ErrInvalidAvatar      = errors.New("the avatar is not an image of the account")
 	ErrInvalidSnippet     = fmt.Errorf("a snippet needs a name, at most %d of them of %d bytes each", MaxSnippets, MaxSnippetSize)
-	ErrInvalidSkill       = fmt.Errorf("a skill needs a name of lowercase letters, digits and hyphens (%d at most), unique and not one shipped with Tide, a description of 1 to %d characters that is not a pasted frontmatter, at most %d of them of %d bytes each", agentskills.MaxName, agentskills.MaxDescription, MaxSkills, MaxSnippetSize)
+	ErrInvalidSkill       = fmt.Errorf("a skill needs a name of lowercase letters, digits and hyphens (%d at most), unique and not one shipped with Tide, a description of 1 to %d characters, at most %d of them of %d bytes each", agentskills.MaxName, agentskills.MaxDescription, MaxSkills, MaxSnippetSize)
 	ErrInvalidSavedSearch = fmt.Errorf("a saved search needs a name and a known tag/folder mode, at most %d of them with %d ids per list, and any_tag_ids only beside tag_ids in all mode", MaxSavedSearches, MaxSavedSearchIDs)
 	ErrInvalidSidebar     = errors.New("the sidebar sections are known lists, each at most once")
 	ErrNoSavedSearches    = errors.New("the plan of this account does not include savedSearches")
@@ -443,7 +444,7 @@ func checkSkills(list []domain.Skill) error {
 			return fmt.Errorf("%w: the name %q", ErrInvalidSkill, skill.Name)
 		case taken[skill.Name]:
 			return fmt.Errorf("%w: %q is taken", ErrInvalidSkill, skill.Name)
-		case !agentskills.ValidDescription(skill.Description):
+		case strings.TrimSpace(skill.Description) == "" || utf8.RuneCountInString(skill.Description) > agentskills.MaxDescription:
 			return fmt.Errorf("%w: the description of %q", ErrInvalidSkill, skill.Name)
 		case len(skill.Content) > MaxSnippetSize:
 			return fmt.Errorf("%w: %q is too big", ErrInvalidSkill, skill.Name)

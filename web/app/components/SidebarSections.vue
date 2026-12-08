@@ -37,6 +37,7 @@ const placeIcons = {
   bottom: icons.openBottom,
 };
 // Each named by its place among all the panels, before the ones holding only a note being created leave the list.
+// The template hides the section for a single note: Recent already lists it.
 const openPanels = computed(() => {
   if (!has('splitView')) return [];
   const all = tabs.layout.value.panels;
@@ -133,7 +134,10 @@ const isOverRoot = useDropFolder(rootLink, () => null);
         </UContextMenu>
       </section>
 
-      <section v-if="s.id === 'open' && s.shown && openPanels.length" :class="{ 'mt-auto': s.id === bottom }">
+      <section
+        v-if="s.id === 'open' && s.shown && openPanels.flatMap((panel) => panel.tabs).length > 1"
+        :class="{ 'mt-auto': s.id === bottom }"
+      >
         <h2 class="px-2 pb-1 text-xs font-medium text-muted">{{ $t('sidebar.open') }}</h2>
         <template v-for="panel in openPanels" :key="panel.id">
           <!-- Alone, the panel needs no name. -->

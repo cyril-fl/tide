@@ -486,7 +486,8 @@ test('a note locked since on another device is not overwritten, the toast offers
   await text.pressSequentially(' tablette');
   const toasts = page.getByRole('region', { name: /Notifications/ });
   await expect(toasts.getByText('La note a changé sur un autre appareil', { exact: false })).toBeVisible();
-  await expect(toasts.getByRole('button', { name: 'Recharger' })).toBeVisible();
+  // The live banner, if it came first, takes 200 ms to leave: one button once it is gone.
+  await expect(toasts.getByRole('button', { name: 'Recharger' })).toHaveCount(1);
   const content = await box.content(note.id);
   expect(content).toContain('téléphone');
   expect(content).not.toContain('tablette');

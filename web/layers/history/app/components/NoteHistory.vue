@@ -101,16 +101,12 @@ function restore() {
   open.value = false;
 }
 
-// A fork: the selected version as a new note beside this one, titled after its date so its links stay apart.
+// A fork: the selected version as a new note beside this one, with the note's title: its number tells it apart.
 // Its text carries its own #tags (#115): passing the note's current ones would stamp today's state on it.
 async function fork() {
   if (text.value === undefined || !selected.value) return;
   const note = await api<ItemDetail>(`/api/notes/${props.noteId}`);
-  const date = new Date(selected.value.created_at).toLocaleString(locale.value, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  });
-  const title = t('history.forkTitle', { title: displayTitle(note.item.title, t('untitled')), date });
+  const title = note.item.title ?? '';
   // Beside the note, which the fork remembers: its merge brings the fork's changes back.
   const item = await api<Item>(`/api/notes/${props.noteId}/forks`, {
     method: 'POST',

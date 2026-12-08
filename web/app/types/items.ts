@@ -13,6 +13,7 @@ export type ReplaceMatch = Schemas['replacenotes.Match'];
 export type Plan = Schemas['readplans.Plan'];
 export type Trashed = Schemas['listtrash.Trashed'];
 export type Neighbors = Schemas['readneighbors.Result'];
+export type Branch = Schemas['readneighbors.Branch'];
 export type NotesGraph = Schemas['readgraph.Result'];
 export type NoteRef = Schemas['readgraph.Note'];
 export type Recent = Schemas['listrecent.Recent'];

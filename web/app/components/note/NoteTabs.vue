@@ -2,6 +2,7 @@
 import type { Tab } from '~/composables/useTabs';
 
 const { icons } = useIcons();
+const fork = useForkNote();
 const { has } = usePlan();
 const { t } = useI18n();
 const tabs = useTabs();
@@ -54,7 +55,10 @@ const shown = computed(() => has('tabs') && (own.value.tabs.length > 1 || panels
         :key="tab.id"
         :items="[
           ...openMenu(tab.id, panel),
-          [copyMenu({ id: tab.id, kind: 'note', title: tab.title ?? '' })],
+          [
+            copyMenu({ id: tab.id, kind: 'note', title: tab.title ?? '' }),
+            { label: $t('fork.create'), icon: icons.fork, onSelect: () => fork(tab.id) },
+          ],
           [
             {
               label: $t('note.closeTab', { title: label(tab) }),
@@ -94,6 +98,7 @@ const shown = computed(() => has('tabs') && (own.value.tabs.length > 1 || panels
             @click.capture="click(tab.id, $event)"
           >
             {{ label(tab) }}
+            <ForkBadge :fork="tab.fork" class="ml-1 text-muted" />
           </NuxtLink>
           <UButton
             :icon="icons.close"

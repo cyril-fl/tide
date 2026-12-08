@@ -4,7 +4,7 @@ import { computed, ref } from 'vue';
 import type { ItemDetail } from '../app/types/items.ts';
 import { useLeaveNote } from '../app/composables/useLeaveNote.ts';
 import { useNoteConflicts } from '../app/composables/useNoteConflicts.ts';
-import { useNoteForks } from '../layers/history/app/composables/useNoteForks.ts';
+import { branchState, useNoteForks } from '../layers/history/app/composables/useNoteForks.ts';
 import { merge, mergedText, mergeFork, rebaseFork } from '../app/utils/merge.ts';
 import { displayTitle, retitle } from '../app/utils/title.ts';
 
@@ -262,40 +262,30 @@ test('an emptied note left goes to the trash', async () => {
 function forks(answers: Record<string, Answer[]>, options: Parameters<typeof fake>[1] = {}) {
   const api = fake(answers, options);
   const shown: unknown[] = [];
-  const { branchMenu } = useNoteForks({
+  const { mergeIn, rebase } = useNoteForks({
     id: ref('n1'),
     readonly: ref(false),
     failed: ref(false),
     saver: saver(),
     showSaved: async (note) => void shown.push(note.content),
-    showHistory: () => {},
   });
-  const select = async (label: string) => {
-    const item = branchMenu.value.flat().find((entry) => entry.label === label) as { onSelect: () => void };
-    item.onSelect();
+  const settled = async (run: Promise<void>) => {
+    await run;
     for (let i = 0; i < 5; i++) await settle();
   };
-  return { ...api, branchMenu, shown, select };
+  return {
+    ...api,
+    shown,
+    merge: (id: string) => settled(mergeIn(id)),
+    rebase: () => settled(rebase()),
+  };
 }
 
-test('the branch menu: the history without the panel, undo of a merge, rebase for a fork, the forks to merge', () => {
-  const labels = (run: ReturnType<typeof forks>) =>
-    run.branchMenu.value.map((group) => group.map((item) => item.label));
-  assert.deepEqual(labels(forks({})), [['history.title', 'fork.create'], []]);
-  assert.deepEqual(labels(forks({}, { panel: true, pro: true })), [['fork.create'], []]);
-  assert.deepEqual(
-    labels(
-      forks({}, { pro: false, neighbors: { merged: 'f2', original: [{}], forks: [{ id: 'f2', title: 'Fork' }] } }),
-    ),
-    [
-      ['fork.create', 'fork.unmerge', 'fork.rebase'],
-      ['fork.merge', 'Fork'],
-    ],
-  );
-});
-
 const mergeAnswers = () => ({
-  'GET /api/notes/f2/fork': [{ base: 'a\nb' }, { base: 'a\nb' }],
+  'GET /api/notes/f2/fork': [
+    { base: 'a\nb', fork_of: 'n1' },
+    { base: 'a\nb', fork_of: 'n1' },
+  ],
   'GET /api/notes/f2': [detail('a\nB'), detail('a\nB')],
   'GET /api/notes/n1': [detail('a\nb'), detail('a\nb')],
 });
@@ -305,11 +295,24 @@ test('a fork merged in: the merged text is saved, the fork trashed as chosen', a
     { ...mergeAnswers(), 'POST /api/notes/f2/merge': [detail('a\nB')] },
     { neighbors: { forks: [{ id: 'f2', title: 'Fork' }] } },
   );
-  await run.select('Fork');
+  await run.merge('f2');
   const post = run.calls.find((call) => call.method === 'POST')!;
   assert.deepEqual(post.body, { content: 'a\nB', base: 'a\nB', updated_at: 'v2', trash: true });
   assert.deepEqual(run.shown, ['a\nB']);
   assert.equal(run.toasts.at(-1)!.title, 'fork.mergedTrashed');
+});
+
+test('a fork merged from elsewhere than its original opens the original, with no undo in its toast', async () => {
+  const run = forks({
+    'GET /api/notes/f2/fork': [{ base: 'a\nb', fork_of: 'o1' }],
+    'GET /api/notes/f2': [detail('a\nB')],
+    'GET /api/notes/o1': [detail('a\nb')],
+    'POST /api/notes/f2/merge': [detail('a\nB')],
+  });
+  await run.merge('f2');
+  assert.deepEqual(run.shown, []);
+  assert.deepEqual(run.asked.navigations, ['/notes/o1']);
+  assert.equal(run.toasts.at(-1)!.actions, undefined);
 });
 
 test('a merge refused by a 409 is merged again once, with the choice already made, then the toast says why', async () => {
@@ -317,7 +320,7 @@ test('a merge refused by a 409 is merged again once, with the choice already mad
     { ...mergeAnswers(), 'POST /api/notes/f2/merge': [{ status: 409 }, { status: 409 }] },
     { neighbors: { forks: [{ id: 'f2', title: 'Fork' }] } },
   );
-  await run.select('Fork');
+  await run.merge('f2');
   const posts = run.calls.filter((call) => call.method === 'POST');
   assert.deepEqual(
     posts.map((call) => call.quiet),
@@ -336,10 +339,18 @@ test('a rebase whose original is gone says so and saves nothing', async () => {
     },
     { neighbors: { original: [{}] } },
   );
-  await run.select('fork.rebase');
+  await run.rebase();
   assert.equal(run.toasts.at(-1)!.title, 'fork.rebaseGone');
   assert.equal(
     run.calls.some((call) => call.method === 'POST'),
     false,
   );
+});
+
+test('a fork is ahead, behind or diverged from its original, nothing when in step', () => {
+  assert.equal(branchState({ changed: true })?.key, 'ahead');
+  assert.equal(branchState({ behind: true })?.key, 'behind');
+  assert.equal(branchState({ changed: true, behind: true })?.key, 'diverged');
+  assert.equal(branchState({}), undefined);
+  assert.equal(branchState(undefined), undefined);
 });

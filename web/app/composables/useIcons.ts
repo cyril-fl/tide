@@ -101,6 +101,7 @@ export function useIcons() {
     history: 'i-reicon-history',
     compare: 'i-reicon-document-copy',
     fork: 'i-reicon-sitemap',
+    forkNote: 'i-reicon-note3', // a note that is a fork, beside its title
     merge: 'i-lucide-git-merge', // Reicon has none
     rebase: 'i-lucide-git-pull-request-arrow', // Reicon has none
     restore: 'i-reicon-recovery-convert',

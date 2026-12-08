@@ -133,6 +133,7 @@ const toNote = (note: Match | Recent): CommandPaletteItem => ({
   icon: icons.note,
   ...(besideOnly.value ? { onSelect: () => split.openOther(note.id) } : { to: `/notes/${note.id}` }),
   readonly: note.readonly,
+  fork: note.fork,
   note: besideOnly.value ? undefined : note,
 });
 
@@ -269,6 +270,7 @@ const groups = computed<CommandPaletteGroup[]>(() => {
     </template>
     <!-- The padlock of a locked note at the end of its row, where folders and actions show their chevron, then its menu. -->
     <template #note-trailing="{ item }">
+      <ForkBadge :fork="item.fork" class="text-muted" />
       <UIcon
         v-if="item.readonly"
         :name="icons.lock"

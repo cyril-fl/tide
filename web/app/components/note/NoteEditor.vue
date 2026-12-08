@@ -29,6 +29,7 @@ const id = ref(props.noteId);
 const parent = ref(props.parentId);
 const path = ref('');
 const title = ref<string>();
+const fork = ref<number>(); // its number when it is a fork, beside its title, its original's
 const tags = ref<string[]>([]);
 let links = '';
 const initialContent = ref(props.start ?? '');
@@ -134,6 +135,7 @@ async function load() {
     tags.value = note.tags ?? [];
     links = linkedNotes(initialContent.value);
     title.value = note.item.title;
+    fork.value = note.item.fork;
     readonly.value = !!note.readonly;
     remember(note);
     place(note);
@@ -152,9 +154,13 @@ async function load() {
 load();
 
 // The note's tab takes its title once loaded, and follows it when renamed (#128). The page's title reads it too.
-watch([id, title, loading], ([note, name]) => note && !loading.value && !notFound.value && tabs.title(note, name), {
-  immediate: true,
-});
+watch(
+  [id, title, fork, loading],
+  ([note, name, number]) => note && !loading.value && !notFound.value && tabs.title(note, name, number),
+  {
+    immediate: true,
+  },
+);
 
 function place(note: ItemDetail) {
   path.value = note.path.slice(0, note.path.lastIndexOf('/')) || '/';
@@ -205,15 +211,16 @@ function showText(note: ItemDetail) {
   if (source.value !== undefined) source.value = saved;
   else editorRef.value?.editor?.commands.setContent(saved, { contentType: 'markdown' });
 }
-const footer = useTemplateRef<{ showHistory: () => void }>('footer');
-const { branchMenu } = useNoteForks({
+const { mergeIn, rebase, unmerge } = useNoteForks({
   id,
   readonly,
   failed,
   saver,
   showSaved,
-  showHistory: () => footer.value?.showHistory(),
 });
+provide(branchActions, { mergeIn, rebase, unmerge });
+// What is typed is saved before a fork is read from the API, from a menu outside the editor.
+onScopeDispose(nuxtApp.hook('note:flush', async (note) => void (note === id.value && (await saver.flush()))));
 // Replaces the text as if typed.
 function setText(content: string) {
   touched.value = true;
@@ -308,14 +315,12 @@ const status = computed(() => {
     </NoteWriter>
 
     <NoteFooter
-      ref="footer"
       :note-id="id"
       :path="path"
       :status="status"
       :words="words"
       :readonly="readonly"
       :source-mode="source !== undefined"
-      :branch-menu="branchMenu"
       @lock="toggleLock"
       @restore="restoreVersion"
       @source="toggleSource"

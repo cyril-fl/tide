@@ -1,6 +1,5 @@
 {
   "fork": {
-    "menu": "Versions",
     "create": "New note copied from this one",
     "merge": "Merge a copy into this note",
     "dialogTitle": "Merge “{fork}”",
@@ -26,14 +25,19 @@
     "rebased": "Copy updated from the original note, its former text kept in the history.",
     "rebasedNoHistory": "Copy updated from the original note.",
     "rebaseGone": "The original note is in the trash or deleted: nothing to take in.",
-    "changed": "The copy changed again during the update: try again."
+    "changed": "The copy changed again during the update: try again.",
+    "mergeShort": "Merge",
+    "rebaseShort": "Pull",
+    "legend": "Fork legend",
+    "legendBehind": "Behind: the original changed, changes to pull",
+    "legendAhead": "Ahead: changes to merge into the original",
+    "legendDiverged": "Diverged: both changed"
   },
   "history": {
     "title": "Version history",
     "restore": "Restore this version",
     "all": "Whole history ({count})",
     "fork": "New note from this version",
-    "forkTitle": "{title} (version of {date})",
     "panelTitle": "History ({count})",
     "conflict": "conflict",
     "compare": "Compare with the current text",

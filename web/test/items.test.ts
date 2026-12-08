@@ -31,6 +31,7 @@ function fake({
     tagPath,
     useTagChanges,
     useItemCopy,
+    useForkNote: () => async () => {},
     useItems,
     useApi:
       () =>
@@ -185,7 +186,7 @@ test('a failed tag change stays on the page and reads nothing again', async () =
 const labels = (menu: { label?: string }[][]) => menu.map((group) => group.map((entry) => entry.label));
 
 test('a note offers to pin or unpin it, lock or unlock it, to move, share and export it, then to delete it', () => {
-  const share = [['items.share', 'search.moveTo', 'settings.export'], ['common.delete']];
+  const share = [['items.share', 'fork.create', 'search.moveTo', 'settings.export'], ['common.delete']];
   fake();
   assert.deepEqual(labels(useItemMenus().itemMenu(note)), [['items.copy'], ['items.pin', 'note.lock'], ...share]);
   fake({ pinned: ['n1'] });

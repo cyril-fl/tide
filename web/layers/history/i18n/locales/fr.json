@@ -1,6 +1,5 @@
 {
   "fork": {
-    "menu": "Versions",
     "create": "Nouvelle branche de cette note",
     "merge": "Fusionner une branche ici…",
     "dialogTitle": "Fusionner « {fork} »",
@@ -26,14 +25,19 @@
     "rebased": "Changements de l'original récupérés dans la branche, l'ancien texte reste dans l'historique.",
     "rebasedNoHistory": "Changements de l'original récupérés dans la branche.",
     "rebaseGone": "L'original est dans la corbeille ou supprimé : rien à récupérer.",
-    "changed": "La branche a encore changé pendant la récupération : réessaie."
+    "changed": "La branche a encore changé pendant la récupération : réessaie.",
+    "mergeShort": "Fusionner",
+    "rebaseShort": "Tirer",
+    "legend": "Légende des branches",
+    "legendBehind": "En retard : l'original a changé, des changements à récupérer",
+    "legendAhead": "En avance : des changements à fusionner dans l'original",
+    "legendDiverged": "Désynchronisée : les deux ont changé"
   },
   "history": {
     "title": "Historique des versions",
     "restore": "Restaurer cette version",
     "all": "Tout l'historique ({count})",
     "fork": "Nouvelle note depuis cette version",
-    "forkTitle": "{title} (version du {date})",
     "panelTitle": "Historique ({count})",
     "conflict": "conflit",
     "compare": "Comparer au texte actuel",

@@ -928,7 +928,8 @@ test('the Pro history forks an earlier version into a new note', async ({ page }
     await expect(page.getByRole('dialog')).toContainText('first');
     await page.getByRole('button', { name: 'Nouvelle note depuis cette version' }).click();
     await expect(page).not.toHaveURL(new RegExp(note.id));
-    await expect(page.locator('.ProseMirror')).toContainText(`${box.prefix} fork (version du`);
+    await expect(page.getByRole('button', { name: 'Fusionner', exact: true })).toBeVisible();
+    await expect(page.locator('.ProseMirror')).toContainText(`${box.prefix} fork`);
     await expect(page.locator('.ProseMirror')).toContainText('first');
     // The copy carries the tags of that version, not those the note wears today (#115).
     const copy = page.url().split('/').pop()!;
@@ -956,37 +957,40 @@ test('the Pro history forks the current text of a note never edited', async ({ p
     await expect(page.getByRole('button', { name: 'Restaurer cette version' })).toBeDisabled();
     await page.getByRole('button', { name: 'Nouvelle note depuis cette version' }).click();
     await expect(page).not.toHaveURL(new RegExp(note.id));
-    await expect(page.locator('.ProseMirror')).toContainText(`${box.prefix} fresh (version du`);
+    await expect(page.getByRole('button', { name: 'Fusionner', exact: true })).toBeVisible();
+    await expect(page.locator('.ProseMirror')).toContainText(`${box.prefix} fresh`);
     await expect(page.locator('.ProseMirror')).toContainText('only');
   } finally {
     await box.api.patch('/api/me', { data: { plan: 'base' } });
   }
 });
 
-// The base plan forks from the note's toolbar, without the history; the note merges the fork from its own toolbar, the
-// dialog showing the change and trashing the copy, then the merge undone brings the copy back.
-test('the toolbar forks the current text, the note merges it and undoes the merge on the base plan', async ({
+// The base plan forks from the note's menu, without the history; the note merges the fork from its family tree, the
+// dialog showing the change and trashing the copy, then the merge undone from the tree brings the copy back.
+test('a note forks from its menu, merges the fork and undoes the merge from its tree on the base plan', async ({
   page,
 }) => {
   const note = await box.note(`# ${box.prefix} toolbar\n\nun`);
   await page.goto(`/notes/${note.id}`);
-  await branchAction(page, 'Nouvelle branche de cette note');
+  await forkFromMenu(page, note.id);
   await expect(page).not.toHaveURL(new RegExp(note.id));
-  await expect(page.locator('.ProseMirror')).toContainText(`${box.prefix} toolbar (version du`);
   const copy = page.url().split('/').pop()!;
+  // The fork keeps the title, its number on its bar.
+  expect(await box.content(copy)).toBe(`# ${box.prefix} toolbar\n\nun`);
   await box.api.patch(`/api/notes/${copy}`, { data: { content: `${await box.content(copy)}\n\ndeux` } });
   await page.goto(`/notes/${note.id}`);
-  await branchAction(page, `${box.prefix} toolbar (version du`);
+  await treeAction(page, copy, 'Fusionner');
   const dialog = page.getByRole('dialog');
   await expect(dialog.locator('ins')).toHaveText('deux');
   await dialog.getByRole('checkbox', { name: 'Mettre la branche à la corbeille' }).check();
   await dialog.getByRole('button', { name: 'Fusionner' }).click();
   await expect(page.getByText("Branche fusionnée dans l'original et mise à la corbeille").first()).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(note.id));
   await expect(page.locator('.ProseMirror')).toContainText('deux');
   expect(await box.content(note.id)).toBe(`# ${box.prefix} toolbar\n\nun\n\ndeux`);
   expect((await box.api.get(`/api/notes/${copy}`)).status()).toBe(404);
 
-  await branchAction(page, 'Annuler la dernière fusion');
+  await treeAction(page, note.id, 'Annuler la dernière fusion');
   await expect(page.getByText('Fusion annulée').first()).toBeVisible();
   await expect(page.locator('.ProseMirror')).not.toContainText('deux');
   expect(await box.content(note.id)).toBe(`# ${box.prefix} toolbar\n\nun`);
@@ -998,7 +1002,7 @@ test('the toolbar forks the current text, the note merges it and undoes the merg
 test('a fork updates from its original, a conflict kept with the copy, then merges back', async ({ page }) => {
   const note = await box.note(`# ${box.prefix} rebase\n\nun\n\ndeux`);
   await page.goto(`/notes/${note.id}`);
-  await branchAction(page, 'Nouvelle branche de cette note');
+  await forkFromMenu(page, note.id);
   await expect(page).not.toHaveURL(new RegExp(note.id));
   const copy = page.url().split('/').pop()!;
   const forked = await box.content(copy);
@@ -1007,7 +1011,7 @@ test('a fork updates from its original, a conflict kept with the copy, then merg
     data: { content: `# ${box.prefix} rebase\n\nun origine\n\ndeux origine` },
   });
   await page.reload();
-  await branchAction(page, "Récupérer les changements de l'original");
+  await page.getByRole('button', { name: 'Tirer', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('region', { name: 'Conflit 1' })).toContainText('un origine');
   await dialog.getByRole('button', { name: 'Garder la branche' }).click();
@@ -1017,17 +1021,31 @@ test('a fork updates from its original, a conflict kept with the copy, then merg
   const rebased = forked.replace(/^un$/m, 'un copie').replace(/^deux$/m, 'deux origine');
   await expect.poll(() => box.content(copy)).toBe(rebased);
 
-  await page.goto(`/notes/${note.id}`);
-  await branchAction(page, `${box.prefix} rebase (version du`);
+  await mergeFromFork(page, copy);
   await page.getByRole('dialog').getByRole('button', { name: 'Fusionner' }).click();
   await expect(page.getByText("Branche fusionnée dans l'original").first()).toBeVisible();
   expect(await box.content(note.id)).toBe(`# ${box.prefix} rebase\n\nun copie\n\ndeux origine`);
 });
 
-// The footer groups the branch actions in one menu, the forks to merge listed in it.
-async function branchAction(page: Page, name: string) {
-  await page.getByRole('button', { name: 'Versions', exact: true }).click();
+// A note's context menu, on its link in the sidebar, forks it.
+async function forkFromMenu(page: Page, id: string) {
+  await page.locator(`a[href="/notes/${id}"]`).first().click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Nouvelle branche de cette note' }).click();
+}
+
+// A row's context menu in the family tree, under the related notes, opened in the footer on the base plan.
+async function treeAction(page: Page, id: string, name: string) {
+  // The trigger wrapping the button carries the state.
+  const related = page.locator('[aria-expanded]', { has: page.getByRole('button', { name: /^Notes liées/ }) });
+  if ((await related.getAttribute('aria-expanded')) !== 'true') await related.click();
+  await page.locator(`[data-branch="${id}"]`).click({ button: 'right' });
   await page.getByRole('menuitem', { name }).click();
+}
+
+// A fork merges from the header of its tree, under the related notes, opened by itself on a fork.
+async function mergeFromFork(page: Page, fork: string) {
+  await page.goto(`/notes/${fork}`);
+  await page.getByRole('button', { name: 'Fusionner', exact: true }).click();
 }
 
 // A fork merges back into its note (Pro): the fork's changes and the note's own, the note keeping its title.
@@ -1051,11 +1069,10 @@ async function forkAndMerge(
   const copy = page.url().split('/').pop()!;
   await box.api.patch(`/api/notes/${copy}`, { data: { content: fork(await box.content(copy)) } });
   await box.api.patch(`/api/notes/${note.id}`, { data: { content: original(await box.content(note.id)) } });
-  await page.goto(`/notes/${note.id}`);
-  await branchAction(page, `${box.prefix} ${name} (version du`);
+  await mergeFromFork(page, copy);
   if (resolve) await resolve(page.getByRole('dialog'));
   if (!merged) return note.id;
-  await page.getByRole('button', { name: 'Fusionner', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Fusionner', exact: true }).click();
   await expect(page.getByText("Branche fusionnée dans l'original").first()).toBeVisible();
   return note.id;
 }

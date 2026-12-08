@@ -1,7 +1,14 @@
-import type { DropdownMenuItem } from '@nuxt/ui';
+import type { InjectionKey } from 'vue';
 import type { FetchError } from 'ofetch';
-import type { ForkOrigin, Item, ItemDetail } from '~/types/items';
+import type { ForkOrigin, ItemDetail } from '~/types/items';
 import type { MergePart } from '~/utils/merge';
+
+/** The merge and rebase of the editor's note, provided by NoteEditor to the family tree and the bar of a fork. */
+export const branchActions: InjectionKey<{
+  mergeIn: (forkId: string) => Promise<void>;
+  rebase: () => Promise<void>;
+  unmerge: (forkId: string) => Promise<void>;
+}> = Symbol('branchActions');
 
 /** The note editor's state the branch actions read and write. */
 type ForkedNote = {
@@ -11,51 +18,19 @@ type ForkedNote = {
   saver: ReturnType<typeof createSaver>;
   /** The note as the API saved it, shown without being sent again. */
   showSaved: (note: ItemDetail) => Promise<void>;
-  showHistory: () => void;
 };
 
-/** The forks of a note, merged from it like a merge request (#177), rebased (#180), and the footer menu holding them. */
+/** The forks of a note, merged like a merge request (#177), rebased (#180), from the family tree and the bar of a fork. */
 export function useNoteForks(note: ForkedNote) {
   const { id, readonly, failed, saver, showSaved } = note;
-  const { icons } = useIcons();
   const { has } = usePlan();
-  const { locale, t } = useI18n();
+  const { t } = useI18n();
   const api = useApi();
   const toast = useToast();
   const { resolveConflict } = useDialogs();
   const trashFork = useMergeTrash();
-  const panel = useContextPanel();
   // A merge's toast names the history only to the plans that show it.
   const keptIn = (key: string) => (has('noteHistory') ? key : `${key}NoHistory`);
-  // The forks of the note, merged from here like a merge request, and the one whose merge can be undone (#177).
-  const { data: neighbors } = useNeighbors(id);
-
-  // The history and the branch actions in one menu, the footer is short on a phone; the history is there without the panel.
-  const branchMenu = computed<DropdownMenuItem[][]>(() => [
-    [
-      ...(has('noteHistory') && !panel.value
-        ? [{ label: t('history.title'), icon: icons.history, onSelect: note.showHistory }]
-        : []),
-      { label: t('fork.create'), icon: icons.fork, onSelect: () => void fork() },
-      ...(neighbors.value?.merged
-        ? [{ label: t('fork.unmerge'), icon: icons.undo, onSelect: () => void unmerge(neighbors.value!.merged!) }]
-        : []),
-      ...(neighbors.value?.original.length
-        ? [{ label: t('fork.rebase'), icon: icons.rebase, onSelect: () => void rebase() }]
-        : []),
-    ],
-    // Top-level items, not a submenu: a fork chosen in a submenu sometimes left the merge dialog deaf to its first click.
-    neighbors.value?.forks.length
-      ? [
-          { type: 'label', label: t('fork.merge') },
-          ...neighbors.value.forks.map((item) => ({
-            label: displayTitle(item.title, t('untitled')),
-            icon: icons.merge,
-            onSelect: () => void mergeIn(item.id),
-          })),
-        ]
-      : [],
-  ]);
 
   // The merged text, the conflicts asked in the conflicts dialog; undefined once cancelled.
   async function resolve(parts: MergePart[]) {
@@ -66,15 +41,16 @@ export function useNoteForks(note: ForkedNote) {
   // out, conflicts asked in the conflicts dialog, then the merge dialog shows what the text becomes and asks whether the
   // fork goes to the trash, unless the account chose for good (after_merge). The API saves it as a restore, the text
   // kept in the history, and moves the base to the fork's text, so a second merge does not replay these changes.
-  // Changed meanwhile (409): merged again once, with the choice already made (chosen).
+  // Changed meanwhile (409): merged again once, with the choice already made (chosen). From another note of the family
+  // than the original (the fork itself, the tree), the original is opened once merged.
   async function mergeIn(forkId: string, chosen?: boolean): Promise<void> {
     const again = chosen === undefined;
     await saver.flush();
     if (failed.value) return;
-    const [origin, fork, original] = await Promise.all([
-      api<ForkOrigin>(`/api/notes/${forkId}/fork`),
+    const origin = await api<ForkOrigin>(`/api/notes/${forkId}/fork`);
+    const [fork, original] = await Promise.all([
       api<ItemDetail>(`/api/notes/${forkId}`),
-      api<ItemDetail>(`/api/notes/${id.value}`),
+      api<ItemDetail>(`/api/notes/${origin.fork_of}`),
     ]);
     if (original.readonly) return void toast.add({ title: t('fork.originLocked'), color: 'warning' });
 
@@ -104,9 +80,15 @@ export function useNoteForks(note: ForkedNote) {
       if (again && (error as FetchError).status === 409) return mergeIn(forkId, trash);
       return;
     }
+    const title = t(keptIn(trash ? 'fork.mergedTrashed' : 'fork.merged'));
+    // Elsewhere, the undo is in the original's menu: this editor, maybe of the trashed fork, cannot show it.
+    if (origin.fork_of !== id.value) {
+      await navigateTo(`/notes/${origin.fork_of}`);
+      return void toast.add({ title, color: 'success' });
+    }
     await showSaved(saved);
     const undo = { label: t('fork.undo'), onClick: () => void unmerge(forkId) };
-    toast.add({ title: t(keptIn(trash ? 'fork.mergedTrashed' : 'fork.merged')), color: 'success', actions: [undo] });
+    toast.add({ title, color: 'success', actions: [undo] });
   }
 
   // Undoes the last merge into this note, like git reset --hard HEAD~1 (#177): the note gets back its text from before
@@ -167,22 +149,19 @@ export function useNoteForks(note: ForkedNote) {
     toast.add({ title: t(keptIn('fork.rebased')), color: 'success' });
   }
 
-  // A fork of the text as saved, beside the note, titled like a fork from the history: open to every plan, the history to Pro.
-  async function fork() {
-    await saver.flush();
-    if (failed.value) return;
-    const saved = await api<ItemDetail>(`/api/notes/${id.value}`);
-    const date = new Date(saved.item.updated_at ?? saved.item.created_at).toLocaleString(locale.value, {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-    });
-    const title = t('history.forkTitle', { title: displayTitle(saved.item.title, t('untitled')), date });
-    const item = await api<Item>(`/api/notes/${id.value}/forks`, {
-      method: 'POST',
-      body: { content: retitle(saved.content ?? '', title) },
-    });
-    await navigateTo(`/notes/${item.id}`);
-  }
-
-  return { branchMenu };
+  return { mergeIn: (forkId: string) => mergeIn(forkId), rebase: () => rebase(), unmerge };
 }
+
+/** The states of a fork against its original, as git says them, a dot each in the family tree and its legend. */
+export const branchStates = [
+  { key: 'ahead', label: 'fork.legendAhead', dot: 'bg-success' },
+  { key: 'behind', label: 'fork.legendBehind', dot: 'bg-warning' },
+  { key: 'diverged', label: 'fork.legendDiverged', dot: 'bg-error' },
+] as const;
+
+/** The one state of a fork: changes to merge (ahead), to pull (behind), or both (diverged); none when in step. */
+export const branchState = (branch?: { changed?: boolean; behind?: boolean }) =>
+  branchStates.find(
+    (state) =>
+      state.key === (branch?.changed ? (branch.behind ? 'diverged' : 'ahead') : branch?.behind ? 'behind' : undefined),
+  );

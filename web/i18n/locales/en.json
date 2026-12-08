@@ -168,7 +168,6 @@
     "links": "Links",
     "backlinks": "Backlinks",
     "mentions": "Unlinked mentions",
-    "original": "Forked from",
     "forks": "Forks",
     "sameTags": "Same tags",
     "others": "{n} more note: | {n} more notes:",
@@ -281,6 +280,7 @@
     "lock": "Lock read-only",
     "unlock": "Unlock",
     "readonly": "Locked",
+    "fork": "Fork {n}",
     "pinned": "Pinned",
     "locked": "Locked note: unlock it to edit it",
     "search": {

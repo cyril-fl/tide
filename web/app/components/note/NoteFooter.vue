@@ -5,7 +5,6 @@ import type { Pinned } from '~/types/items';
 
 // The footer of the note editor, a PageFooter: its related notes without the context panel above, its save status as the tag,
 // its word count and actions on the right.
-// branchMenu: the history and the branch actions, from useNoteForks, which opens the history through showHistory.
 const props = defineProps<{
   noteId?: string;
   path: string;
@@ -14,7 +13,6 @@ const props = defineProps<{
   words: number;
   readonly: boolean;
   sourceMode: boolean;
-  branchMenu: DropdownMenuItem[][];
 }>();
 
 const { icons } = useIcons();
@@ -26,7 +24,6 @@ const { pinItem } = useItems();
 const pins = useNuxtData<Pinned[]>('pinned').data;
 const pinned = computed(() => !!pins.value?.some((note) => note.id === props.noteId));
 const history = useTemplateRef<{ show: () => void }>('history');
-defineExpose({ showHistory: () => history.value?.show() });
 
 const { t } = useI18n();
 const emit = defineEmits<{ lock: []; restore: [content: string]; source: [] }>();
@@ -59,6 +56,20 @@ type Action = {
   onSelect?: () => void;
   children?: DropdownMenuItem[][];
 };
+// Without the context panel, which shows the history, a button opens it.
+const historyAction = computed((): Action[] =>
+  has('noteHistory') && !panel.value
+    ? [
+        {
+          key: 'history',
+          label: t('history.title'),
+          tooltip: t('history.title'),
+          icon: icons.history,
+          onSelect: () => history.value?.show(),
+        },
+      ]
+    : [],
+);
 const actions = computed((): Action[] => [
   // The word count and the outline belong to the editor: hidden in the source mode. Dropping `!sourceMode` shows the count, which follows the text; the outline would also need its headings read from the text.
   ...(has('wordCount') && !props.sourceMode ? [{ key: 'words', label: t('note.words', props.words) }] : []),
@@ -84,13 +95,7 @@ const actions = computed((): Action[] => [
           pressed: pinned.value,
           onSelect: () => pinItem({ id: props.noteId!, kind: 'note' }, !pinned.value),
         },
-        {
-          key: 'fork',
-          label: t('fork.menu'),
-          tooltip: t('fork.menu'),
-          icon: icons.fork,
-          children: props.branchMenu,
-        },
+        ...historyAction.value,
       ]
     : []),
   ...(has('sourceMode')

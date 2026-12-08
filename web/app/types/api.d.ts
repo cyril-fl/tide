@@ -5308,6 +5308,8 @@ export interface components {
         };
         "domain.Item": {
             created_at: string;
+            /** @description a fork's number (MetadataNote.ForkNumber), 0 for any other */
+            fork?: number;
             /** @description a folder with subfolders, read by listitems */
             has_folders?: boolean;
             id: string;
@@ -5619,6 +5621,8 @@ export interface components {
             title: string;
         };
         "listrecent.Recent": {
+            /** @description a fork's number, 0 for any other note */
+            fork?: number;
             id: string;
             path: string;
             readonly?: boolean;
@@ -5680,6 +5684,20 @@ export interface components {
             readonly?: boolean;
             tags?: string[];
         };
+        "readneighbors.Branch": {
+            /** @description Behind is a fork whose original moved since its base: something to pull (rebase). */
+            behind?: boolean;
+            /** @description Changed is a fork whose text moved since it was made or last merged: something to merge. */
+            changed?: boolean;
+            created_at: string;
+            /** @description its number, 0 for the root */
+            fork?: number;
+            /** @description the note it merges into, empty for the root */
+            fork_of?: string;
+            id: string;
+            path: string;
+            title: string;
+        };
         "readneighbors.Linked": {
             id: string;
             path: string;
@@ -5696,6 +5714,8 @@ export interface components {
         };
         "readneighbors.Result": {
             backlinks: components["schemas"]["readneighbors.Linked"][];
+            /** @description Family is the center's whole tree of forks, live notes only: the center alone when it has no original nor fork. */
+            family: components["schemas"]["readneighbors.Branch"][];
             forks: components["schemas"]["readneighbors.Linked"][];
             links: components["schemas"]["readneighbors.Linked"][];
             /** @description Mentions are the notes citing the title as a whole word without a [[link]] to the note, the latest edited first. */
@@ -5801,6 +5821,8 @@ export interface components {
             created_at: string;
             /** @description With the empty_sections filter, the heading lines of the sections left empty. */
             empty_sections?: string[];
+            /** @description a fork's number, 0 for any other note */
+            fork?: number;
             id: string;
             path: string;
             readonly?: boolean;

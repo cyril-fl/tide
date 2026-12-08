@@ -11,6 +11,7 @@ export function useItemMenus() {
   const { has } = usePlan();
   const { createFolder, renameFolder, removeItem, removeItems, moveItem, pinItem, lockItem, exportItems } = useItems();
   const { shareItem, parentOf, copyMenu } = useItemCopy();
+  const fork = useForkNote();
 
   /** What right-clicking the empty part of a folder's page offers; no folder at the root. */
   function backgroundMenu(folder?: MenuItem): ContextMenuItem[][] {
@@ -82,6 +83,7 @@ export function useItemMenus() {
         has('noteLock') ? [pin, lock] : [pin],
         [
           { label: t('items.share'), icon: icons.share, onSelect: () => shareItem(item) },
+          { label: t('fork.create'), icon: icons.fork, onSelect: () => fork(item.id) },
           move,
           { label: t('settings.export'), icon: icons.export, onSelect: () => exportItems([item.id]) },
         ],

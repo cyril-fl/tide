@@ -3,6 +3,8 @@
 declare module '#app' {
   interface RuntimeNuxtHooks {
     'note:changed': (id?: string) => void | Promise<void>;
+    // The editor of the note saves what is typed, before something reads it from the API (a fork from a menu).
+    'note:flush': (id: string) => void | Promise<void>;
   }
 }
 

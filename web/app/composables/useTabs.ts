@@ -1,7 +1,7 @@
 import type { Layout } from '~/utils/tabs';
 
-/** A note open in a tab of the editor, with its title as the editor last read it: a tab needs no request of its own. */
-export type Tab = { id: string; title?: string };
+/** A note open in a tab of the editor, with its title and fork number as the editor last read them: a tab needs no request of its own. */
+export type Tab = { id: string; title?: string; fork?: number };
 
 const newId = () => Math.random().toString(36).slice(2, 10);
 
@@ -186,10 +186,11 @@ export function useTabs() {
     };
   }
 
-  /** The title of a note's tab, as its editor read it. */
-  function title(id: string, name?: string) {
+  /** The title of a note's tab and its fork number, as its editor read them. */
+  function title(id: string, name?: string, fork?: number) {
     const tab = panelOf(id)?.tabs.find((tab) => tab.id === id);
     if (tab && tab.title !== name) tab.title = name;
+    if (tab && tab.fork !== fork) tab.fork = fork;
   }
 
   /** The panels once the screen holds max of them: the tabs of the others go to the last one kept. */

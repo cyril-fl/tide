@@ -168,7 +168,6 @@
     "links": "Liens",
     "backlinks": "Rétroliens",
     "mentions": "Mentions non liées",
-    "original": "Branche de",
     "forks": "Branches",
     "sameTags": "Mêmes tags",
     "others": "{n} autre note : | {n} autres notes :",
@@ -281,6 +280,7 @@
     "lock": "Verrouiller en lecture seule",
     "unlock": "Déverrouiller",
     "readonly": "Verrouillée",
+    "fork": "Branche {n}",
     "pinned": "Épinglée",
     "locked": "Note verrouillée : déverrouillez-la pour la modifier",
     "search": {

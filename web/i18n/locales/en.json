@@ -230,6 +230,7 @@
     "codeAuto": "Detected",
     "divider": "Divider",
     "table": "Table",
+    "moreTools": "More tools",
     "tableDeleteRow": "Delete the row",
     "tableDeleteColumn": "Delete the column",
     "tableColumnBefore": "Insert left",

@@ -230,6 +230,7 @@
     "codeAuto": "Détecté",
     "divider": "Séparateur",
     "table": "Tableau",
+    "moreTools": "Plus d’outils",
     "tableDeleteRow": "Supprimer la ligne",
     "tableDeleteColumn": "Supprimer la colonne",
     "tableColumnBefore": "Insérer à gauche",

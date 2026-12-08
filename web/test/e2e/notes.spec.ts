@@ -1146,6 +1146,18 @@ test.describe('on a touch screen', () => {
     await expect(page.locator('.ProseMirror')).toContainText('faute');
   });
 
+  // As on GitHub, the tools a phone's width cannot hold go into a ⋯ menu at the toolbar's end.
+  test('on a phone the tools that do not fit are in the ⋯ menu', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    const note = await box.note(`# ${box.prefix} menu\n\ntexte`);
+    await page.goto(`/notes/${note.id}`);
+    await expect(page.getByRole('button', { name: 'Vider la note' })).toBeHidden();
+    await page.getByRole('button', { name: 'Plus d’outils' }).click();
+    await page.getByRole('menuitem', { name: 'Vider la note' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Vider la note' }).click();
+    await expect(page.locator('.ProseMirror')).not.toContainText('texte');
+  });
+
   test('a toolbar button empties the note once confirmed', async ({ page }) => {
     const note = await box.note(`# ${box.prefix} vider\n\ntexte`);
     await page.goto(`/notes/${note.id}`);

@@ -2,14 +2,14 @@
 import type { Editor } from '@tiptap/vue-3';
 
 // The toolbar's table button: a grid, as in an office suite, picks its columns and rows. The first row is the header
-// markdown needs.
-const props = defineProps<{ editor: Editor }>();
+// markdown needs. reference: drawn without its button, under that element, opened from the toolbar's ⋯ menu.
+const props = defineProps<{ editor: Editor; reference?: HTMLElement }>();
 
 const { icons } = useIcons();
 const { t } = useI18n();
 
 const size = 8;
-const open = ref(false);
+const open = defineModel<boolean>('open', { default: false });
 const over = ref({ cols: 0, rows: 0 });
 
 function insert(cols: number, rows: number) {
@@ -19,8 +19,14 @@ function insert(cols: number, rows: number) {
 </script>
 
 <template>
-  <UPopover v-model:open="open" @update:open="over = { cols: 0, rows: 0 }">
-    <UTooltip :text="t('note.table')">
+  <!-- From the ⋯ menu, the focus goes back to its button as it closes: that must not close the grid. -->
+  <UPopover
+    v-model:open="open"
+    :reference="reference"
+    :content="reference ? { align: 'end', onFocusOutside: (event: Event) => event.preventDefault() } : undefined"
+    @update:open="over = { cols: 0, rows: 0 }"
+  >
+    <UTooltip v-if="!reference" :text="t('note.table')">
       <UButton :icon="icons.table" color="neutral" variant="ghost" size="sm" :aria-label="t('note.table')" />
     </UTooltip>
     <template #content>

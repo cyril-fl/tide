@@ -181,6 +181,13 @@ const toolbar = computed(() =>
       ]
     : formatting.value,
 );
+
+// The groups the toolbar's width holds, the others in a ⋯ menu; the table grid opens from it under the toolbar.
+const { shownToolbar, fit, tableOpen } = useToolbarOverflow(
+  toolbar,
+  useTemplateRef('toolbarBox'),
+  useTemplateRef('measure'),
+);
 </script>
 
 <template>
@@ -225,9 +232,27 @@ const toolbar = computed(() =>
             :class="[compact ? '' : 'mx-7', readonly && 'lg:hidden']"
           >
             <slot name="leading" />
-            <UEditorToolbar v-if="!readonly" :editor="editor" :items="toolbar" class="min-w-0 flex-1 overflow-x-auto">
-              <template #table><NoteTablePicker :editor="editor" /></template>
-            </UEditorToolbar>
+            <div v-if="!readonly" ref="toolbarBox" class="relative min-w-0 flex-1 overflow-hidden">
+              <UEditorToolbar :editor="editor" :items="shownToolbar">
+                <template #table><NoteTablePicker :editor="editor" /></template>
+              </UEditorToolbar>
+              <div
+                ref="measure"
+                class="pointer-events-none invisible absolute top-0 left-0 w-max"
+                inert
+                aria-hidden="true"
+              >
+                <UEditorToolbar :editor="editor" :items="toolbar">
+                  <template #table><UButton :icon="icons.table" color="neutral" variant="ghost" size="sm" /></template>
+                </UEditorToolbar>
+              </div>
+              <NoteTablePicker
+                v-if="$refs.toolbarBox && fit < toolbar.length"
+                v-model:open="tableOpen"
+                :editor="editor"
+                :reference="$refs.toolbarBox as HTMLElement"
+              />
+            </div>
           </div>
           <NoteSearch v-model:open="searchOpen" :editor="editor" :readonly="readonly" />
           <NoteTableHandles v-if="!readonly && has('tables')" :editor="editor" />

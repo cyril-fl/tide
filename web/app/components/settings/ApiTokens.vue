@@ -4,7 +4,7 @@ import type { ApiToken, NewApiToken } from '~/types/items';
 const { icons } = useIcons();
 const { t, locale } = useI18n();
 const api = useApi();
-const toast = useToast();
+const copy = useCopy();
 const { confirm } = useDialogs();
 
 const { data: tokens, refresh: refreshTokens } = useLazyAsyncData('api-tokens', () =>
@@ -28,16 +28,7 @@ async function createToken() {
   tokenName.value = '';
   tokenReadOnly.value = false;
   await refreshTokens();
-  await copyToken(created.value.token);
-}
-
-async function copyToken(token: string) {
-  // Over plain HTTP, or without the permission, the clipboard refuses: the token stays readable in the page.
-  const copied = await navigator.clipboard.writeText(token).then(
-    () => true,
-    () => false,
-  );
-  if (copied) toast.add({ title: t('account.tokenCopied'), color: 'success' });
+  await copy(created.value.token, t('account.tokenCopied'));
 }
 
 async function revokeToken(token: ApiToken) {
@@ -79,24 +70,13 @@ function day(at: string) {
 
     <div v-if="created" class="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-default px-4 py-2">
       <span class="text-xs text-muted">{{ $t('account.newToken', { name: created.api_token.name }) }}</span>
-      <UInput
-        :model-value="created.token"
-        readonly
-        size="sm"
-        class="min-w-0 flex-1 basis-64 font-mono"
-        :aria-label="$t('account.newToken', { name: created.api_token.name })"
-      >
-        <template #trailing>
-          <UButton
-            :icon="icons.copy"
-            :aria-label="$t('account.copyToken')"
-            color="neutral"
-            variant="link"
-            size="sm"
-            @click="copyToken(created.token)"
-          />
-        </template>
-      </UInput>
+      <CopyField
+        :value="created.token"
+        :label="$t('account.newToken', { name: created.api_token.name })"
+        :action="$t('account.copyToken')"
+        :copied="$t('account.tokenCopied')"
+        class="font-mono"
+      />
     </div>
 
     <ul v-if="tokens?.length" class="mt-3 divide-y divide-default rounded-lg border border-default">

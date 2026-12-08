@@ -6,6 +6,7 @@ const { icons } = useIcons();
 const { t, locale } = useI18n();
 const api = useApi();
 const toast = useToast();
+const copy = useCopy();
 const { data: me } = useMe();
 const { confirm } = useDialogs();
 
@@ -47,19 +48,10 @@ async function invite() {
     invitesOpen.value = true; // the new link shows right away, the list being folded by default
     // The token is read from the list, where it comes back opened, and not from the answer of the creation.
     const token = (invites.value ?? []).find((pending) => pending.id === made.invite.id)?.token;
-    if (token) await copyInvite(token);
+    if (token) await copy(inviteLink(token), t('settings.inviteCopied'));
   } finally {
     inviting.value = false;
   }
-}
-
-async function copyInvite(token: string) {
-  // Over plain HTTP, or without the permission, the clipboard refuses: the link stays readable in the page.
-  const copied = await navigator.clipboard.writeText(inviteLink(token)).then(
-    () => true,
-    () => false,
-  );
-  if (copied) toast.add({ title: t('settings.inviteCopied'), color: 'success' });
 }
 
 async function revokeInvite(id: string) {
@@ -81,16 +73,7 @@ async function resetPassword(account: Account) {
   if (!confirmed) return;
   const { password } = await api<{ password: string }>(`/api/users/${account.id}/password`, { method: 'POST' });
   reset.value = { name: account.name, password };
-  await copyPassword(password);
-}
-
-async function copyPassword(password: string) {
-  // Same as copyInvite: without the clipboard, the password stays readable in the page.
-  const copied = await navigator.clipboard.writeText(password).then(
-    () => true,
-    () => false,
-  );
-  if (copied) toast.add({ title: t('settings.passwordCopied'), color: 'success' });
+  await copy(password, t('settings.passwordCopied'));
 }
 
 async function deleteAccount(account: Account) {
@@ -173,24 +156,12 @@ async function deleteAccount(account: Account) {
     <div v-if="reset" class="mt-2 flex flex-wrap items-center gap-3 rounded-lg border border-default px-4 py-2">
       <UIcon :name="icons.resetPassword" class="size-4 shrink-0 text-muted" />
       <span class="shrink-0 text-xs text-muted">{{ $t('settings.newPassword', { name: reset.name }) }}</span>
-      <UInput
-        :model-value="reset.password"
-        readonly
-        size="sm"
-        class="min-w-0 flex-1 basis-64"
-        :aria-label="$t('settings.newPassword', { name: reset.name })"
-      >
-        <template #trailing>
-          <UButton
-            :icon="icons.copy"
-            :aria-label="$t('settings.copyPassword')"
-            color="neutral"
-            variant="link"
-            size="sm"
-            @click="copyPassword(reset.password)"
-          />
-        </template>
-      </UInput>
+      <CopyField
+        :value="reset.password"
+        :label="$t('settings.newPassword', { name: reset.name })"
+        :action="$t('settings.copyPassword')"
+        :copied="$t('settings.passwordCopied')"
+      />
     </div>
 
     <!-- Folded, and reduced to the Invite button without a pending invitation: the accounts stay the one list. -->
@@ -227,25 +198,13 @@ async function deleteAccount(account: Account) {
               {{ $t('settings.inviteExpires', { date: new Date(pending.expires_at).toLocaleDateString(locale) }) }}
             </span>
             <!-- An invitation made before the token was kept has none: its row only expires and revokes. -->
-            <UInput
+            <CopyField
               v-if="pending.token"
-              :model-value="inviteLink(pending.token)"
-              readonly
-              size="sm"
-              class="min-w-0 flex-1 basis-64"
-              :aria-label="$t('settings.inviteLink')"
-            >
-              <template #trailing>
-                <UButton
-                  :icon="icons.copy"
-                  :aria-label="$t('settings.copyInvite')"
-                  color="neutral"
-                  variant="link"
-                  size="sm"
-                  @click="copyInvite(pending.token)"
-                />
-              </template>
-            </UInput>
+              :value="inviteLink(pending.token)"
+              :label="$t('settings.inviteLink')"
+              :action="$t('settings.copyInvite')"
+              :copied="$t('settings.inviteCopied')"
+            />
             <UButton
               :label="$t('settings.revoke')"
               color="error"

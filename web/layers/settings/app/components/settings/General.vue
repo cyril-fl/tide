@@ -60,7 +60,7 @@ async function changePlan(next: string) {
     <SettingsHeading id="general" />
     <ul class="divide-y divide-default rounded-lg border border-default">
       <!-- The Pro plan's settings nav has its own link to the account. -->
-      <li v-if="!has('settingsNav')" class="flex flex-wrap items-center gap-4 px-4 py-3">
+      <li v-if="!has('settingsNav')" class="flex flex-wrap items-center gap-4 px-4 py-2">
         <UAvatar :src="avatarSrc" :alt="me?.name" />
         <p class="min-w-0 flex-1 truncate text-sm">
           {{ $t('settings.loggedInAs') }} <span class="font-medium">{{ me?.name }}</span>
@@ -85,14 +85,14 @@ async function changePlan(next: string) {
           @update:model-value="changeLanguage"
         />
       </SettingsRow>
-      <li v-if="me?.admin && version" class="flex flex-wrap items-center gap-4 px-4 py-3">
+      <li v-if="me?.admin && version" class="flex flex-wrap items-center gap-4 px-4 py-2">
         <p class="min-w-0 flex-1 text-sm text-muted">{{ $t('settings.version') }}</p>
         <span class="font-mono text-xs text-muted">{{ version.version }}</span>
       </li>
     </ul>
     <h3 class="mt-6 mb-2 text-xs font-medium text-muted">{{ $t('settings.pro') }}</h3>
     <div class="overflow-hidden rounded-lg border border-default">
-      <div class="flex flex-wrap items-center gap-4 border-b border-default px-4 py-3">
+      <div class="flex flex-wrap items-center gap-4 border-b border-default px-4 py-2">
         <p class="min-w-0 flex-1 text-sm">{{ $t('settings.plan') }}</p>
         <UTabs
           :model-value="plan"
@@ -112,7 +112,7 @@ async function changePlan(next: string) {
         :ui="{
           root: 'overflow-x-auto',
           table: 'table table-auto',
-          th: 'px-3 py-2 sm:px-4',
+          th: 'px-4 py-2',
           td: 'px-2 py-2',
           tier: 'w-24 px-1 py-2 text-center sm:px-2',
           tierTitleWrapper: 'justify-center',

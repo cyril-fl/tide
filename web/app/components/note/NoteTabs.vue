@@ -90,7 +90,7 @@ const shown = computed(() => has('tabs') && (own.value.tabs.length > 1 || panels
             :to="`/notes/${tab.id}`"
             :aria-current="tab.id === own.active ? (isCurrent ? 'page' : 'true') : undefined"
             draggable="false"
-            class="truncate py-2 pr-1 pl-3 text-sm"
+            class="truncate py-2 pr-1 pl-2 text-sm"
             @click.capture="click(tab.id, $event)"
           >
             {{ label(tab) }}

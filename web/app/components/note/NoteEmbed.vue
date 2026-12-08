@@ -56,7 +56,7 @@ onBeforeUnmount(() => props.editor.off('update', place));
       :data-wikilink="target"
       :data-note="id ?? undefined"
       class="wikilink"
-      :class="[alone ? 'flex items-center gap-1.5 text-sm' : 'inline', { 'wikilink-waiting': !id || missing }]"
+      :class="[alone ? 'flex items-center gap-2 text-sm' : 'inline', { 'wikilink-waiting': !id || missing }]"
     >
       <UIcon v-if="alone" :name="missing ? icons.noteNotFound : icons.note" class="size-4 shrink-0" />
       <span class="truncate">{{ target }}</span>

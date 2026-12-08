@@ -78,7 +78,7 @@ const accountMenu = computed(() => [
 
 <template>
   <!-- Reduced to a rail of icons: the sidebar never leaves the screen. -->
-  <nav v-if="collapsed" class="flex h-full flex-col items-center gap-1 py-3" :aria-label="$t('common.navigation')">
+  <nav v-if="collapsed" class="flex h-full flex-col items-center gap-1 py-2" :aria-label="$t('common.navigation')">
     <UDropdownMenu :items="accountMenu" :content="{ side: 'right', align: 'start' }">
       <UButton color="neutral" variant="ghost" :aria-label="$t('sidebar.accountMenu')">
         <UAvatar :src="avatarSrc" :alt="me?.name" size="xs" />
@@ -107,7 +107,7 @@ const accountMenu = computed(() => [
     </div>
   </nav>
 
-  <nav v-else class="flex h-full flex-col gap-4 p-3" :aria-label="$t('common.navigation')">
+  <nav v-else class="flex h-full flex-col gap-4 px-4 pt-4 pb-2" :aria-label="$t('common.navigation')">
     <div class="flex items-center gap-1">
       <UDropdownMenu :items="accountMenu" :content="{ side: 'bottom', align: 'start' }">
         <UButton color="neutral" variant="ghost" size="sm" :aria-label="$t('sidebar.accountMenu')">
@@ -125,7 +125,7 @@ const accountMenu = computed(() => [
         @click="searchOpen = true"
       >
         <template #trailing>
-          <span class="ms-auto flex gap-1.5">
+          <span class="ms-auto flex gap-1">
             <UKbd v-for="kbd in shortcuts.search" :key="kbd" :value="kbd" size="sm" />
           </span>
         </template>
@@ -138,7 +138,7 @@ const accountMenu = computed(() => [
         :items="[[{ label: $t('common.settings'), type: 'label' }, ...settingsLinks]]"
         orientation="vertical"
         :ui="{
-          link: 'h-7 px-2',
+          link: 'h-8 px-2',
           linkLeadingIcon: 'size-4',
           label: 'px-2 pt-4 pb-1 text-xs font-medium text-muted',
           separator: 'hidden',
@@ -156,7 +156,7 @@ const accountMenu = computed(() => [
         <UIcon :name="icons.graph" class="size-4 shrink-0" />
         {{ $t('common.graph') }}
       </NuxtLink>
-      <NuxtLink v-if="has('newNoteButton')" :to="newNote" class="row -mt-3 font-medium">
+      <NuxtLink v-if="has('newNoteButton')" :to="newNote" class="row -mt-4 font-medium">
         <UIcon :name="icons.noteAdd" class="size-4 shrink-0" />
         {{ $t('common.newNote') }}
       </NuxtLink>

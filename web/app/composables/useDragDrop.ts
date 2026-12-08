@@ -83,7 +83,7 @@ function touchDrag(source: Element, data: DragData, down: PointerEvent, first: P
   if (count > 1) {
     const badge = document.createElement('span');
     badge.className =
-      'absolute -top-2 -right-2 rounded-full bg-primary px-1.5 text-xs font-medium text-inverted tabular-nums';
+      'absolute -top-2 -right-2 rounded-full bg-primary px-2 text-xs font-medium text-inverted tabular-nums';
     badge.textContent = String(count);
     ghost.append(badge);
   }

@@ -229,13 +229,14 @@ const { shownToolbar, fit, tableOpen } = useToolbarOverflow(
           :ui="{
             content: compact ? 'min-h-0 overflow-y-auto' : 'min-h-0 overflow-y-auto px-8 pt-1 pb-8',
             // Compact: the text fills the box, so a click anywhere in it writes.
-            base: compact ? 'min-h-full px-3 py-2' : 'sm:px-0 px-0',
+            base: compact ? 'min-h-full px-2 py-2' : 'sm:px-0 px-0',
           }"
           @update:model-value="emit('update:modelValue', cleanMarkdown($event))"
         >
           <!-- Its commands write even in a read-only editor: hidden while locked. The leading slot (the sidebar's toggle on
                a small screen) stays, in the same row. -->
           <Teleport :to="toolbarTo" :disabled="!toolbarTo" defer>
+            <!-- off-grid: mx-7, the buttons' icons line up with the text at px-8. -->
             <div
               v-if="(!readonly || $slots.leading) && !hideToolbar"
               class="flex shrink-0 items-center gap-1 py-1"

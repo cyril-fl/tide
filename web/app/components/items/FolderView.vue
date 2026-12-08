@@ -38,7 +38,7 @@ const isOver = useDropFolder(panel, () => props.folderId ?? null);
           class="flex flex-1 flex-col p-4 transition-shadow duration-150 sm:p-8"
           :class="{ 'ring-2 ring-inset ring-primary/40': isOver }"
         >
-          <div v-if="!grid && items.length" class="flex h-9 items-center gap-2 border-b border-default px-2 text-xs">
+          <div v-if="!grid && items.length" class="flex h-8 items-center gap-2 border-b border-default px-2 text-xs">
             <ColumnHeader
               class="flex-1"
               :label="$t('folder.sortTitle')"

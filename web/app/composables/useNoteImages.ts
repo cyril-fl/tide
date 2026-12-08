@@ -39,6 +39,7 @@ export function useNoteImages(baseURL: string, upload: (file: File) => Promise<s
         pluginKey: 'imageMenu',
         items: [
           [{ kind: 'imageNormal', icon: icons.imageNormal, tooltip: { text: t('note.imageNormal') } }],
+          // off-grid:begin: the icon's size says the image's (12, 16, 20 px).
           [
             {
               kind: 'imageSmall',
@@ -59,6 +60,7 @@ export function useNoteImages(baseURL: string, upload: (file: File) => Promise<s
               tooltip: { text: t('note.imageLarge') },
             },
           ],
+          // off-grid:end
         ],
         shouldShow: ({ editor }) => editor.isActive('image'),
         contextMenu: true,

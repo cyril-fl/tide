@@ -241,10 +241,10 @@ async function importSnippets(files: File[]) {
     </template>
     <template #item="{ item: snippet }">
       <li>
-        <div class="flex items-center gap-3 px-4 py-2 transition-colors hover:bg-elevated/50">
+        <div class="flex items-center gap-2 px-4 py-2 transition-colors hover:bg-elevated/50">
           <button
             type="button"
-            class="flex min-w-0 flex-1 items-center gap-3 self-stretch text-start"
+            class="flex min-w-0 flex-1 items-center gap-2 self-stretch text-start"
             :aria-expanded="open === snippet.name"
             @click="open = open === snippet.name ? undefined : snippet.name"
           >

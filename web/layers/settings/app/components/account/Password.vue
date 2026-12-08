@@ -34,7 +34,7 @@ async function changePassword() {
 <template>
   <section>
     <h2 class="mb-1 text-sm font-semibold">{{ $t('account.password') }}</h2>
-    <p class="mb-3 text-xs text-muted">{{ $t('account.passwordDescription') }}</p>
+    <p class="mb-2 text-xs text-muted">{{ $t('account.passwordDescription') }}</p>
     <form class="flex flex-wrap items-end gap-4" @submit.prevent="changePassword">
       <UFormField :label="$t('account.currentPassword')">
         <UInput v-model="current" type="password" autocomplete="current-password" class="w-56" />

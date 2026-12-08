@@ -45,7 +45,7 @@ const blocks = computed<Record<SidebarSectionId, { is: Component; props?: object
 
 <template>
   <!-- The last section of the order sits against the bottom of the sidebar, even empty: an empty one pushes no other down. -->
-  <div class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto">
+  <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
     <component
       :is="blocks[id].is"
       v-for="id in shown"

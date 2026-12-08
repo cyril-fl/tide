@@ -140,7 +140,7 @@ function submit() {
            Muted, not default: in dark the default border is the modal's own background (both neutral-800). -->
       <form id="saved-search" @submit.prevent="submit">
         <ul class="divide-y divide-muted rounded-lg border border-muted">
-          <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-3 sm:px-4">
+          <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2">
             <p class="w-28 shrink-0 text-sm">{{ $t('search.saved.name') }}</p>
             <UInput
               v-model="name"
@@ -150,7 +150,7 @@ function submit() {
             />
           </li>
 
-          <li v-if="!value?.id" class="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-3 sm:px-4">
+          <li v-if="!value?.id" class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2">
             <p class="min-w-0 flex-1 text-sm">{{ $t('search.saved.addGroup') }}</p>
             <USwitch v-model="group" :aria-label="$t('search.saved.addGroup')" />
           </li>
@@ -159,7 +159,7 @@ function submit() {
             <li
               v-for="criterion in shown"
               :key="criterion"
-              class="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-3 sm:px-4"
+              class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2"
             >
               <p class="w-28 shrink-0 text-sm">{{ labels[criterion] }}</p>
               <!-- On a phone the field goes on its own line, under the label and the remove button. -->
@@ -219,7 +219,7 @@ function submit() {
               />
             </li>
 
-            <li v-if="addMenu.length" class="px-2 py-1.5">
+            <li v-if="addMenu.length" class="p-2">
               <UDropdownMenu :items="addMenu" :content="{ align: 'start' }">
                 <UButton :icon="icons.add" :label="$t('search.saved.addCriterion')" color="neutral" variant="ghost" />
               </UDropdownMenu>

@@ -34,7 +34,7 @@ function add(ids: string[]) {
 
 <template>
   <div class="flex flex-col gap-2">
-    <div v-if="chips.length" class="flex flex-wrap gap-1.5">
+    <div v-if="chips.length" class="flex flex-wrap gap-1">
       <UFieldGroup v-for="chip in chips" :key="chip.id" class="max-w-full">
         <UTooltip :text="tooltip(chip.id)" :disabled="tooltip(chip.id) === name(chip.id)">
           <UButton

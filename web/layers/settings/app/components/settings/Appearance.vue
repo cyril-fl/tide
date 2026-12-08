@@ -50,10 +50,10 @@ async function changeGraph(
   <section>
     <SettingsHeading id="appearance" />
     <ul class="divide-y divide-default rounded-lg border border-default">
-      <li class="px-4 py-3">
+      <li class="px-4 py-2">
         <p class="text-sm">{{ $t('settings.theme') }}</p>
-        <p class="mb-3 text-xs text-muted">{{ $t('settings.themeDescription') }}</p>
-        <div class="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-3">
+        <p class="mb-2 text-xs text-muted">{{ $t('settings.themeDescription') }}</p>
+        <div class="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-2">
           <ThemePreview
             v-for="theme in themes"
             :key="theme.id"
@@ -63,10 +63,10 @@ async function changeGraph(
           />
         </div>
       </li>
-      <li class="px-4 py-3">
+      <li class="px-4 py-2">
         <p class="text-sm">{{ $t('settings.sidebar.title') }}</p>
         <p class="text-xs text-muted">{{ $t('settings.sidebar.description') }}</p>
-        <ul class="mt-3 divide-y divide-default border-default pl-4">
+        <ul class="mt-2 divide-y divide-default border-default pl-4">
           <SidebarSectionRow v-for="section in sidebarSections" :key="section.id" :section="section" />
         </ul>
       </li>

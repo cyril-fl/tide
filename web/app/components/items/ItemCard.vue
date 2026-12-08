@@ -22,7 +22,7 @@ const link = useTemplateRef('link');
 const { isFolder, pinned, to, isOver, date } = useItemLink(link, () => props.item);
 // Room on the right for the pin and lock icons.
 const badges = computed(() =>
-  pinned.value && props.item.readonly ? 'pr-10' : pinned.value || props.item.readonly ? 'pr-5' : '',
+  pinned.value && props.item.readonly ? 'pr-12' : pinned.value || props.item.readonly ? 'pr-6' : '',
 );
 const given = computed(() => (previews.value ? withoutTitle(props.text ?? '') : ''));
 const preview = useNotePreview(() =>

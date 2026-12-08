@@ -46,15 +46,15 @@ watch(isOver, (over) => (over && props.search.group ? start() : stop()));
         :icon="icons.chevronRight"
         color="neutral"
         variant="link"
-        class="size-5 shrink-0 justify-center p-0"
-        :ui="{ leadingIcon: `size-3.5 transition-transform duration-150 ${open ? 'rotate-90' : ''}` }"
+        class="size-6 shrink-0 justify-center p-0"
+        :ui="{ leadingIcon: `size-4 transition-transform duration-150 ${open ? 'rotate-90' : ''}` }"
         :aria-label="open ? $t('items.collapse') : $t('items.expand')"
         :aria-expanded="open"
         @click="open = !open"
       />
     </div>
   </UContextMenu>
-  <ul v-if="search.group && open && children.length" class="ml-3">
+  <ul v-if="search.group && open && children.length" class="ml-4">
     <li v-for="child in children" :key="child.id">
       <SavedSearchRow :search="child" :all="all" />
     </li>

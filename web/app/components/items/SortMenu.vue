@@ -89,7 +89,7 @@ const menu = computed<SortItem[][]>(() => [
     />
     <template #sort-trailing="{ item }: { item: SortItem }">
       <!-- A fixed box, the arrow hidden on an idle choice: every row keeps the same size. -->
-      <span class="flex size-5 items-center justify-center" :class="item.reversed === undefined && 'invisible'">
+      <span class="flex size-6 items-center justify-center" :class="item.reversed === undefined && 'invisible'">
         <UChip :text="item.rank" :show="!!item.rank" size="xl">
           <UIcon :name="item.reversed ? icons.descending : icons.ascending" class="size-4 text-muted" />
         </UChip>

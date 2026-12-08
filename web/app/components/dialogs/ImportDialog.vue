@@ -166,7 +166,7 @@ function close() {
         <input ref="folderInput" type="file" webkitdirectory class="hidden" @change="addFolder" />
         <p v-if="mixed" class="text-sm text-error">{{ $t('settings.importZipAlone') }}</p>
         <p v-if="duplicate" class="text-sm text-error">{{ $t('settings.importDuplicate', { name: duplicate }) }}</p>
-        <div v-if="importing" class="flex flex-col gap-1.5" role="status">
+        <div v-if="importing" class="flex flex-col gap-2" role="status">
           <UProgress
             :model-value="sending && sent.total ? sent.loaded : null"
             :max="sent.total || 100"

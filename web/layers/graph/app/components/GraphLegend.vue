@@ -6,7 +6,7 @@ const legend = computed(() => shadeLegend(props.shades, props.steps));
 
 <template>
   <div
-    class="absolute bottom-3 left-3 z-30 flex items-center gap-1 rounded-md bg-default/80 px-2 py-1.5 text-xs text-muted backdrop-blur"
+    class="absolute bottom-4 left-4 z-30 flex items-center gap-1 rounded-md bg-default/80 px-2 py-2 text-xs text-muted backdrop-blur"
     data-tools
     @pointerdown.stop
     @click.stop
@@ -18,7 +18,7 @@ const legend = computed(() => shadeLegend(props.shades, props.steps));
       :text="range ? $t('graph.perCell', { range: range.text }, range.high) : $t('graph.unusedShade')"
     >
       <span
-        class="size-2.5 rounded-[3px]"
+        class="size-2 rounded-sm"
         :style="{ background: `color-mix(in srgb, var(--ui-primary) ${amount * 100}%, var(--ui-bg))` }"
       />
     </UTooltip>

@@ -151,11 +151,11 @@ async function deleteData() {
     </ul>
     <h3 class="mt-6 mb-2 text-xs font-medium text-muted">{{ $t('settings.sections.storage') }}</h3>
     <div class="rounded-lg border border-default">
-      <div v-if="files && stats" class="space-y-3 px-4 py-3" :class="{ 'border-b border-default': pagedFiles.length }">
+      <div v-if="files && stats" class="space-y-2 px-4 py-2" :class="{ 'border-b border-default': pagedFiles.length }">
         <p class="text-sm">
           {{ $t('settings.storageUsed', { size: fileSize(total, locale) }) }}
         </p>
-        <div class="flex h-3 gap-0.5 overflow-hidden rounded-full bg-elevated">
+        <div class="flex h-2 gap-px overflow-hidden rounded-full bg-elevated">
           <div v-if="stats.size" class="bg-inverted" :style="{ width: `${(stats.size / total) * 100}%` }" />
           <div
             v-for="{ kind, size } in kinds"
@@ -172,7 +172,7 @@ async function deleteData() {
             :type="has('storageFiles') ? 'button' : undefined"
             :role="has('storageFiles') ? 'tab' : undefined"
             :aria-selected="has('storageFiles') ? storageTab === tab.id : undefined"
-            class="flex items-center gap-1.5 rounded-md px-1.5 py-0.5"
+            class="flex items-center gap-2 rounded-md px-2 py-1"
             :class="{
               'hover:bg-elevated/50': has('storageFiles'),
               'bg-elevated': has('storageFiles') && storageTab === tab.id,
@@ -185,7 +185,7 @@ async function deleteData() {
           </component>
         </div>
       </div>
-      <p v-if="files && !files.length" class="px-4 pb-3 text-xs text-muted">
+      <p v-if="files && !files.length" class="px-4 pb-2 text-xs text-muted">
         {{ $t('settings.storageEmpty') }}
       </p>
       <ul v-if="pagedFiles.length" class="divide-y divide-default">
@@ -194,7 +194,7 @@ async function deleteData() {
             :is="fileKind(file.content_type) === 'images' ? 'button' : 'div'"
             :type="fileKind(file.content_type) === 'images' ? 'button' : undefined"
             :aria-expanded="fileKind(file.content_type) === 'images' ? openFile === file.id : undefined"
-            class="flex w-full items-center gap-3 px-4 py-2 text-start"
+            class="flex w-full items-center gap-2 px-4 py-2 text-start"
             :class="{ 'transition-colors hover:bg-elevated/50': fileKind(file.content_type) === 'images' }"
             @click="fileKind(file.content_type) === 'images' && (openFile = openFile === file.id ? undefined : file.id)"
           >
@@ -206,7 +206,7 @@ async function deleteData() {
             <p class="min-w-0 flex-1 truncate text-sm">{{ file.name || $t('settings.unnamedFile') }}</p>
             <span class="shrink-0 text-xs text-muted">{{ fileSize(file.size, locale) }}</span>
           </component>
-          <div v-if="openFile === file.id" class="flex justify-center border-t border-default bg-elevated/25 p-3">
+          <div v-if="openFile === file.id" class="flex justify-center border-t border-default bg-elevated/25 p-2">
             <img
               :src="imageSrc(`/api/files/${file.id}`, apiBase)"
               :alt="file.name"

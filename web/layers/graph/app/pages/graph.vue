@@ -59,7 +59,7 @@ const selectedNotePath = computed(() => {
       <div v-else class="flex flex-1 items-center justify-center" role="status">
         <UIcon
           :name="appConfig.ui.icons.loading"
-          class="size-5 animate-spin text-muted"
+          class="size-6 animate-spin text-muted"
           :aria-label="$t('graph.loading')"
         />
       </div>

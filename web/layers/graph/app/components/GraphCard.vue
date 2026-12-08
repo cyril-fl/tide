@@ -24,7 +24,7 @@ const cardTags = computed(() =>
   </template>
   <span v-else class="shrink-0 truncate font-medium">{{ $t('graph.notes', notes.length) }}</span>
   <span v-if="cardTags" class="shrink-0 truncate text-primary">{{ cardTags }}</span>
-  <ul class="mt-1 flex min-h-0 flex-col gap-0.5 overflow-hidden border-t border-default pt-1">
+  <ul class="mt-1 flex min-h-0 flex-col gap-1 overflow-hidden border-t border-default pt-1">
     <template v-if="notes.length === 1">
       <li v-for="id in cardLinks.slice(0, CARD_TITLES)" :key="id" class="flex gap-2">
         <span class="truncate">{{ displayTitle(byId.get(id)?.title, $t('untitled')) }}</span>

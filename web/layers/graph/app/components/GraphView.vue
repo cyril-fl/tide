@@ -322,7 +322,7 @@ function draw() {
       draggable="false"
       data-tag
       :style="{ left: `${x}px`, top: `${y}px` }"
-      class="absolute max-w-32 -translate-x-1/2 -translate-y-1/2 truncate rounded-sm px-0.5 text-xs transition-colors duration-150"
+      class="absolute max-w-32 -translate-x-1/2 -translate-y-1/2 truncate rounded-sm px-1 text-xs transition-colors duration-150"
       :class="[mini ? 'bg-muted' : 'bg-default', tagClass(tag)]"
       @mouseenter="hoveredTag = tag"
       @mouseleave="hoveredTag = null"
@@ -334,7 +334,7 @@ function draw() {
     <!-- Pinned to the view's corner: it does not jump after the pointer. -->
     <div
       v-if="cardNotes && !mini"
-      class="pointer-events-none absolute top-3 left-3 z-20 flex w-64 flex-col gap-1 rounded-md bg-default p-2 text-xs shadow-lg ring ring-default"
+      class="pointer-events-none absolute top-4 left-4 z-20 flex w-64 flex-col gap-1 rounded-md bg-default p-2 text-xs shadow-lg ring ring-default"
     >
       <GraphCard :notes="cardNotes" :links-of="linksOf" :by-id="byId" />
     </div>

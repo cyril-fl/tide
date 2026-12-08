@@ -37,7 +37,7 @@ function insert(cols: number, rows: number) {
               :key="col"
               type="button"
               :aria-label="t('note.tableSize', { cols: col, rows: row })"
-              class="size-5 rounded-sm border"
+              class="size-6 rounded-sm border"
               :class="
                 col <= over.cols && row <= over.rows ? 'border-primary bg-primary/20' : 'border-default bg-elevated/50'
               "

@@ -252,6 +252,7 @@ const groups = computed<CommandPaletteGroup[]>(() => {
 
 <template>
   <!-- Every row of a group, not the palette's first 12: the tags after a # scroll to the last. -->
+  <!-- off-grid: ps-1.5, the field's text after its chips. -->
   <UDashboardSearch
     v-model:open="open"
     v-model:search-term="term"
@@ -272,7 +273,7 @@ const groups = computed<CommandPaletteGroup[]>(() => {
         v-if="item.readonly"
         :name="icons.lock"
         :aria-label="$t('note.readonly')"
-        class="size-3.5 shrink-0 text-muted"
+        class="size-4 shrink-0 text-muted"
       />
       <UDropdownMenu
         v-if="item.note"
@@ -297,6 +298,7 @@ const groups = computed<CommandPaletteGroup[]>(() => {
   </UDashboardSearch>
   <!-- Before the text of the field, which then starts after them. -->
   <Teleport v-if="field" :to="field">
+    <!-- off-grid: ps-9, the chips after the field's icon, as Nuxt UI's input sets its text. -->
     <TagCloud
       :tags="[...chips.and, ...chips.not]"
       :filter="chips"

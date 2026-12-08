@@ -20,8 +20,9 @@ const zoomLevels = computed(() =>
 </script>
 
 <template>
+  <!-- off-grid: a finger's button is 40 px, its 20 px icon and p-2.5. -->
   <div
-    class="absolute right-3 bottom-3 z-30 flex gap-0.5 rounded-md bg-default/80 p-0.5 backdrop-blur pointer-coarse:gap-1 pointer-coarse:p-1 pointer-coarse:[&_button]:p-2.5"
+    class="absolute right-4 bottom-4 z-30 flex gap-1 rounded-md bg-default/80 p-1 backdrop-blur pointer-coarse:gap-1 pointer-coarse:p-1 pointer-coarse:[&_button]:p-2.5"
     data-tools
     @pointerdown.stop
     @click.stop

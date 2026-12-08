@@ -10,7 +10,7 @@ const { icons } = useIcons();
 </script>
 
 <template>
-  <div class="flex min-w-0 items-center gap-0.5">
+  <div class="flex min-w-0 items-center gap-1">
     <span class="truncate px-2 font-medium">{{ label }}</span>
     <UButton
       :color="sorted ? 'primary' : 'neutral'"

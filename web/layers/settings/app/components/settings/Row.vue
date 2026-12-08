@@ -7,7 +7,7 @@ defineProps<{ name: string; danger?: boolean; flush?: boolean }>();
 <template>
   <component
     :is="danger ? 'div' : 'li'"
-    class="flex flex-wrap items-center gap-4 py-3"
+    class="flex flex-wrap items-center gap-4 py-2"
     :class="{ 'px-4': !flush, 'rounded-lg border border-error/25 bg-error/5': danger }"
   >
     <slot name="leading" />

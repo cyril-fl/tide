@@ -261,6 +261,7 @@ const status = computed(() => {
 
 <template>
   <div v-if="notFound" class="flex flex-1 flex-col">
+    <!-- off-grid: mx-7, its icon in line with the text at px-8. -->
     <UDashboardSidebarToggle v-if="toggle" color="neutral" variant="ghost" size="sm" class="mx-7 mt-4 self-start" />
     <UEmpty
       :icon="icons.noteNotFound"

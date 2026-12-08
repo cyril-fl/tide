@@ -44,7 +44,7 @@ const { shown } = usePreview();
   />
   <article v-else-if="note" class="flex min-h-0 flex-1 flex-col">
     <!-- The title stays in the text, as big as in the note. -->
-    <header class="flex items-center justify-end gap-0.5 border-b border-default px-4 py-1 sm:px-8">
+    <header class="flex items-center justify-end gap-1 border-b border-default px-4 py-1 sm:px-8">
       <UIcon v-if="note.readonly" :name="icons.lock" :aria-label="$t('note.readonly')" class="size-4 text-muted" />
       <IconButton
         v-else

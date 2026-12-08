@@ -16,9 +16,9 @@ export function useVirtualRows(
   const { width } = useElementSize(list);
   // As .mosaic lays them out: tiles of 7.5rem at least, 1rem apart.
   const columns = computed(() => (grid() ? Math.max(1, Math.floor((width.value + 16) / 136)) : 1));
-  // A tile is square, then gap-2, its caption and gap-y-5.
+  // A tile is square, then gap-2, its caption and gap-y-4.
   const rowHeight = computed(() =>
-    grid() ? (width.value - (columns.value - 1) * 16) / columns.value + 8 + caption + 20 : row,
+    grid() ? (width.value - (columns.value - 1) * 16) / columns.value + 8 + caption + 16 : row,
   );
   // Where the list starts in the panel's scroll, below the header and whatever sits above it.
   const scrollMargin = ref(0);

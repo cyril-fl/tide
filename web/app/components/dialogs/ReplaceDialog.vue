@@ -69,7 +69,7 @@ async function applyAll() {
     :title="$t('search.replace.action')"
     :cancel="$t('common.close')"
     wide
-    :ui="{ body: 'flex flex-col gap-3' }"
+    :ui="{ body: 'flex flex-col gap-2' }"
     @close="emit('close')"
   >
     <template #body>
@@ -114,7 +114,7 @@ async function applyAll() {
             <li
               v-for="(line, index) in match.occurrences"
               :key="index"
-              class="flex items-start gap-2 rounded-md py-0.5 pr-2 pl-2 sm:pl-8 text-sm hover:bg-elevated"
+              class="flex items-start gap-2 rounded-md py-1 pr-2 pl-2 sm:pl-8 text-sm hover:bg-elevated"
             >
               <span class="w-8 shrink-0 py-1 text-right text-xs text-dimmed tabular-nums">{{ line.line }}</span>
               <span class="min-w-0 flex-1 py-1 font-mono break-words text-xs">

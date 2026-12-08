@@ -53,7 +53,7 @@ const positions = new Map<string, number>();
       :ui="{
         root: 'h-auto border-b-0 px-4 pt-4 sm:px-8 sm:pt-8',
         title: 'text-2xl tracking-tight',
-        right: 'gap-0.5',
+        right: 'gap-1',
       }"
     >
       <template v-if="headline" #trailing>

@@ -49,7 +49,7 @@ function day(at: string) {
 
 <template>
   <div>
-    <p class="mb-3 text-xs text-muted">{{ $t('account.tokensDescription') }} {{ $t('account.tokensOAuth') }}</p>
+    <p class="mb-2 text-xs text-muted">{{ $t('account.tokensDescription') }} {{ $t('account.tokensOAuth') }}</p>
     <form class="flex flex-wrap items-end gap-4" @submit.prevent="createToken">
       <UFormField :label="$t('account.tokenName')">
         <UInput v-model="tokenName" :placeholder="$t('account.tokenNamePlaceholder')" class="w-56" />
@@ -68,7 +68,7 @@ function day(at: string) {
       />
     </form>
 
-    <div v-if="created" class="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-default px-4 py-2">
+    <div v-if="created" class="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-default px-4 py-2">
       <span class="text-xs text-muted">{{ $t('account.newToken', { name: created.api_token.name }) }}</span>
       <CopyField
         :value="created.token"
@@ -79,9 +79,9 @@ function day(at: string) {
       />
     </div>
 
-    <ul v-if="tokens?.length" class="mt-3 divide-y divide-default rounded-lg border border-default">
+    <ul v-if="tokens?.length" class="mt-2 divide-y divide-default rounded-lg border border-default">
       <!-- TODO: not a SettingsRow, a line of data (token name, badges, dates) rather than a setting, to check (#326). -->
-      <li v-for="token in tokens" :key="token.id" class="flex flex-wrap items-center gap-3 px-4 py-2">
+      <li v-for="token in tokens" :key="token.id" class="flex flex-wrap items-center gap-2 px-4 py-2">
         <UIcon :name="icons.apiToken" class="size-4 shrink-0 text-muted" />
         <div class="min-w-0 flex-1 basis-48">
           <p class="flex min-w-0 items-center gap-2 text-sm">
@@ -120,6 +120,6 @@ function day(at: string) {
         />
       </li>
     </ul>
-    <p v-else-if="tokens" class="mt-3 text-xs text-muted">{{ $t('account.tokensEmpty') }}</p>
+    <p v-else-if="tokens" class="mt-2 text-xs text-muted">{{ $t('account.tokensEmpty') }}</p>
   </div>
 </template>

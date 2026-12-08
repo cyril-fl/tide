@@ -23,7 +23,7 @@ const { isFolder, pinned, to, isOver, format, date } = useItemLink(link, () => p
   <NuxtLink
     ref="link"
     :to="to"
-    class="row h-9"
+    class="row h-8"
     :class="{
       'row-over': isOver,
       'row-selected': selected && !isOver,
@@ -49,14 +49,14 @@ const { isFolder, pinned, to, isOver, format, date } = useItemLink(link, () => p
       v-if="pinned"
       :name="icons.pin"
       :aria-label="$t('note.pinned')"
-      class="size-3.5 shrink-0"
+      class="size-4 shrink-0"
       :class="isOver ? 'text-inverted' : 'text-muted'"
     />
     <UIcon
       v-if="item.readonly"
       :name="icons.lock"
       :aria-label="$t('note.readonly')"
-      class="size-3.5 shrink-0"
+      class="size-4 shrink-0"
       :class="isOver ? 'text-inverted' : 'text-muted'"
     />
     <span v-if="detail && !columns" class="min-w-0 truncate text-xs" :class="isOver ? 'text-inverted' : 'text-muted'">

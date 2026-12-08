@@ -12,7 +12,7 @@ const excluded = (value: string) => props.filter.not.includes(value);
 </script>
 
 <template>
-  <div class="flex flex-wrap gap-1.5">
+  <div class="flex flex-wrap gap-1">
     <UContextMenu v-for="tag in tags" :key="tag" :items="tagMenu(tag)">
       <UButton
         :to="to?.(tag)"

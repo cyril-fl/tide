@@ -8,7 +8,7 @@ const exportURL = `${useRuntimeConfig().public.apiBase}/api/me/export`;
   <section>
     <h2 class="mb-1 text-sm font-semibold">{{ $t('account.data') }}</h2>
     <!-- TODO: not a SettingsRow, which needs a title and a description (the h2 above is the title here), to check (#326). -->
-    <div class="flex flex-wrap items-center gap-4 py-3">
+    <div class="flex flex-wrap items-center gap-4 py-2">
       <p class="min-w-0 flex-1 basis-48 text-xs text-muted">{{ $t('account.dataDescription') }}</p>
       <UButton
         :label="$t('account.exportData')"

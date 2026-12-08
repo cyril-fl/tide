@@ -633,7 +633,7 @@
 @layer components {
   /* A row of the sidebar or of a list. */
   .row {
-    @apply flex h-7 min-w-0 items-center gap-2 rounded-md px-2 text-sm transition-colors duration-150 hover:bg-accented/60;
+    @apply flex h-8 min-w-0 items-center gap-2 rounded-md px-2 text-sm transition-colors duration-150 hover:bg-accented/60;
   }
 
   /* A date column of the folder list, its header the same width (FolderView). */
@@ -662,11 +662,11 @@
 
   /* The mosaic view: square tiles with their title below. */
   .mosaic {
-    @apply grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-x-4 gap-y-5;
+    @apply grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-x-4 gap-y-4;
   }
 
   .tile {
-    @apply flex aspect-square items-center justify-center overflow-hidden rounded-md bg-muted p-3 text-xs transition-all duration-150 group-hover:bg-accented/60;
+    @apply flex aspect-square items-center justify-center overflow-hidden rounded-md bg-muted p-2 text-xs transition-all duration-150 group-hover:bg-accented/60;
   }
 
   /* The preview's and the selection's (whose title takes the accent, ItemCard). */
@@ -675,6 +675,7 @@
     @apply bg-primary/10 ring-2 ring-primary/60;
   }
 
+  /* off-grid:begin: the tile's text is a note shrunk, its sizes follow the 10 px text, not the grid. */
   /* A note's start drawn on its tile (tilePreview): a small note, nothing in it clickable, the tile opens the note. */
   .tile-text {
     @apply pointer-events-none flex w-full min-w-0 flex-col gap-0.5 text-[0.625rem] leading-snug text-muted;
@@ -767,6 +768,8 @@
     }
   }
 
+  /* off-grid:end */
+
   .tile-over {
     @apply bg-primary/10 ring-2 ring-primary;
   }
@@ -782,6 +785,7 @@
 
   /* A [[link]] to another note. */
   .ProseMirror a.wikilink {
+    /* off-grid: a few pixels around a word of the text. */
     @apply cursor-pointer rounded-sm px-0.5 text-primary underline decoration-primary/40 underline-offset-2 hover:bg-primary/10;
     /* A long press opens its own menu on iOS, not Safari's text selection and link preview. */
     -webkit-touch-callout: none;
@@ -790,6 +794,7 @@
 
   /* A #tag of the text, as the soft tag buttons of the sidebar; still plain text. */
   .ProseMirror .hashtag {
+    /* off-grid: a few pixels around a word of the text. */
     @apply rounded-md bg-primary/10 px-1 py-0.5 text-[0.875em] text-primary;
   }
 
@@ -809,11 +814,12 @@
   }
 
   .ProseMirror a.link-card-mini {
+    /* off-grid: inline, as tall as the line. */
     @apply inline-flex max-w-full items-center px-2 py-0.5;
   }
 
   .ProseMirror a.link-card-large {
-    @apply flex w-full items-center p-3;
+    @apply flex w-full items-center p-2;
   }
 
   /* The separators and break ProseMirror puts around an inline node would each take a line next to a large card. */
@@ -831,7 +837,7 @@
 
   /* A note shown in another: on its own line, on the background of a code block. */
   .ProseMirror .note-embed {
-    @apply my-2 block rounded-md border border-muted bg-muted px-4 py-3;
+    @apply my-2 block rounded-md border border-muted bg-muted px-4 py-2;
   }
 
   .ProseMirror p:has(> .note-embed) > :is(img.ProseMirror-separator, br.ProseMirror-trailingBreak) {
@@ -885,20 +891,21 @@
   /* Callouts: a quote with a type (> [!tip]), named above it; the types of Obsidian and GitHub, others in the info color. */
   .ProseMirror blockquote[data-callout] {
     --callout: var(--ui-info);
-    @apply relative rounded-md py-2 px-3 not-italic!;
+    @apply relative rounded-md py-2 px-2 not-italic!;
     background: color-mix(in oklab, var(--callout) 10%, transparent);
   }
 
   /* The bubble sits on the label's line, at the start of the content, the label indented past it. */
   .ProseMirror blockquote[data-callout]::after {
     content: '';
-    @apply absolute start-3 top-3 block size-2 rounded-full;
+    /* off-grid: centred on the label's 16 px line, under py-2. */
+    @apply absolute start-2 top-3 block size-2 rounded-full;
     background: var(--callout);
   }
 
   .ProseMirror blockquote[data-callout]::before {
     content: attr(data-label);
-    @apply block ps-3 text-xs font-semibold uppercase;
+    @apply block ps-4 text-xs font-semibold uppercase;
     color: var(--callout);
   }
 
@@ -931,7 +938,7 @@
 
   /* In the margin on the label's line, the disclosure's column: past the quote's border too. */
   .ProseMirror .callout-fold {
-    @apply absolute -start-7 top-1.5 flex size-5 cursor-pointer items-center justify-center rounded text-muted hover:bg-elevated hover:text-default;
+    @apply absolute -start-8 top-1 flex size-6 cursor-pointer items-center justify-center rounded text-muted hover:bg-elevated hover:text-default;
   }
 
   /* A plain quote around a callout alone (> > [!warning]+) shows the callout alone. */
@@ -954,6 +961,7 @@
 
   .ProseMirror .callout-fold::before {
     content: '';
+    /* off-grid: a drawn chevron, as small as an icon's stroke. */
     @apply block size-1.5 -translate-x-px rotate-45 border-e-2 border-t-2 border-current transition-transform;
   }
 
@@ -1027,7 +1035,7 @@
 
   /* Boxed in the block's box, on the error callout's colors: unboxed it read as text of the note. */
   .ProseMirror .mermaid-error {
-    @apply w-full rounded-md border border-error/40 bg-error/10 p-3 font-mono whitespace-pre-wrap! text-error text-sm;
+    @apply w-full rounded-md border border-error/40 bg-error/10 p-2 font-mono whitespace-pre-wrap! text-error text-sm;
   }
 
   /* A $formula$ KaTeX cannot read: its source, on the error colors. */

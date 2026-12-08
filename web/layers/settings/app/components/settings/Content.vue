@@ -47,8 +47,8 @@ const linkColors = { unresolved: 'warning', ambiguous: 'info', missing: 'error',
         />
       </SettingsRow>
     </ul>
-    <SettingsSnippets class="mt-3" />
-    <SettingsSnippets v-if="has('skills')" kind="skills" class="mt-3" />
+    <SettingsSnippets class="mt-2" />
+    <SettingsSnippets v-if="has('skills')" kind="skills" class="mt-2" />
     <template v-if="has('savedSearches')">
       <SettingsList
         name="settings.savedSearches"
@@ -56,7 +56,7 @@ const linkColors = { unresolved: 'warning', ambiguous: 'info', missing: 'error',
         :items="me?.saved_searches ?? []"
         :key-of="(search) => search.id"
         :loaded="!!me"
-        class="mt-3"
+        class="mt-2"
         @add="addSavedSearch()"
       >
         <template #item="{ item: search }">
@@ -69,7 +69,7 @@ const linkColors = { unresolved: 'warning', ambiguous: 'info', missing: 'error',
       <p class="mb-2 text-xs text-muted">{{ $t('settings.sections.linksDescription') }}</p>
       <ul class="divide-y divide-default rounded-lg border border-default">
         <li v-for="(link, index) in brokenLinks" :key="index">
-          <NuxtLink :to="`/notes/${link.note_id}`" class="flex items-center gap-3 px-4 py-2 hover:bg-elevated/50">
+          <NuxtLink :to="`/notes/${link.note_id}`" class="flex items-center gap-2 px-4 py-2 hover:bg-elevated/50">
             <UIcon :name="icons.note" class="size-4 shrink-0 text-muted" />
             <div class="min-w-0 flex-1">
               <p class="truncate text-sm">{{ link.target }}</p>
@@ -78,7 +78,7 @@ const linkColors = { unresolved: 'warning', ambiguous: 'info', missing: 'error',
             <UBadge :label="$t(`settings.linkKinds.${link.kind}`)" :color="linkColors[link.kind]" variant="subtle" />
           </NuxtLink>
         </li>
-        <li v-if="brokenLinks && !brokenLinks.length" class="px-4 py-3 text-xs text-muted">
+        <li v-if="brokenLinks && !brokenLinks.length" class="px-4 py-2 text-xs text-muted">
           {{ $t('settings.linksEmpty') }}
         </li>
       </ul>

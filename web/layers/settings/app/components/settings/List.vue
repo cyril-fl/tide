@@ -46,7 +46,7 @@ watch(
     <template v-for="item in paged" :key="keyOf(item)">
       <slot name="item" :item="item" />
     </template>
-    <li v-if="loaded && !items.length" class="px-4 py-3 text-xs text-muted">{{ empty }}</li>
+    <li v-if="loaded && !items.length" class="px-4 py-2 text-xs text-muted">{{ empty }}</li>
     <li v-if="items.length > perPage" class="flex justify-center px-4 py-2">
       <UPagination v-model:page="page" :total="items.length" :items-per-page="perPage" size="sm" />
     </li>

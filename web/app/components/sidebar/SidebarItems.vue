@@ -18,8 +18,8 @@ const click = (item: Pinned, event: MouseEvent) => item.kind === 'note' && besid
   <DefineTitle v-slot="{ item }">
     <span class="truncate">{{ displayTitle(item.title, $t('untitled')) }}</span>
     <!-- At the end of the row, in line with the chevrons of the folders. -->
-    <span v-if="item.readonly" class="ml-auto flex size-5 shrink-0 items-center justify-center">
-      <UIcon :name="icons.lock" :aria-label="$t('note.readonly')" class="size-3.5 text-muted" />
+    <span v-if="item.readonly" class="ml-auto flex size-6 shrink-0 items-center justify-center">
+      <UIcon :name="icons.lock" :aria-label="$t('note.readonly')" class="size-4 text-muted" />
     </span>
   </DefineTitle>
 
@@ -37,7 +37,7 @@ const click = (item: Pinned, event: MouseEvent) => item.kind === 'note' && besid
         />
         <NuxtLink
           :to="`/${item.kind}s/${item.id}`"
-          class="flex min-w-0 flex-1 items-center gap-2 self-stretch leading-7"
+          class="flex min-w-0 flex-1 items-center gap-2 self-stretch leading-8"
           @click="click(item, $event)"
         >
           <Title :item="item" />

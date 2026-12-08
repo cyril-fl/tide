@@ -97,7 +97,7 @@ async function deleteAccount(account: Account) {
       v-model="accountSearch"
       :placeholder="$t('settings.searchAccount')"
       :icon="icons.search"
-      class="mb-3 w-full"
+      class="mb-2 w-full"
     />
     <div class="rounded-lg border border-default">
       <UTable :data="pagedAccounts" :columns="accountColumns" :ui="{ root: 'rounded-lg' }">
@@ -140,7 +140,7 @@ async function deleteAccount(account: Account) {
           </div>
         </template>
       </UTable>
-      <p v-if="accounts && !foundAccounts.length" class="px-4 py-3 text-xs text-muted">
+      <p v-if="accounts && !foundAccounts.length" class="px-4 py-2 text-xs text-muted">
         {{ $t('settings.accountsEmpty') }}
       </p>
       <div v-if="foundAccounts.length > accountsPerPage" class="flex justify-center border-t border-default px-4 py-2">
@@ -153,7 +153,7 @@ async function deleteAccount(account: Account) {
       </div>
     </div>
 
-    <div v-if="reset" class="mt-2 flex flex-wrap items-center gap-3 rounded-lg border border-default px-4 py-2">
+    <div v-if="reset" class="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-default px-4 py-2">
       <UIcon :name="icons.resetPassword" class="size-4 shrink-0 text-muted" />
       <span class="shrink-0 text-xs text-muted">{{ $t('settings.newPassword', { name: reset.name }) }}</span>
       <CopyField
@@ -167,7 +167,7 @@ async function deleteAccount(account: Account) {
     <!-- Folded, and reduced to the Invite button without a pending invitation: the accounts stay the one list. -->
     <UCollapsible v-if="invites?.length" v-model:open="invitesOpen" class="mt-2">
       <template #default="{ open }">
-        <div class="flex flex-wrap items-center gap-4 py-3">
+        <div class="flex flex-wrap items-center gap-4 py-2">
           <UButton
             :label="$t('settings.invites', { count: invites?.length ?? 0 })"
             :trailing-icon="open ? icons.chevronUp : icons.chevronDown"
@@ -192,7 +192,7 @@ async function deleteAccount(account: Account) {
       <template #content>
         <p class="mt-2 mb-2 text-xs text-muted">{{ $t('settings.invitesDescription') }}</p>
         <ul class="divide-y divide-default rounded-lg border border-default">
-          <li v-for="pending in invites" :key="pending.id" class="flex flex-wrap items-center gap-3 px-4 py-2">
+          <li v-for="pending in invites" :key="pending.id" class="flex flex-wrap items-center gap-2 px-4 py-2">
             <UIcon :name="icons.invite" class="size-4 shrink-0 text-muted" />
             <span class="shrink-0 text-xs text-muted">
               {{ $t('settings.inviteExpires', { date: new Date(pending.expires_at).toLocaleDateString(locale) }) }}
@@ -217,7 +217,7 @@ async function deleteAccount(account: Account) {
         </ul>
       </template>
     </UCollapsible>
-    <div v-else class="mt-2 flex justify-end py-3">
+    <div v-else class="mt-2 flex justify-end py-2">
       <UButton
         :label="$t('settings.invite')"
         :ui="{ label: 'max-sm:sr-only' }"

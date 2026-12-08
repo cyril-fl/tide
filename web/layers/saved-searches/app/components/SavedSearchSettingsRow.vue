@@ -14,7 +14,7 @@ const isOver = useDropReorder(row, () => props.search.id, reorderSavedSearch);
 <template>
   <li
     ref="row"
-    class="flex items-center gap-3 px-4 py-2 transition-colors hover:bg-elevated/50"
+    class="flex items-center gap-2 px-4 py-2 transition-colors hover:bg-elevated/50"
     :class="{ 'bg-elevated': isOver }"
   >
     <UIcon :name="search.group ? icons.savedGroup : icons.savedSearch" class="size-4 shrink-0 text-muted" />

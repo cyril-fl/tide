@@ -36,7 +36,7 @@ watch(host, () => (noFavicon.value = false));
     />
     <UIcon v-else :name="mail ? icons.mail : icons.link" class="link-card-icon text-muted" />
     <!-- Mini on one line, large on two with the whole address. -->
-    <span class="flex min-w-0" :class="large ? 'flex-col' : 'items-baseline gap-1.5'">
+    <span class="flex min-w-0" :class="large ? 'flex-col' : 'items-baseline gap-2'">
       <span class="truncate font-medium text-default">{{ title }}</span>
       <span v-if="detail !== title" class="truncate text-xs text-muted">{{ detail }}</span>
     </span>

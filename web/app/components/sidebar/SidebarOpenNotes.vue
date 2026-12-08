@@ -73,7 +73,7 @@ async function openTab(panelId: string, id: string) {
           {{ panel.label }}
           <UIcon
             :name="icons.chevronRight"
-            class="ms-auto size-3.5 shrink-0 transition-transform duration-150"
+            class="ms-auto size-4 shrink-0 transition-transform duration-150"
             :class="{ 'rotate-90': !foldedPanels.includes(panel.id) }"
           />
         </button>

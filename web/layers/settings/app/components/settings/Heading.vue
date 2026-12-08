@@ -6,9 +6,9 @@ const alone = computed(() => route.params.section === props.id);
 </script>
 
 <template>
-  <div v-if="!alone" class="mb-3">
+  <div v-if="!alone" class="mb-2">
     <h2 class="text-base font-semibold">{{ $t(`settings.sections.${id}`) }}</h2>
     <p class="text-xs text-muted">{{ $t(`settings.sections.${id}Description`) }}</p>
   </div>
-  <p v-else class="mb-3 text-xs text-muted">{{ $t(`settings.sections.${id}Description`) }}</p>
+  <p v-else class="mb-2 text-xs text-muted">{{ $t(`settings.sections.${id}Description`) }}</p>
 </template>

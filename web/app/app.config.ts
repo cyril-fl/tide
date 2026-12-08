@@ -24,11 +24,11 @@ export default defineAppConfig({
       slots: {
         overlay: 'backdrop-blur-[2px]',
         content: 'divide-y-0 dark:bg-elevated',
-        // One margin all around (20, 24 from sm), 12 under the title, 24 before the actions; the body keeps 4 for a
-        // field's focus ring. Set for sm too: Nuxt UI's sm:p-6 on the body wins over plain ones from sm up.
-        header: 'min-h-0 px-5 pt-5 pb-0 sm:px-6 sm:pt-6',
-        body: 'px-5 pt-3 pb-1 sm:px-6 sm:pt-3 sm:pb-1',
-        footer: 'px-5 pt-5 pb-5 sm:px-6 sm:pb-6',
+        // On the 8 px grid: one margin all around (16, 24 from sm), 8 under the title, 24 before the actions (the body's 8,
+        // room for a field's focus ring, and the footer's 16). Set for sm too: Nuxt UI's sm:p-6 on the body wins over plain ones from sm up.
+        header: 'min-h-0 px-4 pt-4 pb-0 sm:px-6 sm:pt-6',
+        body: 'px-4 pt-2 pb-2 sm:px-6 sm:pt-2 sm:pb-2',
+        footer: 'px-4 pt-4 pb-4 sm:px-6 sm:pb-6',
         title: 'text-base',
       },
       variants: {

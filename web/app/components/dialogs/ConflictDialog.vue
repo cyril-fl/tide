@@ -71,11 +71,11 @@ const keepTheirs = () =>
           <pre v-if="'lines' in part" class="font-sans whitespace-pre-wrap">{{ part.lines.join('\n') }}</pre>
           <section
             v-else
-            class="flex flex-col gap-2 rounded-md border p-3"
+            class="flex flex-col gap-2 rounded-md border p-2"
             :class="touched[indexOf(part)] ? 'border-muted' : 'border-warning'"
             :aria-label="$t('conflict.block', { number: indexOf(part) + 1 })"
           >
-            <div class="grid gap-3 sm:grid-cols-3">
+            <div class="grid gap-2 sm:grid-cols-3">
               <div class="flex min-w-0 flex-col">
                 <span class="mb-1 text-xs text-muted">{{ $t(fork ? 'conflict.fork' : 'conflict.here') }}</span>
                 <template v-for="(row, line) in rows[indexOf(part)]" :key="line">

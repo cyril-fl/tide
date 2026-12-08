@@ -48,6 +48,7 @@ onBeforeUnmount(() => props.editor.off('transaction', count));
 </script>
 
 <template>
+  <!-- off-grid: px-7, its field in line with the text at px-8. -->
   <div v-if="open" class="flex shrink-0 flex-wrap items-center gap-1 border-b border-muted px-7 py-1">
     <UInput
       v-model="find"

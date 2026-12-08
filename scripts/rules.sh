@@ -28,6 +28,20 @@ rule '^web/test/.*\.ts$' '\b(test|it|describe)(\.describe)?\.only\(' \
 	'No .only in a test: it silently skips every other test of the file, in CI too.' "$@"
 # Skips and removed tests or assertions: scripts/tests-kept.sh, on each commit's diff.
 
+# The 8 px grid: spacings and sizes in steps of 8 px (Tailwind's even units), 4 px (-1) inside a component. A line
+# that must stay off it (text drawn small, an alignment with Nuxt UI) follows an "off-grid: <why>" comment, which
+# covers it up to the end of its tag or declaration, or sits between "off-grid:begin" and "off-grid:end".
+hits=$({ if [ $# -gt 0 ]; then printf '%s\n' "$@"; else git ls-files; fi; } | grep -E '^web/(app|layers)/.*\.(vue|ts|css)$' | grep -v '\.d\.ts$' |
+	xargs -r awk '
+		FNR == 1 { region = 0; skip = 0 }
+		/off-grid:begin/ { region = 1 }
+		/off-grid:end/ { region = 0; next }
+		/off-grid:/ && !region { skip = 1; next }
+		!region && !skip && /(^|[ "'\''`:])-?(p[xytbserl]?|m[xytbserl]?|gap(-[xy])?|space-[xy]|top|left|right|bottom|inset(-[xy])?|start|end|w|h|size|min-[wh]|max-h)-([0-9]+\.5|3|5|7|9|11)([^0-9.\/a-z-]|$)/ { print FILENAME ":" FNR ": " $0 }
+		skip && /(>|;)[[:space:]]*$/ { skip = 0 }
+	')
+[ -n "$hits" ] && { printf '%s\n%s\n\n' 'Spacings and sizes follow the 8 px grid: Tailwind units 2, 4, 6, 8… (8, 16, 24, 32 px), 1 (4 px) inside a component; never x.5, 3, 5, 7, 9, 11. A line that must stay off it follows an "off-grid: <why>" comment.' "$hits"; fail=1; }
+
 # Paths, not lines: the layout of the app's components, checked on the whole tree.
 hits=$(git ls-files web/app/components | grep -vE '^web/app/components/(note|items|dialogs|sidebar|app|ui)/[^/]+\.vue$')
 [ -n "$hits" ] && { printf '%s\n%s\n\n' 'A component goes in components/<note|items|dialogs|sidebar|app|ui>/, one level: no file at the root, no nested folder.' "$hits"; fail=1; }

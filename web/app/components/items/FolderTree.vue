@@ -6,7 +6,7 @@ const { data: folders } = useChildren(props.parentId, 'folder');
 </script>
 
 <template>
-  <ul v-if="folders.length" :class="{ 'ml-3': parentId }">
+  <ul v-if="folders.length" :class="{ 'ml-4': parentId }">
     <li v-for="folder in folders" :key="folder.id">
       <FolderNode :folder="folder" />
     </li>

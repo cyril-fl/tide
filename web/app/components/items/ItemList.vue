@@ -84,7 +84,7 @@ if (props.selectable) {
   });
 }
 
-// A row is h-9, a tile has two text-xs lines under its square (its title, its date), one when undated.
+// A row is h-8, a tile has two text-xs lines under its square (its title, its date), one when undated.
 const list = useTemplateRef('list');
 const lasso = useLasso(
   list,
@@ -95,7 +95,7 @@ const rows = useVirtualRows(
   list,
   () => (props.load ? props.items.length : 0),
   () => !!props.grid,
-  { row: 36, caption: props.undated ? 16 : 32 },
+  { row: 32, caption: props.undated ? 16 : 32 },
   props.moved,
 );
 const visible = computed(() => {
@@ -140,7 +140,7 @@ watchEffect(() => props.load?.(visible.value.start, visible.value.start + visibl
         :checkable="selectable && selecting"
       />
       <!-- A tile is a square, then gap-2 and its lines of text. -->
-      <USkeleton v-else :class="grid ? `${undated ? 'mb-6' : 'mb-10'} aspect-square` : 'h-9'" />
+      <USkeleton v-else :class="grid ? `${undated ? 'mb-6' : 'mb-10'} aspect-square` : 'h-8'" />
     </li>
   </ul>
 </template>

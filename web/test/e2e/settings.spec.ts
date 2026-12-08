@@ -204,6 +204,7 @@ test('snippets are made in the settings and used in the notes', async ({ page })
     await page.getByRole('button', { name: 'Mode source' }).click(); // Back to the editor, over that text.
     await expect(page.getByRole('textbox', { name: 'Contenu' })).toContainText('Ordre du jour');
     await page.getByRole('button', { name: 'Enregistrer' }).click();
+    await expect(page.getByRole('dialog')).toBeHidden(); // Its name editor holds the same text while it closes.
     await expect(page.getByText(`${box.prefix} réunion`)).toBeVisible();
 
     const note = await box.note(`# ${box.prefix} snippet\n\nTexte`);

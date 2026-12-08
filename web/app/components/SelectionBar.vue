@@ -22,15 +22,13 @@ const count = computed(() => {
 <template>
   <template v-if="count || selecting">
     <span class="ml-auto shrink-0">{{ $t('folder.selected', count) }}</span>
-    <UTooltip v-if="!selecting" :text="$t('folder.clearSelection')" :kbds="['esc']">
-      <UButton
-        :icon="icons.close"
-        color="neutral"
-        variant="ghost"
-        size="xs"
-        :aria-label="$t('folder.clearSelection')"
-        @click="clear"
-      />
-    </UTooltip>
+    <IconButton
+      v-if="!selecting"
+      :icon="icons.close"
+      :label="$t('folder.clearSelection')"
+      :kbds="['esc']"
+      size="xs"
+      @click="clear"
+    />
   </template>
 </template>

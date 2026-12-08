@@ -58,16 +58,7 @@ function deletedOn(item: Trashed) {
             size="xs"
             @click="restoreItem(item.id)"
           />
-          <UTooltip :text="$t('trash.purge')">
-            <UButton
-              :icon="icons.close"
-              color="neutral"
-              variant="ghost"
-              size="xs"
-              :aria-label="$t('trash.purge')"
-              @click="askPurge(item)"
-            />
-          </UTooltip>
+          <IconButton :icon="icons.close" :label="$t('trash.purge')" size="xs" @click="askPurge(item)" />
         </li>
       </ul>
       <UEmpty

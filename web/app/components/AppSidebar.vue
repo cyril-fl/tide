@@ -75,84 +75,59 @@ const accountMenu = computed(() => [
         <UAvatar :src="avatarSrc" :alt="me?.name" size="xs" />
       </UButton>
     </UDropdownMenu>
-    <UTooltip :text="$t('common.search')" :kbds="shortcuts.search" :content="{ side: 'right' }">
-      <UButton
-        :icon="icons.search"
-        color="neutral"
-        variant="ghost"
-        :aria-label="$t('common.search')"
-        @click="searchOpen = true"
-      />
-    </UTooltip>
+    <IconButton
+      :icon="icons.search"
+      :label="$t('common.search')"
+      :kbds="shortcuts.search"
+      side="right"
+      @click="searchOpen = true"
+    />
     <template v-if="settingsNav">
-      <UTooltip v-for="link in settingsLinks" :key="link.to" :text="link.label" :content="{ side: 'right' }">
-        <UButton
-          :icon="link.icon"
-          :to="link.to"
-          color="neutral"
-          variant="ghost"
-          active-variant="soft"
-          :aria-label="link.label"
-        />
-      </UTooltip>
+      <IconButton
+        v-for="link in settingsLinks"
+        :key="link.to"
+        :icon="link.icon"
+        :label="link.label"
+        side="right"
+        :to="link.to"
+        active-variant="soft"
+      />
     </template>
     <template v-else>
-      <UTooltip :text="$t('common.notes')" :content="{ side: 'right' }">
-        <UButton
-          :icon="icons.notes"
-          to="/"
-          color="neutral"
-          variant="ghost"
-          active-variant="soft"
-          :aria-label="$t('common.notes')"
-          :active="route.path === '/'"
-        />
-      </UTooltip>
-      <UTooltip v-if="has('graph')" :text="$t('common.graph')" :content="{ side: 'right' }">
-        <UButton
-          :icon="icons.graph"
-          to="/graph"
-          color="neutral"
-          variant="ghost"
-          active-variant="soft"
-          :aria-label="$t('common.graph')"
-        />
-      </UTooltip>
-      <UTooltip v-if="has('newNoteButton')" :text="$t('common.newNote')" :content="{ side: 'right' }">
-        <UButton
-          :icon="icons.noteAdd"
-          :to="newNote"
-          color="neutral"
-          variant="ghost"
-          :aria-label="$t('common.newNote')"
-        />
-      </UTooltip>
+      <IconButton
+        :icon="icons.notes"
+        :label="$t('common.notes')"
+        side="right"
+        to="/"
+        active-variant="soft"
+        :active="route.path === '/'"
+      />
+      <IconButton
+        v-if="has('graph')"
+        :icon="icons.graph"
+        :label="$t('common.graph')"
+        side="right"
+        to="/graph"
+        active-variant="soft"
+      />
+      <IconButton
+        v-if="has('newNoteButton')"
+        :icon="icons.noteAdd"
+        :label="$t('common.newNote')"
+        side="right"
+        :to="newNote"
+      />
     </template>
 
     <div class="mt-auto flex flex-col items-center gap-1 border-t border-default pt-2">
-      <UTooltip :text="$t('common.trash')" :content="{ side: 'right' }">
-        <UButton
-          :icon="icons.trash"
-          to="/trash"
-          color="neutral"
-          variant="ghost"
-          active-variant="soft"
-          :aria-label="$t('common.trash')"
-        />
-      </UTooltip>
-      <UTooltip
+      <IconButton :icon="icons.trash" :label="$t('common.trash')" side="right" to="/trash" active-variant="soft" />
+      <IconButton
         v-if="colorMode.preference !== 'system'"
-        :text="darkMode ? $t('sidebar.lightTheme') : $t('sidebar.darkTheme')"
-        :content="{ side: 'right' }"
-      >
-        <UButton
-          :icon="darkMode ? icons.lightMode : icons.darkMode"
-          color="neutral"
-          variant="ghost"
-          :aria-label="darkMode ? $t('sidebar.lightTheme') : $t('sidebar.darkTheme')"
-          @click="darkMode = !darkMode"
-        />
-      </UTooltip>
+        :icon="darkMode ? icons.lightMode : icons.darkMode"
+        :label="darkMode ? $t('sidebar.lightTheme') : $t('sidebar.darkTheme')"
+        side="right"
+        @click="darkMode = !darkMode"
+      />
       <UTooltip :text="$t('sidebar.expand')" :kbds="shortcuts.toggleSidebar" :content="{ side: 'right' }">
         <UDashboardSidebarCollapse color="neutral" variant="ghost" />
       </UTooltip>
@@ -217,19 +192,13 @@ const accountMenu = computed(() => [
         <UIcon :name="icons.trash" class="size-4 shrink-0" />
         {{ $t('common.trash') }}
       </NuxtLink>
-      <UTooltip
+      <IconButton
         v-if="colorMode.preference !== 'system'"
-        :text="darkMode ? $t('sidebar.lightTheme') : $t('sidebar.darkTheme')"
-      >
-        <UButton
-          :icon="darkMode ? icons.lightMode : icons.darkMode"
-          color="neutral"
-          variant="ghost"
-          size="sm"
-          :aria-label="darkMode ? $t('sidebar.lightTheme') : $t('sidebar.darkTheme')"
-          @click="darkMode = !darkMode"
-        />
-      </UTooltip>
+        :icon="darkMode ? icons.lightMode : icons.darkMode"
+        :label="darkMode ? $t('sidebar.lightTheme') : $t('sidebar.darkTheme')"
+        size="sm"
+        @click="darkMode = !darkMode"
+      />
       <UTooltip :text="$t('sidebar.collapse')" :kbds="shortcuts.toggleSidebar">
         <UDashboardSidebarCollapse color="neutral" variant="ghost" size="sm" class="hidden lg:inline-flex" />
       </UTooltip>

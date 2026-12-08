@@ -82,17 +82,14 @@ function submit() {
     <template #body>
       <form id="snippet" class="flex flex-col gap-2" :class="{ 'h-full': fullscreen }" @submit.prevent="submit">
         <div class="flex items-center gap-1 border-b border-muted">
-          <UTooltip :text="fullscreen ? $t('settings.snippetExitFullscreen') : $t('settings.snippetFullscreen')">
-            <UButton
-              :icon="fullscreen ? icons.unfocus : icons.focus"
-              color="neutral"
-              variant="ghost"
-              size="xs"
-              :aria-label="$t('settings.snippetFullscreen')"
-              :aria-pressed="fullscreen"
-              @click="fullscreen = !fullscreen"
-            />
-          </UTooltip>
+          <IconButton
+            :icon="fullscreen ? icons.unfocus : icons.focus"
+            :label="$t('settings.snippetFullscreen')"
+            :tooltip="fullscreen ? $t('settings.snippetExitFullscreen') : $t('settings.snippetFullscreen')"
+            size="xs"
+            :aria-pressed="fullscreen"
+            @click="fullscreen = !fullscreen"
+          />
           <!-- The active writer's toolbar comes here. -->
           <div id="snippet-toolbar" class="min-w-0 flex-1" />
           <UInputMenu
@@ -154,17 +151,15 @@ function submit() {
     </template>
     <template #footer>
       <div class="flex w-full items-center gap-2">
-        <UTooltip v-if="has('sourceMode')" :text="source ? $t('note.editor') : $t('note.source')">
-          <UButton
-            :icon="icons.source"
-            color="neutral"
-            variant="ghost"
-            size="xs"
-            :aria-label="$t('note.source')"
-            :aria-pressed="source"
-            @click="toggleSource"
-          />
-        </UTooltip>
+        <IconButton
+          v-if="has('sourceMode')"
+          :icon="icons.source"
+          :label="$t('note.source')"
+          :tooltip="source ? $t('note.editor') : $t('note.source')"
+          size="xs"
+          :aria-pressed="source"
+          @click="toggleSource"
+        />
         <!-- Beside the save it holds back: under the block, the full height editor pushed it out of sight. -->
         <p v-if="skill" class="text-xs" :class="nameError ? 'text-error' : 'text-muted'">
           {{ $t('settings.skillNameHelp') }}

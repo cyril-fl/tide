@@ -159,16 +159,7 @@ async function fork() {
       </div>
     </template>
   </UCollapsible>
-  <UTooltip v-else-if="!menu" :text="$t('history.title')">
-    <UButton
-      :icon="icons.history"
-      color="neutral"
-      variant="ghost"
-      size="xs"
-      :aria-label="$t('history.title')"
-      @click="show()"
-    />
-  </UTooltip>
+  <IconButton v-else-if="!menu" :icon="icons.history" :label="$t('history.title')" size="xs" @click="show()" />
 
   <UModal v-model:open="open" :title="$t('history.title')" :ui="{ content: 'max-w-3xl' }">
     <template #body>
@@ -203,36 +194,30 @@ async function fork() {
     </template>
     <template #footer>
       <div class="flex w-full flex-wrap justify-end gap-2">
-        <UTooltip :text="$t('history.compare')">
-          <UButton
-            :icon="icons.compare"
-            color="neutral"
-            variant="outline"
-            :aria-label="$t('history.compare')"
-            :disabled="!selected || selected === latest"
-            :aria-pressed="current !== undefined"
-            @click="compare"
-          />
-        </UTooltip>
+        <IconButton
+          :icon="icons.compare"
+          :label="$t('history.compare')"
+          variant="outline"
+          :disabled="!selected || selected === latest"
+          :aria-pressed="current !== undefined"
+          @click="compare"
+        />
         <UButton :label="$t('common.cancel')" color="neutral" variant="ghost" class="ml-auto" @click="open = false" />
-        <UTooltip :text="$t('history.fork')">
-          <UButton
-            :icon="icons.fork"
-            color="neutral"
-            variant="outline"
-            :aria-label="$t('history.fork')"
-            :disabled="text === undefined"
-            @click="fork"
-          />
-        </UTooltip>
-        <UTooltip :text="$t('history.restore')">
-          <UButton
-            :icon="icons.restore"
-            :aria-label="$t('history.restore')"
-            :disabled="text === undefined || readonly || selected === latest"
-            @click="restore"
-          />
-        </UTooltip>
+        <IconButton
+          :icon="icons.fork"
+          :label="$t('history.fork')"
+          variant="outline"
+          :disabled="text === undefined"
+          @click="fork"
+        />
+        <IconButton
+          :icon="icons.restore"
+          :label="$t('history.restore')"
+          color="primary"
+          variant="solid"
+          :disabled="text === undefined || readonly || selected === latest"
+          @click="restore"
+        />
       </div>
     </template>
   </UModal>

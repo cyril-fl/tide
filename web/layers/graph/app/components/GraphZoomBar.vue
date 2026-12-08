@@ -26,17 +26,13 @@ const zoomLevels = computed(() =>
     @pointerdown.stop
     @click.stop
   >
-    <UTooltip :text="$t('graph.zoomOut')">
-      <UButton
-        :icon="icons.zoomOut"
-        color="neutral"
-        variant="ghost"
-        size="sm"
-        :aria-label="$t('graph.zoomOut')"
-        :disabled="level <= min"
-        @click="emit('zoom', level - 1)"
-      />
-    </UTooltip>
+    <IconButton
+      :icon="icons.zoomOut"
+      :label="$t('graph.zoomOut')"
+      size="sm"
+      :disabled="level <= min"
+      @click="emit('zoom', level - 1)"
+    />
     <!-- Between − and +, wide enough for 3200 %: the bar keeps its width from one step to the next. -->
     <UDropdownMenu :items="zoomLevels" :content="{ side: 'top', align: 'center' }">
       <UButton
@@ -48,36 +44,20 @@ const zoomLevels = computed(() =>
         class="w-14 justify-center text-xs text-muted tabular-nums"
       />
     </UDropdownMenu>
-    <UTooltip :text="$t('graph.zoomIn')">
-      <UButton
-        :icon="icons.zoomIn"
-        color="neutral"
-        variant="ghost"
-        size="sm"
-        :aria-label="$t('graph.zoomIn')"
-        :disabled="level >= max"
-        @click="emit('zoom', level + 1)"
-      />
-    </UTooltip>
-    <UTooltip :text="$t('graph.recenter')">
-      <UButton
-        :icon="icons.recenter"
-        color="neutral"
-        variant="ghost"
-        size="sm"
-        :aria-label="$t('graph.recenter')"
-        @click="emit('recenter')"
-      />
-    </UTooltip>
-    <UTooltip v-if="mini && selected" :text="$t('related.showGraph')">
-      <UButton
-        :icon="icons.expand"
-        :to="{ path: '/graph', query: { note: selected } }"
-        :aria-label="$t('related.showGraph')"
-        color="neutral"
-        variant="ghost"
-        size="sm"
-      />
-    </UTooltip>
+    <IconButton
+      :icon="icons.zoomIn"
+      :label="$t('graph.zoomIn')"
+      size="sm"
+      :disabled="level >= max"
+      @click="emit('zoom', level + 1)"
+    />
+    <IconButton :icon="icons.recenter" :label="$t('graph.recenter')" size="sm" @click="emit('recenter')" />
+    <IconButton
+      v-if="mini && selected"
+      :icon="icons.expand"
+      :label="$t('related.showGraph')"
+      :to="{ path: '/graph', query: { note: selected } }"
+      size="sm"
+    />
   </div>
 </template>

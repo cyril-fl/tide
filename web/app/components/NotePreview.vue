@@ -46,38 +46,17 @@ const { shown } = usePreview();
     <!-- The title stays in the text, as big as in the note. -->
     <header class="flex items-center justify-end gap-0.5 border-b border-default px-4 py-1 sm:px-8">
       <UIcon v-if="note.readonly" :name="icons.lock" :aria-label="$t('note.readonly')" class="size-4 text-muted" />
-      <UTooltip v-else :text="editing ? $t('folder.previewRead') : $t('folder.previewEdit')">
-        <UButton
-          :icon="editing ? icons.unlock : icons.lock"
-          color="neutral"
-          variant="ghost"
-          size="sm"
-          :aria-label="editing ? $t('folder.previewRead') : $t('folder.previewEdit')"
-          :aria-pressed="!editing"
-          @click="editing = !editing"
-        />
-      </UTooltip>
+      <IconButton
+        v-else
+        :icon="editing ? icons.unlock : icons.lock"
+        :label="editing ? $t('folder.previewRead') : $t('folder.previewEdit')"
+        size="sm"
+        :aria-pressed="!editing"
+        @click="editing = !editing"
+      />
       <!-- A touch screen has no double click: the note opens from here too. -->
-      <UTooltip :text="$t('folder.previewOpen')">
-        <UButton
-          :icon="icons.expand"
-          color="neutral"
-          variant="ghost"
-          size="sm"
-          :aria-label="$t('folder.previewOpen')"
-          :to="`/notes/${noteId}`"
-        />
-      </UTooltip>
-      <UTooltip :text="$t('folder.previewClose')">
-        <UButton
-          :icon="icons.close"
-          color="neutral"
-          variant="ghost"
-          size="sm"
-          :aria-label="$t('folder.previewClose')"
-          @click="shown = undefined"
-        />
-      </UTooltip>
+      <IconButton :icon="icons.expand" :label="$t('folder.previewOpen')" size="sm" :to="`/notes/${noteId}`" />
+      <IconButton :icon="icons.close" :label="$t('folder.previewClose')" size="sm" @click="shown = undefined" />
     </header>
     <NoteEditor v-if="editing" :key="noteId" :note-id="noteId" />
     <div v-else class="min-h-0 flex-1 overflow-y-auto px-8 py-4">

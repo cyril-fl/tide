@@ -108,16 +108,12 @@ const shown = computed(() => has('tabs') && (own.value.tabs.length > 1 || panels
         </div>
       </UContextMenu>
     </div>
-    <UTooltip :text="$t('note.closeAll')">
-      <UButton
-        :icon="icons.close"
-        color="neutral"
-        variant="ghost"
-        size="xs"
-        class="my-auto ml-1 shrink-0"
-        :aria-label="$t('note.closeAll')"
-        @click="tabs.closeAll(panel)"
-      />
-    </UTooltip>
+    <IconButton
+      :icon="icons.close"
+      :label="$t('note.closeAll')"
+      size="xs"
+      class="my-auto ml-1 shrink-0"
+      @click="tabs.closeAll(panel)"
+    />
   </nav>
 </template>

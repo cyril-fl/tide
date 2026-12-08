@@ -81,15 +81,12 @@ const menu = computed<SortItem[][]>(() => [
 
 <template>
   <UDropdownMenu :items="menu" :content="{ align: 'end' }" :ui="{ content: 'min-w-60' }">
-    <UTooltip :text="$t('folder.sort')">
-      <UButton
-        :icon="icon ?? icons.sort"
-        :color="sort || kind ? 'primary' : 'neutral'"
-        variant="ghost"
-        :size="size"
-        :aria-label="$t('folder.sort')"
-      />
-    </UTooltip>
+    <IconButton
+      :icon="icon ?? icons.sort"
+      :label="$t('folder.sort')"
+      :color="sort || kind ? 'primary' : 'neutral'"
+      :size="size"
+    />
     <template #sort-trailing="{ item }: { item: SortItem }">
       <!-- A fixed box, the arrow hidden on an idle choice: every row keeps the same size. -->
       <span class="flex size-5 items-center justify-center" :class="item.reversed === undefined && 'invisible'">

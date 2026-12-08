@@ -103,19 +103,13 @@ const { backgroundMenu } = useItemMenus();
       <template #actions>
         <ViewToggle />
         <UDropdownMenu :items="menu" :content="{ align: 'end' }">
-          <UTooltip :text="$t('tag.actions')">
-            <UButton :icon="icons.more" color="neutral" variant="ghost" :aria-label="$t('tag.actions')" />
-          </UTooltip>
+          <IconButton :icon="icons.more" :label="$t('tag.actions')" />
         </UDropdownMenu>
-        <UTooltip :text="$t('tag.newNote')">
-          <UButton
-            :icon="icons.noteAdd"
-            color="neutral"
-            variant="ghost"
-            :aria-label="$t('tag.newNote')"
-            :to="newNotePath(undefined, undefined, filter.and)"
-          />
-        </UTooltip>
+        <IconButton
+          :icon="icons.noteAdd"
+          :label="$t('tag.newNote')"
+          :to="newNotePath(undefined, undefined, filter.and)"
+        />
       </template>
       <ItemsMenu selectable :items="notes" :background="backgroundMenu()">
         <div class="flex flex-1 flex-col p-4 sm:p-8">

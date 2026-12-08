@@ -155,21 +155,18 @@ const more = computed((): DropdownMenuItem[][] => {
       <template v-for="action in actions.slice(0, fit)" :key="action.key">
         <span v-if="!action.icon" class="shrink-0 tabular-nums">{{ action.label }}</span>
         <UDropdownMenu v-else-if="action.children" :items="action.children" :ui="{ content: 'max-w-72' }">
-          <UTooltip :text="action.tooltip">
-            <UButton :icon="action.icon" color="neutral" variant="ghost" size="xs" :aria-label="action.label" />
-          </UTooltip>
+          <IconButton :icon="action.icon" :label="action.label" :tooltip="action.tooltip" size="xs" />
         </UDropdownMenu>
-        <UTooltip v-else :text="action.tooltip" :kbds="action.kbds">
-          <UButton
-            :icon="action.icon"
-            color="neutral"
-            variant="ghost"
-            size="xs"
-            :aria-label="action.label"
-            :aria-pressed="action.pressed"
-            @click="action.onSelect?.()"
-          />
-        </UTooltip>
+        <IconButton
+          v-else
+          :icon="action.icon"
+          :label="action.label"
+          :tooltip="action.tooltip"
+          :kbds="action.kbds"
+          size="xs"
+          :aria-pressed="action.pressed"
+          @click="action.onSelect?.()"
+        />
       </template>
       <UDropdownMenu
         v-if="fit < actions.length"
@@ -177,9 +174,7 @@ const more = computed((): DropdownMenuItem[][] => {
         :content="{ align: 'end' }"
         :ui="{ content: 'max-w-72' }"
       >
-        <UTooltip :text="$t('note.moreTools')">
-          <UButton :icon="icons.more" color="neutral" variant="ghost" size="xs" :aria-label="$t('note.moreTools')" />
-        </UTooltip>
+        <IconButton :icon="icons.more" :label="$t('note.moreTools')" size="xs" />
       </UDropdownMenu>
       <!-- The full row, unseen, gives where each item ends. -->
       <div

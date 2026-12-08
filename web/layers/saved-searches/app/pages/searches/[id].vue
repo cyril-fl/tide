@@ -33,24 +33,13 @@ const { backgroundMenu } = useItemMenus();
     >
       <template #actions>
         <ViewToggle />
-        <UTooltip v-if="search" :text="$t('common.edit')">
-          <UButton
-            :icon="icons.rename"
-            color="neutral"
-            variant="ghost"
-            :aria-label="$t('common.edit')"
-            @click="editSavedSearch(search)"
-          />
-        </UTooltip>
-        <UTooltip v-if="search" :text="$t('common.delete')">
-          <UButton
-            :icon="icons.delete"
-            color="neutral"
-            variant="ghost"
-            :aria-label="$t('common.delete')"
-            @click="removeSavedSearch(search)"
-          />
-        </UTooltip>
+        <IconButton v-if="search" :icon="icons.rename" :label="$t('common.edit')" @click="editSavedSearch(search)" />
+        <IconButton
+          v-if="search"
+          :icon="icons.delete"
+          :label="$t('common.delete')"
+          @click="removeSavedSearch(search)"
+        />
       </template>
       <ItemsMenu selectable :items="results" :background="backgroundMenu()">
         <div class="flex flex-1 flex-col p-4 sm:p-8">

@@ -234,15 +234,7 @@ async function importSnippets(files: File[]) {
       />
       <!-- A skill travels as a SKILL.md with its frontmatter, not as a snippet's .md: no files for them. -->
       <UDropdownMenu :items="transferMenu" :content="{ align: 'end' }">
-        <UTooltip :text="$t('settings.snippetsTransfer')">
-          <UButton
-            :icon="icons.transfer"
-            color="neutral"
-            variant="ghost"
-            :aria-label="$t('settings.snippetsTransfer')"
-            :disabled="!me"
-          />
-        </UTooltip>
+        <IconButton :icon="icons.transfer" :label="$t('settings.snippetsTransfer')" :disabled="!me" />
       </UDropdownMenu>
     </template>
     <template #item="{ item: snippet }">
@@ -267,15 +259,7 @@ async function importSnippets(files: File[]) {
               {{ new Date(snippet[`${dateKey}_at`]!).toLocaleDateString(locale) }}
             </span>
           </button>
-          <UTooltip :text="$t('settings.exportSnippet')">
-            <UButton
-              :icon="icons.export"
-              color="neutral"
-              variant="ghost"
-              :aria-label="$t('settings.exportSnippet')"
-              @click="exportSnippet(snippet)"
-            />
-          </UTooltip>
+          <IconButton :icon="icons.export" :label="$t('settings.exportSnippet')" @click="exportSnippet(snippet)" />
           <UButton
             :icon="icons.rename"
             color="neutral"

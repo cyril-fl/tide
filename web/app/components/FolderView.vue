@@ -25,24 +25,8 @@ const isOver = useDropFolder(panel, () => props.folderId ?? null);
     <AppPage :title="title" :path="subtitle?.slice(0, subtitle.lastIndexOf('/'))">
       <template #actions>
         <ViewToggle />
-        <UTooltip :text="$t('common.newFolder')">
-          <UButton
-            :icon="icons.folderAdd"
-            color="neutral"
-            variant="ghost"
-            :aria-label="$t('common.newFolder')"
-            @click="createFolder(folderId)"
-          />
-        </UTooltip>
-        <UTooltip :text="$t('common.newNote')">
-          <UButton
-            :icon="icons.noteAdd"
-            color="neutral"
-            variant="ghost"
-            :aria-label="$t('common.newNote')"
-            :to="newNotePath(folderId)"
-          />
-        </UTooltip>
+        <IconButton :icon="icons.folderAdd" :label="$t('common.newFolder')" @click="createFolder(folderId)" />
+        <IconButton :icon="icons.noteAdd" :label="$t('common.newNote')" :to="newNotePath(folderId)" />
       </template>
       <ItemsMenu
         selectable

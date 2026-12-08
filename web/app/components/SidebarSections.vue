@@ -89,16 +89,15 @@ const isOverRoot = useDropFolder(rootLink, () => null);
         <h2 class="px-2 pb-1 text-xs font-medium text-muted">{{ $t('sidebar.favorites') }}</h2>
         <UContextMenu v-for="folder in favorites" :key="folder.id" :items="itemMenu(folder)">
           <div class="row" :class="{ 'row-active': route.params.id === folder.id }">
-            <UTooltip :text="$t('sidebar.removeFavorite')">
-              <UButton
-                :icon="icons.favorite"
-                variant="link"
-                size="sm"
-                class="shrink-0 p-0"
-                :aria-label="$t('sidebar.removeFavorite')"
-                @click="pinItem(folder, false)"
-              />
-            </UTooltip>
+            <IconButton
+              :icon="icons.favorite"
+              :label="$t('sidebar.removeFavorite')"
+              color="primary"
+              variant="link"
+              size="sm"
+              class="shrink-0 p-0"
+              @click="pinItem(folder, false)"
+            />
             <NuxtLink :to="`/folders/${folder.id}`" class="flex-1 self-stretch truncate leading-7">{{
               folder.title
             }}</NuxtLink>
@@ -110,16 +109,15 @@ const isOverRoot = useDropFolder(rootLink, () => null);
         <h2 class="px-2 pb-1 text-xs font-medium text-muted">{{ $t('sidebar.pinned') }}</h2>
         <UContextMenu v-for="note in pinnedNotes" :key="note.id" :items="itemMenu(note)">
           <div class="row" :class="{ 'row-active': route.params.id === note.id }">
-            <UTooltip :text="$t('sidebar.unpin')">
-              <UButton
-                :icon="icons.pin"
-                variant="link"
-                size="sm"
-                class="shrink-0 p-0"
-                :aria-label="$t('sidebar.unpin')"
-                @click="pinItem(note, false)"
-              />
-            </UTooltip>
+            <IconButton
+              :icon="icons.pin"
+              :label="$t('sidebar.unpin')"
+              color="primary"
+              variant="link"
+              size="sm"
+              class="shrink-0 p-0"
+              @click="pinItem(note, false)"
+            />
             <NuxtLink
               :to="`/notes/${note.id}`"
               class="flex min-w-0 flex-1 items-center gap-2 self-stretch leading-7"
@@ -211,16 +209,7 @@ const isOverRoot = useDropFolder(rootLink, () => null);
             <UIcon :name="icons.notes" class="size-4 shrink-0" />
             {{ $t('common.notes') }}
           </NuxtLink>
-          <UTooltip :text="$t('common.newFolder')">
-            <UButton
-              :icon="icons.add"
-              color="neutral"
-              variant="ghost"
-              size="xs"
-              :aria-label="$t('common.newFolder')"
-              @click="createFolder()"
-            />
-          </UTooltip>
+          <IconButton :icon="icons.add" :label="$t('common.newFolder')" size="xs" @click="createFolder()" />
         </div>
         <FolderTree />
       </section>
@@ -231,16 +220,7 @@ const isOverRoot = useDropFolder(rootLink, () => null);
       >
         <div class="flex items-center justify-between ps-2">
           <h2 class="text-xs font-medium text-muted">{{ $t('sidebar.savedSearches') }}</h2>
-          <UTooltip :text="$t('search.saved.addInside')">
-            <UButton
-              :icon="icons.add"
-              color="neutral"
-              variant="ghost"
-              size="xs"
-              :aria-label="$t('search.saved.addInside')"
-              @click="addSavedSearch()"
-            />
-          </UTooltip>
+          <IconButton :icon="icons.add" :label="$t('search.saved.addInside')" size="xs" @click="addSavedSearch()" />
         </div>
         <ul>
           <li v-for="search in (me?.saved_searches ?? []).filter((s) => !s.parent_id)" :key="search.id">
@@ -253,17 +233,13 @@ const isOverRoot = useDropFolder(rootLink, () => null);
         <!-- Laid out like the smart folders' header; always there, so selecting a tag moves nothing. -->
         <div class="flex items-center justify-between ps-2">
           <h2 class="text-xs font-medium text-muted">{{ $t('common.tags') }}</h2>
-          <UTooltip :text="$t('sidebar.resetTags')">
-            <UButton
-              :icon="icons.reset"
-              color="neutral"
-              variant="ghost"
-              size="xs"
-              :disabled="!tagFilter.and.length && !tagFilter.not.length"
-              :aria-label="$t('sidebar.resetTags')"
-              @click="navigateTo('/')"
-            />
-          </UTooltip>
+          <IconButton
+            :icon="icons.reset"
+            :label="$t('sidebar.resetTags')"
+            size="xs"
+            :disabled="!tagFilter.and.length && !tagFilter.not.length"
+            @click="navigateTo('/')"
+          />
         </div>
         <div class="flex flex-wrap gap-1.5 px-2">
           <UContextMenu v-for="tag in tags" :key="tag.value" :items="tagMenu(tag.value)">

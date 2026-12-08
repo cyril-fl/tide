@@ -26,9 +26,7 @@ function insert(cols: number, rows: number) {
     :content="reference ? { align: 'end', onFocusOutside: (event: Event) => event.preventDefault() } : undefined"
     @update:open="over = { cols: 0, rows: 0 }"
   >
-    <UTooltip v-if="!reference" :text="t('note.table')">
-      <UButton :icon="icons.table" color="neutral" variant="ghost" size="sm" :aria-label="t('note.table')" />
-    </UTooltip>
+    <IconButton v-if="!reference" :icon="icons.table" :label="t('note.table')" size="sm" />
     <template #content>
       <div class="p-2" @mouseleave="over = { cols: 0, rows: 0 }">
         <div class="grid grid-cols-8 gap-1">

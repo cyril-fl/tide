@@ -367,11 +367,15 @@ test('the size of an image is picked over it and kept as the title of its markdo
   await expect(page.getByRole('button', { name: 'Moyenne' })).toBeHidden();
 
   // A right click, or a Ctrl+click on a Mac, opens nothing.
+  // Each click waits for the menu it leaves: on the CI a right click while the menu was closing opened nothing.
   const pages = page.context().pages().length;
+  const medium = page.getByRole('button', { name: 'Moyenne' });
   await image.click({ button: 'right' });
+  await expect(medium).toBeVisible();
   await image.click({ modifiers: ['Control'] });
+  await expect(medium).toBeHidden();
   await image.click({ button: 'right' });
-  await expect(page.getByRole('button', { name: 'Moyenne' })).toBeVisible();
+  await expect(medium).toBeVisible();
   expect(page.context().pages()).toHaveLength(pages);
   await page.getByRole('button', { name: 'Moyenne' }).click();
   await expect(image).toHaveClass(/note-image-medium/);
@@ -723,9 +727,11 @@ test('the Pro palette renames the open note', async ({ page }) => {
     await expect(page.locator('.ProseMirror h2')).toHaveText(`${box.prefix} new`);
     await expect.poll(() => box.content(note.id), { timeout: 5000 }).toBe(`intro\n\n## ${box.prefix} new\n\ntext`);
     // The Pro word count belongs to the editor: hidden in the source mode.
-    await expect(page.getByText(/\d+ mots?$/)).toBeVisible();
+    // Visible only: the footer measures its row from an unseen copy.
+    const words = page.getByText(/\d+ mots?$/).filter({ visible: true });
+    await expect(words).toBeVisible();
     await page.getByRole('button', { name: 'Mode source' }).click();
-    await expect(page.getByText(/\d+ mots?$/)).toBeHidden();
+    await expect(words).toBeHidden();
     await rename(`${box.prefix} source`);
     await expect
       .poll(() => sourceText(page.getByRole('textbox', { name: 'Mode source' })))
@@ -812,7 +818,9 @@ test('on a phone the Pro history opens from the Versions menu', async ({ page })
     await box.api.patch('/api/me', { data: { plan: 'pro' } });
     await page.setViewportSize({ width: 390, height: 800 });
     await page.goto(`/notes/${note.id}`);
-    await page.getByRole('button', { name: 'Versions', exact: true }).click();
+    // The phone's width folds the Versions menu into ⋯.
+    await page.getByRole('button', { name: 'Plus d’outils' }).click();
+    await page.getByRole('menuitem', { name: 'Versions', exact: true }).click();
     await page.getByRole('menuitem', { name: 'Historique des versions' }).click();
     await expect(
       page.getByRole('dialog', { name: 'Historique des versions' }).getByRole('button', { name: /\d{2}:\d{2}/ }),

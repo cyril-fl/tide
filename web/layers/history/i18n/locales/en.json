@@ -42,5 +42,8 @@
     "conflict": "conflict",
     "compare": "Compare with the current text",
     "content": "Text"
+  },
+  "note": {
+    "fork": "Fork {n}"
   }
 }

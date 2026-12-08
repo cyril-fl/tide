@@ -9,9 +9,8 @@ import StarterKit from '@tiptap/starter-kit';
 import { computed, nextTick, ref, watch } from 'vue';
 import type { NoteRef } from '../app/types/items.ts';
 import { command } from '../app/utils/editorModule.ts';
-import { linkTargets } from '../app/utils/graph.ts';
 import { isCardLink, isMailLink, linkCard, linkContent, toHref } from '../app/utils/linkCard.ts';
-import { headingsOf, WikiLink } from '../app/utils/wikiLink.ts';
+import { headingsOf, linkTargets, WikiLink } from '../app/utils/wikiLink.ts';
 
 // The component of a card, a .vue file bun cannot read.
 mock.module('~/components/note/LinkCard.vue', () => ({ default: {} }));
@@ -179,4 +178,27 @@ test('[[# offers the headings of the note itself, a ] closes the menu', async ()
     ],
   );
   assert.equal(type(menu, 'Courses]'), false);
+});
+
+test('the [[ menu offers the other named notes, the closest ones first for a Pro account', () => {
+  const notes = [
+    { id: 'a', title: 'A', path: '/A' },
+    { id: 'b', title: 'B', path: '/B' },
+    { id: 'c', title: 'C', path: '/C' },
+    { id: 'd', title: 'D', path: '/D' },
+    { id: 'e', title: '', path: '/' },
+  ];
+  const neighbors = [
+    { id: 'c', title: 'C', path: '/C', shared: 2 },
+    { id: 'b', title: 'B', path: '/B', shared: 1 },
+  ];
+  const titles = (id: string | undefined, near?: typeof neighbors) =>
+    linkTargets(notes, id, near).map((note) => note.title);
+  assert.deepEqual(titles('a', neighbors), ['C', 'B', 'D']);
+  assert.deepEqual(titles('a'), ['B', 'C', 'D']);
+  assert.deepEqual(titles(undefined), ['A', 'B', 'C', 'D']);
+  assert.deepEqual(
+    linkTargets([], 'a', neighbors).map((note) => note.title),
+    ['C', 'B'],
+  );
 });

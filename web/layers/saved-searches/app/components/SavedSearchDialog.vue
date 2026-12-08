@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { SavedSearch } from '~/types/items';
-import type { FolderChip, TagChip } from '~/utils/savedSearches';
+import type { FolderChip, TagChip } from '../utils/savedSearches';
 
 const props = defineProps<{ title: string; value?: SavedSearch }>();
 const emit = defineEmits<{ close: [value?: SavedSearch] }>();

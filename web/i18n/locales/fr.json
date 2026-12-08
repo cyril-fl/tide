@@ -280,7 +280,6 @@
     "lock": "Verrouiller en lecture seule",
     "unlock": "Déverrouiller",
     "readonly": "Verrouillée",
-    "fork": "Branche {n}",
     "pinned": "Épinglée",
     "locked": "Note verrouillée : déverrouillez-la pour la modifier",
     "search": {

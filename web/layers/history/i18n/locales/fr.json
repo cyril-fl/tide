@@ -42,5 +42,8 @@
     "conflict": "conflit",
     "compare": "Comparer au texte actuel",
     "content": "Texte"
+  },
+  "note": {
+    "fork": "Branche {n}"
   }
 }

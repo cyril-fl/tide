@@ -8,7 +8,7 @@ import {
   tagCriteria,
   toFolderChips,
   toTagChips,
-} from '../app/utils/savedSearches.ts';
+} from '../layers/saved-searches/app/utils/savedSearches.ts';
 
 const search = (id: string, extra: Partial<SavedSearch> = {}) => ({ id, ...extra }) as SavedSearch;
 const ids = (searches: SavedSearch[]) => searches.map((s) => `${s.id}${s.parent_id ? `<${s.parent_id}` : ''}`);

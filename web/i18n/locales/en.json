@@ -280,7 +280,6 @@
     "lock": "Lock read-only",
     "unlock": "Unlock",
     "readonly": "Locked",
-    "fork": "Fork {n}",
     "pinned": "Pinned",
     "locked": "Locked note: unlock it to edit it",
     "search": {

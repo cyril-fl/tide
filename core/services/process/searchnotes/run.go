@@ -30,6 +30,7 @@ type Match struct {
 	Path     string `json:"path"`
 	Snippet  string `json:"snippet"`
 	Readonly bool   `json:"readonly,omitempty" binding:"optional"`
+	Fork     int    `json:"fork,omitempty" binding:"optional"` // a fork's number, 0 for any other note
 	// The dates of the note, for a tile as a folder shows it.
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at,omitzero" binding:"optional"`
@@ -174,6 +175,7 @@ type row struct {
 	ID        string
 	Content   secret.Text
 	Readonly  bool
+	Fork      int
 	CreatedAt time.Time
 	UpdatedAt time.Time
 }
@@ -364,7 +366,7 @@ func Matches(ctx context.Context, db bun.IDB, tree domain.Tree, ids []string, te
 	}
 	limit, offset = min(limit, len(ids)), min(offset, len(ids)) // huge numbers: offset+limit must not overflow
 	w := &walk{tree: tree, text: text, lower: strings.ToLower(text), filter: filter, exact: filter.opensAll(), limit: limit, offset: offset}
-	columns := "mn.item_id AS id, mn.readonly, i.created_at, i.updated_at"
+	columns := "mn.item_id AS id, mn.readonly, coalesce(mn.fork_number, 0) AS fork, i.created_at, i.updated_at"
 	if text != "" || w.exact {
 		columns += ", mn.content"
 	}
@@ -449,7 +451,7 @@ func openNotes(ctx context.Context, db bun.IDB, columns string, ids []string) (m
 
 // newMatch is an opened note as a match, with a snippet around the text when there is one.
 func newMatch(tree domain.Tree, id string, r row, text string, empty []string) Match {
-	match := Match{ID: id, Title: tree.Titles[id], Path: tree.Paths[id], Readonly: r.Readonly, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt, EmptySections: empty}
+	match := Match{ID: id, Title: tree.Titles[id], Path: tree.Paths[id], Readonly: r.Readonly, Fork: r.Fork, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt, EmptySections: empty}
 	if text != "" {
 		match.Snippet = Snippet(string(r.Content), text)
 	}

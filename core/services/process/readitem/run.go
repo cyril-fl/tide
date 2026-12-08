@@ -121,8 +121,9 @@ func (p *run) loadNote() {
 	err := p.db.NewSelect().
 		Model((*domain.MetadataNote)(nil)).
 		Column("content", "pinned", "readonly", "fork_of").
+		ColumnExpr("coalesce(fork_number, 0)").
 		Where("item_id = ?", p.cache.id).
-		Scan(p.ctx, &content, &p.cache.result.Pinned, &p.cache.result.Readonly, &p.cache.result.ForkOf)
+		Scan(p.ctx, &content, &p.cache.result.Pinned, &p.cache.result.Readonly, &p.cache.result.ForkOf, &p.cache.result.Item.Fork)
 	p.cache.result.Content = string(content)
 	if err != nil {
 		p.SetErr(err)

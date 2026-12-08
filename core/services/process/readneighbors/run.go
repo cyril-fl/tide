@@ -3,6 +3,7 @@ package readneighbors
 import (
 	"context"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -34,6 +35,20 @@ type Linked struct {
 	Content secret.Text `json:"-"`
 }
 
+// Branch is a note of the center's family: the original at its root, its forks, theirs, the center among them.
+type Branch struct {
+	ID        string      `json:"id"`
+	Title     secret.Text `json:"title" swaggertype:"string"`
+	Path      string      `json:"path"`
+	CreatedAt time.Time   `json:"created_at"`
+	Fork      int         `json:"fork,omitempty" binding:"optional"`    // its number, 0 for the root
+	ForkOf    string      `json:"fork_of,omitempty" binding:"optional"` // the note it merges into, empty for the root
+	// Changed is a fork whose text moved since it was made or last merged: something to merge.
+	Changed bool `json:"changed,omitempty" binding:"optional"`
+	// Behind is a fork whose original moved since its base: something to pull (rebase).
+	Behind bool `json:"behind,omitempty" binding:"optional"`
+}
+
 // Result is the center note (path, content, tags), its neighbors (most shared tags first, at most the
 // neighbors_limit of the account, all of them counted in NeighborsTotal), the notes its [[links]] name, and the notes
 // naming it, the note it was forked from and its own forks, the one merged last.
@@ -47,6 +62,8 @@ type Result struct {
 	Forks          []Linked        `json:"forks"`
 	// Mentions are the notes citing the title as a whole word without a [[link]] to the note, the latest edited first.
 	Mentions []Linked `json:"mentions"`
+	// Family is the center's whole tree of forks, live notes only: the center alone when it has no original nor fork.
+	Family []Branch `json:"family"`
 	// Merged is the fork whose last merge into the note can still be undone (the note unchanged since), live or in the trash the merge put it in.
 	Merged string `json:"merged,omitempty" binding:"optional"`
 }
@@ -81,6 +98,7 @@ func (p *run) Run() {
 	p.loadNeighbors()
 	p.loadLinks()
 	p.loadForks()
+	p.loadFamily()
 	p.loadCandidates()
 	p.loadMentions()
 }
@@ -253,6 +271,54 @@ func (p *run) loadForks() {
 	}
 }
 
+// loadFamily walks the forks up from the center to their root, then down to every fork of it. The root is the
+// note whose original is not in the walk: none, or deleted for good. Empty, not null, in JSON.
+func (p *run) loadFamily() {
+	p.cache.result.Family = []Branch{}
+	if p.HasErr() {
+		return
+	}
+
+	var rows []struct {
+		Branch
+		Content secret.Text
+		Base    secret.Text
+	}
+	p.SetErr(p.db.NewRaw(`
+		WITH RECURSIVE up AS (
+			SELECT item_id AS id, fork_of FROM metadata_notes WHERE item_id = ?
+			UNION SELECT mn.item_id, mn.fork_of FROM metadata_notes AS mn JOIN up ON mn.item_id = up.fork_of
+		), down AS (
+			SELECT id FROM up WHERE fork_of IS NULL OR fork_of NOT IN (SELECT id FROM up)
+			UNION SELECT mn.item_id FROM metadata_notes AS mn JOIN down ON mn.fork_of = down.id
+		)
+		SELECT i.id, i.title, i.created_at, coalesce(mn.fork_number, 0) AS fork, coalesce(mn.fork_of::text, '') AS fork_of,
+			mn.content, mn.fork_base AS base
+		FROM down
+		JOIN items AS i ON i.id = down.id
+		JOIN metadata_notes AS mn ON mn.item_id = i.id
+		WHERE i.user_id = ?`, p.cache.result.Note.Item.ID, domain.UserID(p.ctx)).
+		Scan(p.ctx, &rows))
+	if p.HasErr() {
+		return
+	}
+	contents := map[string]secret.Text{}
+	for _, row := range rows {
+		contents[row.ID] = row.Content
+	}
+	for _, row := range rows {
+		path, ok := p.cache.tree.Paths[row.ID]
+		if !ok {
+			continue
+		}
+		row.Path = path
+		row.Changed = row.ForkOf != "" && row.Content != row.Base
+		original, ok := contents[row.ForkOf]
+		row.Behind = ok && original != row.Base
+		p.cache.result.Family = append(p.cache.result.Family, row.Branch)
+	}
+}
+
 // mentionsLimit is how many unlinked mentions are shown: the notes are opened until that many are found, at most
 // mentionsOpened of them.
 const (
@@ -260,8 +326,8 @@ const (
 	mentionsOpened = 500
 )
 
-// loadCandidates reads the notes the index gives for the title, latest edited first, but the note and its
-// backlinks. None for a title under 3 letters. Mentions are empty, not null, in JSON.
+// loadCandidates reads the notes the index gives for the title, latest edited first, but the note, its
+// backlinks and its family. None for a title under 3 letters. Mentions are empty, not null, in JSON.
 // TODO: only the mentionsOpened latest edited candidates are opened, as the grams do not keep the order of the words
 // (18,000 candidates opened in 600 ms for "Achat achat conférence soir" on the perf account); a positional index if older
 // mentions are missed.
@@ -294,9 +360,13 @@ func (p *run) loadCandidates() {
 	if p.HasErr() {
 		return
 	}
+	// Backlinks are shown already; the family shares the title, its notes are no mentions.
 	linked := map[string]bool{}
 	for _, l := range p.cache.result.Backlinks {
 		linked[l.ID] = true
+	}
+	for _, b := range p.cache.result.Family {
+		linked[b.ID] = true
 	}
 	for _, l := range domain.Live(p.cache.tree, rows, func(l Linked) string { return l.ID }, nil) {
 		if !linked[l.ID] {

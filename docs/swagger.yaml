@@ -370,6 +370,9 @@ components:
       properties:
         created_at:
           type: string
+        fork:
+          description: a fork's number (MetadataNote.ForkNumber), 0 for any other
+          type: integer
         has_folders:
           description: a folder with subfolders, read by listitems
           type: boolean
@@ -1102,6 +1105,9 @@ components:
       type: object
     listrecent.Recent:
       properties:
+        fork:
+          description: a fork's number, 0 for any other note
+          type: integer
         id:
           type: string
         path:
@@ -1258,6 +1264,36 @@ components:
       - item
       - path
       type: object
+    readneighbors.Branch:
+      properties:
+        behind:
+          description: 'Behind is a fork whose original moved since its base: something
+            to pull (rebase).'
+          type: boolean
+        changed:
+          description: 'Changed is a fork whose text moved since it was made or last
+            merged: something to merge.'
+          type: boolean
+        created_at:
+          type: string
+        fork:
+          description: its number, 0 for the root
+          type: integer
+        fork_of:
+          description: the note it merges into, empty for the root
+          type: string
+        id:
+          type: string
+        path:
+          type: string
+        title:
+          type: string
+      required:
+      - created_at
+      - id
+      - path
+      - title
+      type: object
     readneighbors.Linked:
       properties:
         id:
@@ -1303,6 +1339,13 @@ components:
             $ref: '#/components/schemas/readneighbors.Linked'
           type: array
           uniqueItems: false
+        family:
+          description: 'Family is the center''s whole tree of forks, live notes only:
+            the center alone when it has no original nor fork.'
+          items:
+            $ref: '#/components/schemas/readneighbors.Branch'
+          type: array
+          uniqueItems: false
         forks:
           items:
             $ref: '#/components/schemas/readneighbors.Linked'
@@ -1342,6 +1385,7 @@ components:
           uniqueItems: false
       required:
       - backlinks
+      - family
       - forks
       - links
       - mentions
@@ -1598,6 +1642,9 @@ components:
             type: string
           type: array
           uniqueItems: false
+        fork:
+          description: a fork's number, 0 for any other note
+          type: integer
         id:
           type: string
         path:

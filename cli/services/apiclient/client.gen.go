@@ -331,6 +331,9 @@ type DomainInvite struct {
 type DomainItem struct {
 	CreatedAt string `json:"created_at"`
 
+	// Fork a fork's number (MetadataNote.ForkNumber), 0 for any other
+	Fork *int `json:"fork,omitempty"`
+
 	// HasFolders a folder with subfolders, read by listitems
 	HasFolders *bool      `json:"has_folders,omitempty"`
 	Id         string     `json:"id"`
@@ -749,6 +752,8 @@ type ListpinnedPinned struct {
 
 // ListrecentRecent defines model for listrecent.Recent.
 type ListrecentRecent struct {
+	// Fork a fork's number, 0 for any other note
+	Fork      *int   `json:"fork,omitempty"`
 	Id        string `json:"id"`
 	Path      string `json:"path"`
 	Readonly  *bool  `json:"readonly,omitempty"`
@@ -826,6 +831,25 @@ type ReaditemResult struct {
 	Tags     *[]string `json:"tags,omitempty"`
 }
 
+// ReadneighborsBranch defines model for readneighbors.Branch.
+type ReadneighborsBranch struct {
+	// Behind Behind is a fork whose original moved since its base: something to pull (rebase).
+	Behind *bool `json:"behind,omitempty"`
+
+	// Changed Changed is a fork whose text moved since it was made or last merged: something to merge.
+	Changed   *bool  `json:"changed,omitempty"`
+	CreatedAt string `json:"created_at"`
+
+	// Fork its number, 0 for the root
+	Fork *int `json:"fork,omitempty"`
+
+	// ForkOf the note it merges into, empty for the root
+	ForkOf *string `json:"fork_of,omitempty"`
+	Id     string  `json:"id"`
+	Path   string  `json:"path"`
+	Title  string  `json:"title"`
+}
+
 // ReadneighborsLinked defines model for readneighbors.Linked.
 type ReadneighborsLinked struct {
 	Id      string  `json:"id"`
@@ -848,8 +872,11 @@ type ReadneighborsNeighbor struct {
 // ReadneighborsResult defines model for readneighbors.Result.
 type ReadneighborsResult struct {
 	Backlinks []ReadneighborsLinked `json:"backlinks"`
-	Forks     []ReadneighborsLinked `json:"forks"`
-	Links     []ReadneighborsLinked `json:"links"`
+
+	// Family Family is the center's whole tree of forks, live notes only: the center alone when it has no original nor fork.
+	Family []ReadneighborsBranch `json:"family"`
+	Forks  []ReadneighborsLinked `json:"forks"`
+	Links  []ReadneighborsLinked `json:"links"`
 
 	// Mentions Mentions are the notes citing the title as a whole word without a [[link]] to the note, the latest edited first.
 	Mentions []ReadneighborsLinked `json:"mentions"`
@@ -997,12 +1024,15 @@ type SearchnotesMatch struct {
 
 	// EmptySections With the empty_sections filter, the heading lines of the sections left empty.
 	EmptySections *[]string `json:"empty_sections,omitempty"`
-	Id            string    `json:"id"`
-	Path          string    `json:"path"`
-	Readonly      *bool     `json:"readonly,omitempty"`
-	Snippet       string    `json:"snippet"`
-	Title         string    `json:"title"`
-	UpdatedAt     *string   `json:"updated_at,omitempty"`
+
+	// Fork a fork's number, 0 for any other note
+	Fork      *int    `json:"fork,omitempty"`
+	Id        string  `json:"id"`
+	Path      string  `json:"path"`
+	Readonly  *bool   `json:"readonly,omitempty"`
+	Snippet   string  `json:"snippet"`
+	Title     string  `json:"title"`
+	UpdatedAt *string `json:"updated_at,omitempty"`
 }
 
 // TagnotesInput defines model for tagnotes.Input.

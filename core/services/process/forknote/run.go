@@ -90,7 +90,7 @@ func (p *run) createFork(tx bun.Tx) error {
 	return nil
 }
 
-// markFork keeps the fork's text as saved, its [[links]] turned into ids, so the first merge sees no change in them.
+// markFork numbers the fork and keeps its text as saved, its [[links]] turned into ids, so the first merge sees no change in them.
 func (p *run) markFork(tx bun.Tx) error {
 	process := readitem.Process(p.ctx, tx, domain.NOTE, p.cache.fork.ID)
 	process.Run()
@@ -107,7 +107,22 @@ func (p *run) markFork(tx bun.Tx) error {
 		Model((*domain.MetadataNote)(nil)).
 		Set("fork_of = ?", p.cache.original.Item.ID).
 		Set("fork_base = ?", base).
+		// Numbered in the whole family, from its root, the trashed forks counted: a path @<number> never names two forks.
+		Set(`fork_number = (
+			WITH RECURSIVE up AS (
+				SELECT item_id, fork_of FROM metadata_notes WHERE item_id = ?
+				UNION SELECT mn.item_id, mn.fork_of FROM metadata_notes AS mn JOIN up ON mn.item_id = up.fork_of
+			), down AS (
+				SELECT item_id FROM up WHERE fork_of IS NULL OR fork_of NOT IN (SELECT item_id FROM up)
+				UNION SELECT mn.item_id FROM metadata_notes AS mn JOIN down ON mn.fork_of = down.item_id
+			)
+			SELECT coalesce(max(fork_number), 0) + 1 FROM metadata_notes WHERE item_id IN (SELECT item_id FROM down))`, p.cache.original.Item.ID).
 		Where("item_id = ?", p.cache.fork.ID).
 		Exec(p.ctx)
+	if err != nil {
+		return err
+	}
+	// The number is in the fork's path: the cached paths (domain.LoadTree) are built again.
+	_, err = tx.ExecContext(p.ctx, "UPDATE users SET items_version = nextval('items_version') WHERE id = ?", domain.UserID(p.ctx))
 	return err
 }

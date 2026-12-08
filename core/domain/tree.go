@@ -2,6 +2,7 @@ package domain
 
 import (
 	"context"
+	"strconv"
 
 	"github.com/dgraph-io/ristretto/v2"
 	"github.com/eko/gocache/lib/v4/cache"
@@ -61,7 +62,8 @@ func (c *Versioned[T]) Load(ctx context.Context, db bun.IDB, build func() (T, er
 	return value, nil
 }
 
-// Tree is every live item of an account, by id: its path from its root (/Projects/Go/Ideas) and its title in clear.
+// Tree is every live item of an account, by id: its path from its root (/Projects/Go/Ideas, a fork's ending in
+// @<number>: /Projects/Go/Ideas@2) and its title in clear.
 // A trashed folder hides its whole subtree, so an id missing from it is not live. Shared, do not modify it.
 type Tree struct {
 	Paths  map[string]string
@@ -93,7 +95,9 @@ func Titles(ctx context.Context, db bun.IDB) (map[string]string, error) {
 
 func readTree(ctx context.Context, db bun.IDB) (Tree, error) {
 	var items []Item
-	err := db.NewSelect().Model(&items).Column("id", "parent_id", "title").Where("user_id = ?", UserID(ctx)).Scan(ctx)
+	err := db.NewSelect().Model(&items).Column("id", "parent_id", "title").
+		ColumnExpr("coalesce((SELECT mn.fork_number FROM metadata_notes AS mn WHERE mn.item_id = i.id), 0) AS fork").
+		Where("user_id = ?", UserID(ctx)).Scan(ctx)
 	if err != nil {
 		return Tree{}, err
 	}
@@ -116,6 +120,10 @@ func readTree(ctx context.Context, db bun.IDB) (Tree, error) {
 				title = "untitled"
 			}
 			tree.Paths[item.ID] = prefix + "/" + title
+			if item.Fork > 0 {
+				// A fork has its original's title: its number tells their paths apart.
+				tree.Paths[item.ID] += "@" + strconv.Itoa(item.Fork)
+			}
 			walk(item.ID, tree.Paths[item.ID])
 		}
 	}

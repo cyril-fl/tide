@@ -73,6 +73,7 @@ func (p *run) GetResult() []Group {
 // Methods
 
 // loadRows keeps the notes whose title (and folder) another has: one pass, on the index of the title hashes.
+// Forks are left out: they keep their original's title on purpose, their paths told apart by their number.
 func (p *run) loadRows() {
 	partition := "user_id, title_hash"
 	if p.byPath {
@@ -84,6 +85,7 @@ func (p *run) loadRows() {
 			SELECT *, count(*) OVER (PARTITION BY `+partition+`) AS same
 			FROM items
 			WHERE user_id = ? AND kind = ? AND deleted_at IS NULL AND title_hash IS NOT NULL
+				AND NOT EXISTS (SELECT 1 FROM metadata_notes AS mn WHERE mn.item_id = items.id AND mn.fork_of IS NOT NULL)
 		) AS i
 		WHERE same > 1`, domain.UserID(p.ctx), domain.NOTE).
 		Scan(p.ctx, &p.cache.rows))

@@ -11,6 +11,7 @@ import (
 var shipped = []struct{ id, sum string }{
 	{"v1.17.3-sort-neutral", "d75bcfb2c9a99a272e2a16b87a1dd95c8792696644ae04f88109f37836a4150f"},
 	{"v1.49.0-session-last-seen", "7821ffc53ed61d5856205bf79f1dda61f3ffae9d1fcc915c12dcb23abe93b204"},
+	{"v2.6.0-fork-number", "c85d3b122176a4b263a5d7fb68d78ec69958f25abb66da4f82ea57a990732182"},
 }
 
 // A migration is append only: none edited, removed or reordered once pinned, and every one pinned.

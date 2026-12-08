@@ -24,6 +24,7 @@ type Recent struct {
 	Path      string      `json:"path"`
 	UpdatedAt time.Time   `json:"updated_at"`
 	Readonly  bool        `json:"readonly,omitempty" binding:"optional"`
+	Fork      int         `json:"fork,omitempty" binding:"optional"` // a fork's number, 0 for any other note
 }
 
 type run struct {
@@ -80,7 +81,7 @@ func (p *run) loadNotes() {
 	for read := p.limit; ; read *= 4 {
 		var rows []Recent
 		err := p.db.NewRaw(`
-			SELECT i.id, coalesce(i.updated_at, i.created_at) AS updated_at, mn.readonly
+			SELECT i.id, coalesce(i.updated_at, i.created_at) AS updated_at, mn.readonly, coalesce(mn.fork_number, 0) AS fork
 			FROM items AS i
 			JOIN metadata_notes AS mn ON mn.item_id = i.id
 			WHERE i.user_id = ? AND i.kind = ? AND i.deleted_at IS NULL

@@ -30,6 +30,7 @@ type Item struct {
 	TitleHash  string      `bun:",nullzero" json:"-"`                                        // its Blind: unique folder names, [[links]] by title
 	Readonly   bool        `bun:",scanonly" json:"readonly,omitempty" binding:"optional"`    // a locked note, read by listitems from metadata_notes
 	HasFolders bool        `bun:",scanonly" json:"has_folders,omitempty" binding:"optional"` // a folder with subfolders, read by listitems
+	Fork       int         `bun:",scanonly" json:"fork,omitempty" binding:"optional"`        // a fork's number (MetadataNote.ForkNumber), 0 for any other
 }
 
 // SealTitle gives a title sealed, and its blind for title_hash: both "" for an untitled note, written NULL.
@@ -62,6 +63,9 @@ type MetadataNote struct {
 	Linked   bool        // noteindex: its text has a link or a file listbrokenlinks checks, NULL until noteindex.Fill
 	// A fork: the note it was made from, which mergefork brings its changes back into; NULL for any other note.
 	ForkOf string `bun:",type:uuid,nullzero"`
+	// A fork's number in its family (its root original and every fork under it), from 1, never reused: its path ends
+	// in @<number> (domain.Tree).
+	ForkNumber int `bun:",nullzero"`
 	// The fork's text, sealed, at the fork then at each merge: the base of the next three-way merge.
 	ForkBase secret.Text `bun:",type:text,nullzero"`
 	// The last merge, what unmergefork puts back: the base before it, the original's text before it, sealed, the

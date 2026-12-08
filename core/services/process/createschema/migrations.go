@@ -8,6 +8,7 @@ import "github.com/uptrace/bun"
 var migrations = []migration{
 	migrationV1_17_3,
 	migrationV1_49_0,
+	migrationV2_6_0,
 }
 
 type migration struct {
@@ -50,3 +51,20 @@ func (p *run) runMigrations() {
 // listusers read it (expiry less the 30 days lifetime, createsession.Lifetime), else every account would look active now.
 var migrationV1_49_0 = migration{"v1.49.0-session-last-seen", `
 	UPDATE sessions SET last_seen_at = expires_at - interval '30 days'`}
+
+// v2.6.0: forks keep their original's title and are told apart by a number (metadata_notes.fork_number), unique in
+// their family (the root original and every fork under it), given to those made before by order of creation, the
+// trashed ones counted: a number is never reused.
+var migrationV2_6_0 = migration{"v2.6.0-fork-number", `
+	WITH RECURSIVE family AS (
+		SELECT item_id, item_id AS root FROM metadata_notes
+		WHERE fork_of IS NULL OR fork_of NOT IN (SELECT item_id FROM metadata_notes)
+		UNION SELECT mn.item_id, family.root FROM metadata_notes AS mn JOIN family ON mn.fork_of = family.item_id
+	)
+	UPDATE metadata_notes AS mn SET fork_number = n.number
+	FROM (
+		SELECT f.item_id, row_number() OVER (PARTITION BY f.root ORDER BY i.created_at, i.id) AS number
+		FROM family AS f JOIN items AS i ON i.id = f.item_id
+		WHERE f.item_id <> f.root
+	) AS n
+	WHERE mn.item_id = n.item_id`}

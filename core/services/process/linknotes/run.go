@@ -207,7 +207,8 @@ func (p *run) resolveWaiting() {
 // Helpers
 
 // Resolve gives the id and title of the one live note a target names, by path when it starts with /,
-// else by title whatever its case; "" when no note, or several, match: the link waits.
+// else by title whatever its case, forks left out (they keep their original's title); "" when no note, or several,
+// match: the link waits.
 func Resolve(ctx context.Context, db bun.IDB, target string) (string, string, error) {
 	var notes []struct {
 		ID    string      `bun:"id"`
@@ -224,6 +225,7 @@ func Resolve(ctx context.Context, db bun.IDB, target string) (string, string, er
 	err = db.NewRaw(`
 		WITH RECURSIVE up AS (
 			SELECT id AS note, id, parent_id, deleted_at FROM items WHERE user_id = ? AND kind = ? AND title_hash = ?
+				AND NOT EXISTS (SELECT 1 FROM metadata_notes AS mn WHERE mn.item_id = items.id AND mn.fork_of IS NOT NULL)
 			UNION ALL SELECT up.note, i.id, i.parent_id, i.deleted_at FROM items AS i JOIN up ON i.id = up.parent_id
 		)
 		SELECT i.id, i.title FROM items AS i WHERE i.id IN (

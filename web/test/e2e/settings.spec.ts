@@ -663,7 +663,8 @@ test('``` after a line ending in inline code makes a colored code block', async 
 // The word count is the Pro mode's, and follows the typing.
 test('the Pro mode counts the words of the note', async ({ page }) => {
   const note = await box.note(`# Mots ${box.prefix}\n\nUn deux trois`);
-  const count = page.getByText(/^\d+ mots$/);
+  // Visible only: the footer measures its row from an unseen copy.
+  const count = page.getByText(/^\d+ mots$/).filter({ visible: true });
   try {
     await page.goto(`/notes/${note.id}`);
     await expect(page.locator('.ProseMirror')).toContainText('Un deux trois');

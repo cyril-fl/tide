@@ -75,8 +75,13 @@ jobs:
       - run: bun --bun run build
 
   # The stack of `make up`, from the same compose file: the e2e helpers reach its containers (note-api, note-postgres).
+  # Three shards in parallel, each on a stack of its own: about a third of the run's time.
   e2e:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
@@ -118,10 +123,11 @@ jobs:
           curl -fs --retry 20 --retry-delay 1 --retry-all-errors -o /dev/null http://localhost:3000
           curl -s --retry 20 --retry-delay 1 --retry-all-errors -o /dev/null http://localhost:8080/api/me
       # The Chrome of the runner, as `channel: 'chrome'` asks: no browser to download.
-      - run: bun run e2e
+      - run: bun run e2e --shard=${{ matrix.shard }}/3
         working-directory: web
       # The service worker (#263) comes with the generated app the API serves, which offline.spec.ts needs (skipped above).
       - name: The service worker, on the generated app served by the API
+        if: matrix.shard == 1
         working-directory: web
         run: |
           NUXT_PUBLIC_API_BASE='' bun --bun run generate

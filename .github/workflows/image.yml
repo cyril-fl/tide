@@ -11,7 +11,22 @@ jobs:
     permissions:
       contents: read
       packages: write
+      actions: read
     steps:
+      # A tag on a red commit publishes nothing: wait for the CI of its commit (the push of develop) to pass.
+      - name: The CI of the tagged commit is green
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for _ in $(seq 120); do
+            r=$(gh run list -R "$GITHUB_REPOSITORY" -w CI -c "$GITHUB_SHA" --json status,conclusion -q '.[0] | "\(.status) \(.conclusion)"')
+            case "$r" in
+              "completed success") exit 0 ;;
+              completed*) echo "CI of $GITHUB_SHA: $r. Fix it and tag the fix, or re-run this job once the CI passes."; exit 1 ;;
+            esac
+            sleep 15
+          done
+          echo "No finished CI for $GITHUB_SHA after 30 min: was develop pushed with the tag?"; exit 1
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0

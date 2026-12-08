@@ -18,7 +18,8 @@ test('offline, a failed call shows the offline badge instead of a toast', async 
   await page.goto('/');
   const folder = page.getByRole('navigation').getByText(box.prefix);
   await expect(folder).toBeVisible();
-  const down = page.getByText("L'API ne répond pas.");
+  // In the toasts only: a toast's text is also copied outside, for screen readers.
+  const down = page.getByRole('region', { name: 'Notifications' }).getByText("L'API ne répond pas.");
 
   await context.setOffline(true);
   await expect(page.getByRole('status').filter({ hasText: 'Hors ligne' })).toBeVisible();

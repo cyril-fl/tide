@@ -457,6 +457,8 @@
     "$.neighbors_limit": "number",
     "$.note_previews": "bool",
     "$.plan": "string",
+    "$.quick_note_draft": "string",
+    "$.quick_note_folder": "string",
     "$.saved_searches": "array",
     "$.saved_searches[]": "object",
     "$.saved_searches[].id": "string",

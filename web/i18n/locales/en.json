@@ -439,10 +439,14 @@
     "snippets": "Snippets",
     "snippetsDescription": "Reusable markdown: type ;; in a note to insert it, or Option T (or Cmd K) to start a new note with it.",
     "exportSnippet": "Export as .md",
-    "exportSnippets": "Export every snippet",
+    "importKind": { "snippets": "Import snippets", "skills": "Import skills" },
+    "exportKind": { "snippets": "Export every snippet", "skills": "Export every skill" },
+    "importedKind": {
+      "snippets": "{n} snippet imported | {n} snippets imported",
+      "skills": "{n} skill imported | {n} skills imported"
+    },
+    "skillsRefused": "{n} file without a valid skill (name or description) | {n} files without a valid skill (name or description)",
     "snippetsTransfer": "Import or export",
-    "importSnippets": "Import snippets",
-    "snippetsImported": "{n} snippet imported | {n} snippets imported",
     "snippetsNoneFound": "No .md file to import",
     "snippetsConflict": "{n} snippet already has this name | {n} snippets already have these names",
     "snippetsReplace": "Replace",

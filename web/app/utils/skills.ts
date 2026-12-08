@@ -23,3 +23,33 @@ export function parseSkillFile(text: string): { name?: string; description?: str
     content: text.slice(match[0].length),
   };
 }
+
+// The other keys of the Agent Skills frontmatter: a SKILL.md made elsewhere may put them after the description.
+const otherKeys = /\n(?:license|compatibility|metadata|allowed-tools|version|model):[\s\S]*$/;
+
+/** A YAML scalar as a SKILL.md made elsewhere writes it: quoted, or a block (> or |) indented under its key. */
+function yamlText(value: string) {
+  const block = /^([>|])[-+]?\n([\s\S]*)$/.exec(value);
+  if (block) {
+    const text = (block[2] ?? '').replace(/^[ \t]+/gm, '').trim();
+    // A folded block (>) joins its lines, a blank line still parts paragraphs.
+    return block[1] === '>' ? text.replace(/([^\n])\n(?!\n)/g, '$1 ') : text;
+  }
+  const quoted = /^(["'])([\s\S]*)\1$/.exec(value);
+  return (quoted ? quoted[2]! : value).trim();
+}
+
+/**
+ * A skill from a file of an import, at path in its zip or alone: the fields of its frontmatter, else the name of the
+ * folder of a SKILL.md or of the file. Undefined when it is not a skill the server takes.
+ */
+export function readSkillFile(path: string, text: string) {
+  const read = parseSkillFile(text.replace(/\r\n/g, '\n'));
+  const parts = path.split('/');
+  const file = parts.at(-1) ?? '';
+  const fallback = /^skill\.md$/i.test(file) ? parts.at(-2) : file.replace(/\.(md|markdown|txt)$/i, '');
+  const name = yamlText(read.name ?? fallback ?? '');
+  const description = yamlText((read.description ?? '').replace(otherKeys, ''));
+  if (!validSkillName(name) || !description || description.length > maxSkillDescription) return undefined;
+  return { name, description, content: read.content };
+}

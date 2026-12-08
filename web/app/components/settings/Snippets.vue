@@ -89,9 +89,12 @@ async function removeSnippet(old: Entry) {
   });
 }
 
-// A snippet travels as a .md file named after it, without what a file system refuses in a name.
+// A snippet travels as a .md file named after it, without what a file system refuses in a name; a skill as its SKILL.md,
+// its fields in the frontmatter, alone under its name or in a folder of it in a zip, as the agents read them.
 const fileName = (name: string) => `${name.replace(/[\\/:*?"<>|]/g, '-')}.md`;
 const withoutExtension = (path: string) => path.replace(/^.*\//, '').replace(/\.(md|markdown|txt)$/i, '');
+const fileText = (entry: Entry) =>
+  skills.value ? skillFile(entry.name, entry.content, entry.description) : entry.content;
 
 function download(name: string, data: BlobPart, type: string) {
   const url = URL.createObjectURL(new Blob([data], { type }));
@@ -100,64 +103,89 @@ function download(name: string, data: BlobPart, type: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000); // Safari reads the url after click returns
 }
 
-function exportSnippet(snippet: Snippet) {
-  download(fileName(snippet.name), snippet.content, 'text/markdown');
+function exportSnippet(snippet: Entry) {
+  download(fileName(snippet.name), fileText(snippet), 'text/markdown');
 }
 
 function exportSnippets() {
-  // Two names a file system writes alike get (2), (3)... rather than one file over the other.
+  // Two names a file system writes alike get (2), (3)... rather than one file over the other. A skill's name is one
+  // already, and unique.
   const taken = new Set<string>();
-  const entries = (me.value?.snippets ?? []).map((snippet) => {
-    let name = fileName(snippet.name);
+  const entries = list.value.map((snippet) => {
+    let name = skills.value ? `${snippet.name}/SKILL.md` : fileName(snippet.name);
     for (let n = 2; taken.has(name.toLowerCase()); n++) name = fileName(`${snippet.name} (${n})`);
     taken.add(name.toLowerCase());
-    return { name, data: new TextEncoder().encode(snippet.content) };
+    return { name, data: new TextEncoder().encode(fileText(snippet)) };
   });
-  download('snippets.zip', zip(entries), 'application/zip');
+  download(`${props.kind}.zip`, zip(entries), 'application/zip');
 }
 
 const transferMenu = computed<DropdownMenuItem[]>(() => [
-  { label: t('settings.importSnippets'), icon: icons.import, onSelect: () => picker.open() },
+  { label: t(`settings.importKind.${props.kind}`), icon: icons.import, onSelect: () => picker.open() },
   {
-    label: t('settings.exportSnippets'),
+    label: t(`settings.exportKind.${props.kind}`),
     icon: icons.export,
-    disabled: !me.value?.snippets.length,
+    disabled: !list.value.length,
     onSelect: exportSnippets,
   },
 ]);
 
-// .md files, one snippet each, or a zip of them (an export, another account's, a folder of templates).
+// .md files, one snippet each, or a zip of them (an export, another account's, a folder of templates or of skills).
 const picker = useFileDialog({ accept: '.md,.markdown,.txt,.zip', multiple: true, reset: true });
 picker.onChange((files) => files && importSnippets([...files]));
 
-async function readSnippets(files: File[]) {
-  const read: Snippet[] = [];
+// Each file as its path (in its zip) and its text.
+async function readFiles(files: File[]) {
+  const read: { path: string; text: string }[] = [];
   for (const file of files) {
     if (!/\.zip$/i.test(file.name)) {
-      read.push({ name: withoutExtension(file.name), content: await file.text() });
+      read.push({ path: file.name, text: await file.text() });
       continue;
     }
     for (const entry of await unzip(new Uint8Array(await file.arrayBuffer()))) {
       // macOS adds __MACOSX/ and ._ files to its zips: no snippets.
       if (!/\.(md|markdown|txt)$/i.test(entry.name) || /(^|\/)(__MACOSX\/|\.)/.test(entry.name)) continue;
-      read.push({ name: withoutExtension(entry.name), content: new TextDecoder().decode(entry.data) });
+      read.push({ path: entry.name, text: new TextDecoder().decode(entry.data) });
     }
   }
-  // Two files of one name: the last one read wins, as it would over a saved snippet.
-  return [
-    ...new Map(read.filter((s) => s.name.trim()).map((s) => [s.name.trim(), { ...s, name: s.name.trim() }])).values(),
-  ];
+  return read;
+}
+
+// The snippets or skills of the files, and the files that hold no skill the server takes (no description, a name out
+// of the format). Two of one name: the last one read wins, as it would over a saved one.
+async function readSnippets(files: File[]) {
+  const read: Entry[] = [];
+  const refused: string[] = [];
+  for (const { path, text } of await readFiles(files)) {
+    if (!skills.value) read.push({ name: withoutExtension(path).trim(), content: text });
+    else {
+      const skill = readSkillFile(path, text);
+      if (skill) read.push(skill);
+      else refused.push(path);
+    }
+  }
+  return { read: [...new Map(read.filter((s) => s.name).map((s) => [s.name, s])).values()], refused };
 }
 
 async function importSnippets(files: File[]) {
-  let read: Snippet[];
+  let read: Entry[] = [];
+  let refused: string[] = [];
   try {
-    read = await readSnippets(files);
+    ({ read, refused } = await readSnippets(files));
   } catch {
     read = [];
   }
-  if (!read.length) return toast.add({ title: t('settings.snippetsNoneFound'), color: 'warning' });
-  const taken = read.filter((s) => me.value?.snippets.some((saved) => saved.name === s.name));
+  if (refused.length)
+    toast.add({
+      title: t('settings.skillsRefused', refused.length),
+      description: refused.join(', '),
+      color: 'warning',
+    });
+  if (!read.length) {
+    if (!refused.length) toast.add({ title: t('settings.snippetsNoneFound'), color: 'warning' });
+    return;
+  }
+  const taken = read.filter((s) => list.value.some((saved) => saved.name === s.name));
   let choice: boolean | 'alternative' | undefined = true;
   if (taken.length) {
     choice = await confirm({
@@ -168,6 +196,8 @@ async function importSnippets(files: File[]) {
     });
     if (!choice) return;
   }
+  // A skill's name takes no space nor parenthesis: kept beside, it gets -2, -3...
+  const beside = (name: string, n: number) => (skills.value ? `${name}-${n}` : `${name} (${n})`);
   const saved = await saveSnippets((snippets) => {
     for (const snippet of read) {
       const at = snippets.findIndex((s) => s.name === snippet.name);
@@ -175,13 +205,13 @@ async function importSnippets(files: File[]) {
       if (at >= 0 && choice === true) snippets[at] = { ...snippets[at], ...snippet };
       else {
         let name = snippet.name;
-        for (let n = 2; snippets.some((s) => s.name === name); n++) name = `${snippet.name} (${n})`;
+        for (let n = 2; snippets.some((s) => s.name === name); n++) name = beside(snippet.name, n);
         snippets.push({ ...snippet, name });
       }
     }
     return snippets;
   });
-  if (saved) toast.add({ title: t('settings.snippetsImported', read.length), color: 'success' });
+  if (saved) toast.add({ title: t(`settings.importedKind.${props.kind}`, read.length), color: 'success' });
 }
 </script>
 
@@ -203,7 +233,7 @@ async function importSnippets(files: File[]) {
         :icon="icons.filter"
       />
       <!-- A skill travels as a SKILL.md with its frontmatter, not as a snippet's .md: no files for them. -->
-      <UDropdownMenu v-if="!skills" :items="transferMenu" :content="{ align: 'end' }">
+      <UDropdownMenu :items="transferMenu" :content="{ align: 'end' }">
         <UTooltip :text="$t('settings.snippetsTransfer')">
           <UButton
             :icon="icons.transfer"
@@ -237,7 +267,7 @@ async function importSnippets(files: File[]) {
               {{ new Date(snippet[`${dateKey}_at`]!).toLocaleDateString(locale) }}
             </span>
           </button>
-          <UTooltip v-if="!skills" :text="$t('settings.exportSnippet')">
+          <UTooltip :text="$t('settings.exportSnippet')">
             <UButton
               :icon="icons.export"
               color="neutral"

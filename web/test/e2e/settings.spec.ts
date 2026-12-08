@@ -307,6 +307,44 @@ test('skills are made and edited in the settings', async ({ page }) => {
   }
 });
 
+// A skill goes out as its SKILL.md, the list as a zip of name/SKILL.md; a SKILL.md made elsewhere comes in with its
+// name and description, a file without a description is refused. Set back to none and to base afterwards.
+test('skills are exported and imported as SKILL.md files', async ({ page }) => {
+  try {
+    await box.api.patch('/api/me', {
+      data: { plan: 'ultra', skills: [{ name: 'e2e-jour', description: 'Le jour', content: '# Jour' }] },
+    });
+    await page.goto('/settings/content');
+    const all = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Importer ou exporter' }).nth(1).click();
+    await page.getByRole('menuitem', { name: 'Exporter tous les skills' }).click();
+    expect((await all).suggestedFilename()).toBe('skills.zip');
+
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'Importer ou exporter' }).nth(1).click();
+    await page.getByRole('menuitem', { name: 'Importer des skills' }).click();
+    const bilan = '---\nname: e2e-bilan\ndescription: >-\n  Le bilan\n  du mois\nlicense: MIT\n---\n\n## Bilan';
+    await (
+      await chooser
+    ).setFiles([
+      { name: 'SKILL.md', mimeType: 'text/markdown', buffer: Buffer.from(bilan) },
+      { name: 'sans-description.md', mimeType: 'text/markdown', buffer: Buffer.from('## Rien') },
+    ]);
+    await expect(page.getByText('1 fichier sans skill valide (nom ou description)', { exact: true })).toBeVisible();
+    await expect(page.getByText('1 skill importé', { exact: true })).toBeVisible();
+    const skills = async () => (await (await box.api.get('/api/me')).json()).skills;
+    await expect
+      .poll(skills)
+      .toEqual([
+        expect.objectContaining({ name: 'e2e-jour' }),
+        expect.objectContaining({ name: 'e2e-bilan', description: 'Le bilan du mois', content: '## Bilan' }),
+      ]);
+  } finally {
+    await box.api.patch('/api/me', { data: { skills: [] } });
+    await box.api.patch('/api/me', { data: { plan: 'base' } });
+  }
+});
+
 // The focus mode and the context panel are Pro features: hidden until the Pro mode is on; the focus mode then hides the sidebar and the panel.
 test('the Pro mode unlocks the focus mode and the context panel', async ({ page }) => {
   const note = await box.note(`# Focus ${box.prefix}`);

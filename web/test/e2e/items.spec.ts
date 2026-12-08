@@ -145,6 +145,45 @@ for (const [name, path, api] of [
     }
   });
 
+// The shell the search, a tag and a smart folder share (ItemsPage): their empty states, actions and selection.
+test('the search, a tag and a smart folder list their notes or say why they are empty', async ({ page }) => {
+  const tag = box.prefix.replace('-', '');
+  await box.note(`# Trouvée ${box.prefix}`);
+  expect((await box.api.post('/api/tags', { data: { values: [tag] } })).ok()).toBe(true);
+  const main = page.getByRole('main');
+  const shows = async (path: string, text: string) => {
+    await page.goto(path);
+    await expect(main.getByText(text, { exact: true })).toBeVisible();
+  };
+  try {
+    await box.api.patch('/api/me', {
+      data: {
+        plan: 'pro',
+        saved_searches: [
+          { id: 'full', name: 'Pleine', text: box.prefix },
+          { id: 'void', name: 'Vide', text: 'zzqqxx' },
+        ],
+      },
+    });
+    await shows('/search', 'Rechercher dans les notes');
+    await shows('/search?q=zzqqxx', 'Aucun résultat');
+    await shows(`/tags/${tag}`, 'Aucune note avec ce tag');
+    await expect(main.getByRole('link', { name: 'Nouvelle note avec ces tags' })).toBeVisible();
+    await shows('/tags/zzqqxx', "Ce tag n'existe pas");
+    await shows('/searches/void', 'Aucune note ne correspond');
+    await shows('/searches/none', "Ce dossier intelligent n'existe pas");
+
+    await page.goto('/searches/full');
+    await expect(main.getByRole('button', { name: 'Éditer', exact: true })).toBeVisible();
+    await expect(main.getByRole('button', { name: 'Supprimer', exact: true })).toBeVisible();
+    await main.getByRole('link', { name: /Trouvée/ }).click({ modifiers: ['ControlOrMeta'] });
+    await expect(main.locator('footer').getByText('1 sélectionné')).toBeVisible();
+  } finally {
+    await box.api.patch('/api/me', { data: { plan: 'base', saved_searches: [] } });
+    await box.api.delete(`/api/tags/${tag}`);
+  }
+});
+
 // The tree learns from has_folders that a folder opens, and reads only folders, never the notes of a big one (#140).
 test('the sidebar tree opens a folder without reading its notes', async ({ page }) => {
   const branch = await (

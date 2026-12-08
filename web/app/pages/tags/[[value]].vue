@@ -11,7 +11,6 @@ const { exportItems } = useItems();
 const { renameTag, removeTag } = useTagChanges();
 const { addSavedSearch } = useSavedSearches();
 const { has } = usePlan();
-const view = useView();
 const { data: tags } = useTags();
 
 // The sidebar's tags build the filter; one tag alone keeps the tag's own page, with rename and delete.
@@ -90,56 +89,46 @@ const menu = computed<DropdownMenuItem[][]>(() => [
     : []),
 ]);
 useHead({ title });
-const { backgroundMenu } = useItemMenus();
 </script>
 
 <template>
-  <ListPreview>
-    <AppPage
-      :title="title"
-      :headline="notes.length || status === 'success' ? $t('tag.count', notes.length) : undefined"
-      :crumbs="[{ label: $t('common.notes'), to: '/' }, { label: $t('common.tags') }]"
-    >
-      <template #actions>
-        <ViewToggle />
-        <UDropdownMenu :items="menu" :content="{ align: 'end' }">
-          <IconButton :icon="icons.more" :label="$t('tag.actions')" />
-        </UDropdownMenu>
-        <IconButton
-          :icon="icons.noteAdd"
-          :label="$t('tag.newNote')"
-          :to="newNotePath(undefined, undefined, filter.and)"
-        />
-      </template>
-      <ItemsMenu selectable :items="notes" :background="backgroundMenu()">
-        <div class="flex flex-1 flex-col p-4 sm:p-8">
-          <ItemList v-if="notes.length" :items="notes" :grid="view === 'grid'" :load="load" selectable />
-          <UEmpty
-            v-else-if="error"
-            :icon="icons.tag"
-            :title="$t('tag.notFound')"
-            :description="$t('tag.notFoundDescription')"
-            :actions="[
-              { label: $t('common.backToNotes'), icon: icons.home, color: 'neutral', variant: 'subtle', to: '/' },
-            ]"
-          />
-          <UEmpty
-            v-else-if="status === 'success' && single"
-            :icon="icons.tag"
-            :title="$t('tag.empty')"
-            :description="$t('tag.emptyDescription', { value: single })"
-          />
-          <UEmpty
-            v-else-if="status === 'success'"
-            :icon="icons.tag"
-            :title="$t('tag.filterEmpty')"
-            :description="$t('tag.filterEmptyDescription')"
-          />
-        </div>
-      </ItemsMenu>
-      <template #footer>
-        <SelectionBar :items="notes" />
-      </template>
-    </AppPage>
-  </ListPreview>
+  <ItemsPage
+    :title="title"
+    :headline="notes.length || status === 'success' ? $t('tag.count', notes.length) : undefined"
+    :crumbs="[{ label: $t('common.notes'), to: '/' }, { label: $t('common.tags') }]"
+    :items="notes"
+    :load="load"
+  >
+    <template #actions>
+      <UDropdownMenu :items="menu" :content="{ align: 'end' }">
+        <IconButton :icon="icons.more" :label="$t('tag.actions')" />
+      </UDropdownMenu>
+      <IconButton
+        :icon="icons.noteAdd"
+        :label="$t('tag.newNote')"
+        :to="newNotePath(undefined, undefined, filter.and)"
+      />
+    </template>
+    <template #empty>
+      <UEmpty
+        v-if="error"
+        :icon="icons.tag"
+        :title="$t('tag.notFound')"
+        :description="$t('tag.notFoundDescription')"
+        :actions="[{ label: $t('common.backToNotes'), icon: icons.home, color: 'neutral', variant: 'subtle', to: '/' }]"
+      />
+      <UEmpty
+        v-else-if="status === 'success' && single"
+        :icon="icons.tag"
+        :title="$t('tag.empty')"
+        :description="$t('tag.emptyDescription', { value: single })"
+      />
+      <UEmpty
+        v-else-if="status === 'success'"
+        :icon="icons.tag"
+        :title="$t('tag.filterEmpty')"
+        :description="$t('tag.filterEmptyDescription')"
+      />
+    </template>
+  </ItemsPage>
 </template>

@@ -8,6 +8,7 @@ const destinations = useDestinations(() => props.exclude);
 const folders = computed(() =>
   destinations.value.map((folder) => ({
     label: folder.label,
+    description: folder.description,
     icon: icons.folder,
     onSelect: () => emit('close', folder.value),
   })),

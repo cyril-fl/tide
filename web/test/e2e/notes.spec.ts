@@ -90,7 +90,7 @@ test('a note found in the palette has the menu of its right-click: its … butto
   await page.keyboard.press('ArrowRight');
   await page.getByRole('menuitem', { name: 'Déplacer vers…' }).click();
   await page.getByPlaceholder('Déplacer vers…').fill('Rangée');
-  await page.getByRole('option', { name: `/${box.prefix}/Rangée` }).click();
+  await page.getByRole('option', { name: 'Rangée' }).filter({ hasText: box.prefix }).click();
   await expect.poll(parent).toBe(shelf.id);
   await expect(page.getByRole('dialog')).toBeHidden();
   await page.keyboard.press('ControlOrMeta+z'); // The palette read where the note was.
@@ -699,7 +699,7 @@ test('the Pro palette moves the open note', async ({ page }) => {
     await page.keyboard.press('ControlOrMeta+k');
     await page.getByRole('option', { name: 'Déplacer vers…' }).click();
     await page.getByPlaceholder('Chercher une note, une action…').fill(`${box.prefix}/sub`);
-    await page.getByRole('option', { name: `/${box.prefix}/sub` }).click();
+    await page.getByRole('option', { name: 'sub' }).filter({ hasText: box.prefix }).click();
     await expect(
       page.getByRole('navigation', { name: "Fil d'Ariane" }).getByRole('link', { name: 'sub' }),
     ).toBeVisible();

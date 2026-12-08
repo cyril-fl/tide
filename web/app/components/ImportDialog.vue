@@ -132,7 +132,13 @@ function close() {
     <template #body>
       <form id="import" class="flex flex-col gap-4" @submit.prevent="submit" @drop="addDropped">
         <UFormField :label="$t('settings.importInto')">
-          <USelectMenu v-model="parent" :items="destinations" value-key="value" class="w-full" />
+          <USelectMenu
+            v-model="parent"
+            :items="destinations"
+            value-key="value"
+            :filter-fields="['label', 'description']"
+            class="w-full"
+          />
         </UFormField>
         <UFileUpload
           v-model="files"

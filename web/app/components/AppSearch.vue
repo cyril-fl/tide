@@ -90,6 +90,7 @@ const proActions = computed<CommandPaletteItem[]>(() => {
   if (target && target.kind !== 'tag') {
     const children = destinations.value.map((folder) => ({
       label: folder.label,
+      description: folder.description,
       icon: icons.folder,
       onSelect: async () => moveItem(target.id, folder.value === ROOT ? null : folder.value, await parentOf(target)),
     }));

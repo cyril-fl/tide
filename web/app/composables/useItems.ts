@@ -178,10 +178,11 @@ export function useRecent() {
 /** Stands for the root in a select, which refuses '' as a value; the API takes no parent for it. */
 export const ROOT = 'root';
 
-/** Where items can go, for a select: the root, then every folder by its path but the excluded ones. */
+/** Where items can go, for a select: the root, then every folder but the excluded ones, by its name over its parent's path. */
 export function useDestinations(exclude: () => string[] = () => []) {
   const api = useApi();
   const { t } = useI18n();
+  const { icons } = useIcons();
   // defer: the views that each ask for it at once share the pending request rather than cancelling and resending it.
   // getCachedData: a view mounted after it came back takes the list too; refreshNuxtData still fetches it again.
   const { data: folders } = useLazyAsyncData('folder-paths', () => api<FolderPath[]>('/api/folders'), {
@@ -190,10 +191,26 @@ export function useDestinations(exclude: () => string[] = () => []) {
     getCachedData: (key, nuxtApp, ctx) => (ctx.cause === 'initial' ? nuxtApp.payload.data[key] : undefined),
   });
   return computed(() => [
-    { label: t('common.root'), value: ROOT },
+    {
+      label: t('common.root'),
+      description: undefined as string | undefined,
+      value: ROOT,
+      path: '/',
+      icon: icons.folder,
+    },
     ...folders.value
       .filter((folder) => !exclude().includes(folder.id))
-      .map((folder) => ({ label: folder.path, value: folder.id })),
+      .map((folder) => {
+        const cut = folder.path.lastIndexOf('/');
+        const parent = folder.path.slice(1, cut).replaceAll('/', ' / ');
+        return {
+          label: folder.path.slice(cut + 1),
+          description: parent || undefined,
+          path: folder.path,
+          value: folder.id,
+          icon: icons.folder,
+        };
+      }),
   ]);
 }
 

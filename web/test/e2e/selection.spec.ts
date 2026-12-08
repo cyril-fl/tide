@@ -38,7 +38,7 @@ test('several items are selected, moved, then removed together', async ({ page }
   await page.getByPlaceholder('Déplacer vers…').fill('Rangement');
   // The move's answer, not the row gone: the open palette hides the page from the roles, and leaving cuts the request.
   const moved = page.waitForResponse((response) => response.url().endsWith('/api/move') && response.ok());
-  await page.getByRole('option', { name: `/${box.prefix}/Rangement` }).click();
+  await page.getByRole('option', { name: 'Rangement' }).filter({ hasText: box.prefix }).click();
   await moved;
   await expect(main.getByRole('link', { name: /Alpha/ })).toBeHidden();
 
@@ -77,7 +77,7 @@ test('⌘Z takes back a move and a deletion, ⌘Y does them again', async ({ pag
   await alpha.click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Déplacer vers…' }).click();
   await page.getByPlaceholder('Déplacer vers…').fill('Rangement');
-  await page.getByRole('option', { name: `/${box.prefix}/Rangement` }).click();
+  await page.getByRole('option', { name: 'Rangement' }).filter({ hasText: box.prefix }).click();
   await expect(alpha).toBeHidden();
   await page.keyboard.press('ControlOrMeta+z');
   await expect(alpha).toBeVisible();
@@ -119,7 +119,7 @@ test('notes of a tag from two folders are moved, ⌘Z puts each one back', async
     await main.getByRole('link', { name: /Alpha/ }).click({ button: 'right' });
     await page.getByRole('menuitem', { name: 'Déplacer vers…' }).click();
     await page.getByPlaceholder('Déplacer vers…').fill('Rangement');
-    await page.getByRole('option', { name: `/${box.prefix}/Rangement` }).click();
+    await page.getByRole('option', { name: 'Rangement' }).filter({ hasText: box.prefix }).click();
     await expect.poll(() => parent(bravo.id)).toBe(into.id);
     expect(await parent(alpha.id)).toBe(into.id);
 

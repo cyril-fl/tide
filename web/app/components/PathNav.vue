@@ -11,7 +11,7 @@ const destinations = props.crumbs ? undefined : useDestinations();
 // TODO: matches folders by path, a folder name holding '/' gets no link; ask the API for the ancestors' ids if that matters.
 const breadcrumb = computed(() => {
   if (props.crumbs || !destinations) return props.crumbs ?? [];
-  const byPath = new Map(destinations.value.map((folder) => [folder.label, folder.value]));
+  const byPath = new Map(destinations.value.map((folder) => [folder.path, folder.value]));
   const names = (props.path ?? '').split('/').filter(Boolean);
   return [
     { label: t('common.notes'), to: '/' },

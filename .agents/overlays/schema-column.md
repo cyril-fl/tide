@@ -32,8 +32,8 @@ A column left in the base but gone from the model is harmless: queries read the 
 ## 4. App
 
 - `web/app/layouts/default.vue` loads `me` (`useLazyAsyncData('me')`, shared with the settings page) and applies the account to the app: its `watch(me, …)` sets the locale, the theme colors (`appConfig.ui.colors`), `colorMode.preference` and `useView()`. A setting that some other control also changes (the sidebar mode button, the view toggle) is saved back by the second watch there.
-- `web/app/pages/settings.vue`: one `<section>` per group, a row with title, `text-xs text-muted` description and a `USelectMenu` (`value-key="value"`, `:search-input="false"`, `aria-label`) whose change sends `PATCH /api/me` and stores the answer in `me.value`.
-- Texts in both `i18n/locales/fr.json` and `en.json`, under `settings`.
+- The settings live in the `web/layers/settings/` layer: `app/pages/settings/[[section]].vue` and one `app/components/settings/<Section>.vue` per section, a `SettingsRow` with title, `text-xs text-muted` description and a `USelectMenu` (`value-key="value"`, `:search-input="false"`, `aria-label`) whose change sends `PATCH /api/me` and stores the answer in `me.value`.
+- Texts in both `web/layers/settings/i18n/locales/fr.json` and `en.json`, under `settings` (the app's own locales only for keys the app cites too).
 - `bun run typecheck && bun run test`, then an e2e in `test/e2e/settings.spec.ts` that sets the setting from the page, polls `GET /api/me`, and **sets the account back in a `finally`**: every run shares the e2e account.
 
 ## 5. Finish

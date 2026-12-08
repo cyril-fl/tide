@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { fileKind, fileSize } from '../app/utils/storage.ts';
+import { fileSize } from '../app/utils/storage.ts';
+import { fileKind } from '../layers/settings/app/utils/storage.ts';
 
 test('a file is sorted by its content type, a zip and an Ogg by what they hold most', () => {
   assert.deepEqual(

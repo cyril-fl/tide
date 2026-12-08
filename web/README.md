@@ -55,7 +55,7 @@ The graph moves by dragging and zooms with the wheel, by pinching the trackpad o
 
 ## Settings
 
-The Settings page (the avatar menu at the bottom of the sidebar, or the palette) gathers what concerns the whole app. The settings are stored on the account (`PATCH /api/me`): they follow from one device to another. They are arranged in sections (General, Appearance, Content, Applications, Data, and Users for an admin), each with its danger zone at the bottom when it has one (Data: erase everything), listed in `app/utils/settings.ts`. From the Normal plan, the sidebar becomes the settings navigation (Account then a page per section, `/settings/<section>`), with a link back to the notes.
+The Settings page (the avatar menu at the bottom of the sidebar, or the palette) gathers what concerns the whole app. The settings are stored on the account (`PATCH /api/me`): they follow from one device to another. They are arranged in sections (General, Appearance, Content, Applications, Data, and Users for an admin), each with its danger zone at the bottom when it has one (Data: erase everything), listed in `layers/settings/app/utils/settings.ts`. From the Normal plan, the sidebar becomes the settings navigation (Account then a page per section, `/settings/<section>`), with a link back to the notes.
 
 - **Language** of the interface, French or English.
 - **Appearance**: the theme, chosen with a click on its thumbnail among ready-made color sets (Notes, Dracula, Catppuccin, Nord, Gruvbox, Everforest, Tokyo Night, Vue), and the mode (system, light, dark). A theme is declared in `app/utils/themes.ts`, its palettes in `main.css`, and its id in `domain.Themes` on the Go side. The mode button of the sidebar also saves, like that of the list view.

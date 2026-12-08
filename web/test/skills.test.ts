@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parseSkillFile, readSkillFile, readSnippetFile, skillFile, validSkillName } from '../app/utils/skills.ts';
+import {
+  parseSkillFile,
+  readSkillFile,
+  readSnippetFile,
+  skillFile,
+  validSkillName,
+} from '../layers/settings/app/utils/skills.ts';
 
 test('a skill name is lowercase letters, digits and single hyphens, 64 at most', () => {
   for (const name of ['cuisine', 'langue-index', 'a1-b2']) assert.ok(validSkillName(name), name);

@@ -229,7 +229,8 @@ test('snippets are made in the settings and used in the notes', async ({ page })
   }
 });
 
-// A snippet goes out as a .md, the list as a zip; files come back in, a name taken kept beside as (2). Set back to none.
+// A snippet goes out as a .md, the list as a zip; files come back in, a name taken kept beside as (2), a name in the
+// frontmatter over the file's, the rest of the frontmatter kept in the text. Set back to none.
 test('snippets are exported and imported as .md files', async ({ page }) => {
   try {
     await box.api.patch('/api/me', { data: { snippets: [{ name: `${box.prefix} jour`, content: '# Jour' }] } });
@@ -250,13 +251,19 @@ test('snippets are exported and imported as .md files', async ({ page }) => {
       await chooser
     ).setFiles([
       { name: 'snippets.zip', mimeType: 'application/zip', buffer: await readFile((await archive.path())!) },
-      { name: `${box.prefix} bilan.md`, mimeType: 'text/markdown', buffer: Buffer.from('## Bilan') },
+      {
+        name: 'autre.md',
+        mimeType: 'text/markdown',
+        buffer: Buffer.from(`---\nname: ${box.prefix} bilan\ntags: [mois]\n---\n## Bilan`),
+      },
     ]);
     await page.getByRole('dialog').getByRole('button', { name: 'Garder les deux' }).click();
     await expect(page.getByText('2 snippets importés', { exact: true })).toBeVisible();
     const names = async () =>
       (await (await box.api.get('/api/me')).json()).snippets.map((s: { name: string }) => s.name);
     await expect.poll(names).toEqual([`${box.prefix} jour`, `${box.prefix} jour (2)`, `${box.prefix} bilan`]);
+    const bilan = (await (await box.api.get('/api/me')).json()).snippets.at(-1);
+    expect(bilan.content).toBe('---\ntags: [mois]\n---\n## Bilan');
   } finally {
     await box.api.patch('/api/me', { data: { snippets: [] } });
   }
@@ -307,18 +314,27 @@ test('skills are made and edited in the settings', async ({ page }) => {
   }
 });
 
-// A skill goes out as its SKILL.md, the list as a zip of name/SKILL.md; a SKILL.md made elsewhere comes in with its
-// name and description, a file without a description is refused. Set back to none and to base afterwards.
+// A skill goes out as its SKILL.md, the list as a zip of name/SKILL.md; the zip comes back in, a name taken kept beside
+// as -2, a SKILL.md made elsewhere with its name and description, a file without a description refused. Set back to
+// none and to base afterwards.
 test('skills are exported and imported as SKILL.md files', async ({ page }) => {
   try {
     await box.api.patch('/api/me', {
       data: { plan: 'ultra', skills: [{ name: 'e2e-jour', description: 'Le jour', content: '# Jour' }] },
     });
     await page.goto('/settings/content');
+    const one = page.waitForEvent('download');
+    await page
+      .getByRole('listitem')
+      .filter({ hasText: 'e2e-jour' })
+      .getByRole('button', { name: 'Exporter en .md' })
+      .click();
+    expect((await one).suggestedFilename()).toBe('e2e-jour.md');
     const all = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Importer ou exporter' }).nth(1).click();
     await page.getByRole('menuitem', { name: 'Exporter tous les skills' }).click();
-    expect((await all).suggestedFilename()).toBe('skills.zip');
+    const archive = await all;
+    expect(archive.suggestedFilename()).toBe('skills.zip');
 
     const chooser = page.waitForEvent('filechooser');
     await page.getByRole('button', { name: 'Importer ou exporter' }).nth(1).click();
@@ -327,20 +343,55 @@ test('skills are exported and imported as SKILL.md files', async ({ page }) => {
     await (
       await chooser
     ).setFiles([
+      { name: 'skills.zip', mimeType: 'application/zip', buffer: await readFile((await archive.path())!) },
       { name: 'SKILL.md', mimeType: 'text/markdown', buffer: Buffer.from(bilan) },
       { name: 'sans-description.md', mimeType: 'text/markdown', buffer: Buffer.from('## Rien') },
     ]);
     await expect(page.getByText('1 fichier sans skill valide (nom ou description)', { exact: true })).toBeVisible();
-    await expect(page.getByText('1 skill importé', { exact: true })).toBeVisible();
+    await page.getByRole('dialog').getByRole('button', { name: 'Garder les deux' }).click();
+    await expect(page.getByText('2 skills importés', { exact: true })).toBeVisible();
     const skills = async () => (await (await box.api.get('/api/me')).json()).skills;
     await expect
       .poll(skills)
       .toEqual([
         expect.objectContaining({ name: 'e2e-jour' }),
+        expect.objectContaining({ name: 'e2e-jour-2', description: 'Le jour', content: '# Jour' }),
         expect.objectContaining({ name: 'e2e-bilan', description: 'Le bilan du mois', content: '## Bilan' }),
       ]);
   } finally {
     await box.api.patch('/api/me', { data: { skills: [] } });
+    await box.api.patch('/api/me', { data: { plan: 'base' } });
+  }
+});
+
+// The smart folders' list shows 10 by page and comes back to the last one when its page empties; its one add button
+// makes a group through the dialog's switch. Set back to none and to base afterwards.
+test('the smart folders are paged and a group is added from the settings', async ({ page }) => {
+  try {
+    const searches = Array.from({ length: 11 }, (_, i) => ({ id: crypto.randomUUID(), name: `e2e-dossier-${i + 1}` }));
+    await box.api.patch('/api/me', { data: { plan: 'ultra', saved_searches: searches } });
+    await page.goto('/settings/content');
+    const list = page.getByRole('list').filter({ hasText: 'Dossiers intelligents' });
+    await expect(list.getByText('e2e-dossier-1', { exact: true })).toBeVisible();
+    await expect(list.getByText('e2e-dossier-11', { exact: true })).toHaveCount(0);
+    await list.getByRole('button', { name: 'Page 2' }).click();
+    const last = list.getByRole('listitem').filter({ hasText: 'e2e-dossier-11' });
+    await last.getByRole('button', { name: 'Supprimer' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Supprimer' }).click();
+    // Its page gone, the list is back on the first one, without pages.
+    await expect(list.getByText('e2e-dossier-1', { exact: true })).toBeVisible();
+    await expect(list.getByRole('button', { name: 'Page 2' })).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Ajouter aux dossiers intelligents' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('textbox', { name: 'Nom' }).fill('e2e-groupe');
+    await dialog.getByRole('switch', { name: 'Groupe' }).click();
+    await dialog.getByRole('button', { name: 'Enregistrer' }).click();
+    const saved = async () => (await (await box.api.get('/api/me')).json()).saved_searches;
+    await expect.poll(saved).toHaveLength(11);
+    expect((await saved()).at(-1)).toEqual(expect.objectContaining({ name: 'e2e-groupe', group: true }));
+  } finally {
+    await box.api.patch('/api/me', { data: { saved_searches: [] } });
     await box.api.patch('/api/me', { data: { plan: 'base' } });
   }
 });

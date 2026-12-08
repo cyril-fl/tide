@@ -59,3 +59,15 @@ func TestValidName(t *testing.T) {
 		}
 	}
 }
+
+func TestValidDescription(t *testing.T) {
+	for description, want := range map[string]bool{
+		"Index cooking notes by region.": true, "A name: then a colon": true, "": false, " ": false,
+		"name: cuisine\ndescription: x": false, "  description: x": false, "---\nname: x\n---": false,
+		string(make([]rune, MaxDescription+1)): false,
+	} {
+		if got := ValidDescription(description); got != want {
+			t.Errorf("ValidDescription(%q) = %v, want %v", description, got, want)
+		}
+	}
+}

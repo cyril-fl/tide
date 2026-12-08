@@ -270,6 +270,10 @@ test('skills are made and edited in the settings', async ({ page }) => {
     await dialog.getByRole('textbox', { name: 'Nom' }).fill('Mauvais nom');
     await expect(dialog.getByText('Minuscules, chiffres et tirets', { exact: false })).toBeVisible();
     await dialog.getByRole('textbox', { name: 'Nom' }).fill('e2e-skill');
+    // A pasted frontmatter is refused too: the agent picks the skill by this sentence alone.
+    await dialog.getByRole('textbox', { name: 'Description' }).fill('name: e2e-skill\ndescription: x');
+    await expect(dialog.getByText('pas de frontmatter', { exact: false })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
     await dialog.getByRole('textbox', { name: 'Description' }).fill('Quand un test le demande');
     await dialog.getByRole('textbox', { name: 'Contenu' }).click();
     await page.keyboard.type('Fais le test');

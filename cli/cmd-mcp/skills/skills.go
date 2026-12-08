@@ -10,6 +10,8 @@ import (
 	"io/fs"
 	"path"
 	"regexp"
+	"strings"
+	"unicode/utf8"
 
 	"gopkg.in/yaml.v3"
 )
@@ -29,6 +31,16 @@ var nameFormat = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 // ValidName tells whether name is an Agent Skills name, which a client refuses otherwise.
 func ValidName(name string) bool {
 	return len(name) <= MaxName && nameFormat.MatchString(name)
+}
+
+// frontmatter is the start of a SKILL.md header pasted where only the description goes.
+var frontmatter = regexp.MustCompile(`^(---|name\s*:|description\s*:)`)
+
+// ValidDescription tells whether description is an Agent Skills description: 1 to MaxDescription characters, and not a
+// pasted frontmatter, which an agent picking a skill could not read.
+func ValidDescription(description string) bool {
+	trimmed := strings.TrimSpace(description)
+	return trimmed != "" && utf8.RuneCountInString(description) <= MaxDescription && !frontmatter.MatchString(trimmed)
 }
 
 // Skill is a shipped skill: its SKILL.md whole, and the frontmatter an agent picks it by.

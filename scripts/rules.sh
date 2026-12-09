@@ -30,6 +30,12 @@ rule '^core/api/.*\.go$' 'respond\.Error\(w, r, process\.GetErr\(\)\)' \
 	'A handler runs its process with respond.Run(w, r, process), which answers the error itself: no process.Run then HasErr then respond.Error.' "$@"
 rule '^cli/.*\.go$' 'JSON20[0-9] == nil' \
 	'The CLI reads an answer with apiclient.Decode[T](client.<Route>(...)) (Paged for a page), which turns a non-2xx into the API error: no <Route>WithResponse then JSON200 == nil then Fail.' "$@"
+# SQL lives in the processes (core/services/process/): a route that queries the base itself ties the API to bun and
+# Postgres, which a storage behind an interface would have to undo. The files below predate the rule.
+hits=$({ if [ $# -gt 0 ]; then printf '%s\n' "$@"; else git ls-files; fi; } | grep -E '^core/api/.*\.go$' |
+	grep -vE '_test\.go$|^core/api/(users/route|login/route|services/throttle/throttle|services/plan/plan)\.go$' |
+	xargs -r grep -HsnE '\.New(Select|Insert|Update|Delete|Raw)\(|\.(Exec|Query|QueryRow)Context\(')
+[ -n "$hits" ] && { printf '%s\n%s\n\n' 'A route never queries the base: put the query in a process of core/services/process/ and run it with respond.Run.' "$hits"; fail=1; }
 # Skips and removed tests or assertions: scripts/tests-kept.sh, on each commit's diff.
 
 # The 8 px grid: spacings and sizes in steps of 8 px (Tailwind's even units), 4 px (-1) inside a component. A line

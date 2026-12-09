@@ -28,12 +28,9 @@ func Handler(db bun.IDB) http.HandlerFunc {
 		}
 
 		process := listversions.Process(r.Context(), db, id)
-		process.Run()
-		if process.HasErr() {
-			respond.Error(w, r, process.GetErr())
-			return
+		if respond.Run(w, r, process) {
+			respond.List(w, http.StatusOK, process.GetResult())
 		}
-		respond.List(w, http.StatusOK, process.GetResult())
 	}
 }
 
@@ -61,12 +58,9 @@ func Read(db bun.IDB) http.HandlerFunc {
 		}
 
 		process := readversion.Process(r.Context(), db, id, version)
-		process.Run()
-		if process.HasErr() {
-			respond.Error(w, r, process.GetErr())
-			return
+		if respond.Run(w, r, process) {
+			respond.JSON(w, http.StatusOK, process.GetResult())
 		}
-		respond.JSON(w, http.StatusOK, process.GetResult())
 	}
 }
 
@@ -103,9 +97,7 @@ func Keep(db bun.IDB) http.HandlerFunc {
 		}
 
 		process := keepconflict.Process(r.Context(), db, id, body.Content)
-		process.Run()
-		if process.HasErr() {
-			respond.Error(w, r, process.GetErr())
+		if !respond.Run(w, r, process) {
 			return
 		}
 		if process.GetResult().ID == "" {

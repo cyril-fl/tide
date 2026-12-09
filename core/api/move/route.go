@@ -28,11 +28,8 @@ func Handler(db bun.IDB) http.HandlerFunc {
 		}
 
 		process := moveitems.Process(r.Context(), db, input)
-		process.Run()
-		if process.HasErr() {
-			respond.Error(w, r, process.GetErr())
-			return
+		if respond.Run(w, r, process) {
+			respond.List(w, http.StatusOK, process.GetResult())
 		}
-		respond.List(w, http.StatusOK, process.GetResult())
 	}
 }

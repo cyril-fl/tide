@@ -33,9 +33,7 @@ func Handler(db bun.IDB) http.HandlerFunc {
 			return
 		}
 		process := readsavedsearch.Process(r.Context(), db, r.PathValue("id")).Page(limit, offset)
-		process.Run()
-		if process.HasErr() {
-			respond.Error(w, r, process.GetErr())
+		if !respond.Run(w, r, process) {
 			return
 		}
 		respond.Total(w, process.GetTotal())
@@ -74,9 +72,7 @@ func Preview(db bun.IDB) http.HandlerFunc {
 		}
 
 		process := runsavedsearch.Process(r.Context(), db, search).Page(limit, offset)
-		process.Run()
-		if process.HasErr() {
-			respond.Error(w, r, process.GetErr())
+		if !respond.Run(w, r, process) {
 			return
 		}
 		respond.Total(w, process.GetTotal())

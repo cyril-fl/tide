@@ -23,12 +23,9 @@ import (
 func List(db bun.IDB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		process := listapitokens.Process(r.Context(), db)
-		process.Run()
-		if process.HasErr() {
-			respond.Error(w, r, process.GetErr())
-			return
+		if respond.Run(w, r, process) {
+			respond.List(w, http.StatusOK, process.GetResult())
 		}
-		respond.List(w, http.StatusOK, process.GetResult())
 	}
 }
 
@@ -52,12 +49,9 @@ func Add(db bun.IDB) http.HandlerFunc {
 		}
 
 		process := createapitoken.Process(r.Context(), db, input)
-		process.Run()
-		if process.HasErr() {
-			respond.Error(w, r, process.GetErr())
-			return
+		if respond.Run(w, r, process) {
+			respond.JSON(w, http.StatusCreated, process.GetResult())
 		}
-		respond.JSON(w, http.StatusCreated, process.GetResult())
 	}
 }
 
@@ -79,9 +73,7 @@ func Revoke(db bun.IDB) http.HandlerFunc {
 		}
 
 		process := deleteapitoken.Process(r.Context(), db, id)
-		process.Run()
-		if process.HasErr() {
-			respond.Error(w, r, process.GetErr())
+		if !respond.Run(w, r, process) {
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)

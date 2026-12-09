@@ -34,12 +34,9 @@ func Code(db bun.IDB, origin string) http.HandlerFunc {
 		}
 
 		process := createdevicecode.Process(r.Context(), db, input, origin)
-		process.Run()
-		if process.HasErr() {
-			respond.Error(w, r, process.GetErr())
-			return
+		if respond.Run(w, r, process) {
+			respond.JSON(w, http.StatusOK, process.GetResult())
 		}
-		respond.JSON(w, http.StatusOK, process.GetResult())
 	}
 }
 
@@ -62,12 +59,9 @@ func Token(db bun.IDB) http.HandlerFunc {
 		}
 
 		process := polldevicecode.Process(r.Context(), db, input)
-		process.Run()
-		if process.HasErr() {
-			respond.Error(w, r, process.GetErr())
-			return
+		if respond.Run(w, r, process) {
+			respond.JSON(w, http.StatusOK, process.GetResult())
 		}
-		respond.JSON(w, http.StatusOK, process.GetResult())
 	}
 }
 
@@ -98,12 +92,10 @@ func Approve(db bun.IDB) http.HandlerFunc {
 		}
 
 		process := approvedevicecode.Process(r.Context(), db, input)
-		process.Run()
-		if process.HasErr() {
+		if !respond.Run(w, r, process) {
 			if !errors.Is(process.GetErr(), approvedevicecode.ErrUnknownCode) {
 				wrong.Forgive(r.Context(), key)
 			}
-			respond.Error(w, r, process.GetErr())
 			return
 		}
 		wrong.Reset(r.Context(), key)

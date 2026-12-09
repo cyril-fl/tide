@@ -19,11 +19,8 @@ import (
 func Handler(db bun.IDB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		process := listbrokenlinks.Process(r.Context(), db)
-		process.Run()
-		if process.HasErr() {
-			respond.Error(w, r, process.GetErr())
-			return
+		if respond.Run(w, r, process) {
+			respond.List(w, http.StatusOK, process.GetResult())
 		}
-		respond.List(w, http.StatusOK, process.GetResult())
 	}
 }

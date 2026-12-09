@@ -42,9 +42,7 @@ func Handler(db bun.IDB) http.HandlerFunc {
 
 		process := listitems.Process(r.Context(), db, parent, domain.Kind(r.URL.Query().Get("kind"))).
 			Sort(r.URL.Query().Get("sort")).Page(limit, offset)
-		process.Run()
-		if process.HasErr() {
-			respond.Error(w, r, process.GetErr())
+		if !respond.Run(w, r, process) {
 			return
 		}
 		w.Header().Set("X-Total-Count", strconv.Itoa(process.GetTotal()))

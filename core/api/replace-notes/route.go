@@ -31,11 +31,8 @@ func Handler(db bun.IDB) http.HandlerFunc {
 		}
 
 		process := replacenotes.Process(r.Context(), db, input)
-		process.Run()
-		if process.HasErr() {
-			respond.Error(w, r, process.GetErr())
-			return
+		if respond.Run(w, r, process) {
+			respond.JSON(w, http.StatusOK, process.GetResult())
 		}
-		respond.JSON(w, http.StatusOK, process.GetResult())
 	}
 }

@@ -26,9 +26,7 @@ func Handler(db bun.IDB) http.HandlerFunc {
 		}
 
 		process := readitem.Process(r.Context(), db, domain.NOTE, id)
-		process.Run()
-		if process.HasErr() {
-			respond.Error(w, r, process.GetErr())
+		if !respond.Run(w, r, process) {
 			return
 		}
 		note := process.GetResult()

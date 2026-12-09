@@ -37,9 +37,7 @@ func Handler(db bun.IDB) http.HandlerFunc {
 		input.ID = id
 
 		process := editnotetext.Process(r.Context(), db, input)
-		process.Run()
-		if process.HasErr() {
-			respond.Error(w, r, process.GetErr())
+		if !respond.Run(w, r, process) {
 			return
 		}
 		result := process.GetResult()

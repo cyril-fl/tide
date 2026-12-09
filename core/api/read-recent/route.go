@@ -24,11 +24,8 @@ func Handler(db bun.IDB) http.HandlerFunc {
 			return
 		}
 		process := listrecent.Process(r.Context(), db).Limit(limit)
-		process.Run()
-		if process.HasErr() {
-			respond.Error(w, r, process.GetErr())
-			return
+		if respond.Run(w, r, process) {
+			respond.List(w, http.StatusOK, process.GetResult())
 		}
-		respond.List(w, http.StatusOK, process.GetResult())
 	}
 }

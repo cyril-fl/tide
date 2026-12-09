@@ -18,9 +18,7 @@ import (
 func Handler(db bun.IDB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		process := emptytrash.Process(r.Context(), db)
-		process.Run()
-		if process.HasErr() {
-			respond.Error(w, r, process.GetErr())
+		if !respond.Run(w, r, process) {
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)
@@ -44,9 +42,7 @@ func Item(db bun.IDB) http.HandlerFunc {
 		}
 
 		process := emptytrash.Process(r.Context(), db, id)
-		process.Run()
-		if process.HasErr() {
-			respond.Error(w, r, process.GetErr())
+		if !respond.Run(w, r, process) {
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)

@@ -49,9 +49,7 @@ func Handler(db bun.IDB) http.HandlerFunc {
 			return
 		}
 		process := searchnotes.Process(r.Context(), db, query.Get("q")).Filter(filter).Page(limit, offset)
-		process.Run()
-		if process.HasErr() {
-			respond.Error(w, r, process.GetErr())
+		if !respond.Run(w, r, process) {
 			return
 		}
 		respond.Total(w, process.GetTotal())

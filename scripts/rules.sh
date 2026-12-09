@@ -26,6 +26,8 @@ rule '^web/playwright\.config\.ts$' '^\s*retries\s*:' \
 	'No Playwright retries: they hide the real races (the ⌘Z one was a bug of the app). Reproduce a flake with --repeat-each 10 instead.' "$@"
 rule '^web/test/.*\.ts$' '\b(test|it|describe)(\.describe)?\.only\(' \
 	'No .only in a test: it silently skips every other test of the file, in CI too.' "$@"
+rule '^core/api/.*\.go$' 'respond\.Error\(w, r, process\.GetErr\(\)\)' \
+	'A handler runs its process with respond.Run(w, r, process), which answers the error itself: no process.Run then HasErr then respond.Error.' "$@"
 # Skips and removed tests or assertions: scripts/tests-kept.sh, on each commit's diff.
 
 # The 8 px grid: spacings and sizes in steps of 8 px (Tailwind's even units), 4 px (-1) inside a component. A line

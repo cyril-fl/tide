@@ -81,12 +81,9 @@ func Handler(db bun.IDB, store silo.Store) http.HandlerFunc {
 		}
 
 		process := importnotes.Process(r.Context(), db, store, importnotes.Input{Dir: dir, ParentID: parent})
-		process.Run()
-		if process.HasErr() {
-			respond.Error(w, r, process.GetErr())
-			return
+		if respond.Run(w, r, process) {
+			respond.JSON(w, http.StatusOK, process.GetResult())
 		}
-		respond.JSON(w, http.StatusOK, process.GetResult())
 	}
 }
 

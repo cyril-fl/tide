@@ -49,12 +49,9 @@ func Handler(db bun.IDB) http.HandlerFunc {
 		if input.DryRun {
 			process.DryRun()
 		}
-		process.Run()
-		if process.HasErr() {
-			respond.Error(w, r, process.GetErr())
-			return
+		if respond.Run(w, r, process) {
+			respond.JSON(w, http.StatusOK, Renamed{Tag: process.GetResult(), Notes: process.GetNotes()})
 		}
-		respond.JSON(w, http.StatusOK, Renamed{Tag: process.GetResult(), Notes: process.GetNotes()})
 	}
 }
 
@@ -89,11 +86,8 @@ func Many(db bun.IDB) http.HandlerFunc {
 		if input.DryRun {
 			process.DryRun()
 		}
-		process.Run()
-		if process.HasErr() {
-			respond.Error(w, r, process.GetErr())
-			return
+		if respond.Run(w, r, process) {
+			respond.List(w, http.StatusOK, process.GetResult())
 		}
-		respond.List(w, http.StatusOK, process.GetResult())
 	}
 }

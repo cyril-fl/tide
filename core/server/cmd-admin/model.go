@@ -12,6 +12,7 @@ import (
 	"charm.land/bubbles/v2/spinner"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/huh/v2"
+	plumprimitive "github.com/cyril-fl/plum/primitive"
 	"github.com/cyril-fl/tide/v2/core/domain"
 	"github.com/cyril-fl/tide/v2/core/services/process/disableuser"
 	"github.com/cyril-fl/tide/v2/core/services/process/editserversettings"
@@ -128,13 +129,6 @@ type loadedMsg struct {
 type doneMsg struct {
 	text string
 	err  error
-}
-
-// process is what every plum process of the admin gives.
-type process interface {
-	Run()
-	HasErr() bool
-	GetErr() error
 }
 
 type model struct {
@@ -715,7 +709,7 @@ func next(options []string, current string) string {
 }
 
 // do runs a process in the background, then reads the tab again.
-func (m *model) do(text string, p process) tea.Cmd {
+func (m *model) do(text string, p plumprimitive.Processable) tea.Cmd {
 	return m.run(func() (string, error) {
 		p.Run()
 		if p.HasErr() {
@@ -777,7 +771,7 @@ func (m *model) readSettings() (domain.ServerSettings, error) {
 	return settings.GetResult(), errOf(settings)
 }
 
-func errOf(p process) error {
+func errOf(p plumprimitive.Processable) error {
 	if p.HasErr() {
 		return p.GetErr()
 	}

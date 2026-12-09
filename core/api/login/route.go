@@ -51,12 +51,10 @@ func Handler(db bun.IDB) http.HandlerFunc {
 		}
 
 		process := createsession.Process(activity.WithSource(r.Context(), activity.App), db, input)
-		process.Run()
-		if process.HasErr() {
+		if !respond.Run(w, r, process) {
 			if !errors.Is(process.GetErr(), createsession.ErrBadCredentials) {
 				failed.Forgive(r.Context(), key)
 			}
-			respond.Error(w, r, process.GetErr())
 			return
 		}
 		failed.Reset(r.Context(), key)
@@ -79,9 +77,7 @@ func Handler(db bun.IDB) http.HandlerFunc {
 func Logout(db bun.IDB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		process := deletesession.Process(r.Context(), db, auth.Token(r))
-		process.Run()
-		if process.HasErr() {
-			respond.Error(w, r, process.GetErr())
+		if !respond.Run(w, r, process) {
 			return
 		}
 		auth.SetCookie(w, "", time.Time{})
@@ -129,12 +125,9 @@ func EditMe(db bun.IDB) http.HandlerFunc {
 		}
 
 		process := edituser.Process(r.Context(), db, input)
-		process.Run()
-		if process.HasErr() {
-			respond.Error(w, r, process.GetErr())
-			return
+		if respond.Run(w, r, process) {
+			respond.JSON(w, http.StatusOK, process.GetResult())
 		}
-		respond.JSON(w, http.StatusOK, process.GetResult())
 	}
 }
 
@@ -163,12 +156,10 @@ func EditPassword(db bun.IDB) http.HandlerFunc {
 		}
 
 		process := editpassword.Process(r.Context(), db, input, auth.Token(r))
-		process.Run()
-		if process.HasErr() {
+		if !respond.Run(w, r, process) {
 			if !errors.Is(process.GetErr(), editpassword.ErrWrongPassword) {
 				failed.Forgive(r.Context(), key)
 			}
-			respond.Error(w, r, process.GetErr())
 			return
 		}
 		failed.Reset(r.Context(), key)
@@ -187,12 +178,9 @@ func EditPassword(db bun.IDB) http.HandlerFunc {
 func Stats(db bun.IDB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		process := countnotes.Process(r.Context(), db)
-		process.Run()
-		if process.HasErr() {
-			respond.Error(w, r, process.GetErr())
-			return
+		if respond.Run(w, r, process) {
+			respond.JSON(w, http.StatusOK, process.GetResult())
 		}
-		respond.JSON(w, http.StatusOK, process.GetResult())
 	}
 }
 
@@ -207,9 +195,7 @@ func Stats(db bun.IDB) http.HandlerFunc {
 func DeleteData(db bun.IDB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		process := purgeaccount.Process(r.Context(), db)
-		process.Run()
-		if process.HasErr() {
-			respond.Error(w, r, process.GetErr())
+		if !respond.Run(w, r, process) {
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)
@@ -227,9 +213,7 @@ func DeleteData(db bun.IDB) http.HandlerFunc {
 func Export(db bun.IDB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		process := exportaccount.Process(r.Context(), db)
-		process.Run()
-		if process.HasErr() {
-			respond.Error(w, r, process.GetErr())
+		if !respond.Run(w, r, process) {
 			return
 		}
 		w.Header().Set("Content-Disposition", `attachment; filename="account.json"`)
@@ -263,12 +247,10 @@ func DeleteMe(db bun.IDB, store silo.Store) http.HandlerFunc {
 		}
 
 		process := deleteuser.Self(r.Context(), db, store, input.Password)
-		process.Run()
-		if process.HasErr() {
+		if !respond.Run(w, r, process) {
 			if !errors.Is(process.GetErr(), editpassword.ErrWrongPassword) {
 				failed.Forgive(r.Context(), key)
 			}
-			respond.Error(w, r, process.GetErr())
 			return
 		}
 		failed.Reset(r.Context(), key)

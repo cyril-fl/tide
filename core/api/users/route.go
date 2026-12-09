@@ -124,12 +124,10 @@ func Signup(db bun.IDB) http.HandlerFunc {
 		}
 
 		process := adduser.Process(r.Context(), db, input)
-		process.Run()
-		if process.HasErr() {
+		if !respond.Run(w, r, process) {
 			if throttled {
 				created.Forgive(r.Context(), address)
 			}
-			respond.Error(w, r, process.GetErr())
 			return
 		}
 
@@ -198,9 +196,7 @@ func Delete(db bun.IDB, store silo.Store) http.HandlerFunc {
 		}
 
 		process := deleteuser.Process(r.Context(), db, store, id)
-		process.Run()
-		if process.HasErr() {
-			respond.Error(w, r, process.GetErr())
+		if !respond.Run(w, r, process) {
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)
@@ -240,12 +236,9 @@ func ResetPassword(db bun.IDB) http.HandlerFunc {
 		}
 		reset := Reset{Password: password.Token()}
 		process := resetpassword.Process(r.Context(), db, name, reset.Password)
-		process.Run()
-		if process.HasErr() {
-			respond.Error(w, r, process.GetErr())
-			return
+		if respond.Run(w, r, process) {
+			respond.JSON(w, http.StatusOK, reset)
 		}
-		respond.JSON(w, http.StatusOK, reset)
 	}
 }
 
@@ -265,12 +258,9 @@ func Invite(db bun.IDB) http.HandlerFunc {
 		}
 
 		process := addinvite.Process(r.Context(), db)
-		process.Run()
-		if process.HasErr() {
-			respond.Error(w, r, process.GetErr())
-			return
+		if respond.Run(w, r, process) {
+			respond.JSON(w, http.StatusCreated, process.GetResult())
 		}
-		respond.JSON(w, http.StatusCreated, process.GetResult())
 	}
 }
 

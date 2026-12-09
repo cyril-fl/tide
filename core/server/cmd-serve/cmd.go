@@ -15,6 +15,7 @@ import (
 	"syscall"
 	"time"
 
+	plumprimitive "github.com/cyril-fl/plum/primitive"
 	"github.com/cyril-fl/tide/v2/config"
 	"github.com/cyril-fl/tide/v2/core/api"
 	"github.com/cyril-fl/tide/v2/core/api/services/guard"
@@ -181,11 +182,7 @@ func Cleanup(ctx context.Context, db *bun.DB, store silo.Store) error {
 	}
 	for _, step := range []struct {
 		name    string
-		process interface {
-			Run()
-			HasErr() bool
-			GetErr() error
-		}
+		process plumprimitive.Processable
 	}{
 		{"purge", purgeitems.Process(ctx, db)},
 		{"purge files", purgefiles.Process(ctx, db, store)},

@@ -3,6 +3,7 @@ package readgraph
 import (
 	"net/http"
 
+	plumprimitive "github.com/cyril-fl/plum/primitive"
 	"github.com/cyril-fl/tide/v2/core/api/services/respond"
 	"github.com/cyril-fl/tide/v2/core/services/process/counttags"
 	"github.com/cyril-fl/tide/v2/core/services/process/layoutgraph"
@@ -21,12 +22,9 @@ import (
 func Handler(db bun.IDB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		process := counttags.Process(r.Context(), db)
-		process.Run()
-		if process.HasErr() {
-			respond.Error(w, r, process.GetErr())
-			return
+		if respond.Run(w, r, process) {
+			respond.List(w, http.StatusOK, process.GetResult())
 		}
-		respond.List(w, http.StatusOK, process.GetResult())
 	}
 }
 
@@ -81,12 +79,9 @@ func Graph(db bun.IDB) http.HandlerFunc {
 func List(db bun.IDB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		process := readgraph.Process(r.Context(), db, false)
-		process.Run()
-		if process.HasErr() {
-			respond.Error(w, r, process.GetErr())
-			return
+		if respond.Run(w, r, process) {
+			respond.List(w, http.StatusOK, readgraph.Match(process.GetResult().Notes, r.URL.Query().Get("q"), 50))
 		}
-		respond.List(w, http.StatusOK, readgraph.Match(process.GetResult().Notes, r.URL.Query().Get("q"), 50))
 	}
 }
 
@@ -107,9 +102,7 @@ func Neighbors(db bun.IDB) http.HandlerFunc {
 		}
 
 		process := readneighbors.Process(r.Context(), db, id)
-		process.Run()
-		if process.HasErr() {
-			respond.Error(w, r, process.GetErr())
+		if !respond.Run(w, r, process) {
 			return
 		}
 		result := process.GetResult()
@@ -119,15 +112,8 @@ func Neighbors(db bun.IDB) http.HandlerFunc {
 	}
 }
 
-func layout(w http.ResponseWriter, r *http.Request, process interface {
-	Run()
-	HasErr() bool
-	GetErr() error
-	GetResult() readgraph.Result
-}) {
-	process.Run()
-	if process.HasErr() {
-		respond.Error(w, r, process.GetErr())
+func layout(w http.ResponseWriter, r *http.Request, process plumprimitive.ProcessableResult[readgraph.Result]) {
+	if !respond.Run(w, r, process) {
 		return
 	}
 	result := process.GetResult()

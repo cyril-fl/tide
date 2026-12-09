@@ -31,11 +31,8 @@ func Handler(db bun.IDB) http.HandlerFunc {
 		}
 
 		process := createtag.Process(r.Context(), db, input.Values)
-		process.Run()
-		if process.HasErr() {
-			respond.Error(w, r, process.GetErr())
-			return
+		if respond.Run(w, r, process) {
+			respond.List(w, http.StatusCreated, process.GetResult())
 		}
-		respond.List(w, http.StatusCreated, process.GetResult())
 	}
 }

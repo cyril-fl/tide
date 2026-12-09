@@ -44,12 +44,9 @@ func Many(db bun.IDB) http.HandlerFunc {
 		if input.KeepEmpty {
 			process.KeepEmpty()
 		}
-		process.Run()
-		if process.HasErr() {
-			respond.Error(w, r, process.GetErr())
-			return
+		if respond.Run(w, r, process) {
+			respond.JSON(w, http.StatusOK, process.GetResult())
 		}
-		respond.JSON(w, http.StatusOK, process.GetResult())
 	}
 }
 
@@ -74,9 +71,7 @@ func Handler(db bun.IDB) http.HandlerFunc {
 		if r.URL.Query().Get("keep_empty") == "true" {
 			process.KeepEmpty()
 		}
-		process.Run()
-		if process.HasErr() {
-			respond.Error(w, r, process.GetErr())
+		if !respond.Run(w, r, process) {
 			return
 		}
 		// deletetag skips what it does not find: for one tag, that is a 404.

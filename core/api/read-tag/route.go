@@ -28,9 +28,7 @@ func Handler(db bun.IDB) http.HandlerFunc {
 			return
 		}
 		process := readtag.Process(r.Context(), db, r.PathValue("value")).Page(limit, offset)
-		process.Run()
-		if process.HasErr() {
-			respond.Error(w, r, process.GetErr())
+		if !respond.Run(w, r, process) {
 			return
 		}
 		tag := process.GetResult()
@@ -50,11 +48,8 @@ func Handler(db bun.IDB) http.HandlerFunc {
 func List(db bun.IDB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		process := listtag.Process(r.Context(), db)
-		process.Run()
-		if process.HasErr() {
-			respond.Error(w, r, process.GetErr())
-			return
+		if respond.Run(w, r, process) {
+			respond.List(w, http.StatusOK, process.GetResult())
 		}
-		respond.List(w, http.StatusOK, process.GetResult())
 	}
 }

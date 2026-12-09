@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"strconv"
 
+	plumprimitive "github.com/cyril-fl/plum/primitive"
 	"github.com/cyril-fl/tide/v2/core/domain"
 	"github.com/cyril-fl/tide/v2/core/services/hashtag"
 	"github.com/cyril-fl/tide/v2/core/services/process/adduser"
@@ -118,6 +119,16 @@ func JSON(w http.ResponseWriter, status int, data any) {
 // List writes a list: an empty one is [], not null.
 func List[T any](w http.ResponseWriter, status int, items []T) {
 	JSON(w, status, append([]T{}, items...))
+}
+
+// Run runs the process and, when it failed, answers its error: on false the response is already written.
+func Run(w http.ResponseWriter, r *http.Request, process plumprimitive.Processable) bool {
+	process.Run()
+	if process.HasErr() {
+		Error(w, r, process.GetErr())
+		return false
+	}
+	return true
 }
 
 // Paging reads ?limit=&offset= for a process that lists by pages, 0 when left out (no limit: all of them).

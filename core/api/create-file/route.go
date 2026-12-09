@@ -47,11 +47,8 @@ func Handler(db bun.IDB, store silo.Store) http.HandlerFunc {
 		}
 
 		process := createfile.Process(r.Context(), db, store, createfile.Input{Name: r.URL.Query().Get("name"), Data: data})
-		process.Run()
-		if process.HasErr() {
-			respond.Error(w, r, process.GetErr())
-			return
+		if respond.Run(w, r, process) {
+			respond.JSON(w, http.StatusCreated, process.GetResult())
 		}
-		respond.JSON(w, http.StatusCreated, process.GetResult())
 	}
 }

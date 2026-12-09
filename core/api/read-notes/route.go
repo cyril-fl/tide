@@ -34,11 +34,8 @@ func Handler(db bun.IDB) http.HandlerFunc {
 		}
 
 		process := readnotes.Process(r.Context(), db, input.Notes, input.MaxChars)
-		process.Run()
-		if process.HasErr() {
-			respond.Error(w, r, process.GetErr())
-			return
+		if respond.Run(w, r, process) {
+			respond.List(w, http.StatusOK, process.GetResult())
 		}
-		respond.List(w, http.StatusOK, process.GetResult())
 	}
 }

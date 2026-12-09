@@ -82,9 +82,7 @@ func tokenSource(r *http.Request, kind string, oauth bool) string {
 // logged in, but for its password and the admin's routes.
 func apiToken(db bun.IDB, next http.Handler, w http.ResponseWriter, r *http.Request, token string) {
 	process := readapitoken.Process(r.Context(), db, token)
-	process.Run()
-	if process.HasErr() {
-		respond.Error(w, r, process.GetErr())
+	if !respond.Run(w, r, process) {
 		return
 	}
 	ctx := as(r, process.GetResult().ID, tokenSource(r, process.GetKind(), process.GetOAuth()))

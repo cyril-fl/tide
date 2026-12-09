@@ -36,11 +36,8 @@ func Handler(db bun.IDB) http.HandlerFunc {
 			return
 		}
 		process := resolveitem.Process(r.Context(), db, domain.Kind(r.URL.Query().Get("kind")), []string{path})
-		process.Run()
-		if process.HasErr() {
-			respond.Error(w, r, process.GetErr())
-			return
+		if respond.Run(w, r, process) {
+			respond.JSON(w, http.StatusOK, Resolved{ID: process.GetResult()[0]})
 		}
-		respond.JSON(w, http.StatusOK, Resolved{ID: process.GetResult()[0]})
 	}
 }

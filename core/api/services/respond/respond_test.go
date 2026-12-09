@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	plumprimitive "github.com/cyril-fl/plum/primitive"
 	"github.com/cyril-fl/tide/v2/core/services/process/createnote"
 	"github.com/cyril-fl/tide/v2/core/services/process/edittag"
 	"github.com/cyril-fl/tide/v2/core/services/process/moveitems"
@@ -49,6 +50,34 @@ func TestError(t *testing.T) {
 	}
 	if !strings.Contains(logs.String(), "GET /api/notes/x account=account-1: dial") {
 		t.Errorf("the 500 is logged without its request: %q", logs.String())
+	}
+}
+
+// ran is a process that ran once and failed with err, if any.
+type ran struct {
+	plumprimitive.Process
+	err  error
+	runs int
+}
+
+func (p *ran) Run() {
+	p.runs++
+	p.SetErr(p.err)
+}
+
+func TestRun(t *testing.T) {
+	r := httptest.NewRequest(http.MethodGet, "/api/notes/x", nil)
+
+	ok := &ran{}
+	w := httptest.NewRecorder()
+	if !Run(w, r, ok) || ok.runs != 1 || w.Body.Len() != 0 {
+		t.Errorf("success: runs %d, body %q, want one run and nothing written", ok.runs, w.Body)
+	}
+
+	failed := &ran{err: fmt.Errorf("%w: %q", readitem.ErrNotFound, "x")}
+	w = httptest.NewRecorder()
+	if Run(w, r, failed) || w.Code != http.StatusNotFound {
+		t.Errorf("failure: %d %s, want false and the error's 404", w.Code, w.Body)
 	}
 }
 

@@ -7,6 +7,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	plumcliutilsargs "github.com/cyril-fl/plum/cli/utils/args"
+	plumprimitive "github.com/cyril-fl/plum/primitive"
 	plumdebug "github.com/cyril-fl/plum/utils/debug"
 	"github.com/cyril-fl/tide/v2/core/domain"
 	"github.com/cyril-fl/tide/v2/core/services/postgrey"
@@ -90,7 +91,7 @@ func (m *model) revokeOne(name string, row listsessions.Row) tea.Cmd {
 			return "", err
 		}
 		ctx := domain.WithUser(m.ctx, id)
-		var revoke process = revokesession.Process(ctx, m.db, row.ID)
+		var revoke plumprimitive.Processable = revokesession.Process(ctx, m.db, row.ID)
 		if row.Kind == listsessions.KindToken {
 			revoke = deleteapitoken.Process(ctx, m.db, row.ID)
 		}

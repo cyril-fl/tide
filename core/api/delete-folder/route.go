@@ -28,9 +28,7 @@ func Handler(db bun.IDB) http.HandlerFunc {
 		}
 
 		process := deleteitems.Process(r.Context(), db, domain.FOLDER, []string{id})
-		process.Run()
-		if process.HasErr() {
-			respond.Error(w, r, process.GetErr())
+		if !respond.Run(w, r, process) {
 			return
 		}
 		// deleteitems skips what it does not find: for one item, that is a 404.

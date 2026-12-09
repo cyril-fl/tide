@@ -30,11 +30,8 @@ func Handler(db bun.IDB) http.HandlerFunc {
 		// Hundreds of notes go through patchnote one by one: past the 30 s the server gives a request.
 		_ = http.NewResponseController(w).SetWriteDeadline(time.Time{})
 		process := tagnotes.Process(r.Context(), db, input)
-		process.Run()
-		if process.HasErr() {
-			respond.Error(w, r, process.GetErr())
-			return
+		if respond.Run(w, r, process) {
+			respond.List(w, http.StatusOK, process.GetResult())
 		}
-		respond.List(w, http.StatusOK, process.GetResult())
 	}
 }

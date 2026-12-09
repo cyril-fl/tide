@@ -58,14 +58,11 @@ func Trash(cobra *cobra.Command, args []string) error {
 		if err != nil {
 			return navigator.Page{}, err
 		}
-		me, err := client.GetApiMeWithResponse(ctx)
+		me, err := apiclient.Decode[apiclient.DomainUser](client.GetApiMe(ctx))
 		if err != nil {
 			return navigator.Page{}, err
 		}
-		if me.JSON200 == nil {
-			return navigator.Page{}, apiclient.Fail(me.HTTPResponse, me.Body)
-		}
-		return page(trash, total, me.JSON200.TrashRetentionDays, time.Now())
+		return page(trash, total, me.TrashRetentionDays, time.Now())
 	}
 	shortcuts := []navigator.Shortcut{{Key: plumtypes.KEY_ENTER, Label: "Restore", Action: actionRestore}, {Key: plumtypes.SHORT_CTRL_D, Label: "Delete", Action: actionDelete}}
 	return navigator.Run(load, navigator.Target{}, navigator.Options{Shortcuts: shortcuts}, func(action navigator.Action, row navigator.Target) error {
@@ -83,14 +80,8 @@ const (
 )
 
 func restore(ctx context.Context, client *apiclient.ClientWithResponses, id string) error {
-	response, err := client.PostApiRestoreWithResponse(ctx, apiclient.RestoreBody{Ids: []string{id}})
-	if err != nil {
-		return err
-	}
-	if response.JSON200 == nil {
-		return apiclient.Fail(response.HTTPResponse, response.Body)
-	}
-	return nil
+	_, err := apiclient.Decode[[]apiclient.DomainItem](client.PostApiRestore(ctx, apiclient.RestoreBody{Ids: []string{id}}))
+	return err
 }
 
 func deleteOne(cobra *cobra.Command, client *apiclient.ClientWithResponses, id string) error {

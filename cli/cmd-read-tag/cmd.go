@@ -160,14 +160,11 @@ func listSimilar(cobra *cobra.Command, filter apiclient.TagFilter, asJSON bool) 
 	if err != nil {
 		return err
 	}
-	response, err := client.GetApiGraphWithResponse(cobra.Context())
+	response, err := apiclient.Decode[[]apiclient.CounttagsTagCount](client.GetApiGraph(cobra.Context()))
 	if err != nil {
 		return err
 	}
-	if response.JSON200 == nil {
-		return apiclient.Fail(response.HTTPResponse, response.Body)
-	}
-	counts := slices.DeleteFunc(*response.JSON200, func(count apiclient.CounttagsTagCount) bool { return !filter.Keeps(count.Value, count.Notes) })
+	counts := slices.DeleteFunc(response, func(count apiclient.CounttagsTagCount) bool { return !filter.Keeps(count.Value, count.Notes) })
 	groups := hashtag.Similar(counts, func(c apiclient.CounttagsTagCount) string { return c.Value })
 	switch {
 	case asJSON:

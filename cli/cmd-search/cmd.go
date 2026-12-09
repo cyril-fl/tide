@@ -89,19 +89,7 @@ func fetch(ctx context.Context, filter apiclient.SearchFilter, limit, offset int
 	if err != nil {
 		return nil, 0, err
 	}
-	response, err := client.GetApiSearchWithResponse(ctx, params)
-	if err != nil {
-		return nil, 0, err
-	}
-	if response.JSON200 == nil {
-		return nil, 0, apiclient.Fail(response.HTTPResponse, response.Body)
-	}
-	matches := *response.JSON200
-	total := len(matches)
-	if response.Headers200 != nil && response.Headers200.XTotalCount != nil {
-		total = *response.Headers200.XTotalCount
-	}
-	return matches, total, nil
+	return apiclient.Paged[[]apiclient.SearchnotesMatch](client.GetApiSearch(ctx, params))
 }
 
 // searchPage is reloaded after an edit: the note may not match anymore.

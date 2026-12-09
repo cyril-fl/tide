@@ -78,14 +78,8 @@ func move(ctx context.Context, item apiclient.DomainItem, folderID string) error
 	if err != nil {
 		return err
 	}
-	response, err := client.PostApiMoveWithResponse(ctx, apiclient.MoveitemsInput{Ids: []string{item.Id}, ParentId: &folderID})
-	if err != nil {
-		return err
-	}
-	if response.JSON200 == nil {
-		return apiclient.Fail(response.HTTPResponse, response.Body)
-	}
-	return nil
+	_, err = apiclient.Decode[[]apiclient.DomainItem](client.PostApiMove(ctx, apiclient.MoveitemsInput{Ids: []string{item.Id}, ParentId: &folderID}))
+	return err
 }
 
 func do(ctx context.Context, action action, folderID string) error {

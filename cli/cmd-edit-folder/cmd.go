@@ -45,16 +45,13 @@ func run(ctx context.Context, id string, flags *pflag.FlagSet) error {
 		input.Title = &folder.Title
 	}
 
-	response, err := client.PatchApiFoldersIdWithResponse(ctx, id, input)
+	response, err := apiclient.Decode[apiclient.DomainItem](client.PatchApiFoldersId(ctx, id, input))
 	if err != nil {
 		return err
 	}
-	if response.JSON200 == nil {
-		return apiclient.Fail(response.HTTPResponse, response.Body)
-	}
 
 	if asJSON, _ := flags.GetBool("json"); asJSON {
-		plumdebug.Json(response.JSON200)
+		plumdebug.Json(response)
 		return nil
 	}
 	if input.Title != nil {

@@ -26,14 +26,10 @@ func Read(cobra *cobra.Command, args []string) error {
 	if len(args) == 1 {
 		return printNote(cobra.Context(), client, args[0], asJSON)
 	}
-	response, err := client.GetApiLinksBrokenWithResponse(cobra.Context())
+	links, err := apiclient.Decode[[]apiclient.ListbrokenlinksLink](client.GetApiLinksBroken(cobra.Context()))
 	if err != nil {
 		return err
 	}
-	if response.JSON200 == nil {
-		return apiclient.Fail(response.HTTPResponse, response.Body)
-	}
-	links := *response.JSON200
 
 	switch {
 	case asJSON:

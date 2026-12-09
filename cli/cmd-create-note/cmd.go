@@ -38,15 +38,11 @@ func run(ctx context.Context, flags *pflag.FlagSet) error {
 		return resolver.GetErr()
 	}
 
-	response, err := client.PostApiNotesWithResponse(ctx, apiclient.CreatenoteInput{Content: input.Content, ParentId: &input.ParentID, Tags: &input.Tags})
+	note, err := apiclient.Decode[apiclient.DomainItem](client.PostApiNotes(ctx, apiclient.CreatenoteInput{Content: input.Content, ParentId: &input.ParentID, Tags: &input.Tags}))
 	if err != nil {
 		return err
 	}
-	if response.JSON201 == nil {
-		return apiclient.Fail(response.HTTPResponse, response.Body)
-	}
 	asJSON, _ := flags.GetBool("json")
-	note := *response.JSON201
 	if !asJSON {
 		fmt.Printf("Successfully created note %q (%s)\n", string(note.Title), note.Id)
 	}
@@ -71,15 +67,12 @@ func pinAndLock(ctx context.Context, client *apiclient.ClientWithResponses, note
 	if lock {
 		input.Readonly = &lock
 	}
-	response, err := client.PatchApiNotesIdWithResponse(ctx, id, input)
-	if err == nil && response.JSON200 == nil {
-		err = apiclient.Fail(response.HTTPResponse, response.Body)
-	}
+	response, err := apiclient.Decode[apiclient.ReaditemResult](client.PatchApiNotesId(ctx, id, input))
 	if err != nil {
 		return note, fmt.Errorf("note %s was created but not pinned or locked: %w", id, err)
 	}
 	if !say {
-		return response.JSON200.Item, nil
+		return response.Item, nil
 	}
 	if pin {
 		fmt.Printf("Successfully pinned note %s\n", id)
@@ -87,7 +80,7 @@ func pinAndLock(ctx context.Context, client *apiclient.ClientWithResponses, note
 	if lock {
 		fmt.Printf("Successfully locked note %s\n", id)
 	}
-	return response.JSON200.Item, nil
+	return response.Item, nil
 }
 
 // parentFlags declares the add flags with only --parent set: the mill asks for the rest.

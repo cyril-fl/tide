@@ -56,16 +56,12 @@ func (m *mill) Resolve() Input {
 
 // loadFolder reads the folder through GET /api/folders/{id}.
 func (m *mill) loadFolder() {
-	response, err := m.client.GetApiFoldersIdWithResponse(m.ctx, m.id)
+	response, err := apiclient.Decode[apiclient.ReaditemResult](m.client.GetApiFoldersId(m.ctx, m.id))
 	if err != nil {
 		m.SetErr(err)
 		return
 	}
-	if response.JSON200 == nil {
-		m.SetErr(apiclient.Fail(response.HTTPResponse, response.Body))
-		return
-	}
-	m.cache.input = Input{ID: response.JSON200.Item.Id, Title: response.JSON200.Item.Title}
+	m.cache.input = Input{ID: response.Item.Id, Title: response.Item.Title}
 }
 
 func (m *mill) readFlags() {

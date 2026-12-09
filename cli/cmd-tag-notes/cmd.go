@@ -95,14 +95,11 @@ func patchTags(ctx context.Context, client *apiclient.ClientWithResponses, input
 	// Hundreds of notes take longer than Timeout.
 	ctx, cancel := apiclient.Long(ctx)
 	defer cancel()
-	response, err := client.PatchApiNotesTagsWithResponse(ctx, input)
+	response, err := apiclient.Decode[[]apiclient.TagnotesTagged](client.PatchApiNotesTags(ctx, input))
 	if err != nil {
 		return nil, err
 	}
-	if response.JSON200 == nil {
-		return nil, apiclient.Fail(response.HTTPResponse, response.Body)
-	}
-	return *response.JSON200, nil
+	return response, nil
 }
 
 // counts is the answer of --summary --json: the counts, then the notes that failed.

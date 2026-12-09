@@ -220,14 +220,11 @@ func load(ctx context.Context, id string) (string, error) {
 
 // fetch reads the note through GET /api/notes/{id}.
 func fetch(ctx context.Context, client *apiclient.ClientWithResponses, id string) (apiclient.ReaditemResult, error) {
-	response, err := client.GetApiNotesIdWithResponse(ctx, id)
+	response, err := apiclient.Decode[apiclient.ReaditemResult](client.GetApiNotesId(ctx, id))
 	if err != nil {
 		return apiclient.ReaditemResult{}, err
 	}
-	if response.JSON200 == nil {
-		return apiclient.ReaditemResult{}, apiclient.Fail(response.HTTPResponse, response.Body)
-	}
-	return *response.JSON200, nil
+	return response, nil
 }
 
 // info is the line under the path: the tags, the creation and last change dates, and the lock.

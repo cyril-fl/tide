@@ -49,14 +49,11 @@ func notesPage(ctx context.Context) (navigator.Page, error) {
 		return navigator.Page{}, err
 	}
 	layout := false
-	response, err := client.GetApiGraphNotesWithResponse(ctx, &apiclient.GetApiGraphNotesParams{Layout: &layout})
+	response, err := apiclient.Decode[apiclient.ReadgraphResult](client.GetApiGraphNotes(ctx, &apiclient.GetApiGraphNotesParams{Layout: &layout}))
 	if err != nil {
 		return navigator.Page{}, err
 	}
-	if response.JSON200 == nil {
-		return navigator.Page{}, apiclient.Fail(response.HTTPResponse, response.Body)
-	}
-	result := response.JSON200
+	result := &response
 	fold.Sort(result.Notes, func(n apiclient.ReadgraphNote) string { return n.Path }, nil)
 	linked := map[string]int{}
 	for _, link := range result.Links {
@@ -81,14 +78,11 @@ func notePage(ctx context.Context, id string) (navigator.Page, error) {
 	if err != nil {
 		return navigator.Page{}, err
 	}
-	response, err := client.GetApiNotesIdNeighborsWithResponse(ctx, id)
+	response, err := apiclient.Decode[apiclient.ReadneighborsResult](client.GetApiNotesIdNeighbors(ctx, id))
 	if err != nil {
 		return navigator.Page{}, err
 	}
-	if response.JSON200 == nil {
-		return navigator.Page{}, apiclient.Fail(response.HTTPResponse, response.Body)
-	}
-	result := response.JSON200
+	result := &response
 	tags, err := linkedTags(ctx, client, append(result.Links, result.Backlinks...))
 	if err != nil {
 		return navigator.Page{}, err

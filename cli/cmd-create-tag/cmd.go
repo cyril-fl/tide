@@ -18,17 +18,14 @@ func Create(cobra *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	response, err := client.PostApiTagsWithResponse(cobra.Context(), apiclient.CreatetagBody{Values: args})
+	response, err := apiclient.Decode[[]apiclient.DomainTag](client.PostApiTags(cobra.Context(), apiclient.CreatetagBody{Values: args}))
 	if err != nil {
 		return err
 	}
-	if response.JSON201 == nil {
-		return apiclient.Fail(response.HTTPResponse, response.Body)
-	}
 	if asJSON {
-		screen.PrintJSON(*response.JSON201)
+		screen.PrintJSON(response)
 		return nil
 	}
-	fmt.Printf("Successfully created %d tag(s)\n", len(*response.JSON201))
+	fmt.Printf("Successfully created %d tag(s)\n", len(response))
 	return nil
 }

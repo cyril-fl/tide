@@ -125,19 +125,15 @@ func textInput(ctx context.Context, client *apiclient.ClientWithResponses, flags
 
 // save sends the edit through PATCH /api/notes/{id}, then says what changed.
 func save(ctx context.Context, client *apiclient.ClientWithResponses, id, restoreID string, input apiclient.EditnoteBody, say bool) (apiclient.DomainItem, error) {
-	response, err := client.PatchApiNotesIdWithResponse(ctx, id, input)
+	response, err := apiclient.Decode[apiclient.ReaditemResult](client.PatchApiNotesId(ctx, id, input))
+	if err != nil && err.Error() == errStale {
+		return apiclient.DomainItem{}, fmt.Errorf("%w: nothing saved, run the command again to edit the new text", err)
+	}
 	if err != nil {
 		return apiclient.DomainItem{}, err
 	}
-	if response.JSON200 == nil {
-		err := apiclient.Fail(response.HTTPResponse, response.Body)
-		if err.Error() == errStale {
-			return apiclient.DomainItem{}, fmt.Errorf("%w: nothing saved, run the command again to edit the new text", err)
-		}
-		return apiclient.DomainItem{}, err
-	}
 	if !say {
-		return response.JSON200.Item, nil
+		return response.Item, nil
 	}
 
 	if restoreID != "" {
@@ -155,7 +151,7 @@ func save(ctx context.Context, client *apiclient.ClientWithResponses, id, restor
 	} else if input.Readonly != nil {
 		fmt.Printf("Successfully unlocked note %s\n", id)
 	}
-	return response.JSON200.Item, nil
+	return response.Item, nil
 }
 
 // partInput reads --title, --replace or --section with --with and --all, nil when none is given. The server checks
@@ -190,23 +186,20 @@ func partInput(flags *pflag.FlagSet) (*apiclient.EditnotetextInput, error) {
 
 // editPart changes the title, a text or a section of the note through PATCH /api/notes/{id}/text.
 func editPart(ctx context.Context, client *apiclient.ClientWithResponses, id string, input apiclient.EditnotetextInput, say bool) (apiclient.DomainItem, error) {
-	response, err := client.PatchApiNotesIdTextWithResponse(ctx, id, input)
+	response, err := apiclient.Decode[apiclient.EditnotetextResult](client.PatchApiNotesIdText(ctx, id, input))
 	if err != nil {
 		return apiclient.DomainItem{}, err
-	}
-	if response.JSON200 == nil {
-		return apiclient.DomainItem{}, apiclient.Fail(response.HTTPResponse, response.Body)
 	}
 	switch {
 	case !say:
 	case input.Title != nil:
-		fmt.Printf("Successfully renamed note %s to %q\n", id, response.JSON200.Note.Item.Title)
+		fmt.Printf("Successfully renamed note %s to %q\n", id, response.Note.Item.Title)
 	case input.Section != nil:
 		fmt.Printf("Successfully replaced section %q in note %s\n", *input.Section, id)
 	default:
-		fmt.Printf("Successfully replaced %d occurrence(s) in note %s\n", response.JSON200.Replaced, id)
+		fmt.Printf("Successfully replaced %d occurrence(s) in note %s\n", response.Replaced, id)
 	}
-	return response.JSON200.Note.Item, nil
+	return response.Note.Item, nil
 }
 
 // noFlags declares the edit flags without setting any: the mill reads them all and sees no change.

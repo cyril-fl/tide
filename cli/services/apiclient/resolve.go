@@ -12,12 +12,9 @@ func Resolve(ctx context.Context, client *ClientWithResponses, kind DomainKind, 
 		return ref, nil
 	}
 	asked := string(kind)
-	response, err := client.GetApiResolveWithResponse(ctx, &GetApiResolveParams{Path: ref, Kind: &asked})
+	response, err := Decode[ReadpathResolved](client.GetApiResolve(ctx, &GetApiResolveParams{Path: ref, Kind: &asked}))
 	if err != nil {
 		return "", err
 	}
-	if response.JSON200 == nil {
-		return "", Fail(response.HTTPResponse, response.Body)
-	}
-	return response.JSON200.Id, nil
+	return response.Id, nil
 }

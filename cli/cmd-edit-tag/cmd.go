@@ -41,20 +41,17 @@ func rename(ctx context.Context, from string, to string, merge, dryRun, summary,
 	if err != nil {
 		return from, err
 	}
-	response, err := client.PatchApiTagsValueWithResponse(ctx, from, apiclient.EdittagBody{Value: to, Merge: &merge, DryRun: &dryRun})
+	response, err := apiclient.Decode[apiclient.EdittagRenamed](client.PatchApiTagsValue(ctx, from, apiclient.EdittagBody{Value: to, Merge: &merge, DryRun: &dryRun}))
 	if err != nil {
 		return from, err
 	}
-	if response.JSON200 == nil {
-		return from, apiclient.Fail(response.HTTPResponse, response.Body)
-	}
 
 	if asJSON {
-		plumdebug.Json(response.JSON200)
-		return response.JSON200.Value, nil
+		plumdebug.Json(response)
+		return response.Value, nil
 	}
 	if dryRun {
-		notes := apiclient.Deref(response.JSON200.Notes)
+		notes := apiclient.Deref(response.Notes)
 		for _, note := range notes {
 			if summary {
 				break
@@ -64,11 +61,11 @@ func rename(ctx context.Context, from string, to string, merge, dryRun, summary,
 				fmt.Printf("    %s\n", line)
 			}
 		}
-		fmt.Printf("Would rename %q to %q in %d note(s) (dry run, nothing written)\n", from, response.JSON200.Value, len(notes))
+		fmt.Printf("Would rename %q to %q in %d note(s) (dry run, nothing written)\n", from, response.Value, len(notes))
 		return from, nil
 	}
-	fmt.Printf("Successfully renamed %q to %q\n", from, response.JSON200.Value)
-	return response.JSON200.Value, nil
+	fmt.Printf("Successfully renamed %q to %q\n", from, response.Value)
+	return response.Value, nil
 }
 
 func notBlank(value string) error {

@@ -38,18 +38,15 @@ func run(ctx context.Context, flags *pflag.FlagSet) error {
 		return resolver.GetErr()
 	}
 
-	response, err := client.PostApiFoldersWithResponse(ctx, apiclient.CreatefolderInput{Title: input.Title, ParentId: &input.ParentID})
+	response, err := apiclient.Decode[apiclient.DomainItem](client.PostApiFolders(ctx, apiclient.CreatefolderInput{Title: input.Title, ParentId: &input.ParentID}))
 	if err != nil {
 		return err
 	}
-	if response.JSON201 == nil {
-		return apiclient.Fail(response.HTTPResponse, response.Body)
-	}
 	if asJSON, _ := flags.GetBool("json"); asJSON {
-		plumdebug.Json(response.JSON201)
+		plumdebug.Json(response)
 		return nil
 	}
-	fmt.Printf("Successfully created folder %q (%s)\n", string(response.JSON201.Title), response.JSON201.Id)
+	fmt.Printf("Successfully created folder %q (%s)\n", string(response.Title), response.Id)
 	return nil
 }
 

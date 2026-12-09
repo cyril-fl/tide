@@ -88,16 +88,11 @@ func (m *mill) loadNote() {
 		return
 	}
 
-	response, err := m.client.GetApiNotesIdWithResponse(m.ctx, m.id)
+	current, err := apiclient.Decode[apiclient.ReaditemResult](m.client.GetApiNotesId(m.ctx, m.id))
 	if err != nil {
 		m.SetErr(err)
 		return
 	}
-	if response.JSON200 == nil {
-		m.SetErr(apiclient.Fail(response.HTTPResponse, response.Body))
-		return
-	}
-	current := response.JSON200
 	m.cache.input = Input{ID: current.Item.Id, Content: apiclient.Deref(current.Content), Tags: apiclient.Deref(current.Tags)}
 	// A note never edited has no updated_at: its version is created_at, as patchnote compares it.
 	version := current.Item.CreatedAt

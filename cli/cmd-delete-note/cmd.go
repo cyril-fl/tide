@@ -18,18 +18,15 @@ func Delete(cobra *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	response, err := client.DeleteApiNotesWithResponse(cobra.Context(), apiclient.DeleteitemsBody{Ids: args})
+	response, err := apiclient.Decode[[]apiclient.DomainItem](client.DeleteApiNotes(cobra.Context(), apiclient.DeleteitemsBody{Ids: args}))
 	if err != nil {
 		return err
 	}
-	if response.JSON200 == nil {
-		return apiclient.Fail(response.HTTPResponse, response.Body)
-	}
 
 	if asJSON {
-		screen.PrintJSON(*response.JSON200)
+		screen.PrintJSON(response)
 		return nil
 	}
-	fmt.Printf("Successfully deleted %d note(s)\n", len(*response.JSON200))
+	fmt.Printf("Successfully deleted %d note(s)\n", len(response))
 	return nil
 }

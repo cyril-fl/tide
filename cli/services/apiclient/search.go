@@ -98,14 +98,11 @@ func Targets(ctx context.Context, client *ClientWithResponses, notes []string, f
 	if err != nil {
 		return nil, err
 	}
-	response, err := client.GetApiSearchWithResponse(ctx, params)
+	response, err := Decode[[]SearchnotesMatch](client.GetApiSearch(ctx, params))
 	if err != nil {
 		return nil, err
 	}
-	if response.JSON200 == nil {
-		return nil, Fail(response.HTTPResponse, response.Body)
-	}
-	for _, match := range *response.JSON200 {
+	for _, match := range response {
 		notes = append(notes, match.Id)
 	}
 	return notes, nil

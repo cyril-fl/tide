@@ -25,17 +25,14 @@ func Move(cobra *cobra.Command, args []string) error {
 		return resolver.GetErr()
 	}
 
-	response, err := client.PostApiMoveWithResponse(cobra.Context(), apiclient.MoveitemsInput{Ids: input.IDs, ParentId: &input.ParentID})
+	response, err := apiclient.Decode[[]apiclient.DomainItem](client.PostApiMove(cobra.Context(), apiclient.MoveitemsInput{Ids: input.IDs, ParentId: &input.ParentID}))
 	if err != nil {
 		return err
 	}
-	if response.JSON200 == nil {
-		return apiclient.Fail(response.HTTPResponse, response.Body)
-	}
 	if asJSON {
-		screen.PrintJSON(*response.JSON200)
+		screen.PrintJSON(response)
 		return nil
 	}
-	fmt.Printf("Successfully moved %d item(s)\n", len(*response.JSON200))
+	fmt.Printf("Successfully moved %d item(s)\n", len(response))
 	return nil
 }

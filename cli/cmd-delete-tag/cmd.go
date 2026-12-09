@@ -21,15 +21,12 @@ func Delete(cobra *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	response, err := client.DeleteApiTagsWithResponse(cobra.Context(), apiclient.DeletetagBody{Values: args, DryRun: &dryRun, KeepEmpty: &keepEmpty})
+	response, err := apiclient.Decode[apiclient.DeletetagResult](client.DeleteApiTags(cobra.Context(), apiclient.DeletetagBody{Values: args, DryRun: &dryRun, KeepEmpty: &keepEmpty}))
 	if err != nil {
 		return err
 	}
-	if response.JSON200 == nil {
-		return apiclient.Fail(response.HTTPResponse, response.Body)
-	}
 
-	result := response.JSON200
+	result := &response
 	if asJSON {
 		plumdebug.Json(result)
 		return nil

@@ -40,14 +40,10 @@ func Replace(cobra *cobra.Command, args []string) error {
 	// Every note in one transaction takes longer than Timeout.
 	ctx, cancel := apiclient.Long(ctx)
 	defer cancel()
-	response, err := client.PostApiReplaceWithResponse(ctx, body)
+	result, err := apiclient.Decode[apiclient.ReplacenotesResult](client.PostApiReplace(ctx, body))
 	if err != nil {
 		return err
 	}
-	if response.JSON200 == nil {
-		return apiclient.Fail(response.HTTPResponse, response.Body)
-	}
-	result := *response.JSON200
 	if summary {
 		result.Matches = nil
 	}

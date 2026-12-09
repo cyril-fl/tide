@@ -38,14 +38,11 @@ func Import(cobra *cobra.Command, args []string) error {
 	defer body.Close()
 	ctx, cancel := apiclient.Long(cobra.Context())
 	defer cancel()
-	response, err := client.PostApiImportWithBodyWithResponse(ctx, &params, "application/zip", body)
+	result, err := apiclient.Decode[apiclient.ImportnotesResult](client.PostApiImportWithBody(ctx, &params, "application/zip", body))
 	if err != nil {
 		return err
 	}
-	if response.JSON200 == nil {
-		return apiclient.Fail(response.HTTPResponse, response.Body)
-	}
-	fmt.Printf("Successfully imported %d note(s) and %d folder(s)\n", response.JSON200.Notes, response.JSON200.Folders)
+	fmt.Printf("Successfully imported %d note(s) and %d folder(s)\n", result.Notes, result.Folders)
 	return nil
 }
 

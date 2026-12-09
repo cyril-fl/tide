@@ -66,22 +66,15 @@ func Screen(ctx context.Context, session apiclient.Session) string {
 
 // load asks for the account's name and its last changed notes.
 func load(ctx context.Context, client *apiclient.ClientWithResponses) (string, []apiclient.ListrecentRecent, error) {
-	me, err := client.GetApiMeWithResponse(ctx)
+	me, err := apiclient.Decode[apiclient.DomainUser](client.GetApiMe(ctx))
 	if err != nil {
 		return "", nil, err
 	}
-	if me.JSON200 == nil {
-		return "", nil, apiclient.Fail(me.HTTPResponse, me.Body)
-	}
-	recent, err := client.GetApiRecentWithResponse(ctx, nil)
+	notes, err := apiclient.Decode[[]apiclient.ListrecentRecent](client.GetApiRecent(ctx, nil))
 	if err != nil {
 		return "", nil, err
 	}
-	if recent.JSON200 == nil {
-		return "", nil, apiclient.Fail(recent.HTTPResponse, recent.Body)
-	}
-	notes := *recent.JSON200
-	return me.JSON200.Name, notes[:min(len(notes), recentCount)], nil
+	return me.Name, notes[:min(len(notes), recentCount)], nil
 }
 
 // recentRows gives each note its title, cut at titleWidth, its folder (the title already ends the path) and its day.

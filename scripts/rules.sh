@@ -28,6 +28,8 @@ rule '^web/test/.*\.ts$' '\b(test|it|describe)(\.describe)?\.only\(' \
 	'No .only in a test: it silently skips every other test of the file, in CI too.' "$@"
 rule '^core/api/.*\.go$' 'respond\.Error\(w, r, process\.GetErr\(\)\)' \
 	'A handler runs its process with respond.Run(w, r, process), which answers the error itself: no process.Run then HasErr then respond.Error.' "$@"
+rule '^cli/.*\.go$' 'JSON20[0-9] == nil' \
+	'The CLI reads an answer with apiclient.Decode[T](client.<Route>(...)) (Paged for a page), which turns a non-2xx into the API error: no <Route>WithResponse then JSON200 == nil then Fail.' "$@"
 # Skips and removed tests or assertions: scripts/tests-kept.sh, on each commit's diff.
 
 # The 8 px grid: spacings and sizes in steps of 8 px (Tailwind's even units), 4 px (-1) inside a component. A line

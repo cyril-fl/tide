@@ -20,14 +20,10 @@ func Read(cobra *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	response, err := client.GetApiMeTokensWithResponse(cobra.Context())
+	tokens, err := apiclient.Decode[[]apiclient.DomainAPIToken](client.GetApiMeTokens(cobra.Context()))
 	if err != nil {
 		return err
 	}
-	if response.JSON200 == nil {
-		return apiclient.Fail(response.HTTPResponse, response.Body)
-	}
-	tokens := *response.JSON200
 
 	switch {
 	case asJSON:

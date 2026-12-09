@@ -38,21 +38,18 @@ func Login(cobra *cobra.Command, args []string) error {
 	}
 	host, _ := os.Hostname()
 	name := []rune("CLI – " + host)
-	code, err := client.PostApiDeviceCodeWithResponse(ctx, apiclient.CreatedevicecodeInput{Name: string(name[:min(len(name), 100)])})
+	code, err := apiclient.Decode[apiclient.CreatedevicecodeResult](client.PostApiDeviceCode(ctx, apiclient.CreatedevicecodeInput{Name: string(name[:min(len(name), 100)])}))
 	if err != nil {
 		return err
 	}
-	if code.JSON200 == nil {
-		return apiclient.Fail(code.HTTPResponse, code.Body)
-	}
-	link := code.JSON200.VerificationUriComplete
+	link := code.VerificationUriComplete
 	if strings.HasPrefix(link, "/") {
 		link = strings.TrimRight(server, "/") + link
 	}
-	fmt.Printf("Your code: %s\nAllow this login on %s\n", code.JSON200.UserCode, link)
+	fmt.Printf("Your code: %s\nAllow this login on %s\n", code.UserCode, link)
 	openBrowser(link)
 
-	token, err := poll(ctx, client, code.JSON200.DeviceCode, time.Duration(code.JSON200.Interval)*second)
+	token, err := poll(ctx, client, code.DeviceCode, time.Duration(code.Interval)*second)
 	if err != nil {
 		return err
 	}
@@ -162,21 +159,18 @@ func Whoami(cobra *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	response, err := client.GetApiMeWithResponse(cobra.Context())
+	response, err := apiclient.Decode[apiclient.DomainUser](client.GetApiMe(cobra.Context()))
 	if err != nil {
 		return err
-	}
-	if response.JSON200 == nil {
-		return apiclient.Fail(response.HTTPResponse, response.Body)
 	}
 	if asJSON {
 		plumdebug.Json(struct {
 			apiclient.DomainUser
 			Server string `json:"server"`
-		}{*response.JSON200, session.URL})
+		}{response, session.URL})
 		return nil
 	}
-	fmt.Printf("%s on %s\n", response.JSON200.Name, session.URL)
+	fmt.Printf("%s on %s\n", response.Name, session.URL)
 	return nil
 }
 
@@ -187,14 +181,11 @@ func Purge(cobra *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	me, err := client.GetApiMeWithResponse(cobra.Context())
+	me, err := apiclient.Decode[apiclient.DomainUser](client.GetApiMe(cobra.Context()))
 	if err != nil {
 		return err
 	}
-	if me.JSON200 == nil {
-		return apiclient.Fail(me.HTTPResponse, me.Body)
-	}
-	name := me.JSON200.Name
+	name := me.Name
 
 	var typed string
 	if err := huhform.New(

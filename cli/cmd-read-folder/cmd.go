@@ -195,14 +195,11 @@ func header(ctx context.Context, client *apiclient.ClientWithResponses, id strin
 	if id == "" {
 		return apiclient.ReaditemResult{Item: apiclient.DomainItem{Kind: apiclient.FOLDER, Title: config.Title()}, Path: "/"}, nil
 	}
-	response, err := client.GetApiFoldersIdWithResponse(ctx, id)
+	response, err := apiclient.Decode[apiclient.ReaditemResult](client.GetApiFoldersId(ctx, id))
 	if err != nil {
 		return apiclient.ReaditemResult{}, err
 	}
-	if response.JSON200 == nil {
-		return apiclient.ReaditemResult{}, apiclient.Fail(response.HTTPResponse, response.Body)
-	}
-	return *response.JSON200, nil
+	return response, nil
 }
 
 // Fetch reads the folder ("" the root) then its children through GET /api/items.
@@ -215,14 +212,11 @@ func Fetch(ctx context.Context, client *apiclient.ClientWithResponses, id string
 	if id != "" {
 		params.Parent = &id
 	}
-	children, err := client.GetApiItemsWithResponse(ctx, params)
+	children, err := apiclient.Decode[[]apiclient.DomainItem](client.GetApiItems(ctx, params))
 	if err != nil {
 		return folder, err
 	}
-	if children.JSON200 == nil {
-		return folder, apiclient.Fail(children.HTTPResponse, children.Body)
-	}
-	folder.Children = children.JSON200
+	folder.Children = &children
 	return folder, nil
 }
 

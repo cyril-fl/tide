@@ -18,18 +18,15 @@ func Restore(cobra *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	response, err := client.PostApiRestoreWithResponse(cobra.Context(), apiclient.RestoreBody{Ids: args})
+	response, err := apiclient.Decode[[]apiclient.DomainItem](client.PostApiRestore(cobra.Context(), apiclient.RestoreBody{Ids: args}))
 	if err != nil {
 		return err
 	}
-	if response.JSON200 == nil {
-		return apiclient.Fail(response.HTTPResponse, response.Body)
-	}
 
 	if asJSON {
-		screen.PrintJSON(*response.JSON200)
+		screen.PrintJSON(response)
 		return nil
 	}
-	fmt.Printf("Successfully restored %d item(s)\n", len(*response.JSON200))
+	fmt.Printf("Successfully restored %d item(s)\n", len(response))
 	return nil
 }

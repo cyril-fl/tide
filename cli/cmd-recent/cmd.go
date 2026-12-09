@@ -48,14 +48,11 @@ func fetch(ctx context.Context, limit int) ([]apiclient.ListrecentRecent, error)
 	if err != nil {
 		return nil, err
 	}
-	response, err := client.GetApiRecentWithResponse(ctx, &apiclient.GetApiRecentParams{Limit: &limit})
+	response, err := apiclient.Decode[[]apiclient.ListrecentRecent](client.GetApiRecent(ctx, &apiclient.GetApiRecentParams{Limit: &limit}))
 	if err != nil {
 		return nil, err
 	}
-	if response.JSON200 == nil {
-		return nil, apiclient.Fail(response.HTTPResponse, response.Body)
-	}
-	return *response.JSON200, nil
+	return response, nil
 }
 
 // recentPage is reloaded after an edit: the edited note moves to the top.

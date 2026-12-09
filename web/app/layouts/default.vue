@@ -108,6 +108,8 @@ defineShortcuts({
       :ui="{
         root: 'h-full min-h-0 min-w-0 overflow-hidden rounded-xl border-0 bg-default',
         body: 'gap-0 p-0',
+        // The phone's drawer is teleported out of the group: it takes the notch's inset itself.
+        content: 'ps-[env(safe-area-inset-left)]',
       }"
     >
       <template #default="{ collapsed: rail }">
@@ -141,6 +143,7 @@ defineShortcuts({
       :ui="{
         root: 'h-full min-h-0 min-w-0 overflow-hidden rounded-xl border-0 bg-default',
         body: 'gap-0 p-0',
+        content: 'pe-[env(safe-area-inset-right)]',
       }"
     >
       <aside

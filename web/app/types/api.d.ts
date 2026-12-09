@@ -263,6 +263,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/diff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The lines kept, removed and added from before to after */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            /** @description body */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["creatediff.Body"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["textmerge.Change"][];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["respond.Failure"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["respond.Failure"];
+                    };
+                };
+                /** @description Request Entity Too Large */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["respond.Failure"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/events": {
         parameters: {
             query?: never;
@@ -2174,6 +2242,74 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Merge two texts changed from the same base, by lines */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            /** @description body */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["createmerge.Body"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["createmerge.Merged"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["respond.Failure"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["respond.Failure"];
+                    };
+                };
+                /** @description Request Entity Too Large */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["respond.Failure"];
+                    };
+                };
+            };
+        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -5204,9 +5340,27 @@ export interface components {
             /** @description VerificationURIComplete has the code in it already. */
             verification_uri_complete: string;
         };
+        "creatediff.Body": {
+            after: string;
+            before: string;
+        };
         "createfolder.Input": {
             parent_id?: string;
             title: string;
+        };
+        "createmerge.Body": {
+            base: string;
+            /**
+             * @description fork merges a fork into its original, rebase the other way
+             * @enum {string}
+             */
+            kind: "plain" | "fork" | "rebase";
+            mine: string;
+            theirs: string;
+        };
+        "createmerge.Merged": {
+            conflicts: number;
+            parts: components["schemas"]["textmerge.Part"][];
         };
         "createnote.Input": {
             content: string;
@@ -5877,6 +6031,22 @@ export interface components {
             removed?: string[];
             tags?: string[];
             title?: string;
+        };
+        "textmerge.Change": {
+            /** @enum {string} */
+            kind: "same" | "removed" | "added";
+            lines: string[];
+        };
+        "textmerge.Part": {
+            lines?: string[];
+            mine?: string[];
+            rows?: components["schemas"]["textmerge.Row"][];
+            theirs?: string[];
+        };
+        "textmerge.Row": {
+            /** @enum {string} */
+            kind: "same" | "removed" | "added";
+            line: string;
         };
         "users.Account": {
             admin: boolean;

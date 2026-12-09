@@ -55,13 +55,26 @@ func Heading(content string) string {
 func Headings(content string) []string {
 	var headings []string
 	for _, line := range textLines(content) {
-		if match := heading.FindStringSubmatch(line); match != nil {
-			if title := clean(match[1]); title != "" {
-				headings = append(headings, title)
-			}
+		if title := headingWords(line); title != "" {
+			headings = append(headings, title)
 		}
 	}
 	return headings
+}
+
+// Line gives the index of the line holding the title Heading reads, -1 without one: the line a merge keeps apart.
+func Line(lines []string) int {
+	inCode := false
+	for i, line := range lines {
+		if fence.MatchString(line) {
+			inCode = !inCode
+			continue
+		}
+		if !inCode && headingWords(strings.TrimRight(line, "\r")) != "" {
+			return i
+		}
+	}
+	return -1
 }
 
 // EmptySections gives the heading lines followed by nothing up to a heading of the same or a higher level, or the end
@@ -127,6 +140,14 @@ func textLines(content string) []string {
 		}
 	}
 	return lines
+}
+
+// headingWords gives the words of a heading line, "" for an empty heading or a line that is none.
+func headingWords(line string) string {
+	if match := heading.FindStringSubmatch(line); match != nil {
+		return clean(match[1])
+	}
+	return ""
 }
 
 // clean keeps the words: no link targets, [[ ]] around note links, emphasis marks or #tags.

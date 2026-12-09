@@ -1001,6 +1001,50 @@ func TestForkAndMerge(t *testing.T) {
 	bob.do("POST", "/api/notes/"+fork.ID+"/rebase", `{"content":"x","base":"x"}`, http.StatusNotFound, nil)
 }
 
+func TestMergeAndDiff(t *testing.T) {
+	c := newClient(t)
+	var merged struct {
+		Parts []struct {
+			Lines  []string `json:"lines"`
+			Mine   []string `json:"mine"`
+			Theirs []string `json:"theirs"`
+			Rows   []struct {
+				Kind string `json:"kind"`
+				Line string `json:"line"`
+			} `json:"rows"`
+		} `json:"parts"`
+		Conflicts int `json:"conflicts"`
+	}
+	c.do("POST", "/api/merge", `{"base":"a\nb\nc","mine":"A\nb\nc","theirs":"a\nb\nc\nd","kind":"plain"}`, http.StatusOK, &merged)
+	if merged.Conflicts != 0 || len(merged.Parts) != 1 || strings.Join(merged.Parts[0].Lines, "|") != "A|b|c|d" {
+		t.Errorf("merge without conflict = %+v", merged)
+	}
+	var raw json.RawMessage
+	c.do("POST", "/api/merge", `{"base":"a\nb","mine":"A\nb","theirs":"Z\nb","kind":"plain"}`, http.StatusOK, &raw)
+	if string(raw) != `{"parts":[{"mine":["A"],"theirs":["Z"],"rows":[{"kind":"removed","line":"Z"},{"kind":"added","line":"A"}]},{"lines":["b"]}],"conflicts":1}` {
+		t.Errorf("merge with a conflict = %s", raw)
+	}
+	// A fork merged back: the original keeps its title.
+	merged.Parts = nil
+	c.do("POST", "/api/merge", `{"base":"# Copie\n- Pain","mine":"# Copie\n- Pain\n- Lait","theirs":"# Courses\n- Pain","kind":"fork"}`, http.StatusOK, &merged)
+	if merged.Conflicts != 0 || len(merged.Parts) != 1 || strings.Join(merged.Parts[0].Lines, "|") != "# Courses|- Pain|- Lait" {
+		t.Errorf("fork merge = %+v", merged)
+	}
+	c.do("POST", "/api/merge", `{"base":"","mine":"","theirs":"","kind":"other"}`, http.StatusBadRequest, nil)
+
+	c.do("POST", "/api/diff", `{"before":"a\nb","after":"a\nB"}`, http.StatusOK, &raw)
+	if string(raw) != `[{"kind":"same","lines":["a"]},{"kind":"removed","lines":["b"]},{"kind":"added","lines":["B"]}]` {
+		t.Errorf("diff = %s", raw)
+	}
+	w := httptest.NewRecorder()
+	r := httptest.NewRequest("POST", "/api/diff", strings.NewReader(`{"before":"","after":""}`))
+	r.Host = "localhost:8080"
+	c.api.ServeHTTP(w, r)
+	if w.Code != http.StatusUnauthorized {
+		t.Errorf("diff without session: %d", w.Code)
+	}
+}
+
 func TestAccountsAreApart(t *testing.T) {
 	alice := newClient(t)
 	var folder, note item

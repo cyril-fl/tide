@@ -52,6 +52,7 @@ import (
 	"github.com/cyril-fl/tide/v2/core/services/process/restoreitems"
 	"github.com/cyril-fl/tide/v2/core/services/process/searchnotes"
 	"github.com/cyril-fl/tide/v2/core/services/process/unmergefork"
+	"github.com/cyril-fl/tide/v2/core/services/textmerge"
 )
 
 // maxBody limits a request body: a note is text, 10 MiB is far beyond any real one.
@@ -87,6 +88,7 @@ var statuses = []struct {
 		restoreitems.ErrNoValue, restoreitems.ErrInvalidID,
 		replacenotes.ErrNoValue,
 		searchnotes.ErrNoValue,
+		textmerge.ErrInvalidKind,
 		// RFC 8628 §3.5: 400, the error tells the CLI what to do.
 		polldevicecode.ErrPending, polldevicecode.ErrSlowDown, polldevicecode.ErrDenied, polldevicecode.ErrExpired,
 	}},

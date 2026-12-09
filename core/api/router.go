@@ -4,8 +4,10 @@ package api
 import (
 	"net/http"
 
+	apicreatediff "github.com/cyril-fl/tide/v2/core/api/create-diff"
 	apicreatefile "github.com/cyril-fl/tide/v2/core/api/create-file"
 	apicreatefolder "github.com/cyril-fl/tide/v2/core/api/create-folder"
+	apicreatemerge "github.com/cyril-fl/tide/v2/core/api/create-merge"
 	apicreatenote "github.com/cyril-fl/tide/v2/core/api/create-note"
 	apicreatetag "github.com/cyril-fl/tide/v2/core/api/create-tag"
 	apideletefolder "github.com/cyril-fl/tide/v2/core/api/delete-folder"
@@ -135,6 +137,9 @@ func noteRoutes(mux *http.ServeMux, db bun.IDB) {
 	mux.Handle("POST /api/notes/{id}/merge", apiforknote.Merge(db))
 	mux.Handle("POST /api/notes/{id}/unmerge", apiforknote.Unmerge(db))
 	mux.Handle("POST /api/notes/{id}/rebase", apiforknote.Rebase(db))
+	// Compute only, no base: the merge and the comparison of texts by lines.
+	mux.Handle("POST /api/merge", apicreatemerge.Handler())
+	mux.Handle("POST /api/diff", apicreatediff.Handler())
 }
 
 // folderRoutes are the folders.

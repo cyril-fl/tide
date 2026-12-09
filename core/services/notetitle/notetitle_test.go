@@ -73,3 +73,32 @@ func TestEmptySections(t *testing.T) {
 		}
 	}
 }
+
+func TestLine(t *testing.T) {
+	cases := map[string]struct {
+		content string
+		want    int
+	}{
+		"heading":         {"# Courses\n\ndu pain", 0},
+		"lower":           {"intro\n\n## Plan", 2},
+		"indented 3":      {"   # Titre", 0},
+		"indented 4":      {"    # code", -1},
+		"code skipped":    {"```\n# not a title\n```\n# Titre", 3},
+		"tilde fence":     {"~~~\n# a\n~~~\none", -1},
+		"empty heading":   {"#\n# Titre", 1},
+		"tags only":       {"# #maison\n# Titre", 1},
+		"no space":        {"#hashtag\n# Titre\r", 1},
+		"none":            {"texte", -1},
+		"empty":           {"", -1},
+		"same as Heading": {"> # quote\n# Vrai", 1},
+	}
+	for name, c := range cases {
+		lines := strings.Split(c.content, "\n")
+		if got := Line(lines); got != c.want {
+			t.Errorf("%s: Line(%q) = %d, want %d", name, c.content, got, c.want)
+		}
+		if got := Line(lines); got >= 0 && Heading(c.content) != headingWords(strings.TrimRight(lines[got], "\r")) {
+			t.Errorf("%s: Line reads %q, Heading %q", name, lines[got], Heading(c.content))
+		}
+	}
+}

@@ -43,6 +43,27 @@ func (e CreateapitokenInputExpiresIn) Valid() bool {
 	}
 }
 
+// Defines values for CreatemergeBodyKind.
+const (
+	Fork   CreatemergeBodyKind = "fork"
+	Plain  CreatemergeBodyKind = "plain"
+	Rebase CreatemergeBodyKind = "rebase"
+)
+
+// Valid indicates whether the value is a known member of the CreatemergeBodyKind enum.
+func (e CreatemergeBodyKind) Valid() bool {
+	switch e {
+	case Fork:
+		return true
+	case Plain:
+		return true
+	case Rebase:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DomainAPITokenKind.
 const (
 	Api DomainAPITokenKind = "api"
@@ -97,6 +118,48 @@ func (e ListbrokenlinksLinkKind) Valid() bool {
 	case Missing:
 		return true
 	case Unresolved:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TextmergeChangeKind.
+const (
+	TextmergeChangeKindAdded   TextmergeChangeKind = "added"
+	TextmergeChangeKindRemoved TextmergeChangeKind = "removed"
+	TextmergeChangeKindSame    TextmergeChangeKind = "same"
+)
+
+// Valid indicates whether the value is a known member of the TextmergeChangeKind enum.
+func (e TextmergeChangeKind) Valid() bool {
+	switch e {
+	case TextmergeChangeKindAdded:
+		return true
+	case TextmergeChangeKindRemoved:
+		return true
+	case TextmergeChangeKindSame:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TextmergeRowKind.
+const (
+	TextmergeRowKindAdded   TextmergeRowKind = "added"
+	TextmergeRowKindRemoved TextmergeRowKind = "removed"
+	TextmergeRowKindSame    TextmergeRowKind = "same"
+)
+
+// Valid indicates whether the value is a known member of the TextmergeRowKind enum.
+func (e TextmergeRowKind) Valid() bool {
+	switch e {
+	case TextmergeRowKindAdded:
+		return true
+	case TextmergeRowKindRemoved:
+		return true
+	case TextmergeRowKindSame:
 		return true
 	default:
 		return false
@@ -186,10 +249,35 @@ type CreatedevicecodeResult struct {
 	VerificationUriComplete string `json:"verification_uri_complete"`
 }
 
+// CreatediffBody defines model for creatediff.Body.
+type CreatediffBody struct {
+	After  string `json:"after"`
+	Before string `json:"before"`
+}
+
 // CreatefolderInput defines model for createfolder.Input.
 type CreatefolderInput struct {
 	ParentId *string `json:"parent_id,omitempty"`
 	Title    string  `json:"title"`
+}
+
+// CreatemergeBody defines model for createmerge.Body.
+type CreatemergeBody struct {
+	Base string `json:"base"`
+
+	// Kind fork merges a fork into its original, rebase the other way
+	Kind   CreatemergeBodyKind `json:"kind"`
+	Mine   string              `json:"mine"`
+	Theirs string              `json:"theirs"`
+}
+
+// CreatemergeBodyKind fork merges a fork into its original, rebase the other way
+type CreatemergeBodyKind string
+
+// CreatemergeMerged defines model for createmerge.Merged.
+type CreatemergeMerged struct {
+	Conflicts int             `json:"conflicts"`
+	Parts     []TextmergePart `json:"parts"`
 }
 
 // CreatenoteInput defines model for createnote.Input.
@@ -1094,6 +1182,32 @@ type TagnotesTagged struct {
 	Title   *string   `json:"title,omitempty"`
 }
 
+// TextmergeChange defines model for textmerge.Change.
+type TextmergeChange struct {
+	Kind  TextmergeChangeKind `json:"kind"`
+	Lines []string            `json:"lines"`
+}
+
+// TextmergeChangeKind defines model for TextmergeChange.Kind.
+type TextmergeChangeKind string
+
+// TextmergePart defines model for textmerge.Part.
+type TextmergePart struct {
+	Lines  *[]string       `json:"lines,omitempty"`
+	Mine   *[]string       `json:"mine,omitempty"`
+	Rows   *[]TextmergeRow `json:"rows,omitempty"`
+	Theirs *[]string       `json:"theirs,omitempty"`
+}
+
+// TextmergeRow defines model for textmerge.Row.
+type TextmergeRow struct {
+	Kind TextmergeRowKind `json:"kind"`
+	Line string           `json:"line"`
+}
+
+// TextmergeRowKind defines model for TextmergeRow.Kind.
+type TextmergeRowKind string
+
 // UsersAccount defines model for users.Account.
 type UsersAccount struct {
 	Admin     bool   `json:"admin"`
@@ -1317,6 +1431,9 @@ type PostApiDeviceCodeJSONRequestBody = CreatedevicecodeInput
 // PostApiDeviceTokenJSONRequestBody defines body for PostApiDeviceToken for application/json ContentType.
 type PostApiDeviceTokenJSONRequestBody = PolldevicecodeInput
 
+// PostApiDiffJSONRequestBody defines body for PostApiDiff for application/json ContentType.
+type PostApiDiffJSONRequestBody = CreatediffBody
+
 // PostApiFilesJSONRequestBody defines body for PostApiFiles for application/json ContentType.
 type PostApiFilesJSONRequestBody = PostApiFilesJSONBody
 
@@ -1349,6 +1466,9 @@ type PatchApiMePasswordJSONRequestBody = EditpasswordInput
 
 // PostApiMeTokensJSONRequestBody defines body for PostApiMeTokens for application/json ContentType.
 type PostApiMeTokensJSONRequestBody = CreateapitokenInput
+
+// PostApiMergeJSONRequestBody defines body for PostApiMerge for application/json ContentType.
+type PostApiMergeJSONRequestBody = CreatemergeBody
 
 // PostApiMoveJSONRequestBody defines body for PostApiMove for application/json ContentType.
 type PostApiMoveJSONRequestBody = MoveitemsInput
@@ -1530,6 +1650,20 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /api/device/token (the `PostApiDeviceToken` operationId).
 	PostApiDeviceToken(ctx context.Context, body PostApiDeviceTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PostApiDiffWithBody The lines kept, removed and added from before to after
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/diff (the `PostApiDiff` operationId).
+	PostApiDiffWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PostApiDiff The lines kept, removed and added from before to after
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/diff (the `PostApiDiff` operationId).
+	PostApiDiff(ctx context.Context, body PostApiDiffJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetApiEvents The account's changes, live (server-sent events)
 	//
@@ -1775,6 +1909,20 @@ type ClientInterface interface {
 	//
 	// Corresponds with DELETE /api/me/tokens/{id} (the `DeleteApiMeTokensId` operationId).
 	DeleteApiMeTokensId(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PostApiMergeWithBody Merge two texts changed from the same base, by lines
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/merge (the `PostApiMerge` operationId).
+	PostApiMergeWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PostApiMerge Merge two texts changed from the same base, by lines
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/merge (the `PostApiMerge` operationId).
+	PostApiMerge(ctx context.Context, body PostApiMergeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// PostApiMoveWithBody Move items into a folder, or to the root without parent_id
 	//
@@ -2296,6 +2444,40 @@ func (c *Client) PostApiDeviceTokenWithBody(ctx context.Context, contentType str
 // Corresponds with POST /api/device/token (the `PostApiDeviceToken` operationId).
 func (c *Client) PostApiDeviceToken(ctx context.Context, body PostApiDeviceTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPostApiDeviceTokenRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PostApiDiffWithBody The lines kept, removed and added from before to after
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/diff (the `PostApiDiff` operationId).
+func (c *Client) PostApiDiffWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPostApiDiffRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PostApiDiff The lines kept, removed and added from before to after
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/diff (the `PostApiDiff` operationId).
+func (c *Client) PostApiDiff(ctx context.Context, body PostApiDiffJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPostApiDiffRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -2951,6 +3133,40 @@ func (c *Client) PostApiMeTokens(ctx context.Context, body PostApiMeTokensJSONRe
 // Corresponds with DELETE /api/me/tokens/{id} (the `DeleteApiMeTokensId` operationId).
 func (c *Client) DeleteApiMeTokensId(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewDeleteApiMeTokensIdRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PostApiMergeWithBody Merge two texts changed from the same base, by lines
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/merge (the `PostApiMerge` operationId).
+func (c *Client) PostApiMergeWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPostApiMergeRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PostApiMerge Merge two texts changed from the same base, by lines
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/merge (the `PostApiMerge` operationId).
+func (c *Client) PostApiMerge(ctx context.Context, body PostApiMergeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPostApiMergeRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -4188,6 +4404,46 @@ func NewPostApiDeviceTokenRequestWithBody(server string, contentType string, bod
 	}
 
 	operationPath := fmt.Sprintf("/api/device/token")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewPostApiDiffRequest calls the generic PostApiDiff builder with application/json body
+func NewPostApiDiffRequest(server string, body PostApiDiffJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPostApiDiffRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewPostApiDiffRequestWithBody constructs an http.Request for the PostApiDiff method, with any body, and a specified content type
+func NewPostApiDiffRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/diff")
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -5458,6 +5714,46 @@ func NewDeleteApiMeTokensIdRequest(server string, id string) (*http.Request, err
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewPostApiMergeRequest calls the generic PostApiMerge builder with application/json body
+func NewPostApiMergeRequest(server string, body PostApiMergeJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPostApiMergeRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewPostApiMergeRequestWithBody constructs an http.Request for the PostApiMerge method, with any body, and a specified content type
+func NewPostApiMergeRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/merge")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -7693,6 +7989,20 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /api/device/token (the `PostApiDeviceToken` operationId).
 	PostApiDeviceTokenWithResponse(ctx context.Context, body PostApiDeviceTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*PostApiDeviceTokenResponse, error)
 
+	// PostApiDiffWithBodyWithResponse The lines kept, removed and added from before to after
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/diff (the `PostApiDiff` operationId).
+	PostApiDiffWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PostApiDiffResponse, error)
+
+	// PostApiDiffWithResponse The lines kept, removed and added from before to after
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/diff (the `PostApiDiff` operationId).
+	PostApiDiffWithResponse(ctx context.Context, body PostApiDiffJSONRequestBody, reqEditors ...RequestEditorFn) (*PostApiDiffResponse, error)
+
 	// GetApiEventsWithResponse The account's changes, live (server-sent events)
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -7979,6 +8289,20 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with DELETE /api/me/tokens/{id} (the `DeleteApiMeTokensId` operationId).
 	DeleteApiMeTokensIdWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*DeleteApiMeTokensIdResponse, error)
+
+	// PostApiMergeWithBodyWithResponse Merge two texts changed from the same base, by lines
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/merge (the `PostApiMerge` operationId).
+	PostApiMergeWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PostApiMergeResponse, error)
+
+	// PostApiMergeWithResponse Merge two texts changed from the same base, by lines
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/merge (the `PostApiMerge` operationId).
+	PostApiMergeWithResponse(ctx context.Context, body PostApiMergeJSONRequestBody, reqEditors ...RequestEditorFn) (*PostApiMergeResponse, error)
 
 	// PostApiMoveWithBodyWithResponse Move items into a folder, or to the root without parent_id
 	//
@@ -8673,6 +8997,68 @@ func (r PostApiDeviceTokenResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r PostApiDeviceTokenResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type PostApiDiffResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *[]TextmergeChange
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *RespondFailure
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *RespondFailure
+	// JSON413 the response for an HTTP 413 `application/json` response
+	JSON413 *RespondFailure
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PostApiDiffResponse) GetJSON200() *[]TextmergeChange {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r PostApiDiffResponse) GetJSON400() *RespondFailure {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r PostApiDiffResponse) GetJSON401() *RespondFailure {
+	return r.JSON401
+}
+
+// GetJSON413 returns the response for an HTTP 413 `application/json` response
+func (r PostApiDiffResponse) GetJSON413() *RespondFailure {
+	return r.JSON413
+}
+
+// GetBody returns the raw response body bytes
+func (r PostApiDiffResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PostApiDiffResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PostApiDiffResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PostApiDiffResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -10462,6 +10848,68 @@ func (r DeleteApiMeTokensIdResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r DeleteApiMeTokensIdResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type PostApiMergeResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CreatemergeMerged
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *RespondFailure
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *RespondFailure
+	// JSON413 the response for an HTTP 413 `application/json` response
+	JSON413 *RespondFailure
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PostApiMergeResponse) GetJSON200() *CreatemergeMerged {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r PostApiMergeResponse) GetJSON400() *RespondFailure {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r PostApiMergeResponse) GetJSON401() *RespondFailure {
+	return r.JSON401
+}
+
+// GetJSON413 returns the response for an HTTP 413 `application/json` response
+func (r PostApiMergeResponse) GetJSON413() *RespondFailure {
+	return r.JSON413
+}
+
+// GetBody returns the raw response body bytes
+func (r PostApiMergeResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PostApiMergeResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PostApiMergeResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PostApiMergeResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -13432,6 +13880,32 @@ func (c *ClientWithResponses) PostApiDeviceTokenWithResponse(ctx context.Context
 	return ParsePostApiDeviceTokenResponse(rsp)
 }
 
+// PostApiDiffWithBodyWithResponse The lines kept, removed and added from before to after
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/diff (the `PostApiDiff` operationId).
+func (c *ClientWithResponses) PostApiDiffWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PostApiDiffResponse, error) {
+	rsp, err := c.PostApiDiffWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePostApiDiffResponse(rsp)
+}
+
+// PostApiDiffWithResponse The lines kept, removed and added from before to after
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/diff (the `PostApiDiff` operationId).
+func (c *ClientWithResponses) PostApiDiffWithResponse(ctx context.Context, body PostApiDiffJSONRequestBody, reqEditors ...RequestEditorFn) (*PostApiDiffResponse, error) {
+	rsp, err := c.PostApiDiff(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePostApiDiffResponse(rsp)
+}
+
 // GetApiEventsWithResponse The account's changes, live (server-sent events)
 //
 // Returns a wrapper object for the known response body format(s).
@@ -13963,6 +14437,32 @@ func (c *ClientWithResponses) DeleteApiMeTokensIdWithResponse(ctx context.Contex
 		return nil, err
 	}
 	return ParseDeleteApiMeTokensIdResponse(rsp)
+}
+
+// PostApiMergeWithBodyWithResponse Merge two texts changed from the same base, by lines
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/merge (the `PostApiMerge` operationId).
+func (c *ClientWithResponses) PostApiMergeWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PostApiMergeResponse, error) {
+	rsp, err := c.PostApiMergeWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePostApiMergeResponse(rsp)
+}
+
+// PostApiMergeWithResponse Merge two texts changed from the same base, by lines
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/merge (the `PostApiMerge` operationId).
+func (c *ClientWithResponses) PostApiMergeWithResponse(ctx context.Context, body PostApiMergeJSONRequestBody, reqEditors ...RequestEditorFn) (*PostApiMergeResponse, error) {
+	rsp, err := c.PostApiMerge(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePostApiMergeResponse(rsp)
 }
 
 // PostApiMoveWithBodyWithResponse Move items into a folder, or to the root without parent_id
@@ -14996,6 +15496,53 @@ func ParsePostApiDeviceTokenResponse(rsp *http.Response) (*PostApiDeviceTokenRes
 			return nil, err
 		}
 		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePostApiDiffResponse parses an HTTP response from a PostApiDiffWithResponse call
+func ParsePostApiDiffResponse(rsp *http.Response) (*PostApiDiffResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PostApiDiffResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest []TextmergeChange
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest RespondFailure
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest RespondFailure
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+		var dest RespondFailure
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON413 = &dest
 
 	}
 
@@ -16335,6 +16882,53 @@ func ParseDeleteApiMeTokensIdResponse(rsp *http.Response) (*DeleteApiMeTokensIdR
 			return nil, err
 		}
 		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePostApiMergeResponse parses an HTTP response from a PostApiMergeWithResponse call
+func ParsePostApiMergeResponse(rsp *http.Response) (*PostApiMergeResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PostApiMergeResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CreatemergeMerged
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest RespondFailure
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest RespondFailure
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+		var dest RespondFailure
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON413 = &dest
 
 	}
 

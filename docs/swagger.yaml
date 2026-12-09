@@ -127,6 +127,16 @@ components:
       - verification_uri
       - verification_uri_complete
       type: object
+    creatediff.Body:
+      properties:
+        after:
+          type: string
+        before:
+          type: string
+      required:
+      - after
+      - before
+      type: object
     createfolder.Input:
       properties:
         parent_id:
@@ -135,6 +145,40 @@ components:
           type: string
       required:
       - title
+      type: object
+    createmerge.Body:
+      properties:
+        base:
+          type: string
+        kind:
+          description: fork merges a fork into its original, rebase the other way
+          enum:
+          - plain
+          - fork
+          - rebase
+          type: string
+        mine:
+          type: string
+        theirs:
+          type: string
+      required:
+      - base
+      - kind
+      - mine
+      - theirs
+      type: object
+    createmerge.Merged:
+      properties:
+        conflicts:
+          type: integer
+        parts:
+          items:
+            $ref: '#/components/schemas/textmerge.Part'
+          type: array
+          uniqueItems: false
+      required:
+      - conflicts
+      - parts
       type: object
     createnote.Input:
       properties:
@@ -1790,6 +1834,60 @@ components:
       required:
       - note
       type: object
+    textmerge.Change:
+      properties:
+        kind:
+          enum:
+          - same
+          - removed
+          - added
+          type: string
+        lines:
+          items:
+            type: string
+          type: array
+          uniqueItems: false
+      required:
+      - kind
+      - lines
+      type: object
+    textmerge.Part:
+      properties:
+        lines:
+          items:
+            type: string
+          type: array
+          uniqueItems: false
+        mine:
+          items:
+            type: string
+          type: array
+          uniqueItems: false
+        rows:
+          items:
+            $ref: '#/components/schemas/textmerge.Row'
+          type: array
+          uniqueItems: false
+        theirs:
+          items:
+            type: string
+          type: array
+          uniqueItems: false
+      type: object
+    textmerge.Row:
+      properties:
+        kind:
+          enum:
+          - same
+          - removed
+          - added
+          type: string
+        line:
+          type: string
+      required:
+      - kind
+      - line
+      type: object
     users.Account:
       properties:
         admin:
@@ -1985,6 +2083,47 @@ paths:
       summary: Poll for the token of a login of the CLI
       tags:
       - account
+  /api/diff:
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/creatediff.Body'
+              description: body
+              summary: body
+        description: body
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/textmerge.Change'
+                type: array
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/respond.Failure'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/respond.Failure'
+          description: Unauthorized
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/respond.Failure'
+          description: Request Entity Too Large
+      summary: The lines kept, removed and added from before to after
+      tags:
+      - notes
   /api/events:
     get:
       responses:
@@ -3258,6 +3397,45 @@ paths:
       summary: Revoke an API token of the account logged in
       tags:
       - account
+  /api/merge:
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/createmerge.Body'
+              description: body
+              summary: body
+        description: body
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/createmerge.Merged'
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/respond.Failure'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/respond.Failure'
+          description: Unauthorized
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/respond.Failure'
+          description: Request Entity Too Large
+      summary: Merge two texts changed from the same base, by lines
+      tags:
+      - notes
   /api/move:
     post:
       requestBody:

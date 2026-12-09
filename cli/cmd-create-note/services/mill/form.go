@@ -20,7 +20,7 @@ func (m *mill) askMissing() {
 	var fields []huh.Field
 
 	if m.cache.input.Content == "" {
-		fields = append(fields, huh.NewText().Title("Content").Value(&m.cache.input.Content).Validate(notBlank))
+		fields = append(fields, huh.NewText().Title("Content").Description("The title is the first # heading, or the first words").Value(&m.cache.input.Content).Validate(notBlank))
 	}
 	// No existing tag: nothing to pick, the list is skipped.
 	if m.cache.tagFromList && len(m.cache.tags) > 0 {

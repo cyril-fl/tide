@@ -88,6 +88,21 @@ func (v *view) View() tea.View {
 }
 
 // Hint is one shortcut of a footer line.
+// Keys plum has no glyph for. shortcut: local glyphs, move them into plum's symbols at its next release.
+const (
+	SHORT_CTRL_SHIFT_N plumtypes.Key = "ctrl+shift+n"
+	KEY_F7             plumtypes.Key = "f7"
+)
+
+var symbols = map[plumtypes.Key]string{SHORT_CTRL_SHIFT_N: "^⇧N", KEY_F7: "F7"}
+
+func symbol(key plumtypes.Key) string {
+	if glyph, ok := symbols[key]; ok {
+		return glyph
+	}
+	return key.Symbol()
+}
+
 type Hint struct {
 	Key   plumtypes.Key
 	Label string
@@ -99,7 +114,7 @@ type Hint struct {
 func Footer(hints ...Hint) string {
 	parts := make([]string, len(hints))
 	for i, hint := range hints {
-		parts[i] = style.Key().Render(hint.Key.Symbol()) + " " + style.Muted().Render(hint.Label)
+		parts[i] = style.Key().Render(symbol(hint.Key)) + " " + style.Muted().Render(hint.Label)
 	}
 	return strings.Join(parts, style.Subtle().Render(" · "))
 }

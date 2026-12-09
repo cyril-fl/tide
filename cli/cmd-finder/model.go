@@ -27,7 +27,8 @@ const (
 	actionQuit actionKind = iota
 	actionOpen
 	actionEdit
-	actionCreate
+	actionCreateNote
+	actionCreateFolder
 	actionDelete
 	actionMove
 )
@@ -65,6 +66,7 @@ type model struct {
 	clipboard *apiclient.DomainItem // cut with ^X, pasted with ^V; kept by cmd.go across screens
 	status    string                // result of the last action, shown above the footer
 	failed    bool                  // status is an error
+	enhanced  bool                  // the terminal tells ctrl+shift+n from ctrl+n (kitty keyboard protocol)
 	action    action
 	err       error
 }
@@ -85,6 +87,8 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.height = msg.Height
+	case tea.KeyboardEnhancementsMsg:
+		m.enhanced = msg.SupportsKeyDisambiguation()
 	case loadedMsg:
 		if msg.err != nil {
 			m.err = msg.err
@@ -146,7 +150,9 @@ func (m *model) updateKeys(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 			return m.quit(actionEdit, selected)
 		}
 	case plumtypes.SHORT_CTRL_N:
-		return m.quit(actionCreate, apiclient.DomainItem{})
+		return m.quit(actionCreateNote, apiclient.DomainItem{})
+	case screen.SHORT_CTRL_SHIFT_N, screen.KEY_F7:
+		return m.quit(actionCreateFolder, apiclient.DomainItem{})
 	case plumtypes.SHORT_CTRL_D:
 		if hasSelected {
 			return m.quit(actionDelete, selected)
@@ -298,7 +304,8 @@ func (m *model) footer() string {
 		{Key: plumtypes.KEY_ESC, Label: "Back"},
 		{Key: plumtypes.SHORT_CTRL_E, Label: "Edit"},
 		{Key: plumtypes.KEY_ENTER, Label: "Open"},
-		{Key: plumtypes.SHORT_CTRL_N, Label: "New"},
+		{Key: plumtypes.SHORT_CTRL_N, Label: "Note"},
+		{Key: m.folderKey(), Label: "Folder"},
 		{Key: plumtypes.SHORT_CTRL_D, Label: "Delete"},
 		{Key: plumtypes.SHORT_CTRL_X, Label: "Cut"},
 	}
@@ -306,6 +313,15 @@ func (m *model) footer() string {
 		hints = append(hints, screen.Hint{Key: plumtypes.SHORT_CTRL_V, Label: "Paste"})
 	}
 	return screen.Footer(append(hints, screen.Hint{Key: "/", Label: "Filter"}, screen.Hint{Key: plumtypes.SHORT_CTRL_Q, Label: "Quit"})...)
+}
+
+// folderKey is the new folder key shown in the footer: the GUI standard ^⇧N (Finder, Explorer, GNOME Files) where
+// the terminal can tell it from ^N, else F7, the terminal file managers' one (Midnight Commander). Both always work.
+func (m *model) folderKey() plumtypes.Key {
+	if m.enhanced {
+		return screen.SHORT_CTRL_SHIFT_N
+	}
+	return screen.KEY_F7
 }
 
 func untitled(title string) string {

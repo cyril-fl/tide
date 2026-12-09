@@ -37,7 +37,7 @@ func TestCreate(t *testing.T) {
 	}
 	printed, err := apitest.Stdout(t, func() error { return Create(command, nil) })
 	first, _, _ := strings.Cut(printed, "\n")
-	id := strings.TrimPrefix(first, "Successfully created note ")
+	id := strings.TrimSuffix(strings.TrimPrefix(first, `Successfully created note "Ideas" (`), ")")
 	if err != nil || id == first || !strings.Contains(printed, "Successfully pinned note "+id) || !strings.Contains(printed, "Successfully locked note "+id) {
 		t.Fatalf("printed %q, err = %v", printed, err)
 	}
@@ -75,7 +75,7 @@ func TestCreatePatchRefused(t *testing.T) {
 	}
 	printed, err := apitest.Stdout(t, func() error { return Create(command, nil) })
 	first, _, _ := strings.Cut(printed, "\n")
-	id := strings.TrimPrefix(first, "Successfully created note ")
+	id := strings.TrimSuffix(strings.TrimPrefix(first, `Successfully created note "Ideas" (`), ")")
 	if want := "note " + id + " was created but not pinned or locked: refused"; id == first || err == nil || err.Error() != want {
 		t.Errorf("printed %q, err = %v; want %q", printed, err, want)
 	}

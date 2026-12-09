@@ -48,7 +48,7 @@ func run(ctx context.Context, flags *pflag.FlagSet) error {
 	asJSON, _ := flags.GetBool("json")
 	note := *response.JSON201
 	if !asJSON {
-		fmt.Printf("Successfully created note %s\n", note.Id)
+		fmt.Printf("Successfully created note %q (%s)\n", string(note.Title), note.Id)
 	}
 	if note, err = pinAndLock(ctx, client, note, flags, !asJSON); err == nil && asJSON {
 		plumdebug.Json(note)

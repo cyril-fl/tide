@@ -33,7 +33,7 @@ func TestCreate(t *testing.T) {
 		return apitest.Stdout(t, func() error { return Create(command, nil) })
 	}
 	printed, err := create()
-	id := strings.TrimPrefix(strings.TrimSpace(printed), "Successfully created folder ")
+	id := strings.TrimSuffix(strings.TrimPrefix(strings.TrimSpace(printed), `Successfully created folder "Go" (`), ")")
 	if err != nil || id == strings.TrimSpace(printed) {
 		t.Fatalf("printed %q, err = %v", printed, err)
 	}

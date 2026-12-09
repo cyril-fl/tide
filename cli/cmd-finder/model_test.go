@@ -1,9 +1,11 @@
 package cmdfinder
 
 import (
+	"strings"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/cyril-fl/tide/v2/cli/services/apiclient"
 )
 
@@ -85,11 +87,13 @@ func TestActions(t *testing.T) {
 		key    tea.KeyPressMsg
 		want   action
 	}{
-		"enter on note opens": {1, enter, action{actionOpen, noteR}},
-		"ctrl+e edits":        {0, ctrl('e'), action{actionEdit, folderA}},
-		"ctrl+n creates":      {0, ctrl('n'), action{actionCreate, apiclient.DomainItem{}}},
-		"ctrl+d deletes":      {1, ctrl('d'), action{actionDelete, noteR}},
-		"ctrl+q quits":        {0, ctrl('q'), action{actionQuit, apiclient.DomainItem{}}},
+		"enter on note opens":           {1, enter, action{actionOpen, noteR}},
+		"ctrl+e edits":                  {0, ctrl('e'), action{actionEdit, folderA}},
+		"ctrl+n creates a note":         {0, ctrl('n'), action{actionCreateNote, apiclient.DomainItem{}}},
+		"ctrl+shift+n creates a folder": {0, tea.KeyPressMsg{Code: 'n', Mod: tea.ModCtrl | tea.ModShift}, action{actionCreateFolder, apiclient.DomainItem{}}},
+		"f7 creates a folder":           {0, tea.KeyPressMsg{Code: tea.KeyF7}, action{actionCreateFolder, apiclient.DomainItem{}}},
+		"ctrl+d deletes":                {1, ctrl('d'), action{actionDelete, noteR}},
+		"ctrl+q quits":                  {0, ctrl('q'), action{actionQuit, apiclient.DomainItem{}}},
 	}
 
 	for name, test := range tests {
@@ -195,5 +199,17 @@ func TestCutPaste(t *testing.T) {
 	press(m, enter) // into A, the clipboard follows
 	if cmd := press(m, ctrl('v')); cmd == nil || m.action.kind != actionMove || m.action.item.Id != noteR.Id || m.folder.Path != "/A" {
 		t.Errorf("paste: action = %+v, folder = %q; want move Readme into /A", m.action, m.folder.Path)
+	}
+}
+
+// The footer shows ^⇧N only where the terminal tells it from ^N, F7 otherwise.
+func TestFolderKeyHint(t *testing.T) {
+	m := newModel(fakeLoad, root, 0, nil, "", false)
+	if footer := ansi.Strip(m.footer()); !strings.Contains(footer, "^N Note · F7 Folder") {
+		t.Errorf("footer = %q, want ^N Note · F7 Folder", footer)
+	}
+	m.Update(tea.KeyboardEnhancementsMsg{Flags: 1})
+	if footer := ansi.Strip(m.footer()); !strings.Contains(footer, "^N Note · ^⇧N Folder") {
+		t.Errorf("enhanced footer = %q, want ^N Note · ^⇧N Folder", footer)
 	}
 }

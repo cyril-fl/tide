@@ -91,7 +91,7 @@ func ordered(binds []key.Binding) []key.Binding {
 			return 0
 		case "Editor":
 			return 1
-		case "Submit", "Next":
+		case "Submit", "Save", "Next":
 			return 2
 		}
 		return 3
@@ -127,8 +127,8 @@ func lastText(fields []huh.Field) *huh.Text {
 	return nil
 }
 
-// keyMap makes the content field behave like an editor: enter adds a line, ctrl+enter moves on.
-// tab stays as a fallback for terminals that cannot tell ctrl+enter from enter. withCancel sets the quit key.
+// keyMap makes the content field behave like an editor: enter adds a line, ctrl+s saves, as everywhere.
+// ctrl+enter and tab still move on (ctrl+enter is lost by terminals that cannot tell it from enter). withCancel sets the quit key.
 func keyMap() *huh.KeyMap {
 	keys := huh.NewDefaultKeyMap()
 	keys.Input.Prev = shortcut("Previous", plumtypes.KEY_SHIFT_TAB)
@@ -137,8 +137,8 @@ func keyMap() *huh.KeyMap {
 	keys.Text.Prev = shortcut("Previous", plumtypes.KEY_SHIFT_TAB)
 	keys.Text.NewLine = shortcut("New line", plumtypes.KEY_ENTER)
 	keys.Text.Editor = shortcut("Editor", plumtypes.SHORT_CTRL_E)
-	keys.Text.Next = shortcut("Next", plumtypes.CMD_CTRL_ENTER, plumtypes.KEY_TAB)
-	keys.Text.Submit = shortcut("Submit", plumtypes.CMD_CTRL_ENTER, plumtypes.KEY_TAB)
+	keys.Text.Next = shortcut("Next", plumtypes.CMD_CTRL_S, plumtypes.CMD_CTRL_ENTER, plumtypes.KEY_TAB)
+	keys.Text.Submit = shortcut("Save", plumtypes.CMD_CTRL_S, plumtypes.CMD_CTRL_ENTER, plumtypes.KEY_TAB)
 	return keys
 }
 

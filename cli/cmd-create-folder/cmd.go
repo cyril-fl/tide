@@ -49,7 +49,7 @@ func run(ctx context.Context, flags *pflag.FlagSet) error {
 		plumdebug.Json(response.JSON201)
 		return nil
 	}
-	fmt.Printf("Successfully created folder %s\n", response.JSON201.Id)
+	fmt.Printf("Successfully created folder %q (%s)\n", string(response.JSON201.Title), response.JSON201.Id)
 	return nil
 }
 

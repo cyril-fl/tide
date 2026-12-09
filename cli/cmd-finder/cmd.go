@@ -98,26 +98,14 @@ func do(ctx context.Context, action action, folderID string) error {
 			return cmdeditfolder.Interactive(ctx, item.Id)
 		}
 		return cmdeditnote.Interactive(ctx, item.Id)
-	case actionCreate:
-		return create(ctx, folderID)
+	case actionCreateNote:
+		return cmdcreatenote.Interactive(ctx, folderID)
+	case actionCreateFolder:
+		return cmdcreatefolder.Interactive(ctx, folderID)
 	case actionDelete:
 		return remove(ctx, item)
 	}
 	return nil
-}
-
-// create asks what to make, then opens its add form inside the current folder.
-func create(ctx context.Context, folderID string) error {
-	kind := apiclient.NOTE
-	choice := huh.NewSelect[apiclient.DomainKind]().Title("New").Options(huh.NewOption("Note", apiclient.NOTE), huh.NewOption("Folder", apiclient.FOLDER)).Value(&kind)
-	if err := huhform.New(choice).Run(); err != nil {
-		return err
-	}
-
-	if kind == apiclient.FOLDER {
-		return cmdcreatefolder.Interactive(ctx, folderID)
-	}
-	return cmdcreatenote.Interactive(ctx, folderID)
 }
 
 // remove moves the item to the trash once confirmed; a folder takes its content with it.

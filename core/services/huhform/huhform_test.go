@@ -57,8 +57,8 @@ func TestCancelHelp(t *testing.T) {
 	form.Init()
 
 	view := ansi.Strip(form.View())
-	if line := view[strings.LastIndex(view, "\n")+1:]; !strings.HasPrefix(line, "⎋ Back · ^E Editor · ^↳ Submit · ↳ New line") {
-		t.Errorf("help line = %q, want Back, Editor then Submit first", line)
+	if line := view[strings.LastIndex(view, "\n")+1:]; !strings.HasPrefix(line, "⎋ Back · ^E Editor · ^S Save · ↳ New line") {
+		t.Errorf("help line = %q, want Back, Editor then Save first", line)
 	}
 }
 

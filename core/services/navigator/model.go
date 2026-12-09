@@ -1,4 +1,4 @@
-// Package navigator is a navigable list screen shared by graph and search: rows lead to other pages or to notes,
+// Package navigator is a navigable list screen shared by graph, search, recent and trash: rows lead to other pages or to notes,
 // with history, filter and the same keys as the finder. Opening or editing a note is handed back to the caller.
 package navigator
 
@@ -44,9 +44,18 @@ type Page struct {
 // Loader builds the page of a target.
 type Loader func(Target) (Page, error)
 
-// Options says what ↳ does on a note row: center on it (graph) or open it (search).
+// Options says what ↳ does on a note row: center on it (graph) or open it (search). Shortcuts are the caller's keys.
 type Options struct {
 	EnterOpens bool
+	Shortcuts  []Shortcut
+}
+
+// Shortcut is a key of the caller's on any row: the screen quits with Action and the row's target, act does the rest.
+// One on ↳ takes its place.
+type Shortcut struct {
+	Key    plumtypes.Key
+	Label  string
+	Action Action
 }
 
 type loadedMsg struct {
@@ -63,6 +72,7 @@ const (
 	ActionQuit Action = iota
 	ActionOpen
 	ActionEdit
+	ActionCaller // the first value free for a caller's Shortcut
 )
 
 type model struct {
@@ -138,6 +148,12 @@ func (m *model) updateFilter(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 func (m *model) updateKeys(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	selected, hasSelected := m.selected()
 	isNote := hasSelected && selected.Target.Kind == KindNote
+	if shortcut, ok := m.shortcut(plumtypes.Key(msg.String())); ok {
+		if hasSelected {
+			return m.quit(shortcut.Action, selected.Target)
+		}
+		return m, nil
+	}
 
 	switch plumtypes.Key(msg.String()) {
 	case plumtypes.KEY_UP, "k":
@@ -290,10 +306,27 @@ func (m *model) footer() string {
 	if note {
 		hints = append(hints, screen.Hint{Key: plumtypes.SHORT_CTRL_E, Label: "Edit"})
 	}
+	if shortcut, ok := m.shortcut(plumtypes.KEY_ENTER); ok {
+		enter = shortcut.Label
+	}
 	hints = append(hints, screen.Hint{Key: plumtypes.KEY_ENTER, Label: enter})
 	if note && !m.options.EnterOpens { // ↳ already says Open
 		hints = append(hints, screen.Hint{Key: plumtypes.SHORT_CTRL_O, Label: "Open"})
 	}
+	for _, shortcut := range m.options.Shortcuts {
+		if shortcut.Key != plumtypes.KEY_ENTER {
+			hints = append(hints, screen.Hint{Key: shortcut.Key, Label: shortcut.Label})
+		}
+	}
 	hints = append(hints, screen.Hint{Key: "/", Label: "Filter"}, screen.Hint{Key: plumtypes.SHORT_CTRL_Q, Label: "Quit"})
 	return screen.Footer(hints...)
+}
+
+func (m *model) shortcut(key plumtypes.Key) (Shortcut, bool) {
+	for _, shortcut := range m.options.Shortcuts {
+		if shortcut.Key == key {
+			return shortcut, true
+		}
+	}
+	return Shortcut{}, false
 }

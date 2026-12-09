@@ -1,9 +1,12 @@
 package navigator
 
 import (
+	"strings"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
+	plumtypes "github.com/cyril-fl/plum/types"
 )
 
 // A graph-like set of pages: tag go is on notes A and B; A's neighbor is B.
@@ -119,5 +122,28 @@ func TestFilterTags(t *testing.T) {
 		if rows := m.visible(); len(rows) != 1 || rows[0].Target != bTarget {
 			t.Errorf("%q: visible = %+v, want [B] by its tag", query, rows)
 		}
+	}
+}
+
+// A caller's shortcuts quit with their action on any row, ↳ included, and show in the footer.
+func TestShortcuts(t *testing.T) {
+	restore, remove := ActionCaller, ActionCaller+1
+	options := Options{Shortcuts: []Shortcut{{plumtypes.KEY_ENTER, "Restore", restore}, {plumtypes.SHORT_CTRL_D, "Delete", remove}}}
+	m := newModel(fakeLoad, options, tagsTarget, pages[tagsTarget], nil, 0)
+	if footer := ansi.Strip(m.footer()); !strings.Contains(footer, "↳ Restore · ^D Delete") {
+		t.Errorf("footer = %q, want ↳ Restore · ^D Delete", footer)
+	}
+
+	if cmd := press(m, enter); cmd == nil || m.action != restore || m.target != goTarget {
+		t.Errorf("enter: action = %v, target = %+v; want restore of the go row", m.action, m.target)
+	}
+	m = newModel(fakeLoad, options, tagsTarget, pages[tagsTarget], nil, 0)
+	if cmd := press(m, ctrl('d')); cmd == nil || m.action != remove {
+		t.Errorf("ctrl+d: action = %v, want delete", m.action)
+	}
+
+	empty := newModel(fakeLoad, options, bTarget, pages[bTarget], nil, 0)
+	if cmd := press(empty, ctrl('d')); cmd != nil || empty.action != ActionQuit {
+		t.Errorf("ctrl+d on no row: action = %v, want nothing", empty.action)
 	}
 }

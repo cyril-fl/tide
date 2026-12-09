@@ -7,6 +7,7 @@ import (
 	"time"
 
 	plumcliutilsargs "github.com/cyril-fl/plum/cli/utils/args"
+	"github.com/cyril-fl/tide/v2/cli/services/apiclient"
 	"github.com/cyril-fl/tide/v2/cli/services/apiclient/apitest"
 	"github.com/cyril-fl/tide/v2/config"
 	"github.com/cyril-fl/tide/v2/core/domain"
@@ -132,5 +133,32 @@ func TestEmpty(t *testing.T) {
 	}
 	if printed, err := empty(); err != nil || !strings.Contains(printed, "Successfully emptied the trash") || left() != 0 {
 		t.Errorf("all: printed %q, err = %v, %d left; want 0", printed, err, left())
+	}
+}
+
+// ↳ on a row of the screen takes the removal out of the trash.
+func TestRestore(t *testing.T) {
+	ctx, tx := apitest.Serve(t)
+	note := createnote.Process(ctx, tx, createnote.Input{Content: "# Back"})
+	note.Run()
+	if note.HasErr() {
+		t.Fatal(note.GetErr())
+	}
+	id := note.GetResult().ID
+	removed := deleteitems.Process(ctx, tx, domain.NOTE, []string{id})
+	if removed.Run(); removed.HasErr() {
+		t.Fatal(removed.GetErr())
+	}
+
+	client, err := apiclient.Read().Client()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := restore(ctx, client, id); err != nil {
+		t.Fatal(err)
+	}
+	left := listtrash.Process(ctx, tx)
+	if left.Run(); left.HasErr() || len(left.GetResult()) != 0 {
+		t.Errorf("trash = %+v, err = %v; want empty after restore", left.GetResult(), left.GetErr())
 	}
 }

@@ -756,7 +756,7 @@ commands:
     trash:
       use: "trash"
       short: "List the removed notes and folders"
-      long: "List what was removed, each removal once with what went with it, and when it is purged, the last removed first: 50 of them unless --limit says otherwise, --offset skipping the first ones."
+      long: "List what was removed, each removal once with what went with it, and when it is purged, the last removed first: 50 of them unless --limit says otherwise, --offset skipping the first ones. In a terminal it is a screen: ↳ restores a removal, ^D deletes it for good once confirmed."
       example: "{name} trash\n{name} trash --limit 0 --json"
       args:
         - name: "limit"

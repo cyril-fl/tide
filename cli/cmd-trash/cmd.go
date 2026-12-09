@@ -1,15 +1,20 @@
 package cmdtrash
 
 import (
+	"context"
 	"fmt"
 	"math"
 	"time"
+
+	"charm.land/huh/v2"
+	plumtypes "github.com/cyril-fl/plum/types"
+	"github.com/cyril-fl/tide/v2/core/services/huhform"
+	"github.com/cyril-fl/tide/v2/core/services/navigator"
 
 	plumcliutilsargs "github.com/cyril-fl/plum/cli/utils/args"
 	"github.com/cyril-fl/tide/v2/cli/services/apiclient"
 	"github.com/cyril-fl/tide/v2/config"
 	"github.com/cyril-fl/tide/v2/core/services/screen"
-	"github.com/cyril-fl/tide/v2/core/services/style"
 	"github.com/spf13/cobra"
 )
 
@@ -35,41 +40,74 @@ func Trash(cobra *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	trash, total, err := apiclient.Paged[[]apiclient.ListtrashTrashed](client.GetApiTrash(cobra.Context(), &apiclient.GetApiTrashParams{Limit: &limit, Offset: &offset}))
-	if err != nil {
+	ctx := cobra.Context()
+	list := func() ([]apiclient.ListtrashTrashed, int, error) {
+		return apiclient.Paged[[]apiclient.ListtrashTrashed](client.GetApiTrash(ctx, &apiclient.GetApiTrashParams{Limit: &limit, Offset: &offset}))
+	}
+	if asJSON {
+		trash, _, err := list()
+		if err == nil {
+			screen.PrintJSON(trash)
+		}
 		return err
 	}
 
-	if asJSON {
-		screen.PrintJSON(trash)
-		return nil
+	// Read again after each restore or delete, which reopens the screen.
+	load := func(navigator.Target) (navigator.Page, error) {
+		trash, total, err := list()
+		if err != nil {
+			return navigator.Page{}, err
+		}
+		me, err := client.GetApiMeWithResponse(ctx)
+		if err != nil {
+			return navigator.Page{}, err
+		}
+		if me.JSON200 == nil {
+			return navigator.Page{}, apiclient.Fail(me.HTTPResponse, me.Body)
+		}
+		return page(trash, total, me.JSON200.TrashRetentionDays, time.Now())
 	}
-	me, err := client.GetApiMeWithResponse(cobra.Context())
+	shortcuts := []navigator.Shortcut{{Key: plumtypes.KEY_ENTER, Label: "Restore", Action: actionRestore}, {Key: plumtypes.SHORT_CTRL_D, Label: "Delete", Action: actionDelete}}
+	return navigator.Run(load, navigator.Target{}, navigator.Options{Shortcuts: shortcuts}, func(action navigator.Action, row navigator.Target) error {
+		if action == actionRestore {
+			return restore(ctx, client, row.Key)
+		}
+		return deleteOne(cobra, client, row.Key)
+	})
+}
+
+// The screen's own keys: ↳ restores the removal, ^D deletes it for good once confirmed.
+const (
+	actionRestore = navigator.ActionCaller + iota
+	actionDelete
+)
+
+func restore(ctx context.Context, client *apiclient.ClientWithResponses, id string) error {
+	response, err := client.PostApiRestoreWithResponse(ctx, apiclient.RestoreBody{Ids: []string{id}})
 	if err != nil {
 		return err
 	}
-	if me.JSON200 == nil {
-		return apiclient.Fail(me.HTTPResponse, me.Body)
+	if response.JSON200 == nil {
+		return apiclient.Fail(response.HTTPResponse, response.Body)
 	}
-	printed, err := output(trash, total, me.JSON200.TrashRetentionDays, time.Now())
-	if err != nil {
-		return err
-	}
-	screen.Print(printed)
 	return nil
 }
 
-func output(trash []apiclient.ListtrashTrashed, total, retention int, now time.Time) (string, error) {
-	header := style.Header("Trash", config.Current.Name+" restore <uuid> brings an item back", info(len(trash), total, retention)) + "\n"
-	if len(trash) == 0 {
-		return header + style.Empty().Render("The trash is empty"), nil
+func deleteOne(cobra *cobra.Command, client *apiclient.ClientWithResponses, id string) error {
+	confirmed := false
+	if err := huhform.New(huh.NewConfirm().Title("Delete this removal for good?").Value(&confirmed)).Run(); err != nil || !confirmed {
+		return err
 	}
+	return remove(cobra, client, []string{id})
+}
 
-	cells := make([][]string, len(trash))
-	for i, item := range trash {
+// page is the trash as the screen shows it, the title first like the other screens; a pipe gets it once.
+func page(trash []apiclient.ListtrashTrashed, total, retention int, now time.Time) (navigator.Page, error) {
+	p := navigator.Page{Title: "Trash", Path: config.Current.Name + " restore <uuid> brings an item back", Info: info(len(trash), total, retention), Empty: "The trash is empty"}
+	for _, item := range trash {
 		deletedAt, err := time.Parse(time.RFC3339Nano, item.DeletedAt)
 		if err != nil {
-			return "", err
+			return navigator.Page{}, err
 		}
 		title := item.Title
 		if title == "" {
@@ -78,9 +116,10 @@ func output(trash []apiclient.ListtrashTrashed, total, retention int, now time.T
 		if item.Inside > 0 {
 			title += fmt.Sprintf(" (+%d inside)", item.Inside)
 		}
-		cells[i] = []string{string(item.Kind), title, "removed " + deletedAt.Format("2 Jan 2006"), purge(deletedAt, retention, now), item.Id}
+		cells := []string{title, string(item.Kind), "removed " + deletedAt.Format("2 Jan 2006"), purge(deletedAt, retention, now), item.Id}
+		p.Rows = append(p.Rows, navigator.Row{Cells: cells, Target: navigator.Target{Kind: string(item.Kind), Key: item.Id}})
 	}
-	return header + style.Table(cells, -1, 1), nil
+	return p, nil
 }
 
 func info(removals, total, retention int) string {

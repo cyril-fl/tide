@@ -101,6 +101,7 @@ tide replace teh the --folder /Projects --folder-not /Projects/Old --dry-run   #
 tide finder               # browse, open, edit in the terminal
 tide graph                # walk between notes that share tags
 tide recent --limit 10    # the last changed notes, 50 by default
+tide pinned               # the pinned notes and folders
 
 tide export ~/notes-md    # every note as markdown
 tide import ~/Obsidian/vault

@@ -96,6 +96,14 @@
     "$[].title": "string",
     "$[].updated_at": "string"
   },
+  "pinned": {
+    "$": "array",
+    "$[]": "object",
+    "$[].id": "string",
+    "$[].kind": "string",
+    "$[].path": "string",
+    "$[].title": "string"
+  },
   "recent": {
     "$": "array",
     "$[]": "object",

@@ -958,6 +958,17 @@ commands:
           value: ""
           usage: "Display the result as JSON"
           type: "bool"
+    pinned:
+      use: "pinned"
+      short: "List the pinned notes and folders"
+      long: "List the pinned notes and folders. Enter opens a note or shows a folder's content."
+      example: "{name} pinned\n{name} pinned --json"
+      args:
+        - name: "json"
+          shorthand: ""
+          value: ""
+          usage: "Display the result as JSON"
+          type: "bool"
     export:
       use: "export <directory> [<uuid|path>]"
       short: "Write notes out as markdown files"

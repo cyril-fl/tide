@@ -120,6 +120,7 @@ func TestJSONContract(t *testing.T) {
 		{"whoami", []string{"whoami"}},
 		// The writes, in an order where each finds what it needs: --json prints what the API answered.
 		{"add note", []string{"add", "note", "--content", "# Scratch", "--parent", "/Work", "--pin"}},
+		{"pinned", []string{"pinned"}}, // after a pinned note, so its rows have their shape
 		{"add folder", []string{"add", "folder", "--title", "Box"}},
 		{"add tag", []string{"add", "tag", "fresh"}},
 		{"add token", []string{"add", "token", "json"}},

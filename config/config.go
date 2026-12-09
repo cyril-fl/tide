@@ -102,6 +102,7 @@ type cliCommands struct {
 	Tag            plumcliconfig.Cmdparams `yaml:"tag"`
 	TagNotes       plumcliconfig.Cmdparams `yaml:"tag-notes"`
 	Recent         plumcliconfig.Cmdparams `yaml:"recent"`
+	Pinned         plumcliconfig.Cmdparams `yaml:"pinned"`
 	Export         plumcliconfig.Cmdparams `yaml:"export"`
 	Import         plumcliconfig.Cmdparams `yaml:"import"`
 	MCP            plumcliconfig.Cmdparams `yaml:"mcp"`

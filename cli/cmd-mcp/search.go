@@ -11,7 +11,7 @@ import (
 
 var (
 	errListAlone = errors.New("list takes no text nor filter")
-	errBadList   = errors.New("list is recent, duplicates or same_path")
+	errBadList   = errors.New("list is recent, pinned, duplicates or same_path")
 )
 
 // filterArgs is the filters of search_notes, which tag_notes takes too: the names of tide search's flags.
@@ -31,7 +31,7 @@ type filterArgs struct {
 
 type searchArgs struct {
 	filterArgs
-	List   string `json:"list,omitempty" jsonschema:"instead of a search: recent (20 last changed), duplicates (same title), same_path (same title and folder)"`
+	List   string `json:"list,omitempty" jsonschema:"instead of a search: recent (20 last changed), pinned (notes and folders), duplicates (same title), same_path (same title and folder)"`
 	Limit  *int   `json:"limit,omitempty" jsonschema:"default 50, 0 for all"`
 	Offset int    `json:"offset,omitempty"`
 }
@@ -44,10 +44,11 @@ func (args filterArgs) filter() apiclient.SearchFilter {
 }
 
 // searchPage is a page of matches and their total: those read, and the notes after them that may match. With list,
-// the recent notes or the groups of duplicates instead, and how many.
+// the recent notes, the pinned items or the groups of duplicates instead, and how many.
 type searchPage struct {
 	Matches []apiclient.SearchnotesMatch    `json:"matches,omitempty"`
 	Recent  []apiclient.ListrecentRecent    `json:"recent,omitempty"`
+	Pinned  []apiclient.ListpinnedPinned    `json:"pinned,omitempty"`
 	Groups  []apiclient.ListduplicatesGroup `json:"groups,omitempty"`
 	Total   int                             `json:"total"`
 }
@@ -56,7 +57,7 @@ func addSearchTools(server *mcp.Server, client *apiclient.ClientWithResponses, r
 	addTool(server, readOnly, &mcp.Tool{
 		Name:        "search_notes",
 		Annotations: reads(),
-		Description: "Find notes by text and filters, all combined (folder with tags), with the line found and total; or list recent or duplicate titles.",
+		Description: "Find notes by text and filters, all combined (folder with tags), with the line found and total; or list recent, pinned or duplicate titles.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, args searchArgs) (*mcp.CallToolResult, searchPage, error) {
 		if args.List != "" && args.filter().Filtered() {
 			return nil, searchPage{}, errListAlone
@@ -66,6 +67,9 @@ func addSearchTools(server *mcp.Server, client *apiclient.ClientWithResponses, r
 		case "recent":
 			recent, err := apiclient.Decode[[]apiclient.ListrecentRecent](client.GetApiRecent(ctx, nil))
 			return nil, searchPage{Recent: recent, Total: len(recent)}, err
+		case "pinned":
+			pinned, err := apiclient.Decode[[]apiclient.ListpinnedPinned](client.GetApiPinned(ctx))
+			return nil, searchPage{Pinned: pinned, Total: len(pinned)}, err
 		case "duplicates", "same_path":
 			groups, err := apiclient.Duplicates(ctx, client, args.List == "same_path")
 			return nil, searchPage{Groups: groups, Total: len(groups)}, err

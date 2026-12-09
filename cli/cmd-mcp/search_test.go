@@ -7,14 +7,14 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// TestSearchLists gives the duplicate titles and the recent notes through search_notes list, alone.
+// TestSearchLists gives the duplicate titles, the recent notes and the pinned items through search_notes list, alone.
 func TestSearchLists(t *testing.T) {
 	agent := connect(t)
 	call(t, agent, "create_item", map[string]any{"title": "Work"}, nil)
 	call(t, agent, "create_item", map[string]any{"content": "# Pizza\none"}, nil)
 	call(t, agent, "create_item", map[string]any{"content": "# Pizza\ntwo"}, nil)
 	call(t, agent, "create_item", map[string]any{"content": "# pizza\nthree", "folder": "/Work"}, nil)
-	call(t, agent, "create_item", map[string]any{"content": "# Alone"}, nil)
+	call(t, agent, "create_item", map[string]any{"content": "# Alone", "pin": true}, nil)
 
 	var page searchPage
 	call(t, agent, "search_notes", map[string]any{"list": "duplicates"}, &page)
@@ -30,6 +30,11 @@ func TestSearchLists(t *testing.T) {
 	call(t, agent, "search_notes", map[string]any{"list": "recent"}, &page)
 	if len(page.Recent) != 4 || page.Total != 4 {
 		t.Errorf("search_notes list recent = %+v, want the 4 notes", page)
+	}
+	page = searchPage{}
+	call(t, agent, "search_notes", map[string]any{"list": "pinned"}, &page)
+	if len(page.Pinned) != 1 || page.Pinned[0].Title != "Alone" || page.Total != 1 {
+		t.Errorf("search_notes list pinned = %+v, want Alone", page)
 	}
 
 	// A list with a filter, or an unknown list, refuses instead of ignoring one of them.

@@ -14,7 +14,8 @@ export function usePages<T>(
     onResponse: (context: { response: Response }) => void,
   ) => Promise<T[]>,
 ) {
-  const loading = new Set<string>();
+  // The pages being read, so that a second load waits for the same read.
+  const loading = new Map<string, Promise<void>>();
 
   async function read(page: number) {
     let total = 0;
@@ -43,23 +44,31 @@ export function usePages<T>(
     { default: () => [] as (T | undefined)[] },
   );
 
+  async function fill(current: string, page: number) {
+    try {
+      const result = await read(page);
+      if (toValue(key) !== current) return; // Another list in the meantime, as a new search.
+      const all = [...data.value];
+      place(all, result);
+      data.value = all;
+    } catch {
+      // The toast already told the user; scrolling there again tries again.
+    }
+  }
+
   /** Reads the pages holding the items from one index to another, both included, that are not read yet. */
   async function load(from: number, to: number) {
     const current = toValue(key);
     for (let page = Math.floor(from / PAGE); page <= Math.floor(to / PAGE); page++) {
-      if (data.value[page * PAGE] || loading.has(`${current}:${page}`)) continue;
-      loading.add(`${current}:${page}`);
-      try {
-        const result = await read(page);
-        if (toValue(key) !== current) return; // Another list in the meantime, as a new search.
-        const all = [...data.value];
-        place(all, result);
-        data.value = all;
-      } catch {
-        // The toast already told the user; scrolling there again tries again.
-      } finally {
-        loading.delete(`${current}:${page}`);
-      }
+      if (data.value[page * PAGE]) continue;
+      const id = `${current}:${page}`;
+      if (!loading.has(id))
+        loading.set(
+          id,
+          fill(current, page).finally(() => loading.delete(id)),
+        );
+      await loading.get(id);
+      if (toValue(key) !== current) return;
     }
   }
 

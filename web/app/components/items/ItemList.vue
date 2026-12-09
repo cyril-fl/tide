@@ -35,7 +35,7 @@ const previewed = computed(() => (preview.active.value && !selection.value.lengt
 let anchor = -1;
 watch(selection, (ids) => !ids.length && (anchor = -1));
 
-function select(event: MouseEvent, index: number) {
+async function select(event: MouseEvent, index: number) {
   const item = props.items[index];
   const modified = event.metaKey || event.ctrlKey || event.shiftKey;
   if (!props.selectable || !item || (!modified && !selecting.value)) return;
@@ -43,11 +43,12 @@ function select(event: MouseEvent, index: number) {
   event.stopPropagation(); // The link under it must not open.
   if (anchor < 0 && preview.active.value) anchor = props.items.findIndex((row) => row?.id === preview.shown.value);
   if (event.shiftKey && anchor >= 0) {
-    // Only the items read so far: the range skips the pages not read yet.
+    const from = anchor; // The range reads its pages not read yet first.
+    await props.load?.(Math.min(from, index), Math.max(from, index));
     selection.value = selectRange(
       selection.value,
       props.items.map((item) => item?.id),
-      anchor,
+      from,
       index,
     );
     return;
@@ -90,6 +91,7 @@ const lasso = useLasso(
   list,
   () => !!props.selectable,
   () => props.items.map((item) => item?.id),
+  (from, to) => props.load?.(from, to),
 );
 const rows = useVirtualRows(
   list,

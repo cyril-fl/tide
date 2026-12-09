@@ -7,13 +7,15 @@ const HOLD_SLOP = 8;
  * Click and drag on the empty space around a list, or on the blank part of a row between its title and its date, to
  * select the rows the square touches; ⌘, Ctrl or ⇧ keeps the selection already made. On a touch screen (#245), a
  * finger held on a row enters the selection mode with that row checked and draws the square as it moves on; in the
- * mode, a drag from the checkboxes (`data-check`) adds the rows it touches. The rows carry their id in `data-id`.
- * The square scrolls the list at its top and bottom edges. Returns the square's style while dragging.
+ * mode, a drag from the checkboxes (`data-check`) adds the rows it touches. The rows carry their id in `data-id`;
+ * load reads the items the square covers that are not read yet. The square scrolls the list at its top and bottom
+ * edges. Returns the square's style while dragging.
  */
 export function useLasso(
   list: Ref<HTMLElement | null>,
   enabled: () => boolean = () => true,
   ids: () => (string | undefined)[] = () => [],
+  load: (from: number, to: number) => unknown = () => {},
 ) {
   const selection = useSelection();
   const selecting = useSelecting();
@@ -24,6 +26,8 @@ export function useLasso(
   const scroller = () => list.value?.closest<HTMLElement>('[data-slot="body"]') ?? null;
   let pointer = { x: 0, y: 0 };
   const edge = edgeScroll(scroller);
+  // The last draw: only its pages read draw again.
+  let latest = 0;
   // A square drawn from a row ends on a click that must not open the row nor toggle it.
   let drawn = false;
   let hold: { x: number; y: number; timer: ReturnType<typeof setTimeout> } | null = null;
@@ -95,7 +99,22 @@ export function useLasso(
     if (!square.value && right - left < 4 && bottom - top < 4) return;
     square.value = { left: `${left}px`, top: `${top}px`, width: `${right - left}px`, height: `${bottom - top}px` };
     edge.move(pointer.x, pointer.y);
-    selection.value = [...new Set([...base, ...hitIds({ left, top, right, bottom })])];
+    const all = ids();
+    const hit = hitIndexes({ left, top, right, bottom }, all.length);
+    const keep = base;
+    const pick = (now: (string | undefined)[]) =>
+      (selection.value = [...new Set([...keep, ...hit.flatMap((i) => now[i] ?? [])])]);
+    pick(all);
+    const run = ++latest;
+    const missing = hit.filter((i) => !all[i]);
+    if (!missing.length) return;
+    // Let go before the pages came, the square's last rows are still added.
+    void Promise.resolve(load(missing[0]!, missing.at(-1)!)).then(() => {
+      const now = ids();
+      if (run !== latest || !missing.some((i) => now[i])) return;
+      if (from) draw();
+      else pick(now);
+    });
   }
 
   useEventListener(window, 'pointermove', (event: PointerEvent) => {
@@ -135,8 +154,7 @@ export function useLasso(
 
   // A virtual list renders only the rows in sight: the others are placed from the first rendered ones (`data-index`),
   // rows and tiles all of one size, so a row scrolled away or never rendered under the square is hit as well.
-  // TODO: an item of a page not read yet has no id and is skipped, as by the ⇧-click range, when a long list needs it.
-  function hitIds(square: { left: number; top: number; right: number; bottom: number }) {
+  function hitIndexes(square: { left: number; top: number; right: number; bottom: number }, count: number) {
     const rendered = [...list.value!.querySelectorAll<HTMLElement>('li[data-index]')];
     if (!rendered.length) return [];
     const boxes = rendered.map((li) => li.getBoundingClientRect());
@@ -145,17 +163,20 @@ export function useLasso(
     const columns = boxes.filter((box) => box.top === first.top).length;
     const rowStep = boxes.find((box) => box.top > first.top)?.top ?? first.bottom;
     const columnStep = columns > 1 ? boxes[1]!.left - first.left : 0;
-    return ids().filter((id, i): id is string => {
-      if (!id) return false;
+    const hit: number[] = [];
+    // Every index, read or not: an item not read yet is a hole, which filter would skip.
+    for (let i = 0; i < count; i++) {
       const top = first.top + (Math.floor(i / columns) - Math.floor(index / columns)) * (rowStep - first.top);
       const left = first.left + ((i % columns) - (index % columns)) * columnStep;
-      return (
+      if (
         left < square.right &&
         left + first.width > square.left &&
         top < square.bottom &&
         top + first.height > square.top
-      );
-    });
+      )
+        hit.push(i);
+    }
+    return hit;
   }
 
   return square;

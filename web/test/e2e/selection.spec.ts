@@ -18,6 +18,36 @@ test('a ⇧-click range spans the pages read', async ({ page }) => {
   await expect(main.getByText('201 sélectionnés')).toBeVisible();
 });
 
+// The middle page is never in sight: the ⇧-click range and the square read it before selecting (#324).
+test('a ⇧-click range and a square select the items of the pages not read yet', async ({ page }) => {
+  await box.notes(Array.from({ length: 601 }, (_, i) => `# Page ${String(i).padStart(3, '0')}`));
+  await page.goto(`/folders/${box.folder.id}`);
+  const main = page.getByRole('main');
+
+  await main.getByRole('link', { name: /Page 000/ }).click({ modifiers: ['ControlOrMeta'] });
+  await main.hover();
+  await page.mouse.wheel(0, 100_000);
+  await main.getByRole('link', { name: /Page 600/ }).click({ modifiers: ['Shift'] });
+  await expect(main.getByText('601 sélectionnés')).toBeVisible();
+
+  await page.reload();
+  await main.hover();
+  await page.mouse.wheel(0, 100_000);
+  const last = main.getByRole('link', { name: /Page 600/ });
+  await expect(last).toBeVisible();
+  const end = (await last.boundingBox())!;
+  await page.mouse.move(end.x + 20, end.y + end.height + 8);
+  await page.mouse.down();
+  await page.mouse.move(end.x + 20, end.y - 100, { steps: 5 });
+  await page.mouse.wheel(0, -100_000);
+  const first = main.getByRole('link', { name: /Page 000/ });
+  await expect(first).toBeVisible();
+  const start = (await first.boundingBox())!;
+  await page.mouse.move(end.x + 20, start.y + 4, { steps: 5 });
+  await page.mouse.up();
+  await expect(main.getByText('601 sélectionnés')).toBeVisible();
+});
+
 // The actions on several items are in the context menu of one of them.
 test('several items are selected, moved, then removed together', async ({ page }) => {
   const sub = await (

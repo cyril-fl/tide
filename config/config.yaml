@@ -801,6 +801,28 @@ commands:
           value: ""
           usage: "Display the result as JSON"
           type: "bool"
+    fork:
+      use: "fork <note>"
+      short: "Branch a note into a fork"
+      long: "Make a fork of a note, beside it: a note of its own, made from the text of the note as it is now, that remembers the note it came from. The note is named by uuid or path."
+      example: "{name} fork /Projects/Plan\n{name} fork <uuid> --json"
+      args:
+        - name: "json"
+          shorthand: ""
+          value: ""
+          usage: "Display the result as JSON"
+          type: "bool"
+    unmerge:
+      use: "unmerge <fork>"
+      short: "Undo the last merge of a fork"
+      long: "Undo the last merge of a fork: its original gets back the text from before it, the text replaced stays in its history. Refused when the fork has no merge to undo, or the original is locked, changed since the merge, or in the trash. The fork is named by uuid or path."
+      example: "{name} unmerge <uuid>\n{name} unmerge /Projects/Plan@1 --json"
+      args:
+        - name: "json"
+          shorthand: ""
+          value: ""
+          usage: "Display the result as JSON"
+          type: "bool"
     replace:
       use: "replace <text> <by>"
       short: "Replace a text in every note"

@@ -86,6 +86,14 @@
     "$.id": "string",
     "$.value": "string"
   },
+  "fork": {
+    "$": "object",
+    "$.created_at": "string",
+    "$.id": "string",
+    "$.kind": "string",
+    "$.parent_id": "string",
+    "$.title": "string"
+  },
   "move": {
     "$": "array",
     "$[]": "object",
@@ -107,6 +115,7 @@
   "recent": {
     "$": "array",
     "$[]": "object",
+    "$[].fork": "number",
     "$[].id": "string",
     "$[].path": "string",
     "$[].title": "string",
@@ -224,6 +233,7 @@
     "$.children[].id": "string",
     "$.children[].kind": "string",
     "$.children[].title": "string",
+    "$.children[].updated_at": "string",
     "$.item": "object",
     "$.item.created_at": "string",
     "$.item.id": "string",
@@ -305,6 +315,19 @@
     "$.content": "string",
     "$.created_at": "string",
     "$.id": "string"
+  },
+  "show note fork": {
+    "$": "object",
+    "$.base": "string",
+    "$.content": "string",
+    "$.created_at": "string",
+    "$.fork_of": "string",
+    "$.id": "string",
+    "$.path": "string",
+    "$.readonly": "bool",
+    "$.tags": "array",
+    "$.title": "string",
+    "$.updated_at": "null"
   },
   "show note several": {
     "$": "array",
@@ -445,6 +468,18 @@
     "$[].inside": "number",
     "$[].kind": "string",
     "$[].title": "string"
+  },
+  "unmerge": {
+    "$": "object",
+    "$.content": "string",
+    "$.item": "object",
+    "$.item.created_at": "string",
+    "$.item.id": "string",
+    "$.item.kind": "string",
+    "$.item.title": "string",
+    "$.item.updated_at": "string",
+    "$.path": "string",
+    "$.tags": "array"
   },
   "whoami": {
     "$": "object",

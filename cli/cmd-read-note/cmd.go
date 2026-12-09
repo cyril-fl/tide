@@ -63,7 +63,11 @@ func Read(cobra *cobra.Command, args []string) error {
 		if err != nil {
 			return err
 		}
-		plumdebug.Json(toJSON(note))
+		out := toJSON(note)
+		if out.ForkOf, out.Base, err = forkOrigin(cobra.Context(), client, note); err != nil {
+			return err
+		}
+		plumdebug.Json(out)
 		return nil
 	}
 	return View(cobra.Context(), id)
@@ -81,6 +85,8 @@ type noteJSON struct {
 	UpdatedAt *string  `json:"updated_at"`
 	Length    *int     `json:"length,omitempty"`    // the whole content's characters, under --truncate
 	Truncated *bool    `json:"truncated,omitempty"` // a pointer: false is said too, under --truncate
+	ForkOf    *string  `json:"fork_of,omitempty"`   // a fork: the note it merges back into
+	Base      *string  `json:"base,omitempty"`      // a fork: the text its next merge starts from
 }
 
 func toJSON(note apiclient.ReaditemResult) noteJSON {
@@ -215,7 +221,33 @@ func load(ctx context.Context, id string) (string, error) {
 		return "", err
 	}
 
-	return style.Muted().Render(note.Path) + "\n" + style.Subtle().Render(info(note)) + "\n\n" + content, nil
+	return style.Muted().Render(note.Path) + "\n" + style.Subtle().Render(info(note)) + forkLine(ctx, client, note) + "\n\n" + content, nil
+}
+
+// forkOrigin reads where a fork comes from through GET /api/notes/{id}/fork: its original and the base of its next
+// merge. Nothing, and no request, for a note that is not a fork.
+func forkOrigin(ctx context.Context, client *apiclient.ClientWithResponses, note apiclient.ReaditemResult) (*string, *string, error) {
+	if note.ForkOf == nil {
+		return nil, nil, nil
+	}
+	origin, err := apiclient.Decode[apiclient.ReadforkResult](client.GetApiNotesIdFork(ctx, note.Item.Id))
+	if err != nil {
+		return nil, nil, err
+	}
+	return &origin.ForkOf, &origin.Base, nil
+}
+
+// forkLine is the line under the info of a fork, naming its original by path (its uuid when it cannot be read, in
+// the trash); empty for any other note.
+func forkLine(ctx context.Context, client *apiclient.ClientWithResponses, note apiclient.ReaditemResult) string {
+	if note.ForkOf == nil {
+		return ""
+	}
+	name := *note.ForkOf
+	if original, err := fetch(ctx, client, name); err == nil {
+		name = original.Path
+	}
+	return "\n" + style.Subtle().Render("fork of "+name)
 }
 
 // fetch reads the note through GET /api/notes/{id}.

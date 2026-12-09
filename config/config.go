@@ -98,6 +98,8 @@ type cliCommands struct {
 	TrashEmpty     plumcliconfig.Cmdparams `yaml:"trash-empty"`
 	Restore        plumcliconfig.Cmdparams `yaml:"restore"`
 	Replace        plumcliconfig.Cmdparams `yaml:"replace"`
+	Fork           plumcliconfig.Cmdparams `yaml:"fork"`
+	Unmerge        plumcliconfig.Cmdparams `yaml:"unmerge"`
 	Search         plumcliconfig.Cmdparams `yaml:"search"`
 	Tag            plumcliconfig.Cmdparams `yaml:"tag"`
 	TagNotes       plumcliconfig.Cmdparams `yaml:"tag-notes"`

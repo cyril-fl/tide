@@ -13,7 +13,9 @@ import (
 	"github.com/cyril-fl/tide/v2/cli/services/apiclient/apitest"
 	"github.com/cyril-fl/tide/v2/config"
 	"github.com/cyril-fl/tide/v2/core/services/process/createnote"
+	"github.com/cyril-fl/tide/v2/core/services/process/forknote"
 	"github.com/cyril-fl/tide/v2/core/services/process/patchnote"
+	"github.com/cyril-fl/tide/v2/core/services/style"
 	"github.com/spf13/cobra"
 )
 
@@ -175,5 +177,65 @@ func TestReadSeveral(t *testing.T) {
 	}
 	if _, err := read(both, "--history"); !errors.Is(err, errOneNote) {
 		t.Errorf("two notes --history: err = %v, want errOneNote", err)
+	}
+}
+
+// A fork says where it comes from: --json adds fork_of and base from GET /api/notes/{id}/fork, the plain view names
+// the original; a plain note has neither.
+func TestReadFork(t *testing.T) {
+	ctx, tx := apitest.Serve(t)
+	seed := createnote.Process(ctx, tx, createnote.Input{Content: "# Courses\n\n- Pain"})
+	seed.Run()
+	if seed.HasErr() {
+		t.Fatal(seed.GetErr())
+	}
+	original := seed.GetResult().ID
+	fork := forknote.Process(ctx, tx, forknote.Input{ID: original, Content: "# Copie\n\n- Pain"})
+	fork.Run()
+	if fork.HasErr() {
+		t.Fatal(fork.GetErr())
+	}
+
+	read := func(id string) noteJSON {
+		command := &cobra.Command{}
+		command.Flags().Bool("json", true, "")
+		command.Flags().Bool("history", false, "")
+		command.Flags().String("version", "", "")
+		command.Flags().Int("truncate", 0, "")
+		command.SetContext(ctx)
+		printed, err := apitest.Stdout(t, func() error { return Read(command, []string{id}) })
+		var got noteJSON
+		if err == nil {
+			err = json.Unmarshal([]byte(printed), &got)
+		}
+		if err != nil {
+			t.Fatalf("%s: printed %s, err = %v", id, printed, err)
+		}
+		if strings.Contains(printed, "fork_of") != (id != original) {
+			t.Errorf("%s: printed %s", id, printed)
+		}
+		return got
+	}
+	if got := read(fork.GetResult().ID); apiclient.Deref(got.ForkOf) != original || apiclient.Deref(got.Base) != "# Copie\n\n- Pain" {
+		t.Errorf("fork: fork_of %v base %v; want the original and the fork's first text", got.ForkOf, got.Base)
+	}
+	if got := read(original); got.ForkOf != nil || got.Base != nil {
+		t.Errorf("plain note: fork_of %v base %v; want none", got.ForkOf, got.Base)
+	}
+
+	client, err := apiclient.Read().Client()
+	if err != nil {
+		t.Fatal(err)
+	}
+	note, err := fetch(ctx, client, fork.GetResult().ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if line := forkLine(ctx, client, note); line != "\n"+style.Subtle().Render("fork of /Courses") {
+		t.Errorf("forkLine = %q, want the original's path", line)
+	}
+	plain, err := fetch(ctx, client, original)
+	if err != nil || forkLine(ctx, client, plain) != "" {
+		t.Errorf("plain note forkLine = %q, err = %v; want none", forkLine(ctx, client, plain), err)
 	}
 }

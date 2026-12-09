@@ -13,6 +13,8 @@ import (
 	"github.com/cyril-fl/tide/v2/cli/services/apiclient/apitest"
 	"github.com/cyril-fl/tide/v2/core/services/process/createfolder"
 	"github.com/cyril-fl/tide/v2/core/services/process/createnote"
+	"github.com/cyril-fl/tide/v2/core/services/process/forknote"
+	"github.com/cyril-fl/tide/v2/core/services/process/mergefork"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 )
@@ -35,7 +37,7 @@ func TestJSONContract(t *testing.T) {
 	for _, input := range []createnote.Input{
 		{Content: "# Plan\nship it [[Other]] #go", ParentID: folder.GetResult().ID},
 		{Content: "# Other\n[[Nowhere]] #go #Emploi #Emploie"},
-		{Content: "# Dup"}, {Content: "# Dup"}, {Content: "# Gone"},
+		{Content: "# Dup"}, {Content: "# Dup"}, {Content: "# Gone"}, {Content: "# Branch"},
 	} {
 		note := createnote.Process(ctx, tx, input)
 		note.Run()
@@ -47,6 +49,17 @@ func TestJSONContract(t *testing.T) {
 	client, err := apiclient.Read().Client()
 	if err != nil {
 		t.Fatal(err)
+	}
+	// A fork of Branch with a merge made, for show note and unmerge.
+	forked := forknote.Process(ctx, tx, forknote.Input{ID: notes["Branch"], Content: "# Branch\n\none"})
+	forked.Run()
+	if forked.HasErr() {
+		t.Fatal(forked.GetErr())
+	}
+	merged := mergefork.Process(ctx, tx, mergefork.Input{ID: forked.GetResult().ID, Content: "# Branch\n\none", Base: "# Branch\n\none"})
+	merged.Run()
+	if merged.HasErr() {
+		t.Fatal(merged.GetErr())
 	}
 	ship, shipped := "ship", "shipped"
 	if _, err := apiclient.Decode[apiclient.EditnotetextResult](client.PatchApiNotesIdText(ctx, notes["Plan"], apiclient.EditnotetextInput{Old: &ship, New: &shipped})); err != nil {
@@ -92,6 +105,7 @@ func TestJSONContract(t *testing.T) {
 		{"show note several", []string{"show", "note", "/Work/Plan", "/Other", "--truncate", "3"}},
 		{"show note --history", []string{"show", "note", "/Work/Plan", "--history"}},
 		{"show note --version", []string{"show", "note", "/Work/Plan", "--version", versions[0].Id}},
+		{"show note fork", []string{"show", "note", forked.GetResult().ID}},
 		{"show folder", []string{"show", "folder"}},
 		{"show folder page", []string{"show", "folder", "/Work", "--tags", "--length", "--preview", "3", "--limit", "1"}},
 		{"show links", []string{"show", "links"}},
@@ -128,6 +142,8 @@ func TestJSONContract(t *testing.T) {
 		{"edit folder", []string{"edit", "folder", "/Box", "--title", "Crate"}},
 		{"edit tag", []string{"edit", "tag", "fresh", "fresher"}},
 		{"move", []string{"move", "/Work/Scratched", "--parent", "/Crate"}},
+		{"fork", []string{"fork", "/Work/Plan"}},
+		{"unmerge", []string{"unmerge", forked.GetResult().ID}},
 		{"remove note", []string{"remove", "note", "/Crate/Scratched"}},
 		{"restore", []string{"restore", notes["Gone"]}},
 		{"remove folder", []string{"remove", "folder", "/Crate"}},

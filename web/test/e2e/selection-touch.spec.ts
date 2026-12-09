@@ -142,3 +142,28 @@ test('a finger moving on past the menu drags the row, a checked one the selectio
   await drag(/Charlie/);
   await expect(main.getByRole('link', { name: /Bravo|Charlie/ })).toHaveCount(0);
 });
+
+// The list does not scroll under a dragging finger: held at the top edge, the finger scrolls it up to the folder (#323).
+test('a finger dragging a row to the edge of a long list scrolls it', async ({ page }) => {
+  await box.api.post('/api/folders', { data: { title: 'Destination', parent_id: box.folder.id } });
+  await box.notes(Array.from({ length: 60 }, (_, i) => `# Row ${String(i).padStart(2, '0')}`));
+  await page.goto(`/folders/${box.folder.id}`);
+  const main = page.getByRole('main');
+  const destination = main.getByRole('link', { name: /Destination/ });
+  await expect(destination).toBeVisible();
+  const panel = main.locator('[data-slot="body"]').first();
+  await panel.evaluate((element) => (element.scrollTop = element.scrollHeight));
+  await expect(destination).toBeHidden();
+
+  const [x, y] = await centre(page, /Row 59/);
+  const top = (await panel.boundingBox())!.y;
+  const hand = await finger(page);
+  await hand.down(x, y);
+  await expect(page.getByRole('menu')).toBeVisible();
+  for (let step = 1; step <= 10; step++) await hand.move(x, y + ((top + 4 - y) * step) / 10);
+  await expect(destination).toBeInViewport();
+  const [toX, toY] = await centre(page, /Destination/);
+  await hand.move(toX, toY);
+  await hand.up();
+  await expect(main.getByRole('link', { name: /Row 59/ })).toBeHidden();
+});

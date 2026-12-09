@@ -8,7 +8,7 @@ const HOLD_SLOP = 8;
  * select the rows the square touches; ⌘, Ctrl or ⇧ keeps the selection already made. On a touch screen (#245), a
  * finger held on a row enters the selection mode with that row checked and draws the square as it moves on; in the
  * mode, a drag from the checkboxes (`data-check`) adds the rows it touches. The rows carry their id in `data-id`.
- * Returns the square's style while dragging.
+ * The square scrolls the list at its top and bottom edges. Returns the square's style while dragging.
  */
 export function useLasso(
   list: Ref<HTMLElement | null>,
@@ -23,6 +23,7 @@ export function useLasso(
   // The panel that scrolls: the square starts where the content was, not where the screen was, and follows a scroll.
   const scroller = () => list.value?.closest<HTMLElement>('[data-slot="body"]') ?? null;
   let pointer = { x: 0, y: 0 };
+  const edge = edgeScroll(scroller);
   // A square drawn from a row ends on a click that must not open the row nor toggle it.
   let drawn = false;
   let hold: { x: number; y: number; timer: ReturnType<typeof setTimeout> } | null = null;
@@ -93,6 +94,7 @@ export function useLasso(
     const bottom = Math.max(start, pointer.y);
     if (!square.value && right - left < 4 && bottom - top < 4) return;
     square.value = { left: `${left}px`, top: `${top}px`, width: `${right - left}px`, height: `${bottom - top}px` };
+    edge.move(pointer.x, pointer.y);
     selection.value = [...new Set([...base, ...hitIds({ left, top, right, bottom })])];
   }
 
@@ -105,6 +107,7 @@ export function useLasso(
 
   const stop = () => {
     cancelHold();
+    edge.stop();
     drawn ||= !!square.value;
     from = null;
     square.value = null;

@@ -90,8 +90,13 @@ function touchDrag(source: Element, data: DragData, down: PointerEvent, first: P
 
   type Target = NonNullable<ReturnType<typeof touchTargets.get>>;
   let over: Target | undefined;
+  let last = first;
+  // The list under the finger scrolls at its edges, the folder now under it lit.
+  const edge = edgeScroll(scrollerAt, () => hover(last));
   // The innermost folder under the finger that takes the items, as the mouse's drop targets.
   const hover = (event: PointerEvent) => {
+    last = event;
+    edge.move(event.clientX, event.clientY);
     ghost.style.transform = `translate(${event.clientX - down.clientX}px, ${event.clientY - down.clientY}px)`;
     let element = document.elementFromPoint(event.clientX, event.clientY);
     let target: Target | undefined;
@@ -115,6 +120,7 @@ function touchDrag(source: Element, data: DragData, down: PointerEvent, first: P
     window.removeEventListener('pointerup', finish);
     window.removeEventListener('pointercancel', finish);
     document.removeEventListener('touchmove', still);
+    edge.stop();
     ghost.remove();
     if (over) over.over.value = false;
     if (over && event.type === 'pointerup') over.drop(data);

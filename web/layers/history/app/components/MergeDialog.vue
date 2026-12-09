@@ -1,14 +1,16 @@
 <script setup lang="ts">
+import type { LineChange } from '~/types/items';
+
 // Before a fork is merged into the note open, like a merge request: what the note's text becomes, and whether the
 // fork goes to the trash after it. remember: the choice made the account's after_merge, the dialog no longer shown.
-const props = defineProps<{ fork: string; before: string; after: string; trash: boolean }>();
+// changes: the note's text to the merged one, from POST /api/diff before opening, so it opens with them.
+const props = defineProps<{ fork: string; changes: LineChange[]; trash: boolean }>();
 const emit = defineEmits<{ close: [choice?: { trash: boolean; remember: boolean }] }>();
 
 const trash = ref(props.trash);
 const remember = ref(false);
 const { has } = usePlan();
-const changes = computed(() => lineChanges(props.before, props.after));
-const changed = computed(() => changes.value.some((change) => change.kind !== 'same'));
+const changed = computed(() => props.changes.some((change) => change.kind !== 'same'));
 </script>
 
 <template>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Item, ItemDetail, NoteVersion } from '~/types/items';
+import type { Item, ItemDetail, LineChange, NoteVersion } from '~/types/items';
 
 // Pro (#61): the texts the API kept before the edits of the note, newest first. Restoring hands one to the editor, which saves it as any edit.
 // panel: the last versions listed in the context panel; otherwise a button under the text (no panel on a phone).
@@ -70,13 +70,6 @@ async function compare() {
   if (current.value !== undefined) return void (current.value = undefined);
   current.value = (await api<ItemDetail>(`/api/notes/${props.noteId}`)).content ?? '';
 }
-// Otherwise, as git shows a commit, what the version changed from the one before it; the oldest has none.
-const changes = computed(() => {
-  if (text.value === undefined) return undefined;
-  if (current.value !== undefined) return lineChanges(text.value, current.value);
-  return before.value !== undefined ? lineChanges(before.value, text.value) : undefined;
-});
-
 // The list has no texts (#99): the selected version's and the one before it are read, the answer of an older click dropped.
 const text = ref<string>();
 const before = ref<string>();
@@ -92,6 +85,28 @@ watch(selected, async (version) => {
   const older = entries.value[entries.value.indexOf(version) + 1];
   const [mine, previous] = await Promise.all([read(version), older && read(older)]);
   if (selected.value === version) [text.value, before.value] = [mine, previous];
+});
+
+// The changes shown: against the text as saved when compared, otherwise, as git shows a commit, what the version
+// changed from the one before it; the oldest has none. Compared by POST /api/diff, the answer of an older pair dropped.
+const changes = ref<LineChange[]>();
+let asked = 0;
+watch([text, before, current], async ([after, previous, saved]) => {
+  const ask = ++asked;
+  const pair =
+    after === undefined
+      ? undefined
+      : saved !== undefined
+        ? [after, saved]
+        : previous !== undefined
+          ? [previous, after]
+          : undefined;
+  const found = pair
+    ? await api<LineChange[]>('/api/diff', { method: 'POST', body: { before: pair[0], after: pair[1] } }).catch(
+        () => undefined,
+      )
+    : undefined;
+  if (ask === asked) changes.value = found;
 });
 
 function restore() {
@@ -182,8 +197,9 @@ async function fork() {
             >{{ change.lines.join('\n') }}</component
           >
         </div>
+        <!-- Not while the changes are on their way: the text would flash before them. -->
         <pre
-          v-else-if="selected"
+          v-else-if="selected && current === undefined && before === undefined"
           class="max-h-[60vh] min-w-0 flex-1 overflow-y-auto font-sans text-sm whitespace-pre-wrap"
           >{{ text }}</pre>
       </div>

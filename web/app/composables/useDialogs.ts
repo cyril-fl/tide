@@ -10,7 +10,7 @@ import {
   SnippetDialog,
   TagsDialog,
 } from '#components';
-import type { SavedSearch, Skill, Snippet } from '~/types/items';
+import type { LineChange, SavedSearch, Skill, Snippet } from '~/types/items';
 import type { MergePart } from '~/utils/merge';
 
 // Made once for the app (client only): overlay.create adds to a global list never emptied, and every row
@@ -70,7 +70,7 @@ function createDialogs() {
     resolveConflict: (parts: MergePart[], fork?: boolean) =>
       conflictDialog.open({ parts, fork }).result as Promise<string | undefined>,
     // undefined: the merge cancelled.
-    confirmMerge: (props: { fork: string; before: string; after: string; trash: boolean }) =>
+    confirmMerge: (props: { fork: string; changes: LineChange[]; trash: boolean }) =>
       mergeDialog.open(props).result as Promise<{ trash: boolean; remember: boolean } | undefined>,
   };
 }

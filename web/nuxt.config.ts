@@ -35,7 +35,6 @@ export default defineNuxtConfig({
     optimizeDeps: {
       include: [
         '@vue/devtools-core',
-        'node-diff3',
         '@atlaskit/pragmatic-drag-and-drop/element/adapter',
         '@tiptap/extension-blockquote',
         '@tiptap/extension-code-block-lowlight',

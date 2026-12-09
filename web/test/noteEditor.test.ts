@@ -5,7 +5,7 @@ import type { ItemDetail } from '../app/types/items.ts';
 import { useLeaveNote } from '../app/composables/useLeaveNote.ts';
 import { useNoteConflicts } from '../app/composables/useNoteConflicts.ts';
 import { branchState, useNoteForks } from '../layers/history/app/composables/useNoteForks.ts';
-import { merge, mergedText, mergeFork, rebaseFork } from '../app/utils/merge.ts';
+import { mergedText } from '../app/utils/merge.ts';
 import { displayTitle, retitle } from '../app/utils/title.ts';
 
 type Call = { url: string; method?: string; body?: unknown; quiet?: unknown };
@@ -36,10 +36,7 @@ function fake(answers: Record<string, Answer[]> = {}, { pro = true, neighbors = 
     computed,
     displayTitle,
     retitle,
-    merge,
     mergedText,
-    mergeFork,
-    rebaseFork,
     useIcons: () => ({ icons: new Proxy({}, { get: (_, name) => name }) }),
     useI18n: () => ({ t: (key: string) => key, locale: ref('fr') }),
     usePlan: () => ({ has: () => pro }),
@@ -115,10 +112,14 @@ function conflicts(answers: Record<string, Answer[]>, { idle = true } = {}) {
 }
 
 test('a 409 merges the text typed here with the note as the API has it, changes in different places on their own', async () => {
-  const run = conflicts({ 'GET /api/notes/n1': [detail('a\nb\nC')] });
+  const run = conflicts({
+    'GET /api/notes/n1': [detail('a\nb\nC')],
+    'POST /api/merge': [{ parts: [{ lines: ['A', 'b', 'C'] }], conflicts: 0 }],
+  });
   run.note.refused({ status: 409 }, { content: 'A\nb\nc' });
   assert.equal(run.note.stale(), true);
   await settle();
+  assert.deepEqual(run.calls[1]!.body, { base: 'a\nb\nc', mine: 'A\nb\nc', theirs: 'a\nb\nC', kind: 'plain' });
   assert.deepEqual(run.shown, ['set A\nb\nC']);
   assert.deepEqual(run.remembered, ['a\nb\nC']);
   assert.deepEqual(
@@ -130,11 +131,20 @@ test('a 409 merges the text typed here with the note as the API has it, changes 
 });
 
 test('a 409 in the same place keeps the text typed here as a version, then asks', async () => {
-  const run = conflicts({ 'GET /api/notes/n1': [detail('a\nX\nc')] });
+  const rows = [
+    { kind: 'removed', line: 'X' },
+    { kind: 'added', line: 'Y' },
+  ];
+  const run = conflicts({
+    'GET /api/notes/n1': [detail('a\nX\nc')],
+    'POST /api/merge': [
+      { parts: [{ lines: ['a'] }, { mine: ['Y'], theirs: ['X'], rows }, { lines: ['c'] }], conflicts: 1 },
+    ],
+  });
   run.dialogs.conflict = 'chosen';
   run.note.refused({ status: 409 }, { content: 'a\nY\nc' });
   await settle();
-  assert.deepEqual(run.calls[1], {
+  assert.deepEqual(run.calls[2], {
     url: '/api/notes/n1/versions',
     method: 'POST',
     body: { content: 'a\nY\nc' },
@@ -281,6 +291,7 @@ function forks(answers: Record<string, Answer[]>, options: Parameters<typeof fak
   };
 }
 
+const merged = { parts: [{ lines: ['a', 'B'] }], conflicts: 0 };
 const mergeAnswers = () => ({
   'GET /api/notes/f2/fork': [
     { base: 'a\nb', fork_of: 'n1' },
@@ -288,6 +299,7 @@ const mergeAnswers = () => ({
   ],
   'GET /api/notes/f2': [detail('a\nB'), detail('a\nB')],
   'GET /api/notes/n1': [detail('a\nb'), detail('a\nb')],
+  'POST /api/merge': [merged, merged],
 });
 
 test('a fork merged in: the merged text is saved, the fork trashed as chosen', async () => {
@@ -296,7 +308,13 @@ test('a fork merged in: the merged text is saved, the fork trashed as chosen', a
     { neighbors: { forks: [{ id: 'f2', title: 'Fork' }] } },
   );
   await run.merge('f2');
-  const post = run.calls.find((call) => call.method === 'POST')!;
+  assert.deepEqual(run.calls.find((call) => call.url === '/api/merge')!.body, {
+    base: 'a\nb',
+    mine: 'a\nB',
+    theirs: 'a\nb',
+    kind: 'fork',
+  });
+  const post = run.calls.find((call) => call.url === '/api/notes/f2/merge')!;
   assert.deepEqual(post.body, { content: 'a\nB', base: 'a\nB', updated_at: 'v2', trash: true });
   assert.deepEqual(run.shown, ['a\nB']);
   assert.equal(run.toasts.at(-1)!.title, 'fork.mergedTrashed');
@@ -307,6 +325,7 @@ test('a fork merged from elsewhere than its original opens the original, with no
     'GET /api/notes/f2/fork': [{ base: 'a\nb', fork_of: 'o1' }],
     'GET /api/notes/f2': [detail('a\nB')],
     'GET /api/notes/o1': [detail('a\nb')],
+    'POST /api/merge': [merged],
     'POST /api/notes/f2/merge': [detail('a\nB')],
   });
   await run.merge('f2');
@@ -321,13 +340,31 @@ test('a merge refused by a 409 is merged again once, with the choice already mad
     { neighbors: { forks: [{ id: 'f2', title: 'Fork' }] } },
   );
   await run.merge('f2');
-  const posts = run.calls.filter((call) => call.method === 'POST');
+  const posts = run.calls.filter((call) => call.url === '/api/notes/f2/merge');
   assert.deepEqual(
     posts.map((call) => call.quiet),
     [[409], false],
   );
   assert.deepEqual(run.asked.trash, [undefined, true]);
   assert.deepEqual(run.shown, []);
+});
+
+test('a fork rebased: the API merges the original into it, the merged text saved', async () => {
+  const run = forks({
+    'GET /api/notes/n1/fork': [{ base: 'a\nb', fork_of: 'o1' }],
+    'GET /api/notes/n1': [detail('a\nb')],
+    'GET /api/notes/o1': [detail('a\nB')],
+    'POST /api/merge': [merged],
+    'POST /api/notes/n1/rebase': [detail('a\nB')],
+  });
+  await run.rebase();
+  assert.deepEqual(run.calls.find((call) => call.url === '/api/merge')!.body, {
+    base: 'a\nb',
+    mine: 'a\nb',
+    theirs: 'a\nB',
+    kind: 'rebase',
+  });
+  assert.deepEqual(run.shown, ['a\nB']);
 });
 
 test('a rebase whose original is gone says so and saves nothing', async () => {

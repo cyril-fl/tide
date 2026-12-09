@@ -36,3 +36,5 @@ export type Tag = Schemas['domain.Tag'];
 export type NoteFile = Schemas['domain.File'];
 export type NoteVersion = Schemas['domain.NoteVersion'];
 export type ForkOrigin = Schemas['readfork.Result'];
+export type MergeRow = Schemas['textmerge.Row'];
+export type LineChange = Schemas['textmerge.Change'];

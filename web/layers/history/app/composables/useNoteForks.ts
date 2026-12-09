@@ -32,8 +32,12 @@ export function useNoteForks(note: ForkedNote) {
   // A merge's toast names the history only to the plans that show it.
   const keptIn = (key: string) => (has('noteHistory') ? key : `${key}NoHistory`);
 
-  // The merged text, the conflicts asked in the conflicts dialog; undefined once cancelled.
-  async function resolve(parts: MergePart[]) {
+  // The merged text, merged by the API, the conflicts asked in the conflicts dialog; undefined once cancelled.
+  async function resolve(kind: 'fork' | 'rebase', base: string, mine?: string, theirs?: string) {
+    const { parts } = await api<{ parts: MergePart[] }>('/api/merge', {
+      method: 'POST',
+      body: { base, mine: mine ?? '', theirs: theirs ?? '', kind },
+    });
     return parts.every((part) => 'lines' in part) ? mergedText(parts) : await resolveConflict(parts, true);
   }
 
@@ -54,7 +58,7 @@ export function useNoteForks(note: ForkedNote) {
     ]);
     if (original.readonly) return void toast.add({ title: t('fork.originLocked'), color: 'warning' });
 
-    const content = await resolve(mergeFork(origin.base, fork.content ?? '', original.content ?? ''));
+    const content = await resolve('fork', origin.base, fork.content, original.content);
     if (content === undefined) return; // Cancelled: nothing saved.
     const trash = await trashFork(fork, original.content ?? '', content, chosen);
     if (trash === undefined) return;
@@ -130,7 +134,7 @@ export function useNoteForks(note: ForkedNote) {
     });
     if (!original) return void toast.add({ title: t('fork.rebaseGone'), color: 'error' });
 
-    const content = await resolve(rebaseFork(origin.base, fork.content ?? '', original.content ?? ''));
+    const content = await resolve('rebase', origin.base, fork.content, original.content);
     if (content === undefined) return; // Cancelled: nothing saved.
     let saved: ItemDetail;
     try {

@@ -12,8 +12,8 @@ const emit = defineEmits<{ close: [text?: string] }>();
 const { icons } = useIcons();
 const phone = usePhone();
 const conflicts = props.parts.filter((part): part is Exclude<MergePart, { lines: string[] }> => !('lines' in part));
-// Each conflict's lines from the other side to this one, the lines kept and whether it was resolved yet.
-const rows = conflicts.map((part) => conflictRows(part));
+// Each conflict's lines from the other side to this one (from the API), the lines kept and whether it was resolved yet.
+const rows = conflicts.map((part) => part.rows);
 const picks = ref(rows.map((lines) => lines.map((row) => row.kind === 'same')));
 const touched = ref(conflicts.map(() => false));
 const left = computed(() => touched.value.filter((done) => !done).length);

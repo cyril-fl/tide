@@ -1,5 +1,6 @@
 import type { FetchError } from 'ofetch';
 import type { ItemDetail } from '~/types/items';
+import type { MergePart } from '~/utils/merge';
 import type { Changes } from '~/utils/saver';
 
 // The banner of a change made elsewhere while typing here: one at a time, gone once merged.
@@ -49,7 +50,11 @@ export function useNoteConflicts(note: SharedNote) {
     try {
       const current = await api<ItemDetail>(`/api/notes/${id.value}`, { quiet: true });
       if (current.readonly) throw new Error('locked on another device');
-      const parts = merge(saved(), mine, current.content ?? '');
+      const { parts } = await api<{ parts: MergePart[] }>('/api/merge', {
+        method: 'POST',
+        body: { base: saved(), mine, theirs: current.content ?? '', kind: 'plain' },
+        quiet: true,
+      });
       let text = mergedText(parts);
       if (parts.some((part) => !('lines' in part))) {
         await api(`/api/notes/${id.value}/versions`, { method: 'POST', body: { content: mine }, quiet: true });

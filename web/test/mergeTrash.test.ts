@@ -11,6 +11,7 @@ function fake(afterMerge: string | undefined, choice?: { trash: boolean; remembe
   Object.assign(globalThis, {
     displayTitle,
     useI18n: () => ({ t: (key: string) => key }),
+    useApi: () => async () => [{ kind: 'added', lines: ['after'] }],
     usePatchMe: () => async (body: unknown) => void patched.push(body),
     useDialogs: () => ({ confirmMerge: async (props: unknown) => (asked.push(props), choice) }),
     useNuxtData: () => ({ data: { value: afterMerge ? { after_merge: afterMerge } : undefined } }),
@@ -41,7 +42,7 @@ test('a merge again after a 409 keeps the choice made', async () => {
 test('ask, or no setting, shows what the text becomes and takes the answer', async () => {
   const { trashFork, asked, patched } = fake(undefined, { trash: true, remember: false });
   assert.equal(await trashFork(fork, 'before', 'after'), true);
-  assert.deepEqual(asked, [{ fork: 'Fork', before: 'before', after: 'after', trash: false }]);
+  assert.deepEqual(asked, [{ fork: 'Fork', changes: [{ kind: 'added', lines: ['after'] }], trash: false }]);
   assert.deepEqual(patched, []);
 });
 

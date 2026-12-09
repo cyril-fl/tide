@@ -100,6 +100,8 @@ type cliCommands struct {
 	Replace        plumcliconfig.Cmdparams `yaml:"replace"`
 	Fork           plumcliconfig.Cmdparams `yaml:"fork"`
 	Unmerge        plumcliconfig.Cmdparams `yaml:"unmerge"`
+	Merge          plumcliconfig.Cmdparams `yaml:"merge"`
+	Rebase         plumcliconfig.Cmdparams `yaml:"rebase"`
 	Search         plumcliconfig.Cmdparams `yaml:"search"`
 	Tag            plumcliconfig.Cmdparams `yaml:"tag"`
 	TagNotes       plumcliconfig.Cmdparams `yaml:"tag-notes"`

@@ -83,6 +83,8 @@ tide show note /Inbox/A /Inbox/B --truncate 300 --json   # several notes in one 
 tide show folder /Inbox --tags --length --preview 80 --limit 100 --json   # a page of a folder, the root without one
 tide move /Projects/Ideas --parent /Archives
 tide fork /Projects/Plan                      # a copy of the note's text that remembers its original; show note <fork> --json adds fork_of and base
+tide merge /Projects/Plan@1 --keep               # merge the fork into its original line by line; conflicts are listed and nothing is written, --content - gives the merged text; --trash/--keep or the account's after_merge decide the fork's fate
+tide rebase /Projects/Plan@1                    # bring the original's changes into the fork (same conflicts and --content -)
 tide unmerge /Projects/Plan@1                # undo the fork's last merge: the original gets its text back (refused if it is locked, changed since or in the trash)
 tide search recipe --limit 50 --offset 50 --json | jq -r '.[].id'
 tide search --tag idea --tag-any cooking --text-not draft   # --folder, --folder-not, --untagged, --empty-sections, --max-length, --edited-before

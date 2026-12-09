@@ -94,6 +94,18 @@
     "$.parent_id": "string",
     "$.title": "string"
   },
+  "merge": {
+    "$": "object",
+    "$.content": "string",
+    "$.item": "object",
+    "$.item.created_at": "string",
+    "$.item.id": "string",
+    "$.item.kind": "string",
+    "$.item.title": "string",
+    "$.item.updated_at": "string",
+    "$.path": "string",
+    "$.tags": "array"
+  },
   "move": {
     "$": "array",
     "$[]": "object",
@@ -111,6 +123,20 @@
     "$[].kind": "string",
     "$[].path": "string",
     "$[].title": "string"
+  },
+  "rebase": {
+    "$": "object",
+    "$.content": "string",
+    "$.fork_of": "string",
+    "$.item": "object",
+    "$.item.created_at": "string",
+    "$.item.fork": "number",
+    "$.item.id": "string",
+    "$.item.kind": "string",
+    "$.item.title": "string",
+    "$.item.updated_at": "string",
+    "$.path": "string",
+    "$.tags": "array"
   },
   "recent": {
     "$": "array",

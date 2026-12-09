@@ -144,6 +144,8 @@ func TestJSONContract(t *testing.T) {
 		{"move", []string{"move", "/Work/Scratched", "--parent", "/Crate"}},
 		{"fork", []string{"fork", "/Work/Plan"}},
 		{"unmerge", []string{"unmerge", forked.GetResult().ID}},
+		{"rebase", []string{"rebase", forked.GetResult().ID}},
+		{"merge", []string{"merge", forked.GetResult().ID, "--keep"}},
 		{"remove note", []string{"remove", "note", "/Crate/Scratched"}},
 		{"restore", []string{"restore", notes["Gone"]}},
 		{"remove folder", []string{"remove", "folder", "/Crate"}},

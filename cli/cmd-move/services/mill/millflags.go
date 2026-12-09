@@ -70,13 +70,7 @@ func (m *mill) pickParent() {
 		return
 	}
 
-	folders, err := apiclient.Folders(m.ctx, m.client)
-	if err != nil {
-		m.SetErr(err)
-		return
-	}
-
-	id, err := huhform.PickFolder(folders)
+	id, err := huhform.PickParent(m.ctx, m.client)
 	m.cache.input.ParentID = id
 	m.SetErr(err)
 }

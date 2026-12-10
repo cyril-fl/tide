@@ -308,6 +308,8 @@ func TestEditText(t *testing.T) {
 	fails("edit_note", map[string]any{"note": created.ID}, "give one of")
 	fails("edit_note", map[string]any{"note": created.ID, "content": "# X", "old": "x"}, "give one of")
 	fails("edit_note", map[string]any{"note": created.ID, "title": "X", "old": "x"}, "give one of")
+	fails("edit_note", map[string]any{"note": created.ID, "merge": true, "old": "x"}, "give one of")
+	fails("create_item", map[string]any{"content": "# X", "fork_of": created.ID}, "give one of")
 	fails("edit_note", map[string]any{"note": created.ID, "old": "un", "tags": []string{"x"}}, "tag_notes")
 	// create_item makes a note, several or a folder, one at a time.
 	fails("create_item", map[string]any{"content": "# X", "title": "X"}, "give one of")
@@ -415,5 +417,69 @@ func TestPinLockRestore(t *testing.T) {
 	}
 	if result, err := agent.CallTool(context.Background(), &mcp.CallToolParams{Name: "edit_note", Arguments: map[string]any{"note": created.ID, "restore_version": first, "old": "one"}}); err != nil || !result.IsError {
 		t.Errorf("edit_note restore_version with old = %+v, %v; want refused", result, err)
+	}
+}
+
+// create_item fork_of forks a note, read_notes gives fork_of and base for a fork only, edit_note merge merges it through
+// the server: clean, with conflicts listed and nothing written, then with the resolved content; after_merge delete trashes it.
+func TestForkMerge(t *testing.T) {
+	agent := connect(t)
+	const base = "# Doc\n\na\n\nb\n\nc"
+	// fork is a fork of a new note, both then given their own text.
+	fork := func(forkText, originText string) (forked note) {
+		var original note
+		call(t, agent, "create_item", map[string]any{"content": base}, &original)
+		call(t, agent, "create_item", map[string]any{"fork_of": original.ID}, &forked)
+		if forked.ForkOf != original.ID || forked.ID == original.ID {
+			t.Fatalf("create_item fork_of = %+v", forked)
+		}
+		call(t, agent, "edit_note", map[string]any{"note": forked.ID, "content": forkText}, nil)
+		call(t, agent, "edit_note", map[string]any{"note": original.ID, "content": originText}, nil)
+		return forked
+	}
+	forked := fork("# Doc\n\nA\n\nb\n\nc", "# Doc\n\na\n\nb\n\nC")
+	var batched batch
+	call(t, agent, "read_notes", map[string]any{"notes": []string{forked.ID, forked.ForkOf}}, &batched)
+	if got := batched.Notes; got[0].ForkOf != forked.ForkOf || got[0].Base != base || got[1].ForkOf != "" || got[1].Base != "" {
+		t.Errorf("read_notes = %+v, want fork_of and base on the fork only", got)
+	}
+	var preview batch
+	call(t, agent, "read_notes", map[string]any{"notes": []string{forked.ID}, "truncate": 5}, &preview)
+	if got := preview.Notes[0]; got.ForkOf != forked.ForkOf || got.Base != "" {
+		t.Errorf("read_notes truncate = %+v, want fork_of without base", got)
+	}
+	result, err := agent.CallTool(context.Background(), &mcp.CallToolParams{Name: "create_item", Arguments: map[string]any{"fork_of": forked.ForkOf, "tags": []string{"x"}}})
+	if err != nil || !result.IsError {
+		t.Errorf("create_item fork_of with tags = %+v, %v; want refused", result, err)
+	}
+
+	var merged note
+	call(t, agent, "edit_note", map[string]any{"note": forked.ID, "merge": true}, &merged)
+	if read := readOne(t, agent, forked.ForkOf); merged.ID != forked.ForkOf || read.Content != "# Doc\n\nA\n\nb\n\nC" {
+		t.Errorf("merge = %+v, text %q", merged, read.Content)
+	}
+	readOne(t, agent, forked.ID) // ask keeps the fork
+
+	forked = fork("# Doc\n\na\n\nF\n\nc", "# Doc\n\na\n\nO\n\nc")
+	result, err = agent.CallTool(context.Background(), &mcp.CallToolParams{Name: "edit_note", Arguments: map[string]any{"note": forked.ID, "merge": true}})
+	if err != nil || !result.IsError || !strings.Contains(result.Content[0].(*mcp.TextContent).Text, "fork:\n    F") || readOne(t, agent, forked.ForkOf).Content != "# Doc\n\na\n\nO\n\nc" {
+		t.Errorf("conflict = %+v, %v; want the conflict listed, nothing written", result, err)
+	}
+	client, err := apiclient.Read().Client()
+	if err != nil {
+		t.Fatal(err)
+	}
+	afterMerge := "delete"
+	if _, err = apiclient.EditMe(context.Background(), client, func(apiclient.DomainUser) (apiclient.EdituserInput, error) {
+		return apiclient.EdituserInput{AfterMerge: &afterMerge}, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	call(t, agent, "edit_note", map[string]any{"note": forked.ID, "merge": true, "content": "# Doc\n\na\n\nF and O\n\nc"}, nil)
+	if read := readOne(t, agent, forked.ForkOf); read.Content != "# Doc\n\na\n\nF and O\n\nc" {
+		t.Errorf("merge with content: text %q, want it as given", read.Content)
+	}
+	if result, err = agent.CallTool(context.Background(), &mcp.CallToolParams{Name: "read_notes", Arguments: map[string]any{"notes": []string{forked.ID}}}); err != nil || !result.IsError {
+		t.Errorf("fork after a merge with after_merge delete: %+v, %v; want it trashed", result, err)
 	}
 }

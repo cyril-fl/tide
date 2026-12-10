@@ -31,7 +31,7 @@ type filterArgs struct {
 
 type searchArgs struct {
 	filterArgs
-	List   string `json:"list,omitempty" jsonschema:"instead of a search: recent (20 last changed), pinned (notes and folders), duplicates (same title), same_path (same title and folder)"`
+	List   string `json:"list,omitempty" jsonschema:"instead of a search: recent (20 last changed), pinned, duplicates (same title), same_path (and folder)"`
 	Limit  *int   `json:"limit,omitempty" jsonschema:"default 50, 0 for all"`
 	Offset int    `json:"offset,omitempty"`
 }
@@ -57,7 +57,7 @@ func addSearchTools(server *mcp.Server, client *apiclient.ClientWithResponses, r
 	addTool(server, readOnly, &mcp.Tool{
 		Name:        "search_notes",
 		Annotations: reads(),
-		Description: "Find notes by text and filters, all combined (folder with tags), with the line found and total; or list recent, pinned or duplicate titles.",
+		Description: "Find notes by text and filters, all combined, with the line found and total; or list recent, pinned or duplicates.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, args searchArgs) (*mcp.CallToolResult, searchPage, error) {
 		if args.List != "" && args.filter().Filtered() {
 			return nil, searchPage{}, errListAlone

@@ -3,16 +3,18 @@ package cmdmcp
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 
 	"github.com/cyril-fl/tide/v2/cli/services/apiclient"
+	"github.com/cyril-fl/tide/v2/cli/services/forkmerge"
 	"github.com/cyril-fl/tide/v2/core/services/hashtag"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 var (
-	errEditMode = errors.New("give one of content, title, old, section or restore_version, or pin or lock alone")
+	errEditMode = errors.New("give one of content, title, old, section or restore_version, or pin or lock alone; merge with content or alone")
 	errEditTags = errors.New("tags go with content: tag_notes adds or removes them alone")
 )
 
@@ -26,6 +28,8 @@ type note struct {
 	Truncated *bool    `json:"truncated,omitempty"` // a pointer: false is said too, by read_notes
 	Tags      []string `json:"tags"`                // [] rather than left out: the agent sees the note has none
 	Readonly  bool     `json:"readonly,omitempty"`
+	ForkOf    string   `json:"fork_of,omitempty"` // a fork: its original's uuid
+	Base      string   `json:"base,omitempty"`    // a fork: its original's text it was made from, given by read_notes
 	CreatedAt string   `json:"created_at"`
 	UpdatedAt string   `json:"updated_at,omitempty"`
 }
@@ -41,6 +45,8 @@ type batchNote struct {
 	Truncated *bool    `json:"truncated,omitempty"`
 	Tags      []string `json:"tags"`
 	Readonly  bool     `json:"readonly,omitempty"`
+	ForkOf    string   `json:"fork_of,omitempty"`
+	Base      string   `json:"base,omitempty"`
 	CreatedAt string   `json:"created_at,omitempty"`
 	UpdatedAt string   `json:"updated_at,omitempty"`
 }
@@ -63,7 +69,7 @@ func factor(read []note) batch {
 	out := batch{Notes: make([]batchNote, 0, len(read))}
 	for _, n := range read {
 		out.Notes = append(out.Notes, batchNote{ID: n.ID, Title: n.Title, Path: n.Path, Content: n.Content, Length: n.Length, Truncated: n.Truncated,
-			Tags: n.Tags, Readonly: n.Readonly, CreatedAt: n.CreatedAt, UpdatedAt: n.UpdatedAt})
+			Tags: n.Tags, Readonly: n.Readonly, ForkOf: n.ForkOf, Base: n.Base, CreatedAt: n.CreatedAt, UpdatedAt: n.UpdatedAt})
 	}
 	if len(read) < 2 {
 		return out
@@ -114,6 +120,7 @@ type editArgs struct {
 	Lock    *bool    `json:"lock,omitempty" jsonschema:"true locks, false unlocks"`
 	// RestoreVersion is saved as a restore, like the app's and edit note --restore-version: the text replaced is kept.
 	RestoreVersion string `json:"restore_version,omitempty" jsonschema:"a version's uuid from note_history"`
+	Merge          bool   `json:"merge,omitempty" jsonschema:"a fork into its original, content as the merged text; conflicts write nothing"`
 }
 
 // partEdit is a note changed, answered without its content: the agent knows what it sent. Replaced counts the
@@ -154,6 +161,7 @@ type links struct {
 	Broken    []apiclient.ListbrokenlinksLink   `json:"broken,omitempty"`
 }
 
+// TODO: no rebase nor unmerge on the MCP (tide rebase, tide unmerge do them), add them once an agent needs it.
 func addNoteTools(server *mcp.Server, client *apiclient.ClientWithResponses, readOnly bool) {
 	h := handlers{client}
 	addTool(server, readOnly, &mcp.Tool{
@@ -165,7 +173,7 @@ func addNoteTools(server *mcp.Server, client *apiclient.ClientWithResponses, rea
 	addTool(server, readOnly, &mcp.Tool{
 		Name:        "edit_note",
 		Annotations: writes(true, false),
-		Description: "Change a note's whole content, a passage (old or section), title, pin or lock, or restore a version; answers it without content.",
+		Description: "Change a note's whole content, a passage (old or section), title, pin or lock, restore a version or merge a fork; answers it without content.",
 	}, h.editNote)
 
 	addTool(server, readOnly, &mcp.Tool{
@@ -197,6 +205,14 @@ func (h handlers) readNotes(ctx context.Context, _ *mcp.CallToolRequest, args no
 	for _, f := range found {
 		n, _ := readNote(apiclient.ReaditemResult{Item: f.Item, Path: f.Path, Content: f.Content, Readonly: f.Readonly, Tags: f.Tags}, nil)
 		n.Length, n.Truncated = &f.Length, &f.Truncated
+		// The base only in a full read, the one a merge works from: a preview would carry the original's whole text.
+		if n.ForkOf = apiclient.Deref(f.ForkOf); n.ForkOf != "" && args.Truncate == 0 {
+			origin, err := apiclient.Decode[apiclient.ReadforkResult](h.client.GetApiNotesIdFork(ctx, f.Item.Id))
+			if err != nil {
+				return nil, batch{}, err
+			}
+			n.Base = origin.Base
+		}
 		read = append(read, n)
 	}
 	return nil, factor(read), nil
@@ -205,6 +221,13 @@ func (h handlers) readNotes(ctx context.Context, _ *mcp.CallToolRequest, args no
 func (h handlers) editNote(ctx context.Context, _ *mcp.CallToolRequest, args editArgs) (*mcp.CallToolResult, partEdit, error) {
 	part := args.Title+args.Old+args.Section != ""
 	modes := len(slices.DeleteFunc([]bool{args.Content != "", part, args.RestoreVersion != ""}, func(set bool) bool { return !set }))
+	if args.Merge {
+		if part || args.RestoreVersion != "" || args.Pin != nil || args.Lock != nil || len(args.Tags) > 0 {
+			return nil, partEdit{}, errEditMode
+		}
+		merged, err := h.merge(ctx, args.Note, args.Content)
+		return nil, partEdit{note: merged}, err
+	}
 	// The server refuses more than one of title, old and section.
 	if modes > 1 || modes == 0 && args.Pin == nil && args.Lock == nil {
 		return nil, partEdit{}, errEditMode
@@ -241,6 +264,39 @@ func (h handlers) editNote(ctx context.Context, _ *mcp.CallToolRequest, args edi
 	edited, err := readNote(apiclient.Decode[apiclient.ReaditemResult](h.client.PatchApiNotesId(ctx, id, input)))
 	edited.Content = "" // the agent has just sent it, or it asked a version it read
 	return nil, partEdit{note: edited}, err
+}
+
+// merge brings fork ref into its original through the server, as tide merge does: content as is when given, else the
+// merge of both, its conflicts listed in the error with nothing written. The fork is trashed when the account's
+// after_merge is delete, kept otherwise: an agent cannot be asked.
+func (h handlers) merge(ctx context.Context, ref, content string) (note, error) {
+	id, err := apiclient.Resolve(ctx, h.client, apiclient.NOTE, ref)
+	if err != nil {
+		return note{}, err
+	}
+	sides, err := forkmerge.Read(ctx, h.client, id)
+	if err != nil {
+		return note{}, err
+	}
+	if content == "" {
+		var merged apiclient.CreatemergeMerged
+		if content, merged, err = forkmerge.Merge(ctx, h.client, sides, apiclient.Fork); err != nil {
+			return note{}, err
+		}
+		if merged.Conflicts > 0 {
+			return note{}, fmt.Errorf("%d conflict(s), nothing written: give the resolved text as content with merge\n%s", merged.Conflicts, forkmerge.Conflicts(merged.Parts))
+		}
+	}
+	me, err := apiclient.Decode[apiclient.DomainUser](h.client.GetApiMe(ctx))
+	if err != nil {
+		return note{}, err
+	}
+	trash := me.AfterMerge == "delete"
+	original, err := readNote(apiclient.Decode[apiclient.ReaditemResult](h.client.PostApiNotesIdMerge(ctx, id, apiclient.ForknoteMergeBody{
+		Content: content, Base: apiclient.Deref(sides.Fork.Content), UpdatedAt: forkmerge.Version(sides.Origin.Item), Trash: &trash,
+	})))
+	original.Content = ""
+	return original, err
 }
 
 // editPart changes a passage of note id, its title, old or section, then its pin and lock in input.
@@ -340,6 +396,7 @@ func readNote(result apiclient.ReaditemResult, err error) (note, error) {
 		Content:   apiclient.Deref(result.Content),
 		Tags:      append([]string{}, apiclient.Deref(result.Tags)...),
 		Readonly:  apiclient.Deref(result.Readonly),
+		ForkOf:    apiclient.Deref(result.ForkOf),
 		CreatedAt: result.Item.CreatedAt,
 		UpdatedAt: editedAt(result.Item.UpdatedAt, result.Item.CreatedAt),
 	}, nil

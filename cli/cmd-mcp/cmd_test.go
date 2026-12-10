@@ -14,9 +14,9 @@ import (
 )
 
 // The ceiling of the tool list, 24 tools of 12.4 KB at #225, 26 of 14.2 KB at #298 (the account's skills, one tool each way
-// rather than folded into the snippets'): a tool or a long description more is paid at every request. Raise it
+// rather than folded into the snippets'), 14.4 KB at #345 (forks): a tool or a long description more is paid at every request. Raise it
 // knowingly.
-const maxTools, maxToolBytes = 26, 14300
+const maxTools, maxToolBytes = 26, 14400
 
 // TestAddTools catches a schema the SDK cannot infer from the arguments: the tools would be
 // announced broken, and only an agent calling them would find out. It names every tool: one more is a choice.

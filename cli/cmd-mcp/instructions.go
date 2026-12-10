@@ -26,7 +26,8 @@ func Instructions(readOnly bool) string {
 		"Read as little as possible: filter on the server with search_notes, preview with read_notes truncate before reading in full, " +
 		"page lists of 50 with limit and offset.\n"
 	if !readOnly {
-		text += "Never rewrite a whole note to change a part: tag_notes for tags, edit_note with old, section or title for a passage.\n"
+		text += "Never rewrite a whole note to change a part: tag_notes for tags, edit_note with old, section or title for a passage. " +
+			"Propose a rewrite as a fork (create_item fork_of) for the user to merge; edit_note merge when asked.\n"
 	}
 	return text + "How to do each task: the skills (Skills over MCP, or the resources skill://tide/<name>/SKILL.md): " + strings.Join(names, ", ") +
 		"; the account's own at skill://<name>/SKILL.md. Subagents receive neither these instructions nor the skills: put the lines they need in their prompt."

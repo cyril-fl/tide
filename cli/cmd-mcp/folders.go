@@ -12,9 +12,10 @@ import (
 )
 
 var (
-	errCreateMode = errors.New("give one of content (a note), notes (several) or title (a folder)")
+	errCreateMode = errors.New("give one of content (a note), notes (several), title (a folder) or fork_of")
 	errCreatePin  = errors.New("pin and lock go with notes, not a folder")
 	errTrashAlone = errors.New("trash takes no folder")
+	errForkAlone  = errors.New("fork_of takes no folder, tags, pin nor lock: the fork is made beside its note, as it is")
 )
 
 // item is a note or a folder as an agent needs it, with its dates to judge whether it is still current (list_folder
@@ -61,6 +62,7 @@ type createArgs struct {
 	Content string   `json:"content,omitempty" jsonschema:"a note's markdown: its first heading is the title, its #hashtags tags"`
 	Notes   []string `json:"notes,omitempty" jsonschema:"several contents at once"`
 	Title   string   `json:"title,omitempty" jsonschema:"a folder's title, instead of content"`
+	ForkOf  string   `json:"fork_of,omitempty" jsonschema:"a note to fork, to propose a rewrite"`
 	Folder  string   `json:"folder,omitempty" jsonschema:"where; the root when empty"`
 	Tags    []string `json:"tags,omitempty" jsonschema:"tags added to content"`
 	Pin     bool     `json:"pin,omitempty"`
@@ -97,7 +99,7 @@ func addFolderTools(server *mcp.Server, client *apiclient.ClientWithResponses, r
 	addTool(server, readOnly, &mcp.Tool{
 		Name:        "create_item",
 		Annotations: writes(false, false),
-		Description: "Create a note from content, several from notes, or a folder from title.",
+		Description: "Create a note from content, several from notes, a folder from title, or a fork.",
 	}, h.createItem)
 
 	addTool(server, readOnly, &mcp.Tool{
@@ -155,8 +157,15 @@ func (h handlers) listFolder(ctx context.Context, _ *mcp.CallToolRequest, args l
 
 // Out is any: a note is answered with its path and tags, a folder as an item.
 func (h handlers) createItem(ctx context.Context, _ *mcp.CallToolRequest, args createArgs) (*mcp.CallToolResult, any, error) {
-	if len(slices.DeleteFunc([]bool{args.Content != "", len(args.Notes) > 0, args.Title != ""}, func(set bool) bool { return !set })) != 1 {
+	if len(slices.DeleteFunc([]bool{args.Content != "", len(args.Notes) > 0, args.Title != "", args.ForkOf != ""}, func(set bool) bool { return !set })) != 1 {
 		return nil, nil, errCreateMode
+	}
+	if args.ForkOf != "" {
+		if args.Folder != "" || len(args.Tags) > 0 || args.Pin || args.Lock {
+			return nil, nil, errForkAlone
+		}
+		forked, err := h.fork(ctx, args.ForkOf)
+		return nil, forked, err
 	}
 	if args.Title != "" && (args.Pin || args.Lock) {
 		return nil, nil, errCreatePin
@@ -193,6 +202,23 @@ func (h handlers) createItem(ctx context.Context, _ *mcp.CallToolRequest, args c
 		return nil, read[0], nil
 	}
 	return nil, factor(read), nil
+}
+
+// fork makes a fork of the note beside it from its current text, as tide fork does, and reads it back.
+func (h handlers) fork(ctx context.Context, ref string) (note, error) {
+	id, err := apiclient.Resolve(ctx, h.client, apiclient.NOTE, ref)
+	if err != nil {
+		return note{}, err
+	}
+	original, err := apiclient.Decode[apiclient.ReaditemResult](h.client.GetApiNotesId(ctx, id))
+	if err != nil {
+		return note{}, err
+	}
+	forked, err := apiclient.Decode[apiclient.DomainItem](h.client.PostApiNotesIdForks(ctx, id, apiclient.ForknoteBody{Content: apiclient.Deref(original.Content)}))
+	if err != nil {
+		return note{}, err
+	}
+	return readNote(apiclient.Decode[apiclient.ReaditemResult](h.client.GetApiNotesId(ctx, forked.Id)))
 }
 
 // createNote creates a note of content in parentID, pinned and locked as args asks, and reads it back.

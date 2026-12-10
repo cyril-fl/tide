@@ -21,7 +21,7 @@ func Rebase(cobra *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	sides, err := forkmerge.Read(cobra, client, args[0])
+	sides, err := forkmerge.Read(cobra.Context(), client, args[0])
 	if err != nil {
 		return err
 	}

@@ -2,6 +2,7 @@
 package forkmerge
 
 import (
+	"context"
 	"fmt"
 	"strings"
 
@@ -17,17 +18,17 @@ type Sides struct {
 }
 
 // Read reads a fork, its origin (GET /api/notes/{id}/fork) and its original.
-func Read(cobra *cobra.Command, client *apiclient.ClientWithResponses, id string) (Sides, error) {
+func Read(ctx context.Context, client *apiclient.ClientWithResponses, id string) (Sides, error) {
 	var s Sides
-	origin, err := apiclient.Decode[apiclient.ReadforkResult](client.GetApiNotesIdFork(cobra.Context(), id))
+	origin, err := apiclient.Decode[apiclient.ReadforkResult](client.GetApiNotesIdFork(ctx, id))
 	if err != nil {
 		return s, err
 	}
 	s.Base = origin.Base
-	if s.Fork, err = apiclient.Decode[apiclient.ReaditemResult](client.GetApiNotesId(cobra.Context(), id)); err != nil {
+	if s.Fork, err = apiclient.Decode[apiclient.ReaditemResult](client.GetApiNotesId(ctx, id)); err != nil {
 		return s, err
 	}
-	s.Origin, err = apiclient.Decode[apiclient.ReaditemResult](client.GetApiNotesId(cobra.Context(), origin.ForkOf))
+	s.Origin, err = apiclient.Decode[apiclient.ReaditemResult](client.GetApiNotesId(ctx, origin.ForkOf))
 	return s, err
 }
 
@@ -45,29 +46,36 @@ func Text(cobra *cobra.Command, client *apiclient.ClientWithResponses, s Sides, 
 	if cobra.Flags().Changed("content") {
 		return cobra.Flags().GetString("content")
 	}
-	merged, err := apiclient.Decode[apiclient.CreatemergeMerged](client.PostApiMerge(cobra.Context(), apiclient.CreatemergeBody{
+	text, merged, err := Merge(cobra.Context(), client, s, kind)
+	if err != nil || merged.Conflicts == 0 {
+		return text, err
+	}
+	if asJSON, _ := cobra.Flags().GetBool("json"); asJSON {
+		plumdebug.Json(merged)
+	} else {
+		fmt.Print(Conflicts(merged.Parts))
+	}
+	return "", fmt.Errorf("%d conflict(s), nothing written: resolve them and give the text with --content -", merged.Conflicts)
+}
+
+// Merge merges the fork (mine) and the original (theirs) through POST /api/merge: the merged text, or "" and the
+// merge with its conflicts.
+func Merge(ctx context.Context, client *apiclient.ClientWithResponses, s Sides, kind apiclient.CreatemergeBodyKind) (string, apiclient.CreatemergeMerged, error) {
+	merged, err := apiclient.Decode[apiclient.CreatemergeMerged](client.PostApiMerge(ctx, apiclient.CreatemergeBody{
 		Base: s.Base, Kind: kind, Mine: apiclient.Deref(s.Fork.Content), Theirs: apiclient.Deref(s.Origin.Content),
 	}))
-	if err != nil {
-		return "", err
-	}
-	if merged.Conflicts > 0 {
-		if asJSON, _ := cobra.Flags().GetBool("json"); asJSON {
-			plumdebug.Json(merged)
-		} else {
-			fmt.Print(conflicts(merged.Parts))
-		}
-		return "", fmt.Errorf("%d conflict(s), nothing written: resolve them and give the text with --content -", merged.Conflicts)
+	if err != nil || merged.Conflicts > 0 {
+		return "", merged, err
 	}
 	var lines []string
 	for _, part := range merged.Parts {
 		lines = append(lines, apiclient.Deref(part.Lines)...)
 	}
-	return strings.Join(lines, "\n"), nil
+	return strings.Join(lines, "\n"), merged, nil
 }
 
-// conflicts lists each conflict with the lines of the fork and of the original.
-func conflicts(parts []apiclient.TextmergePart) string {
+// Conflicts lists each conflict with the lines of the fork and of the original.
+func Conflicts(parts []apiclient.TextmergePart) string {
 	var out strings.Builder
 	n := 0
 	for _, part := range parts {
